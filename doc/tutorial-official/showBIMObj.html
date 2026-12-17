@@ -311,6 +311,7 @@
     </div>
 </div>
 
+<script src="../common/proxy-prefix.js"></script>
 <script src="../common/jquery/jquery-3.7.1.min.js"></script>
 <script src="../common/jquery/jquery-ui.min.js"></script>
 <script src="../common/bootstrap/bootstrap.min.js"></script>
@@ -321,7 +322,7 @@
 <script src="../common/dateformat.js"></script>
 <script src="../common/license.js"></script>
 <script src="js/layerInfo.js"></script>
-<script id="GeOnDT" src="../dist/GeOnDT.min.js"></script>
+<script id="GeOnDT" src="../../dist/GeOnDT.min.js"></script>
 <script id="execute-event">
     var strings = document.location.href.split('/');
     $('.execute-popup').click(function () {
@@ -762,7 +763,9 @@
             currentLayer.show(false);
         if(tilesLayerNames.includes(infoName)){
             $('.divider').removeClass('hidden');
-            showTilesLayer(info);
+            showTilesLayer(info).catch(error => {
+                console.error('3D Tiles 레이어를 열지 못했습니다.', error);
+            });
             selectArea.on('point');
             if(clickId){
                 app.off('click', getIntersect);
@@ -771,7 +774,9 @@
 
         }else{
             $('.divider').addClass('hidden');
-            showBimLayer(info);
+            showBimLayer(info).catch(error => {
+                console.error('BIM OBJ 레이어를 열지 못했습니다.', error);
+            });
             selectArea.off();
             if(!clickId)
                 clickId = app.on('click', getIntersect);
@@ -973,7 +978,8 @@
                 error: function (e) {
                     console.info(e);
                 }
-            }).then(function (result) {
+            }).then(async function (result) {
+                const {resolveDataProxyOptions} = globalThis.GeOnDT_Proxy;
                 let infos = result.params.data;
                 for (let i = 0; i < infos.length; i++) {
                     let info = infos[i];
@@ -982,7 +988,7 @@
                         let baseName = info.fileName;
                         if(!baseName || baseName ==='')
                             baseName = info.name;
-                        let options = {
+                        let options = resolveDataProxyOptions({
                             name: info.name,
                             basename: baseName,
                             baseurl: info.baseUrl,
@@ -992,7 +998,7 @@
                             compressmodel: true,
                             isShareMaterial: false,
                             makeU3FPackage: 1
-                        };
+                        }, window.location.origin);
                         let subLayer = app.create3DFModelLayer(options);
                         if(subLayer){
                             subLayer.ready.then(function (layer) {
@@ -1069,7 +1075,7 @@
         });
     }
 
-    function showBimLayer(info){
+    async function showBimLayer(info){
         const DOWN_ANGLE = 60;
         const {baseUrl,name,metaData}= info;
         if(currentLayer && currentLayer.getName() === name){
@@ -1094,12 +1100,13 @@
             return;
         }
 
+        const {resolveDataProxyUrl} = globalThis.GeOnDT_Proxy;
         toast(name+' 레이어가 로드 중입니다.',10000);
         app.loadingBar();
         const layer = app.createBIMObjModelLayer({
             name: name,
             layername: name,
-            baseurl: baseUrl,
+            baseurl: resolveDataProxyUrl(baseUrl, window.location.origin),
             serverurl: serverURL,
             metaData: metaData,
             useproxy: false,
@@ -1147,15 +1154,16 @@
         0: BIM_LEVEL_0_STR_LENGTH
     }
 
-    function showTilesLayer(info){
+    async function showTilesLayer(info){
         if (info) {
+            const {resolveDataProxyUrl} = globalThis.GeOnDT_Proxy;
             let layer_ = app.getLayerByName(info.name);
             if (layer_) {
                 onAfterTilesLayer(layer_);
                 return;
             }
 
-            const url = info.baseUrl + '/'+ info.fileName;
+            const url = resolveDataProxyUrl(info.baseUrl + '/' + info.fileName, window.location.origin);
             let opt = {
                 name: info.name,
                 baseurl: url,

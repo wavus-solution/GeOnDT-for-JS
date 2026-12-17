@@ -1,4 +1,5 @@
 ////@ts-check
+import {resolveSdkAsset} from '../packageAssetResolver.js';
 import {U3dImageLayer} from "@union3d/3dLayer/U3dImageLayer";
 import {UTextureLoader} from "@union3d/core/loader/UTextureLoader";
 import {UDEF} from "@union3d/core/UDEF";
@@ -165,7 +166,7 @@ class U3dPatternXYZLayer extends U3dImageLayer{
         if(opt.baseurl || opt.baseUrl){
             let baseUrl = opt.baseurl ?? opt.baseUrl;
             if(baseUrl.toLowerCase?.() === 'default'){
-                baseUrl =  UDEF.path+ UDefaultSource.PATTERN_TILE;
+                baseUrl = resolveSdkAsset(UDEF.path + UDefaultSource.PATTERN_TILE);
                 opt.baseurl = baseUrl;
                 opt.baseUrl = undefined;
             }
@@ -1153,7 +1154,7 @@ class UPatternDecal{
         this.layer = options.layer;
 
         if(options.textureUrl && options.textureUrl.toLowerCase?.() === 'default'){
-            options.textureUrl = UDEF.path+ UDefaultSource.PATTERN_TILE;
+            options.textureUrl = resolveSdkAsset(UDEF.path + UDefaultSource.PATTERN_TILE);
         }
 
         this.textureUrl = options.textureUrl??null;
@@ -1315,10 +1316,14 @@ class UPatternDecal{
             this.layer._updateVersion++;
     }
 
+    /**
+     * 기존 패턴 설정의 최소·최대 레벨에 해당하는 캔버스를 미리 준비합니다.
+     * @returns {void}
+     */
     bakingDecalCanvas(){
         this.decalCanvasCache.clear();
 
-        const maxLevel = this.maxLevel??this.app._maxlevel;
+        const maxLevel = this.maxLevel ?? this.app._maxlevel;
         for(let i = this.minLevel; i <= maxLevel; i++){
             this.getDecalCanvas(i);
         }

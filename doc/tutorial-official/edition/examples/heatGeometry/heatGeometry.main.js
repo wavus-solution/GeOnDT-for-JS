@@ -10,8 +10,8 @@ const LAYER_NAMES = Object.freeze({
 const DEFAULT_HEAT = Object.freeze({temperature: 90, buffer: 30, outerFactor: 3});
 
 const BUILDING_MODELS = Object.freeze([
-    {name: 'building3', type: 'Component', baseurl: 'https://3d-dev.geon.kr/data/component/VIL_C/', fileName: 'VIL_C.3ds', ext: '3ds'},
-    {name: 'building7', type: 'Component', baseurl: 'https://3d-dev.geon.kr/data/component/SW134_13/', fileName: 'SW134_13.3ds', ext: '3ds'}
+    {name: 'building3', type: 'Component', baseurl: `${GeOnDT_Proxy_Prefix}/data/component/VIL_C/`, fileName: 'VIL_C.3ds', ext: '3ds'},
+    {name: 'building7', type: 'Component', baseurl: `${GeOnDT_Proxy_Prefix}/data/component/SW134_13/`, fileName: 'SW134_13.3ds', ext: '3ds'}
 ]);
 
 /**

@@ -74,8 +74,8 @@ migrationSource: windSimulation.html
 
 - 라이선스가 적용된 GeOnDT 실행 환경과 WebGL 지원 브라우저가 필요합니다.
 - 배경지도·지형·서울 건물·포항 수목 모델 서버에 접근할 수 있어야 합니다. 모델 서버 접근이 실패하면 건물 또는 수목 마스크를 확인할 수 없습니다.
-- 수목은 기존 예제의 `dt-data.mappick.co.kr` 원본 모델을 사용합니다. `localhost`에서는 Vite의 `/wind-tree-assets/` 프록시로 같은 파일을 전달하므로 개발 서버를 재시작해야 합니다.
-- 로컬 건물 목록과 모델 요청은 `/wind-model-catalog`, `/wind-model-assets/` 프록시를 사용하며 원본 데이터는 기존 예제와 같습니다.
+- 수목은 `/dt-proxy/dt-data/component/tree_1/`에서 읽습니다. 목록의 ServiceData 건물 URL도 `/dt-proxy/dt-data/` 아래 경로로 변환합니다.
+- 로컬에서 전체 바람길 예제를 실행하려면 별도 건물 목록 경로인 `/wind-model-catalog`에서 건물 목록을 받을 수 있어야 합니다.
 - 서울 기상 데이터는 예제에 저장된 샘플입니다. 포항은 고정 속도 벡터를 사용하며 실시간 기상 조회와 물리 기반 유체 해석을 수행하지 않습니다.
 
 ## 조작 및 예상 결과

@@ -610,6 +610,7 @@ class U3dModelWFSLayer extends U3dModelLayer {
      * 타일(tile) 영역의 WFS 피처(feature)를 요청하고 응답을 모델 생성 작업으로 등록합니다.<br>
      * 반환 Promise의 true는 작업 등록을 뜻하며 모든 모델의 생성·표시 완료를 뜻하지 않습니다.<br>
      * 요청 조건을 통과하지 못하거나 작업 버퍼가 이미 있으면 undefined를 반환합니다.
+     * 현재 요청의 통신 실패와 도형 목록이 없는 응답은 LOAD_ERROR 이벤트로 알립니다.
      *
      * @override
      *
@@ -696,6 +697,16 @@ class U3dModelWFSLayer extends U3dModelLayer {
         if (defined(self._workBuffer[key])) {
             return;
         }
+        const requestGroup = self.getCache(tile);
+        /**
+         * 요청 결과를 종결한 뒤 오류를 알리며 수신자의 예외가 요청 정리를 막지 않게 합니다.
+         * @param {unknown} error 원본 요청 또는 응답 검증 오류
+         * @returns {void} 반환값이 없습니다.
+         */
+        const reportError = error => {
+            try {self.dispatchEvent({type: U3dModelLayer.EVENT.LOAD_ERROR, data: {stage: 'features', error}});}
+            catch(listenerError){__GError__(self, '레이어 오류 알림 처리에 실패했습니다. : '+ listenerError, '2922219');}
+        };
         self._loader.load(url, function(/** @type {U3dModelWFSLayerServiceJson} */ json) {
             if (self.isTileDisposed(tile, drawArg)) {
                 self.minusLoadingTile();
@@ -703,12 +714,18 @@ class U3dModelWFSLayer extends U3dModelLayer {
                 return;
             }
             parseModel.call(self, self, json, tile, drawArg, promise);
+            if((!defined(json) || !defined(json.features)) && !self._disposed && self.getCache(tile) === requestGroup){
+                reportError(new Error('WFS 응답에 도형 목록(features)이 없습니다. 서버 레이어 이름과 응답을 확인해주세요.'));
+            }
         }
             , null
             , function(/** @type {unknown} */ err) {
                 __GError__(self, `${url} 서비스를 로드하는 중 오류가 발생 하였습니다. [ ${err} ]`, '1017982');
                 self.minusLoadingTile();
                 promise.resolve(false);
+                const failure = /** @type {Partial<{name: string, status: number, response: {status: number}}>} */(err ?? {});
+                if(!self._disposed && !self.isTileDisposed(tile, drawArg) && self.getCache(tile) === requestGroup
+                    && failure.name !== 'AbortError') reportError(err);
             });
 
         return promise;

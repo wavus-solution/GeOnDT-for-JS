@@ -181,6 +181,7 @@ U3dFault extends U3dGeometry 클래스 정의
     _createBoundaryLine(lineWidth: number = _lineWidth) -> LineSegments2 | undefined
         역할: 외곽 경계 지오메트리와 선 재질로 단층 외곽 테두리 객체를 생성한다.
         의존:
+            U3dOutline(_outlineController) — 외곽선 등록과 변환·렌더 순서·보조 자원 연결; 함수: {_register()}
             LineSegmentsGeometry — 굵은 선분 위치 저장; 생성자: {new LineSegmentsGeometry()}
             LineMaterial — 미터·화면 픽셀 굵기를 지원하는 외곽선 재질 생성; 생성자: {new LineMaterial()}
             LineSegments2 — 굵은 외곽선 객체 생성; 생성자: {new LineSegments2()}
@@ -188,6 +189,7 @@ U3dFault extends U3dGeometry 클래스 정의
             외곽 경계 지오메트리가 없으면 undefined를 반환하고, 있으면 현재 선 색상과 outlineType 기준 입력 두께를 적용한다. meter는 위도 보정한 미터이며 기본 pixel은 화면 CSS 픽셀이다. 렌더 직전에 현재 단위·두께·DPR·뷰포트를 반영한다.
             최초 렌더 전에 raycast가 실행되어도 화면 픽셀 굵기가 정확하도록 생성 시 현재 renderer viewport를 material resolution에 설정한다.
             화면 크기가 바뀐 뒤에는 LineSegments2가 렌더 직전에 현재 viewport로 material resolution을 자동 갱신한다.
+            생성한 선을 _outlineController에 직접 등록한 뒤 반환한다. 자식 추가는 호출자가 수행한다.
 
     _updateExternalFaultEdge() -> void
         역할: 현재 geometry와 외곽선 옵션을 기준으로 외곽 테두리 자원을 갱신한다.

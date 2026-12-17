@@ -3,7 +3,7 @@ title: "U3dApp 환경설정"
 theme: pastel-glass-map
 output: settingApp.html
 editor: true
-category: setting
+category: start
 summary: "최초에 생성하는 3D 지도 영역인 app의 환경설정을 세팅하는 예제입니다. 사용자는 app을 생성하데 이용되는 다양한 파라미터 값을 직접 세팅하여 원하는대로 환경설정된 app을 생성해볼 수 있습니다. 또한, 입..."
 tags: [환경설정, app, U3dApp]
 apis:

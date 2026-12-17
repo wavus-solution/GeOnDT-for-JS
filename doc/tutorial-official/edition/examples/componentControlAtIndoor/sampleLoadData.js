@@ -12391,55 +12391,6 @@ const sampleSet2 = {
             ]
         },
         {
-            "layer": "test_rect",
-            "components": [
-                {
-                    "name": "test_rect_1",
-                    "geoPosition": {
-                        "x": 126.9213764928619,
-                        "y": 35.14863179419489,
-                        "z": 52.29042321829225
-                    },
-                    "scale": {
-                        "x": 0.1,
-                        "y": 0.1,
-                        "z": 0.1
-                    },
-                    "rotation": {
-                        "x": 0,
-                        "y": 0,
-                        "z": -11.236256731879918,
-                        "_order": "XYZ",
-                        "unit": "degree"
-                    },
-                    "worldPos": {
-                        "x": -213580.90720056882,
-                        "y": -155169.88798471398,
-                        "z": 52.29042321829225
-                    },
-                    "visible": true,
-                    "lights": [],
-                    "overlay": [],
-                    "properties": {
-                        "모델명": "test_rect"
-                    },
-                    "object": "test_rect",
-                    "parent": {},
-                    "children": [
-                        {
-                            "layer": "vector",
-                            "name": "adapter_2551"
-                        }
-                    ],
-                    "instanced": true,
-                    "style": {
-                        "color": "#ffffff",
-                        "opacity": 1
-                    }
-                }
-            ]
-        },
-        {
             "layer": "ESS컨테이너",
             "components": [
                 {
@@ -12491,55 +12442,6 @@ const sampleSet2 = {
                     "instanced": true,
                     "style": {
                         "color": "#cccccc",
-                        "opacity": 1
-                    }
-                }
-            ]
-        },
-        {
-            "layer": "test_rect",
-            "components": [
-                {
-                    "name": "test_rect_2",
-                    "geoPosition": {
-                        "x": 126.92134056025051,
-                        "y": 35.1484995809009,
-                        "z": 52.07798931887045
-                    },
-                    "scale": {
-                        "x": 0.1,
-                        "y": 0.1,
-                        "z": 0.1
-                    },
-                    "rotation": {
-                        "x": 0,
-                        "y": 0,
-                        "z": -12.648409244241867,
-                        "_order": "XYZ",
-                        "unit": "degree"
-                    },
-                    "worldPos": {
-                        "x": -213583.38091087015,
-                        "y": -155184.21978022694,
-                        "z": 52.07798931887045
-                    },
-                    "visible": true,
-                    "lights": [],
-                    "overlay": [],
-                    "properties": {
-                        "모델명": "test_rect"
-                    },
-                    "object": "test_rect",
-                    "parent": {},
-                    "children": [
-                        {
-                            "layer": "vector",
-                            "name": "adapter_14771"
-                        }
-                    ],
-                    "instanced": true,
-                    "style": {
-                        "color": "#ffffff",
                         "opacity": 1
                     }
                 }
@@ -12626,10 +12528,7 @@ const sampleSet2 = {
                 "buffer": 10,
                 "widthSegments": 16,
                 "heightSegments": 6,
-                "parent": {
-                    "layer": "ComponentLayer",
-                    "name": "test_rect_1"
-                },
+                "parent": {},
                 "children": [],
                 "properties": {
                     "용도": "어댑터",
@@ -14059,10 +13958,7 @@ const sampleSet2 = {
                 "buffer": 10,
                 "widthSegments": 16,
                 "heightSegments": 6,
-                "parent": {
-                    "layer": "ComponentLayer",
-                    "name": "test_rect_2"
-                },
+                "parent": {},
                 "children": [],
                 "properties": {
                     "용도": "어댑터",

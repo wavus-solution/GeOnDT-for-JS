@@ -21,7 +21,7 @@ import {UMathEngine} from "@UMathEngine";
 const defaultStyle = /** @type {Record<string, string>} */ (Object.fromEntries([
     ['mode', "band"],
     ['0', "rgba(0,0,255, 0.5)"],
-    ['100', "rgba(0,255,0, 0)"],
+    ['100', "rgba(0,255,0, 0.5)"],
     ['200', "rgba(255,255,0, 0.5)"],
     ['400', "rgba(255,149,40, 0.5)"],
     ['600', "rgba(255,0,0, 0.5)"]
@@ -156,6 +156,7 @@ class UAnalyHeight extends UAnaly {
 
         this._clickId = this._app.on('click', this.#click.bind(this), false, 'click_handler');
         this._app._sceneComment.add(this._poiGroup);
+        this._app._setDrawCursorActive?.(this, true, 'pencil');
     }
 
     /**
@@ -169,6 +170,7 @@ class UAnalyHeight extends UAnaly {
         if (!this._isActive) {
             return;
         }
+        this._app?._setDrawCursorActive?.(this, false);
         super.deactive();
         if (!this._app) return;
 

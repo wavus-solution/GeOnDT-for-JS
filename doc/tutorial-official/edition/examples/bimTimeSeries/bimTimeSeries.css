@@ -112,3 +112,93 @@
 .bim-layer-panel .bim-layer-visibility{flex:none;min-width:48px;padding:7px 5px;cursor:pointer}
 .bim-layer-visibility[aria-pressed=true]{background:#337b9f;border-color:#9fddff}
 .bim-layer-visibility:focus-visible{outline:2px solid #75d4ff;outline-offset:2px}
+
+/* 타임라인의 기본 브라우저 색상을 예제 테마로 통일합니다. */
+:root {
+    --bim-timeline-bg: #172b38;
+    --bim-timeline-bar: #203e50;
+    --bim-timeline-control: #284e62;
+    --bim-timeline-hover: #35647b;
+    --bim-timeline-border: #739aaf;
+    --bim-timeline-accent-ink: #102a38;
+    --bim-timeline-disabled-bg: #263c49;
+    --bim-timeline-disabled-text: #a1b5c1;
+    --bim-timeline-error: #ffc5bb;
+}
+.bim-sequence-bottom,
+.bim-sequence-bottom .u-sequence-timeline {
+    color: var(--theme-text);
+    background: var(--bim-timeline-bg);
+    font-family: var(--theme-font-sans);
+    font-size: 13px;
+    line-height: 1.5;
+    color-scheme: dark;
+}
+.bim-sequence-bottom .u-sequence-timeline { padding: 12px 20px 16px; }
+.bim-sequence-bottom .u-sequence-toolbar { gap: 8px; margin-bottom: 12px; }
+.bim-sequence-bottom button,
+.bim-sequence-bottom .u-sequence-toolbar button,
+.bim-sequence-bottom input[type=number] {
+    min-height: 36px;
+    padding: 8px 12px;
+    border: 1px solid var(--bim-timeline-border);
+    border-radius: 6px;
+    background: var(--bim-timeline-control);
+    color: var(--theme-text);
+    font: inherit;
+    font-weight: 600;
+}
+.bim-sequence-bottom button { cursor: pointer; }
+.bim-sequence-bottom .bim-timeline-toggle {
+    border-width: 1px 0;
+    border-radius: 0;
+    background: var(--bim-timeline-bar);
+}
+.bim-sequence-bottom [data-timeline-command] { min-width: 44px; min-height: 44px; padding: 8px; }
+.bim-sequence-bottom [data-timeline-command][aria-pressed=true]:not(:disabled) {
+    background: var(--theme-accent);
+    border-color: var(--theme-accent);
+    color: var(--bim-timeline-accent-ink);
+}
+.bim-sequence-bottom .u-timeline-controls { gap: 8px; }
+.bim-sequence-bottom .u-timeline-controls label { display: flex; align-items: center; gap: 8px; margin: 0; }
+.bim-sequence-bottom .u-timeline-controls input[type=number] { width: 104px; flex-shrink: 0; padding: 4px 8px; font-variant-numeric: tabular-nums; }
+.bim-sequence-bottom input[type=range] { accent-color: var(--theme-accent); cursor: pointer; }
+.bim-sequence-bottom [data-timeline-seek] { min-height: 28px; margin: 0; }
+.bim-sequence-bottom output,
+.bim-sequence-bottom [data-timeline-labels] {
+    color: var(--theme-muted);
+    font-size: 12px;
+    line-height: 1.5;
+    padding: 0;
+    font-variant-numeric: tabular-nums;
+}
+.bim-sequence-bottom [data-timeline-time] { flex-basis: 100%; margin-top: 4px; }
+.bim-sequence-bottom .u-sequence-time-area > :first-child { color: var(--theme-text); font-weight: 600; }
+.bim-sequence-bottom [data-timeline-displayed] { margin-top: 0; }
+.bim-sequence-bottom .u-sequence-timeline [role=status] { color: var(--bim-timeline-error); }
+@media (hover: hover) {
+    .bim-sequence-bottom button:hover:not(:disabled) { background: var(--bim-timeline-hover); color: var(--theme-text); }
+    .bim-sequence-bottom [data-timeline-command][aria-pressed=true]:hover:not(:disabled) { background: var(--theme-focus); color: var(--bim-timeline-accent-ink); }
+}
+.bim-sequence-bottom button:active:not(:disabled),
+.bim-sequence-bottom [data-timeline-command][aria-pressed=true]:active:not(:disabled) { background: var(--bim-timeline-bar); color: var(--theme-text); }
+.bim-sequence-bottom button:focus-visible,
+.bim-sequence-bottom input:focus-visible { outline: 2px solid var(--theme-focus); outline-offset: 3px; }
+.bim-sequence-bottom button:disabled,
+.bim-sequence-bottom input:disabled {
+    background: var(--bim-timeline-disabled-bg);
+    border-color: var(--bim-timeline-border);
+    color: var(--bim-timeline-disabled-text);
+    cursor: not-allowed;
+    opacity: 1;
+}
+@media (pointer: coarse) {
+    .bim-sequence-bottom button,
+    .bim-sequence-bottom input[type=number] { min-height: 44px; }
+}
+@media (max-width: 650px) { .bim-sequence-bottom .u-sequence-timeline { padding: 12px; } }
+
+.bim-sequence-bottom .u-sequence-animation { height: auto; min-height: 112px; }
+.bim-sequence-bottom .u-sequence-time-track { height: 88px; overflow: visible; }
+.bim-sequence-bottom .u-timeline-range { display: grid; grid-template-rows: 28px auto auto; gap: 4px; height: auto; }

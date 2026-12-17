@@ -1,0 +1,114 @@
+<template data-example-rail>
+    <button class="rail-button" type="button" data-panel-target="addonSpreadObject-panel" aria-expanded="false">
+        <span class="rail-icon" aria-hidden="true">▦</span><span>오염 확산</span>
+    </button>
+</template>
+
+<aside id="addonSpreadObject-panel" class="glass-panel example-panel addonSpreadObject-panel" aria-hidden="true">
+    <header class="panel-header">
+        <div>
+            <h2>오염 확산</h2>
+        </div>
+        <button type="button" class="panel-close" data-panel-close="addonSpreadObject-panel" aria-label="오염 확산 설정 닫기">×</button>
+    </header>
+    <div class="panel-content">
+        <p class="panel-description">격자 수치를 지도에 표시하고 시간대별 변화를 살펴봅니다.</p>
+
+        <section class="example-section" aria-labelledby="addonSpreadObject-particles-heading">
+            <h3 id="addonSpreadObject-particles-heading">샘플과 재생</h3>
+            <fieldset class="addonSpreadObject-modes">
+                <legend>샘플 표시 방식</legend>
+                <label><input type="radio" name="addonSpreadObject-mode" value="spread" checked> 확산 모드</label>
+                <label><input type="radio" name="addonSpreadObject-mode" value="grid"> 격자 모드</label>
+            </fieldset>
+            <div class="addonSpreadObject-actions">
+                <button id="addonSpreadObject-create" type="button" class="primary-button" data-api-help="spread.particles">샘플 그리드 생성</button>
+                <button id="addonSpreadObject-start" type="button" class="secondary-button" disabled>시작</button>
+                <button id="addonSpreadObject-stop" type="button" class="secondary-button" disabled>정지</button>
+            </div>
+            <label class="addonSpreadObject-range-label" for="addonSpreadObject-time">
+                <span>시간</span> <output id="addonSpreadObject-time-value" for="addonSpreadObject-time">0초</output>
+            </label>
+            <input id="addonSpreadObject-time" type="range" min="0" max="0" step="1" value="0" disabled>
+        </section>
+
+        <section class="example-section" aria-labelledby="addonSpreadObject-legend-heading">
+            <h3 id="addonSpreadObject-legend-heading">색상 범례</h3>
+            <div class="addonSpreadObject-legend">
+                <label><input type="color" data-spread-color value="#ffffcc"><span>0.001</span></label>
+                <label><input type="color" data-spread-color value="#ffeda0"><span>0.005</span></label>
+                <label><input type="color" data-spread-color value="#fed976"><span>0.015</span></label>
+                <label><input type="color" data-spread-color value="#feb24c"><span>0.02</span></label>
+                <label><input type="color" data-spread-color value="#fd8d3c"><span>0.035</span></label>
+                <label><input type="color" data-spread-color value="#fc4e2a"><span>0.07</span></label>
+                <label><input type="color" data-spread-color value="#e31a1c"><span>0.09</span></label>
+                <label><input type="color" data-spread-color value="#b10026"><span>0.1</span></label>
+            </div>
+        </section>
+
+        <section class="example-section" aria-labelledby="addonSpreadObject-display-heading">
+            <h3 id="addonSpreadObject-display-heading">격자 표시</h3>
+            <div class="addonSpreadObject-toggles">
+                <label><input id="addonSpreadObject-grid" type="checkbox"> 격자 경계</label>
+                <label data-api-help="spread.helpers"><input id="addonSpreadObject-arrows" type="checkbox"> 데이터 방향</label>
+                <label><input id="addonSpreadObject-boxes" type="checkbox"> 격자 박스</label>
+                <label data-api-help="spread.mesh"><input id="addonSpreadObject-mesh" type="checkbox"> 격자 메쉬</label>
+            </div>
+            <label for="addonSpreadObject-target">방향·박스 표시 대상</label>
+            <select id="addonSpreadObject-target">
+                <option value="">모든 데이터</option>
+            </select>
+            <div id="addonSpreadObject-mesh-controls" class="addonSpreadObject-mesh-controls" hidden>
+                <p class="panel-description">메쉬의 지점을 클릭하면 해당 격자의 값과 조회 범위가 표시됩니다.</p>
+                <label class="addonSpreadObject-range-label" for="addonSpreadObject-opacity">
+                    <span>메쉬 불투명도</span> <output id="addonSpreadObject-opacity-value" for="addonSpreadObject-opacity">1</output>
+                </label>
+                <input id="addonSpreadObject-opacity" type="range" min="0" max="1" step="0.1" value="1">
+                <label for="addonSpreadObject-min">표시 범위 최솟값</label>
+                <input id="addonSpreadObject-min" type="range" step="any">
+                <label for="addonSpreadObject-max">표시 범위 최댓값</label>
+                <input id="addonSpreadObject-max" type="range" step="any">
+                <output id="addonSpreadObject-range" for="addonSpreadObject-min addonSpreadObject-max"></output>
+                <div class="addonSpreadObject-actions">
+                    <button id="addonSpreadObject-morph-start" type="button" class="secondary-button">변형 재생</button>
+                    <button id="addonSpreadObject-morph-stop" type="button" class="secondary-button">정지</button>
+                    <button id="addonSpreadObject-morph-reset" type="button" class="secondary-button">초기화</button>
+                </div>
+                <output id="addonSpreadObject-progress">대기 중</output>
+            </div>
+        </section>
+
+        <section class="example-section" aria-labelledby="addonSpreadObject-data-heading">
+            <h3 id="addonSpreadObject-data-heading">사용자 격자 데이터</h3>
+            <label for="addonSpreadObject-json">격자 JSON 배열</label>
+            <textarea id="addonSpreadObject-json" rows="5" spellcheck="false"></textarea>
+            <fieldset class="addonSpreadObject-modes">
+                <legend>사용자 데이터 표시 방식</legend>
+                <label><input type="radio" name="addonSpreadObject-json-mode" value="spread" checked> 확산 모드</label>
+                <label><input type="radio" name="addonSpreadObject-json-mode" value="grid"> 격자 모드</label>
+            </fieldset>
+            <button id="addonSpreadObject-apply-json" type="button" class="secondary-button">JSON으로 생성</button>
+        </section>
+
+        <section class="example-section" aria-labelledby="addonSpreadObject-result-heading">
+            <h3 id="addonSpreadObject-result-heading">실행 상태</h3>
+            <p id="addonSpreadObject-status" role="status">샘플 그리드를 생성하거나 격자 JSON을 입력하세요.</p>
+        </section>
+    </div>
+</aside>
+
+<template id="addonSpreadObject-selection-template">
+    <section class="addonSpreadObject-selection" aria-label="격자 조회 결과">
+        <header>
+            <strong>격자 조회 결과</strong>
+            <button type="button" aria-label="격자 조회 결과 닫기">×</button>
+        </header>
+        <dl class="example-result-list">
+            <div><dt>격자 키</dt><dd data-selection-key></dd></div>
+            <div><dt>클릭 지점 값</dt><dd data-selection-value></dd></div>
+            <div><dt>범위 최솟값</dt><dd data-selection-min></dd></div>
+            <div><dt>범위 최댓값</dt><dd data-selection-max></dd></div>
+            <div><dt>경도, 위도, 높이</dt><dd data-selection-position></dd></div>
+        </dl>
+    </section>
+</template>

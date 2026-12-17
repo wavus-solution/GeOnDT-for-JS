@@ -59,6 +59,10 @@ U2dVectorShaderLayer extends U3dImageLayer 클래스 정의
             JSON 응답으로 설정한 WFS 요청 로더다.
 
     타일·준비·변경 수명 책임 그룹
+        #dynamicCircleTiles: WeakMap
+            등록 캐시별로 표시 조각의 마지막 좌표와 검색 레벨, 변경 번호, 시작 타일 키를 보관한다. 타일 객체를 붙잡지 않는다.
+        #dynamicCircleHeights: WeakMap<U3dQuadTile, DynamicCircleHeightState>
+            타일별로 고도와 정점의 변경 정보, 높이 배율, 조각별 보간 결과를 저장한다. 두 캐시는 #clearDrawMeshes()에서 비운다.
         _terrainFeaturePayloadCache: WeakMap<UMeasureFeature | U2dVectorRenderPart, TerrainFeaturePayloadCacheEntry | null>
             feature 또는 표시 조각의 확정 변환 결과다. null은 변환 결과가 없음을 나타낸다.
         _terrainTilePayloadCache: Map<string, TerrainTilePayloadCacheEntry>
@@ -191,7 +195,7 @@ U2dVectorShaderLayer extends U3dImageLayer 클래스 정의
                 UTerrainWfsRequestQueue — 소유 요청·캐시 정리; 함수: {clear(), clearCache()}
                 U3dImageLayer — 요청 소유자와 캐시 tile 문맥; 속성 읽기: {_id, _drawArg}
                 UDrawArg — 다음 프레임 갱신; 함수: {setUpdateDate()}
-            동작: style revision을 올리고 이 소유자 요청·응답 캐시·재시도를 지운다. 표시 key 중 mesh와 배열 응답이 있는 tile만 재질 feature를 다시 처리하고 다음 갱신을 요청한다.
+            동작: style revision을 올리고 이 소유자 요청·응답 캐시·재시도를 지운다. 표시 중인 mesh와 배열 응답을 다시 처리한다. LOD를 지정한 runtime 도형의 연결 타일도 모아 직전 선별 결과가 비었더라도 표시 중이거나 전환 대기 중이면 다시 선별한다.
         createTileSourceRequest(tile: U3dQuadTile, extent: Array<number>, requestId: string) -> undefined | {run: function(): Promise<undefined | {features: Array<object>}>, cancel: function(): void, completeGeometry?: boolean}
             인터페이스: run은 JSON 요청 Promise, cancel은 같은 requestId의 취소이며 completeGeometry는 전체 원본 제공 여부다.
             의존:
@@ -271,7 +275,11 @@ U2dVectorShaderLayer extends U3dImageLayer 클래스 정의
                 UMeasureFeature — 대표와 조각의 종류·좌표; 함수: {getType(), getMeasureVectors()}
                 UDEF — 원형 종류; 상수: {MEASURE_TYPE.POINTBUFFER}
             동작: 점별 화면 반경을 먼저 해석하고 모드가 없으면 reset으로 처리한다. 명시적 reset도 개별 isDynamicRadius=true인 점에는 적용하지 않는다. 표시 조각 또는 feature 자체에서 POINTBUFFER이며 좌표가 있는 항목만 처리한다. reset이면 정적 반경, 아니면 현재 투영 반경을 계산하고 양수가 아니면 건너뛴다. 픽셀 환산 차이가 0.1 미만이면 reset이 아닐 때 건너뛴다. reset은 반경 속성을 삭제하고 그 외에는 측정 feature의 _terrainDynamicRadius 또는 조각 radius를 대입한다. 하나라도 처리했는지 반환한다.
-        #getDynamicCircleWorldRadius(center: Vector3, radius: number = 8) -> number
+        #getDynamicCircleTile(part: DynamicCirclePart, x: number, y: number) -> U3dQuadTile | undefined
+            동작: 등록 캐시와 변경 번호, 검색 레벨 범위, 조각의 XY가 같으면 시작 타일 키를 재사용한다. 제거·교체·폐기되었거나 변경 번호가 없으면 다시 탐색한다.
+        #getDynamicCircleHeight(tile: U3dQuadTile, part: DynamicCirclePart, x: number, y: number) -> number | undefined
+            동작: 타일과 표시 조각을 약한 키로 사용한다. XY, 고도 변경 번호, 정점 속성·배열·버전, 높이 배율이 같은 경우에만 보간 고도를 재사용한다. 무효값과 버전 없는 고도는 저장하지 않는다.
+        #getDynamicCircleWorldRadius(part: DynamicCirclePart, center: Vector3Like, radius: number = 8) -> number
             의존:
                 U3dImageLayer — 앱·프레임 문맥; 속성 읽기: {_app, _drawArg}
                 U3dApp — drawing buffer 높이; 함수: {getDrawBufferHeight()}
@@ -282,7 +290,7 @@ U2dVectorShaderLayer extends U3dImageLayer 클래스 정의
             동작:
                 앱의 카메라를 읽고 반경 하한 0.0001을 적용한다. 카메라가 없으면 그 반경을 반환한다. 앱 자체의 부재는 별도로 방어하지 않는다.
                 직교 카메라는 top-bottom 높이를 zoom 절댓값과 drawing buffer 높이로 나눠 화면 반경을 월드 반경으로 바꾼다.
-                원근 카메라는 입력 중심의 최대 level tile에서 부모 방향으로, 살아 있고 실제 표시·고도 준비된 tile을 찾는다. 유효 고도이면 mesh 높이 배율·위치를 반영한다.
+                원근 카메라는 검색 시작 타일부터 부모 방향으로 표시·고도 준비 상태를 매번 확인한다. getHeightAtPoint()가 배율을 반영한 유효 고도에 메시의 현재 Z 이동량만 더한다.
                 카메라 공간의 음수 z 깊이(하한 0)를 projectionMatrix[5] 절댓값과 buffer 높이로 환산하고 화면 반경을 곱한다. 결과 하한은 0.0001이다.
         #getStaticCircleRadiusFromVectors(vectors: Array<Vector3Like> = []) -> number
             동작: 배열이 아니거나 비면 0이다. 첫점과 끝점의 XY 거리를 쓰되 한 점뿐이면 x·y에 각각 1을 더한 점을 끝점으로 삼는다. 거리 0은 그대로 0, 그 외에는 최소 0.0001이다.
@@ -313,8 +321,8 @@ U2dVectorShaderLayer extends U3dImageLayer 클래스 정의
                 U3dImageLayer — 이름·요청 렌더 순서; 속성 읽기: {_name}; 함수: {getRenderOrder()}
             동작:
                 tile 키나 manager가 없으면 false다. 원래 입력 개수를 기억하고 별도 편집 표시가 연결된 WFS feature는 정적 렌더 입력에서 제외한다.
-                opt.sourceKey가 nullish이면 tile source를 쓴다. runtime source는 LOD로 줄이지 않고, 그 밖은 profile로 선별한다. 제외 전 원본 개수는 sourceFeatureCount로 유지한다.
-                유한 opt.sourceRevision을 우선하며 아니면 원본·스타일·LOD 결과로 revision을 만든다. identity, 원점, 부모·사분면, source 개수, 요청 token, 렌더 순서와 표시 우선순위를 함께 준비한다. runtime은 dynamic, 나머지는 static으로 전달한다.
+                opt.sourceKey가 nullish이면 tile source를 쓴다. runtime source는 #drawFeature에서 선별을 마친 배열을 쓰고 그 밖은 profile로 선별한다. 제외 전 원본 개수는 sourceFeatureCount로 유지한다.
+                유한 opt.sourceRevision을 우선하며 아니면 원본·스타일·LOD 결과로 revision을 만든다. 준비한 버전은 선별 결과의 피처·순서·ID·종류·스타일·각종 버전 및 LOD가 유지될 때만 재사용한다. identity, 원점, 부모·사분면, source 개수, 요청 token, 렌더 순서와 표시 우선순위를 함께 준비한다. runtime은 dynamic, 나머지는 static으로 전달한다.
                 manager가 실행하는 갱신 callback에서만 tile payload를 만든다. runtime 변경 진행 중이고 즉시 반영 경로이면 확정 payload 재사용을 허용한다. 생성 개수와 옵션을 syncTerrainTileFeatures에 전달하고 결과를 반환한다.
         #getTerrainLodSelectionProfile() -> TerrainDecalLodProfile
             동작: 저장 profile 또는 빈 객체를 선택한다. 별도 filter가 없거나 profile.filter와 같으면 원본 참조를 반환하며, 다르면 얕은 사본에 별도 filter를 덮어 반환한다.
@@ -457,10 +465,10 @@ U2dVectorShaderLayer extends U3dImageLayer 클래스 정의
                 UShaderTerrainDecalManager — 현재 표시 상태·순서·재적용; 함수: {getTerrainTilePresentationState(), setTerrainTileSourceRenderOrder(), requestTileRebuild()}; 속성 읽기: {TERRAIN_TILE_REGISTRY, TERRAIN_TILE_FEATURE_MAP}
             동작:
                 signature에 넣는 mesh 식별자는 tile._mesh.uuid ?? tile._mesh.id ?? 'mesh' 순서다.
-                key·manager·tile mesh가 없으면 false다. 연결 ID마다 runtime 등록→UID→ID 순서로 feature를 찾아 모으고, source revision·mesh ID·ID 목록 순서로 준비 signature를 만든다.
-                동일 준비 기록에서 feature가 없거나 표시 조회 API가 없으면 표시 단계로 간다. 순서 변경이 필요하면 manager에 알리고 false다. settled이면 표시 단계로 간다.
+                key·manager·tile mesh가 없으면 false다. source revision·mesh ID·전체 연결 ID 목록 순서로 준비 signature를 만든다.
+                동일 준비 기록에서 선별 결과가 비었거나 표시 조회 API가 없으면 표시 단계로 간다. 순서 변경이 필요하면 manager에 알리고 false다. settled이면 표시 단계로 간다.
                 manager 수명이 사라졌거나 idle 상태에서 source 데이터·revision이 없으면 준비 기록을 버리고 다시 동기화한다. 그렇지 않으면 source·mesh·revision·manager가 최신인데 적용본만 없는 idle 상태에 한해 재빌드를 요청한다. 살아 있는 실제 적용본이 있으면 표시 단계로 가고 나머지는 false다.
-                새 동기화는 source pending=true를 알린 뒤 도형을 그리고 준비 signature·mesh를 저장한다. finally에서 pending=false와 ID 목록에 따른 available/confirmed-empty를 알린다.
+                새 동기화는 source pending=true를 알린 뒤 도형을 그리고 준비 signature·mesh·빈 결과 여부를 저장한다. finally에서 pending=false와 선별 결과에 따른 available/confirmed-empty를 알린다.
                 수명 복구 후 재동기화한 경우 이번에는 false다. 표시 단계는 opt.present=false이면 true, tile이 실제 visible이 아니면 false이며, 나머지는 표시 true를 확정한다.
         override removeTileFromScene(tile: U3dQuadTile, skipHandoff: boolean = false) -> boolean
             의존:
@@ -616,7 +624,7 @@ U2dVectorShaderLayer extends U3dImageLayer 클래스 정의
             동작:
                 폐기면 resolve([])다. 살아 있고 geom이 truthy이면 현재 변경을 예약한다.
                 geom 유무와 무관하게 남은 대기 확정 Promise를 반환한다. 별도 배치 상태는 만들지 않는다.
-        #drawFeature(tile: U3dQuadTile, opt: object = {}) -> void
+        #drawFeature(tile: U3dQuadTile, opt: object = {}) -> number | undefined
             의존:
                 U3dImageLayer — 기반 레이어의 상태·문맥 조회; 속성 읽기: {_terrainDecalManager}
                 U3dImageLayer — tile 작업 상태와 렌더 순서; 함수: {setStateTile(), resetStateTile(), resetStateTileByKey(), getRenderOrder()}
@@ -624,8 +632,9 @@ U2dVectorShaderLayer extends U3dImageLayer 클래스 정의
                 UDEF — 작업과 형상 종류; 상수: {TILE_STATE._loading, TILE_STATE._end, MEASURE_TYPE.LINESTRING, MEASURE_TYPE.MULTILINESTRING, MEASURE_TYPE.POLYGON, MEASURE_TYPE.MULTIPOLYGON, MEASURE_TYPE.POINTBUFFER}
             동작:
                 tile·mesh·geometry가 없으면 끝낸다. loading 상태로 바꾸고 tile이 폐기되었으면 상태를 초기화한 뒤 끝낸다.
-                연결 ID가 없으면 runtime revision·렌더 순서·identity를 정한다. source를 confirmed-empty로 완료시키고 빈 payload 제거를 요청한 뒤 end와 상태 초기화를 수행한다.
-                ID마다 runtime entry→UID→ID 순으로 feature를 찾고 선·복합선·면·복합면·PointBuffer만 모은다. runtime source로 동기화한 뒤 ID별 표시값을 mesh.visible로 대입하고 tile을 end·초기화한다.
+                연결 ID에서 지원하는 형상을 수집하고 lod가 있는 도형만 selectTerrainDecalLodFeatures로 선별한다. 기존 도형은 개수 제한에 포함하지 않고 순서를 보존한다.
+                표시 결과가 비면 원본 타일 연결은 유지하고 runtime revision·렌더 순서·identity를 정한다. source를 confirmed-empty로 완료시키고 빈 payload 제거를 요청한 뒤 end와 상태 초기화를 수행한다.
+                표시 도형과 선별 전 개수를 runtime source로 동기화한 뒤 ID별 표시값을 mesh.visible로 대입하고 tile을 end·초기화한다. 선별 후 도형 수를 반환한다.
         #addGeomReadFormat(data: Array<DeferredPromise>, sourceCRS: string, create: Function, callback: Function) -> Promise<void>
             처리 기준: 입력 또는 create가 undefined/null이거나 레이어가 폐기되었으면 이유 없이 reject한다. 파서·callback·등록·마지막 tile 동기화 오류는 원래 오류로 거부한다.
             의존:
@@ -637,6 +646,12 @@ U2dVectorShaderLayer extends U3dImageLayer 클래스 정의
                 한 항목을 create(param, sourceCRS)로 읽고 geometry가 있는 feature만 남겨 도형 목록으로 바꾼다.
                 도형마다 callback(geom, 전체 누적 index)을 먼저 실행하고 index를 올린 다음 addGeometry를 호출한다. 등록된 측정 feature를 누적하며 읽은 원본에 _userEdit·_userDraw=true를 기록한다. callback의 Promise 반환을 기다리지는 않는다.
                 배열 입력은 reduce로 Promise 체인을 만들어 순차 처리하고 단일 입력은 한 번 처리한다. 모두 끝나면 누적 feature의 표시 tile을 runtime-add로 동기화한 뒤 외부 Promise를 값 없이 resolve한다. 이 마지막 동기화의 반환을 await하지는 않는다.
+        #getCircleTileBounds(tiles: Array<U3dQuadTile>) -> Array
+            동작:
+                같은 커밋의 단일 원이 쓸 타일 키와 유효 범위를 한 번 수집한다. 숨은 자식과 전환 중인 표시 부모도 검사한다. 커밋 이후에는 보관하지 않는다.
+        #canReuseCircleTiles(feature: UMeasureFeature, keys: Set<string>, bounds: Array, level: number) -> boolean
+            동작:
+                새 반경과 테두리 여백으로 직사각형 및 모서리 교차를 검사한다. 교차 타일의 수, 도형의 키 집합과 타일별 도형 ID가 모두 일치해야 기존 연결을 유지한다.
         #commitRuntimeFeatureUpdates(updates: Array<RuntimeFeatureUpdate>) -> Promise<Array<boolean>>
             의존:
                 U3dImageLayer — 기반 레이어의 상태·문맥 조회; 속성 읽기: {_terrainDecalManager}
@@ -646,7 +661,7 @@ U2dVectorShaderLayer extends U3dImageLayer 클래스 정의
                 UDrawArg — 프레임 갱신; 함수: {setUpdateDate()}
             동작:
                 배열이 아니거나 비면 resolve([])다. 묶음 동안 flush·revision 무효화·dirty revision 재사용·runtime feature 집합을 따로 유지한다. 반경 요청이 하나라도 있으면 현재 캐시 tile 목록을 한 번 얻어 공유한다.
-                이미 등록 해제된 원본의 변경은 건너뛴다. 원본+도형 변경은 형상 경로, 나머지는 스타일 경로로 적용하되 payload 동기화는 뒤로 미룬다.
+                이미 등록 해제된 원본의 변경은 건너뛴다. 기본 화면 반경의 동기 갱신은 같은 호출에서 계산한 투영을 확정 시 한 번만 사용한다. 기존 변경과 병합되거나 지연·재시도·초기화된 요청, 개별 반경이 다른 원은 확정 시점에 다시 계산한다. 단일 원의 연결이 같으면 타일별 revision과 표시 여부를 묶음당 한 번 처리하고 최종 payload는 새 반경으로 갱신한다. 나머지는 기존 형상·스타일 경로로 처리한다.
                 WFS가 아닌 runtime feature를 모은다. 반경 변경이 적용되면 최초·현재 tile을 합쳐 update에 확정하고 geom·dynamicRadiusRequest를 제거하여 표시 재시도에 중간 변환을 반복하지 않는다.
                 원본 SourceEntry의 dirty tile은 cache payload를 지우고 원격 응답을 재처리한 뒤 dirty 목록을 비운다. runtime 확정 payload를 준비하고 연결 tile을 한 묶음으로 동기화한다.
                 flush 대상이 없거나 manager flush API가 없으면 프레임 갱신 후 resolve([])다. 대상이 있으면 표시 묶음을 선별한다. 숨은 tile의 차단 source 또는 없는 target binding은 제외하고, 현재 표시·표시 의도·LOD 대기·제거 보류 tile을 포함한다.
@@ -668,8 +683,8 @@ U2dVectorShaderLayer extends U3dImageLayer 클래스 정의
         #applyRuntimeFeatureStyleUpdate(feature: undefined | UMeasureFeature, opt: Partial<{invalidatedRevisionTileKeys: Set<string>, reuseDirtyRevisionTileKeys: Set<string>, deferPayloadSync: boolean, previousTileKeys: Array<string>, dynamicRadiusRequest: {radius: number, reset: boolean}, candidateTiles: Array<U3dQuadTile>}> = {}) -> Set<string>
             의존: U3dImageLayer — 현재 cache tile; 속성 읽기: {_drawArg}
             동작:
-                feature가 없거나 WFS이면 빈 Set이다. 반경 요청이 있으면 현재 투영을 적용한다. previousTileKeys 배열이 있고 새 반경 요청이 없으면 공간 연결이 이미 확정된 것으로 본다.
-                그렇지 않으면 이전·현재 대상 키를 조회하고 tile 연결을 다시 계산한다. 두 영역의 revision을 묶음당 한 번만 올린다. 새로 이탈한 binding을 제거하고 이탈 payload는 style 변경으로 지연 제거한다.
+                feature가 없거나 WFS이면 빈 Set이다. 반경은 커밋에서 계산한 값을 사용한다. previousTileKeys 배열이 있고 새 반경 요청이 없으면 공간 연결이 이미 확정된 것으로 본다.
+                반경을 갱신할 때는 커밋에서 합친 예약 당시와 현재의 키 목록을 재사용한다. 연결이 확정되지 않았으면 다시 계산하고 연결 결과의 Set으로 이탈을 판정한다. 두 영역의 revision을 묶음당 한 번만 올린다. 이탈한 타일이 있을 때만 binding과 payload를 정리한다.
                 제거된 살아 있는 tile과 이전에 표시된 살아 있는 tile을 flush Set에 넣는다. payload 동기화가 미뤄지지 않았으면 현재 feature target을 동기화하여 합친 뒤 반환한다.
         #isFeatureUpdateInFlight() -> boolean
             의존: UShaderTerrainDecalManager — 소유자의 진행 여부; 함수: {_hasTerrainFeatureUpdateInFlight()}
@@ -739,7 +754,7 @@ U2dVectorShaderLayer extends U3dImageLayer 클래스 정의
                 runtime 피처이면 진행 중 작업이 없을 때 이전 타일 키를 얻는다. 이전 키가 있고 동적 반경 요청이 없으며 extent API가 있으면 현재 타일을 다시 묶고 빠진 타일의 바인딩을 제거한다.
                 runtime 갱신은 큐에 병합하고 flush를 예약한다.
 
-        #collectRuntimeFeatureVisibleTileCandidates(feature: UMeasureFeature, candidateTile: U3dQuadTile, candidateTiles: Array<U3dQuadTile>, runtimeEntry: FeatureEntry) -> Set<string>
+        #collectRuntimeFeatureVisibleTileCandidates(feature: UMeasureFeature, candidateTile: U3dQuadTile, candidateTiles: Array<U3dQuadTile>, runtimeEntry: FeatureEntry, preparedInput?: U2dVectorRuntimeBindingInput) -> Set<string>
             의존:
                 U3dImageLayer — 기반 레이어의 상태·문맥 조회; 속성 읽기: {_drawArg}
                 UMeasureFeature — 식별자·geometry 조회; 함수: {getId(), getGeometry()}
@@ -749,8 +764,8 @@ U2dVectorShaderLayer extends U3dImageLayer 클래스 정의
                 defined — 피처 ID 존재 판정; 함수: {defined()}
             동작:
                 ID가 nullish이면 빈 Set을 반환한다. 전달된 runtimeEntry를 우선하고 없을 때만 조회하여 기존 tileKeys Set을 재사용한다. geometry가 없으면 기존 Set을 반환한다.
-                candidateTile이 truthy일 때만 진행 중 변경을 조회한다. 그렇지 않으면 false를 넘겨 runtime binding 입력을 얻으며 extent가 없으면 기존 Set을 반환한다.
-                레벨마다 stroke padding을 한 번 계산한다. maxStrokeWidth가 있으면 실제 축척으로 환산하고 없으면 스타일 기반 padding을 구한다. 확장 타일과 extent가 겹치고 분할 검색 또는 geometry 교차가 명시적 false가 아닌 경우를 후보로 인정한다.
+                단일 타일에서 먼저 확인한 원형 도형의 확정 입력을 우선 사용한다. 입력이 없으면 단일 타일의 경우에만 진행 중 변경을 조회해 범위를 계산하고, extent가 없으면 기존 Set을 반환한다.
+                도형마다 선 여백을 한 번 계산하고, 레벨별 스타일 함수가 있으면 각 레벨에서 따로 구한다. 확정된 여백은 그대로 사용한다. 단일 동적 원에 레벨별 스타일이 없으면 선 여백까지 반영한 범위와 겹치는 타일만 관리자에 보낸다. 경계가 명백히 떨어진 후보는 정밀 교차용 배열을 생성하지 않는다. 확장 타일과 extent가 겹치고 분할 검색 또는 geometry 교차가 명시적 false가 아닌 경우를 후보로 인정한다.
                 manager가 있으면 위 교차 callback·최소 레벨·fallback 판정 callback과 후보를 전달하고 반환 Set을 사용한다.
                 manager가 없으면 단일 candidateTile, candidateTiles, 캐시 타일 순서로 후보 입력을 선택한다. 처분된 타일·비유한 경계는 제외하고 최소 레벨 미만은 현재 보이는 fallback만 허용한다.
                 통과 타일의 drawFeatureIds에 ID가 아직 없으면 false로 등록하고 tileKeys에 키를 추가한다. entry가 있으면 같은 Set을 저장하여 반환한다.
@@ -762,7 +777,7 @@ U2dVectorShaderLayer extends U3dImageLayer 클래스 정의
                 레이어·타일 처분, falsy 키, 비유한 레벨·경계면 종료한다. 최소 레벨 미만은 현재 보이는 fallback 타일만 허용한다.
                 현재 바인딩 revision·스타일 revision·타일 레벨·좌표·경계를 signature로 만든다. 스타일 함수가 없거나 layer 모드이며 기존 ID 수·전체 연결이 같으면 순회 없이 반환한다.
                 현재 runtimeFeatureBySource Map을 캡처해 순회한다. 도중 레이어·타일이 해제되거나 Map이 교체되면 종료하고, 최신 entry가 아닌 피처와 runtime이 아닌 항목은 건너뛴다.
-                이미 entry와 drawFeatureIds 양쪽에 연결된 타일은 건너뛴다. 진행 중 갱신이 없으면 레벨별 타일 범위를 먼저 검사한 뒤 실제 교차 후보를 연결한다.
+                이미 entry와 drawFeatureIds 양쪽에 연결된 타일은 건너뛴다. 진행 중 갱신이 없으면 레벨별 타일 범위를 먼저 검사한다. 레벨별 스타일 함수를 쓰지 않는 원형 도형은 확정된 반경과 선 여백까지 반영한 범위가 타일에서 벗어나면 관리자 조회를 건너뛴다. 경계에 닿은 후보는 정밀 교차 판정으로 연결한다.
                 연결 후 타일의 피처 ID 수가 증가했을 때만 runtime source revision을 무효화한다. 순회 중 Map·revision·수명이 바뀌지 않았으면 현재 ID와 signature를 기존 준비 기록에 저장한다.
 
         #syncRuntimeFeatureVisibleTiles(feature: UMeasureFeature|ol.Feature, opt: object = {}) -> Array<string>
@@ -976,7 +991,7 @@ U2dVectorShaderLayer extends U3dImageLayer 클래스 정의
                 defined — 안정 원본 ID 판정; 함수: {defined()}
             동작: 좌표가 없거나 확장할 polygon 링이 없는 원본은 제외한다. WFS 대표를 만들고 preparedSources에 넣는다. 안정 ID가 있고 아직 원본 geometry가 없는 대표만 전체 geometry를 연결한다.
 
-        async #prepareFetchedTileFeatures(tile: U3dQuadTile, features: Array<object>, completeGeometry: boolean, isCurrent: function(): boolean) -> Promise<undefined | {features: Array<object>, measureFeatures: Array<UMeasureFeature> | undefined, preparedSources: Set<UMeasureFeature>}>
+        async #prepareFetchedTileFeatures(tile: U3dQuadTile, features: Array<object>, completeGeometry: boolean, isCurrent: function(): boolean) -> Promise<undefined | {features: Array<object>, measureFeatures: Array<UMeasureFeature> | undefined, preparedSources: Set<UMeasureFeature>, preparedPayloads?: WeakSet<TerrainFeature>, registration?: WfsRegistration}>
             의존:
                 forceYield — 1.75ms 준비 예산 후 화면 갱신 뒤 Task에서 재개하는 지역 이름; 함수: {yieldForRendering()}
                 Web API — 준비 경과 측정; 함수: {performance.now()}
@@ -984,7 +999,8 @@ U2dVectorShaderLayer extends U3dImageLayer 클래스 정의
                 이번 준비 호출에만 사용할 searchGeometries Map을 만들고 모든 면 조각 가공에 전달하여 같은 전체 원본의 중복 파싱을 피한다.
                 결과·임시 측정 피처·준비 source 집합을 만들고 완료 여부를 false로 둔다. processMaterial이 override되었거나 tile mesh/drawArg가 없으면 전체 원본 준비(요청 시)·피처 확장·스타일 설정 후 현재 요청일 때 원본 확장 목록만 반환한다.
                 기본 경로는 원본마다 현재 요청인지 확인한다. completeGeometry가 truthy일 때만 전체 원본을 준비한다. 확장 피처별 해석 스타일이 truthy이면 적용하고, register=false로 측정 피처를 준비한다. 검증된 등록 피처를 재사용했으면 기존 원본 입력도 결과에 보관하며 그 외에는 새 입력을 보관한다.
-                원본/확장 피처 경계에서 예산이 지났으면 양보하며 복귀 후 현재 요청 여부를 다시 확인한다. 무효화면 undefined다.
+                측정 피처가 512개를 넘으면 등록 항목과 타일 점유를 요청 내부에 준비한다. 64개마다 경과 시간을 확인해 1.75ms를 사용하거나 512개를 모으면 다음 화면 갱신 기회까지 기다린다. 일반 경로는 같은 순서로 버전 해시도 이어 계산한다. 공유 등록부와 타일 캐시에는 아직 넣지 않는다.
+                원본/확장 피처 경계에서 예산이 지났으면 양보한다. 앞선 타일 반영이 예산을 쓴 경우 같은 레이어의 새 응답과 재개하는 준비 작업도 해당 대기가 끝난 뒤 요청 유효성을 확인한다. 무효화면 undefined다.
                 정상 완료는 원본 확장 목록·측정 목록·준비 source Set을 반환한다. 완료되지 않은 모든 종료/오류는 finally에서 _featureEntryKey가 없는 측정 조각만 분리하고 preparedSources에 있는 원본은 모두 분리한다.
 
         setSourceGeometry(feature: UMeasureFeature, source: object | U2dGeometry) -> U2dGeometry
@@ -1057,13 +1073,13 @@ U2dVectorShaderLayer extends U3dImageLayer 클래스 정의
                 기존 표시 geometry와 타입이 같으면 flat 좌표·layout·링 ends를 복사하여 같은 객체를 갱신한다. 타입이 다르면 원본 geometry 복제본으로 교체한다.
                 point는 반경도 복사한다. 원래 조각들의 연결 타일 키를 dirtyTileKeys에 누적하여 이후 표시 교체에서 사용한다.
 
-        #registerFeature(measureFeature: UMeasureFeature, origin: FeatureOrigin, sourceFeature: object) -> FeatureEntry | undefined
+        #registerFeature(measureFeature: UMeasureFeature, origin: FeatureOrigin, sourceFeature: object, staged?: FeatureEntry) -> FeatureEntry | undefined
             의존:
                 defined — 선택 source·기존 키 판정; 함수: {defined()}
             동작:
                 피처가 없으면 undefined다. getId 또는 uid와 origin으로 entry 키를 만든다.
                 같은 키가 있으면 다른 이전 피처의 source 연결을 해제하고 키를 비운 뒤 새 피처로 교체한다. sourceFeature가 defined인 경우만 원본을 바꾸며 기존 entry를 반환한다.
-                같은 피처의 이전 키 entry가 있으면 기존 tileKeys 등은 보존한 채 Map 키와 origin을 옮기고 sourceFeature가 defined일 때만 source를 교체한다. 없으면 새 tileKeys Set을 가진 entry를 만들어 연결·반환한다.
+                같은 피처의 이전 키 entry가 있으면 기존 tileKeys 등은 보존한 채 Map 키와 origin을 옮기고 sourceFeature가 defined일 때만 source를 교체한다. 없으면 해당 피처와 원본이 일치하는 미공개 등록 항목을 사용하거나 새 tileKeys Set을 가진 entry를 만들어 연결·반환한다.
                 등록 교체 전후 점별 화면 반경을 비교하여 runtime 동적 점이 생기거나 바뀌면 manager 등록을 맞춘다.
 
         _getFeatureEntry(featureOrId: UMeasureFeature | string | number | undefined, origin: FeatureOrigin) -> FeatureEntry | undefined
@@ -1205,9 +1221,10 @@ U2dVectorShaderLayer extends U3dImageLayer 클래스 정의
                 타일을 loading으로 만들고 source pending에 요청 토큰·revision을 기록한다. queue 취소 handle을 해당 키에 저장하고 현재 mesh와 manager generation을 캡처한다. owner ID·우선순위·취소 callback·TTL과 onResult 후처리로 queue 실행을 기다린다. 응답 파싱·피처 준비·등록까지 같은 요청 슬롯의 수명에 포함한다. 기본 WFS 취소 handle에는 현재 요청 검증을 공유하는 임시 재상속 callback을 두며, 자기 응답 캐시 또는 terminal 상태가 있으면 실행하지 않는다. 초기 상속과 늦은 부모 결과의 재상속은 같은 callback을 사용한다. 외부 렌더 순서를 계산한 뒤에도 원래 요청의 token·세대·mesh·스타일·취소를 다시 확인하고 이전 상속본만 갱신한다.
                 기본 createTileSourceRequest 경로이면 대기 중에도 가장 가까운 부모의 벡터 자료를 자식에 임시 연결하고, 실제 요청·양보 경계마다 토큰·레이어/타일 처분·styleRevision·mesh·generation·명시 취소를 검사한다. 다른 요청 토큰이면 그 상태를 덮어쓰지 않는다. 스타일만 바뀌었고 살아 있으면 retry-latest, 그 외는 invalidated로 완료한다.
                 JSON features가 배열이 아니면 재시도를 예약하고 failed/invalid-response로 종결한다. 유효 응답은 재시도 상태를 지우고 query padding을 저장한다.
-                비어 있지 않은 응답은 전체 원본 필요 여부와 현재성 callback을 전달해 피처를 준비한다. 준비 후 무효화되었으면 미등록 조각과 준비 대표를 해제한다.
+                비어 있지 않은 응답은 전체 원본 필요 여부와 현재성 callback을 전달해 피처를 준비한다. 기본 경로에서 직전 타일 반영이 WFS 준비 시간 예산을 사용했으면 다음 화면 갱신 기회까지 기다린다. 대기 후 토큰·취소·스타일을 다시 확인하며, 무효화되었으면 미등록 조각과 준비 대표를 해제한다.
                 최종 피처가 비었으면 WFS 피처를 비우고 confirmed-empty 상태와 토큰을 기록한 뒤 payload를 정리한다. 실패·취소를 빈 응답으로 바꾸지 않는다.
-                임시 측정 피처가 있으면 원본 feature._style이 truthy일 때만 스타일을 반영한다. 스타일 유무와 무관하게 대표/entry/타일 연결을 확정한다.
+                대량 응답은 최종 공개 전에 같은 레이어의 다른 응답을 대기시키고 화면 갱신 기회를 한 번 더 준다. 취소·교체를 다시 확인해 유효한 경우에만 한 번에 등록하고 지형 관리자에 전달한다. 대기 예약이 거부되어도 잠금을 해제한다.
+                임시 측정 피처에 원본 스타일이 있으면 반영한다. 대량 응답에서 이미 설정한 기본 스타일은 공유 피처나 사용자 콜백이 없으면 다시 적용하지 않는다. 스타일 유무와 무관하게 대표/entry/타일 연결을 확정한다.
                 임시 측정 목록의 유무와 관계없이 원본 목록을 캐시에 저장하고 재질 payload를 처리한 뒤 available로 종결하고 타일 진행을 요청한다.
                 명시 취소가 아닌 현재 요청은 AbortError이면 cancelled, 일반 오류이면 failed로 종결한다. 명시 취소·처분은 재시도하지 않고 나머지 유효 revision은 재시도를 예약한다. AbortError는 일반 오류 안내 없이 종료한다.
                 finally는 현재 cancel handle 소유권을 확인한 경우에만 해당 키 상태를 삭제·종결한다. retry-delayed가 아니면 타일 상태를 초기화한다. 정리 자체가 실패해도 completePreparation(result, ownsCurrentRequestState)는 내부 finally에서 실행하여 결과와 현재 요청 소유 여부를 전달한다. callback 자체의 예외는 전파된다.
@@ -1398,10 +1415,14 @@ U2dVectorShaderLayer extends U3dImageLayer 클래스 정의
                 레이어 this에 결합한 reader가 실행될 때 TopoJSON 형식 객체를 첫 reader 실행에서만 만들고 이후 재사용하며 sourceCRS에서 레이어 좌표계로 피처를 읽는다.
                 reader와 callback을 공통 추가 처리에 전달하여 성공은 이행, 실패는 거부로 연결한다.
 
-        addGeometry(geom: U2dGeometry) -> undefined
-            동작: 도형을 runtime 등록 처리에 전달한다.
+        addGeometry(geom: U2dGeometry, options?: {lod?: RuntimeGeometryLod}) -> undefined
+            lod를 생략한 신규 도형은 기존처럼 항상 선별 대상에서 제외한다. 빈 객체를 넣으면 레이어 profile과 filter에 참여한다.
+            minTerrainLevel은 표시를 시작할 지형 레벨, lodPriority는 우선순위, lodGroupKey는 함께 선별할 그룹이다.
+            예시 `layer.addGeometry(line, {lod: {minTerrainLevel: 11, lodPriority: 80, lodGroupKey: 'fault-1'}})`
+            원본 속성이 등록 기본값보다 우선하며 속성을 지우면 기본값을 사용한다. 선택 및 강조 시에는 단계 제한을 적용하지 않는다.
+            동작: 도형과 lod 사본을 등록 처리에 전달한다.
 
-        #addRuntimeGeometry(geom: U2dGeometry, sourceMeasure: UMeasureFeature) -> void
+        #addRuntimeGeometry(geom: U2dGeometry, sourceMeasure?: UMeasureFeature, lod?: RuntimeGeometryLod) -> void
             의존:
                 U3dImageLayer — 기반 레이어의 상태·문맥 조회; 속성 읽기: {_disposed, _drawArg}
                 defined — 입력 존재 여부; 함수: {defined()}
@@ -1410,7 +1431,7 @@ U2dVectorShaderLayer extends U3dImageLayer 클래스 정의
                 UDrawArg — 갱신 날짜 통지; 함수: {setUpdateDate()}
             동작:
                 geom이 없거나 U2dGeometry가 아니거나 도형·레이어가 해제되었거나 실제 geometry가 없으면 반환한다.
-                같은 원본 피처가 이미 runtime Map에 있으면 변경 처리만 하고 반환한다.
+                같은 원본 피처가 이미 runtime Map에 있으면 새로 지정한 lod만 교체하고 변경 처리를 요청한다. 옵션을 생략하면 등록된 설정을 유지한다.
                 원본에 사용자 편집 표식을 기록하고 ID가 없으면 ol_uid를 넣는다. 같은 runtime ID를 다른 원본이 차지하면 오류를 던진다.
                 원본을 등록하고, 등록 중 레이어 해제·Map 교체·entry 교체가 발생하지 않았는지 확인한다.
                 sourceMeasure가 없으면 사용자 도형을 소유하지 않는 원본 연결로 기록한다.
@@ -1881,7 +1902,7 @@ getVectorSearchPartsExtent(parts: Array<U2dVectorSearchPart>) -> Array<number>
     동작: 각 조각 points의 XY 최소·최대를 구하되 조각 radius만큼 확장한다. 점이 하나도 없으면 Infinity·-Infinity 초기 경계가 남는다.
 
 vectorSearchPartsIntersectExtent(parts: Array<U2dVectorSearchPart>, extent: Array<number>) -> boolean
-    동작: extent를 사각 polygon 조각으로 만들어 하나라도 교차하는 조각이 있는지 반환한다.
+    동작: 단일 원은 중심과 사각 영역의 최근접점 사이 거리를 반경과 비교한다. 허용 오차는 1e-6이다. 그 외에는 extent를 사각 polygon 조각으로 만들어 하나라도 교차하는 조각이 있는지 반환한다.
 
 getVectorSearchParts(geometry: OLGeometry) -> Array<U2dVectorSearchPart>
     의존: ol — 형상 종류·좌표·원형 및 복합 형상 조회; 함수: {geom.Geometry.getType(), geom.Geometry.getCoordinates(), geom.GeometryCollection.getGeometries(), geom.Circle.getCenter(), geom.Circle.getRadius()}
@@ -1998,7 +2019,7 @@ resolveTerrainTargetRenderOrder(layer: U2dVectorShaderLayer, tile: U3dQuadTile) 
 createTerrainLayerSourceIdentity(layer: U2dVectorShaderLayer, sourceKey: string, sourceRevision: number | undefined) -> TerrainSourceIdentity | undefined
     동작: sourceRevision이 Number.isFinite를 통과하지 못하면 undefined다. source ID·문자열 레이어 이름, namespace/property/geometry 버전 1, epoch 0과 숫자 revision을 묶어 반환한다.
 
-getTerrainTileSourceRevision(tileKey: string, sourceKey: string, features: Array<UMeasureFeature> = [], name: string, layerRevision: number = 0, featureStates: Array<{feature: object, revision: number, geometryRevision: number, propertyRevision: number, styleRevision: number, drawSequence: number, vectorCount: number}>) -> number
+getTerrainTileSourceRevision(tileKey: string, sourceKey: string, features: Array<UMeasureFeature> = [], name: string, layerRevision: number = 0, featureStates: TerrainRevisionState[], range?: {start: number, end: number, hash?: number}) -> number
     의존:
         hashTerrainSignatureValue — 로컬 별칭 hashTerrainValue를 통한 revision 값 해시 누적; 함수: {hashTerrainSignatureValue()}
         resolveTerrainDecalLodFeatureValue — LOD 속성 해석; 함수: {resolveTerrainDecalLodFeatureValue()}

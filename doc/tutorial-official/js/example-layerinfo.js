@@ -6,6 +6,12 @@
  * 생성 순서와 가시화 판단은 `example-runtime.js`가 담당합니다.
  */
 
+// Node 검증 도구는 원본 설정을, 브라우저는 앞서 로드된 공개 스크립트를 사용한다.
+const proxyConfig = '../../_proxy.config.js';
+const GeOnDT_Proxy_Prefix = (import.meta.env?.SSR ?? (typeof document === 'undefined'))
+    ? (await import(/* @vite-ignore */ proxyConfig)).GeOnDT_Proxy_Prefix
+    : globalThis.GeOnDT_Proxy_Prefix;
+
 /**
  * 이름으로 선택할 수 있는 배경지도 목록입니다.
  * @type {Readonly<Record<string, Readonly<Record<string, unknown>>>>}
@@ -24,7 +30,7 @@ export const BASE_LAYER_PRESETS = Object.freeze({
  */
 export const TERRAIN_LAYER_PRESET = Object.freeze({
     name: 'Korea Terrain',
-    baseurl: 'https://3d-dev.geon.kr/data/height/Float4/DEM/Korean_peninsula/',
+    baseurl: `${GeOnDT_Proxy_Prefix}/data/height/Float4/DEM/Korean_peninsula/`,
     ext: '.umf',
     reverseY: true,
     minlevel: 9,
@@ -44,25 +50,36 @@ export const TERRAIN_LAYER_PRESET = Object.freeze({
  */
 export const TERRAIN_LOCALHOST_BASEURL = '';
 
+const SEOUL_U3F_BASE_URL = `${GeOnDT_Proxy_Prefix}/data/model-2.2-webp/seoul/`;
+const SEOUL_U3F_OPTIONS = Object.freeze({
+    minlevel: 17,
+    maxlevel: 17,
+    useproxy: false,
+    compressmodel: true,
+    isShareMaterial: false,
+    makeU3FPackage: 1
+});
+
 /** 공통 모델 그룹 프리셋. 개별 모델의 생성·표시는 Runtime이 담당합니다. */
 export const MODEL_LAYER_PRESETS = Object.freeze({
     seoul_u3f: Object.freeze({
         name: 'seoul_u3f',
-        baseurl: 'https://3d-dev.geon.kr/data/model-2.2-webp/seoul/',
+        title: '서울 건물',
+        baseurl: SEOUL_U3F_BASE_URL,
         models: Object.freeze([
             'dobonggu', 'dongdaemungu', 'dongjakgu', 'eunpyeonggu', 'gangbukgu', 'gangdonggu',
             'gangnamgu', 'gangseogu', 'geumcheongu', 'gurogu', 'gwanakgu', 'gwangjingu',
             'jungnanggu', 'mapogu', 'nowongu', 'seochogu', 'seodaemungu', 'seongbukgu',
             'seongdonggu', 'songpagu', 'yangcheongu', 'yeongdeungpogu', 'yeouido'
         ]),
-        options: Object.freeze({
-            minlevel: 17,
-            maxlevel: 17,
-            useproxy: false,
-            compressmodel: true,
-            isShareMaterial: false,
-            makeU3FPackage: 1
-        })
+        options: SEOUL_U3F_OPTIONS
+    }),
+    yeouido_u3f: Object.freeze({
+        name: 'yeouido_u3f',
+        title: '여의도 건물',
+        baseurl: SEOUL_U3F_BASE_URL,
+        models: Object.freeze(['yeouido']),
+        options: SEOUL_U3F_OPTIONS
     })
 });
 
@@ -77,10 +94,10 @@ export const MODEL_LAYER_PRESETS = Object.freeze({
  * @type {ReadonlyArray<string>}
  */
 export const LOCALHOST_BLOCKED_DATA_SERVERS = Object.freeze([
-    'https://dt-data.mappick.co.kr/ServiceData/dem/DEM_4/Korean_peninsula/',
-    'https://dt-data.mappick.co.kr/ServiceData/model-2.2-webp/',
-    'https://dt-data.mappick.co.kr/ServiceData/component/',
-    'https://3d-dev.geon.kr/data/component/',
+    `${GeOnDT_Proxy_Prefix}/dt-data/dem/DEM_4/Korean_peninsula/`,
+    `${GeOnDT_Proxy_Prefix}/dt-data/model-2.2-webp/`,
+    `${GeOnDT_Proxy_Prefix}/dt-data/component/`,
+    `${GeOnDT_Proxy_Prefix}/data/component/`,
     // U3F 모델 목록 API는 selectModel과 analysisHeightLegend가 함께 사용하는 공통 조회 주소입니다.
     'https://3d.geon.kr/v1/'
 ]);

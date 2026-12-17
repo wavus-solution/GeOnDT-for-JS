@@ -4,7 +4,7 @@
 
 ## 1. 개요
 
-Y축 방향의 원기둥·원뿔대·원뿔을 만들고 위도 크기 보정과 형상 직접 변환을 제공한다. U3dGeometry에 UMesh를 mixin으로 연결하며 기본 외곽선은 켜진다. 외곽선 생성 전략은 현재 형상을 받아 원둘레와 시점별 옆면 윤곽을 만들고 수명 관리는 U3dOutline에 위임한다.
+Y축 방향의 원기둥·원뿔대·원뿔을 만들고 위도 크기 보정과 형상 직접 변환을 제공한다. U3dGeometry에 UMesh를 mixin으로 연결하며 기본 외곽선은 켜진다. _createOutline 훅은 현재 형상을 받아 원둘레와 시점별 옆면 윤곽을 만들고 수명 관리는 U3dOutline에 위임한다.
 
 ## 3. 정규 자연어 수도코드
 
@@ -41,7 +41,7 @@ U3dCylinder extends U3dGeometry 클래스 정의
         topimage 재질 생성 시 쓰는 로더다.
     _googleScale: number = 1
         형상 크기에 적용하는 위도 보정 배율이다.
-    _outline: Mesh | undefined
+    _outline: UGeometryOutlineMesh | undefined
         컨트롤러가 관리하는 현재 외곽선이다.
     material: Material | Array<Material>
         현재 렌더 재질이다.
@@ -56,18 +56,17 @@ U3dCylinder extends U3dGeometry 클래스 정의
         의존:
             defined — 재질 종류 선택·색상 생성·이미지 로드; 함수: {defined()}
             THREE — 재질 종류 선택·색상 생성·이미지 로드; 함수: {Color(), MeshBasicMaterial(), MeshLambertMaterial(), MeshStandardMaterial(), TextureLoader()}
-        동작: 형상을 만든 뒤 basic은 양면 MeshBasicMaterial, topimage는 옆면·이미지 윗면·밑면 재질 배열, standard는 roughness 0.6·metalness 0.1인 양면 MeshStandardMaterial, 그 외 문자열은 양면 MeshLambertMaterial로 만든다. 정의된 opacity는 배열의 각 재질에도 반영한다. wireframe이 참이면 재질에 직접 설정한다.
+        동작:
+            basic은 양면 MeshBasicMaterial, topimage는 옆면·이미지 윗면·밑면 재질 배열, standard는 roughness 0.6·metalness 0.1인 양면 MeshStandardMaterial, 그 외 문자열은 양면 MeshLambertMaterial로 만든다. 정의된 opacity는 배열의 각 재질에도 반영한다. wireframe이 참이면 재질에 직접 설정한다.
+            재질 설정 뒤 본체 형상과 외곽선을 만든다. 기본 불투명 재질 정렬에서 본체의 깊이 보정 콜백이 첫 색상 프레임의 외곽선보다 먼저 실행되도록 생성 순서를 유지한다.
     _updateCylinderGeometry() -> void
         의존:
             defined — 본체 형상 생성과 교체; 함수: {defined()}
             THREE — 본체 형상 생성과 교체; 함수: {CylinderGeometry()}
-        동작: 반지름과 높이에 _googleScale을 곱하여 CylinderGeometry를 만든다. 기존 본체 형상을 해제하고 교체한 뒤 생성 전략을 갱신한다.
-    _updateOutline() -> void
-        의존:
-            U3dGeometry — 현재 형상의 전략과 수명 관리; 함수: {_replaceOutline(), _createEdgeOutline(), _createOutlineSegments()}
-            createCylinderOutlineGeometry — 단면과 옆면 윤곽; 함수: {createCylinderOutlineGeometry(), bindCylinderOutlineSilhouette()}
-            U3dLine — 인덱스 선분 생성; 생성자: {U3dLine}
-        동작: CylinderGeometry에는 원둘레·옆면 실루엣 전략을 등록하고 임시 추출 형상은 finally에서 해제한다. setGeometry로 다른 형상을 받으면 임계각 1도의 U3dLine 모서리 전략을 사용한다. 표시 전환과 외부 형상 교체는 저장한 전략을 공통 컨트롤러가 실행한다.
+            U3dOutline(_outlineController) — 외곽선 갱신; 함수: {_update()}
+        동작: 반지름과 높이에 _googleScale을 곱하여 CylinderGeometry를 만든다. 기존 본체 형상을 해제하고 교체한 뒤 공통 컨트롤러에 외곽선 갱신을 요청한다.
+    override _createOutline(geometry: BufferGeometry) -> UGeometryOutlineMesh | undefined
+        의존: U3dOutline(INTERNAL) — 원통 또는 교체 형상의 공통 생성; 함수: {createCylinderOutline()}
     setRotateXFromGeometry(x: number) -> void
         의존:
             defined — 기존 형상 판정과 회전 행렬 생성; 함수: {defined()}
@@ -114,5 +113,8 @@ validateCylinderParam(param: U3dCylinderCO) -> void
         defined — 수치·boolean 입력의 누락 판정; 함수: {defined()}
     동작: 반지름·높이는 0 이상, 둘레 분할은 3 이상 정수, 축 분할은 1 이상 정수, 각도는 0~2π의 유한수, 열린 끝·표시는 boolean인지 검사한다. null·undefined 입력은 건너뛴다. 잘못된 타입은 TypeError, 수치의 유한성·최소·최대·정수 경계 위반은 RangeError로 전달한다.
 ```
+
+- `Q-001` 확인 필요 (`U3dCylinder.js::_createOutline()`): 완전 원형 단면의 실체 외곽선은 기존 원둘레·옆면 접선을 안쪽 경계로 삼아 바깥에 배치하고 본체·지형과 실제 표면의 깊이를 비교한다. 확인: 미터·픽셀 모드에서 안쪽 기준 경계, 바깥 선폭과 원둘레·옆선 접합부가 의도에 맞는지 사용자 형상 검수 후 최종 승인해야 한다.
+- `Q-002` 확인 필요 (`U3dCylinder.js::_createOutline()`): 부분 원호·저분할 외곽선은 기존 추출 모서리와 접선 계산·원호 범위 판정을 유지한 실제 캡슐 튜브를 사용한다. 확인: 미터·픽셀의 절단 경계·저분할 모서리·원호 안팎 접선·반지름 0·본체와 지형 가림을 사용자 검수하고 최종 승인 뒤 원근·직교·회전·반사 변환·투명도·좌표 출력·자원 해제를 확인해야 한다. 이번 경로의 화면 결과와 성능은 미검증이다.
 
 > 공개 참조용 발췌본입니다. 비공개 구현 설명과 내부 관리 정보는 생략했습니다.

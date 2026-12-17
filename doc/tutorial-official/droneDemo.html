@@ -214,6 +214,7 @@
     </div>
 </div>
 
+<script src="../common/proxy-prefix.js"></script>
 <script src="../common/jquery/jquery-3.7.1.min.js"></script>
 <script src="../common/jquery/jquery-ui.min.js"></script>
 <script src="../common/bootstrap/bootstrap.min.js"></script>
@@ -224,7 +225,7 @@
 <script src="../common/dateformat.js"></script>
 <script src="../common/license.js"></script>
 <script src="js/layerInfo.js"></script>
-<script id="GeOnDT" src="../dist/GeOnDT.min.js"></script>
+<script id="GeOnDT" src="../../dist/GeOnDT.min.js"></script>
 <script id="execute-event">
     var strings = document.location.href.split('/');
     $('.execute-popup').click(function () {
@@ -427,7 +428,7 @@
         }
 
         const serverURL = 'https://3d.geon.kr/';
-        const dataServerUrl = 'https://dt-data.mappick.co.kr/ServiceData/';
+        const dataServerUrl = `${GeOnDT_Proxy_Prefix}/dt-data/`;
         const API_KEY = 'YKAFjxVvNJEA/S1xcEjprW49M6wQSAva3PC7u3KHJxrZ3ZaTVfN40QdiqzAYrFf5';
         const app = new Union3D.U3dAPP({
             containername: 'map',

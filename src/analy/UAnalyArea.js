@@ -78,7 +78,7 @@ class UAnalyArea extends UAnaly {
 
     /**
      * 면적 분석의 이름·라벨 그룹·입력 연결 상태를 초기화합니다.
-     * 앱은 상속 setApp()으로 별도 연결하며 opt는 부모 생성자에 전달하지 않습니다.
+     * 앱은 상속 setApp()으로 별도 연결합니다.
      *
      * @param {UAnalyAreaCO} [opt={}] 분석 이름을 지정하는 생성 옵션
      */
@@ -119,6 +119,7 @@ class UAnalyArea extends UAnaly {
         self._dblClickId = app.on('dblclick', self.onDblClick.bind(self), false, UDEF.createUUID());
         this._bindMeasureInput(this.onClick.bind(this), this.drawStop.bind(this));
         document.addEventListener('mousemove', self._boundMouseMove, false);
+        app._setDrawCursorActive?.(this, true, 'pencil');
     }
 
     /**
@@ -133,6 +134,7 @@ class UAnalyArea extends UAnaly {
         }
         // 화면 구독은 모드 전환 뒤에도 유지하고 이 분석이 등록한 입력만 해제합니다.
         this._isActive = false;
+        this._app?._setDrawCursorActive?.(this, false);
         this._unbindMeasureInput();
         this.clearMeasureFeatureSelection();
         const self = this;
@@ -189,9 +191,9 @@ class UAnalyArea extends UAnaly {
 
     /**
      * 위경도 좌표 배열을 측정점으로 추가하고 면적 라벨을 표시한 뒤 측정을 확정합니다. <br>
-     * 입력 배열을 교체하지 않으며 면적 수치를 반환하지 않습니다.
+     * 면적 수치를 반환하지 않습니다.
      *
-     * @param {Array<import('@UGPoint').UGPoint>} coordList WGS84 위경도 좌표계(EPSG:4326)의 x는 경도(도), y는 위도(도), z는 실제 높이(m)인 측정점 배열
+     * @param {Array<GeoPosition | import('@UGPoint').UGPoint>} coordList 순서대로 연결할 WGS84 위경도 좌표계(EPSG:4326)의 GeoPosition 또는 UGPoint 배열. x는 경도(도), y는 위도(도), z는 실제 높이(m)입니다.
      */
     drawArea(coordList) {
         const self = this;
@@ -201,8 +203,9 @@ class UAnalyArea extends UAnaly {
         if (!app) return;
 
         coordList.forEach(function (coord) {
-            if(!coord.isGPoint || !coord.isVector3)
-                coord = new UGPoint(coord.x,coord.y,coord.z);
+            const point = /** @type {import('@UGPoint').UGPoint} */ (coord);
+            if (!point.isGPoint || !point.isVector3)
+                coord = new UGPoint(coord.x, coord.y, coord.z);
             drawArg.addMeasurePoint(coord);
         });
 
@@ -244,6 +247,7 @@ class UAnalyArea extends UAnaly {
         if (!self._setMouseMove) {
             drawArg.addMeasurePoint(geo); // 가이드라인용 끝점 추가
             self._setMouseMove = true;
+            if (self._isActive) self._app?._setDrawCursorActive?.(self, true, 'pencil');
         }
     }
 
@@ -304,6 +308,7 @@ class UAnalyArea extends UAnaly {
         if (!layer || !this._setMouseMove) return;
         const count = Math.max(0, layer.getMeasureVectors().length - 1);
         this._setMouseMove = false;
+        this._app?._setDrawCursorActive?.(this, false);
         if (count < 3) {
             layer.clearDrawFeature();
             this._disposeMeasureLabels(this._currentMeasureLabels);

@@ -100,6 +100,7 @@ UTerrainShaderPrewarm 클래스 정의
         역할: 적용 대상 program의 예열 대기 여부를 읽기 전용으로 조회한다.
         처리 기준:
             pendingWarmupMaterials가 비었으면 장면·key를 다시 계산하지 않고 즉시 true를 반환한다.
+            대기 중인 재질에 목표 program key가 없으면 조명 조회를 생략한다. 일치하는 후보가 있을 때만 현재 조명과 전체 표시 조건을 비교한다.
             같은 cache key의 template이 pendingWarmupMaterials에 있으면 false를 반환한다.
             template이 없거나 예열이 완료됐으면 true를 반환하며 다른 program의 대기 수는 보지 않는다.
         동작:
@@ -122,7 +123,7 @@ UTerrainShaderPrewarm 클래스 정의
             현재 define 과 목표 define 의 terrain program key 를 각각 구한다.
             material 의 실제 program key 를 확인해 terrain key 부분만 목표 값으로 교체한 key 를 돌려준다.
 
-    #getWarmupCacheKey(material: TerrainMaterial, defines: Record<string, number|undefined>, mesh: THREE.Mesh, renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera) -> string | undefined
+    #getWarmupCacheKey(material: TerrainMaterial, defines: Record<string, number|undefined>, mesh: THREE.Mesh, renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, programKey?: string) -> string | undefined
         역할: renderer와 실제 표시 조건이 같은 예열 프로그램을 구분한다.
         처리 기준:
             MeshPhongMaterial과 그 하위 타입만 지원한다. 환경맵·동영상 texture·instanced/skinned/batched mesh·morph attribute가 있으면 undefined를 반환한다.
@@ -136,7 +137,7 @@ UTerrainShaderPrewarm 클래스 정의
             renderer의 WeakMap 식별자가 없으면 일련번호를 부여한다.
             가시 장면에서 camera.layers와 교차하는 조명의 종류·그림자·조명 map 유무를 모아 정렬한다.
             현재 defines에서 terrain decal·composite·hybrid·hybrid run·선·면·원·직접 타입 순서 정의를 제거한 뒤 목표 defines를 합친다.
-            재질의 현재 program key 접미사를 보존한 목표 key를 계산한다.
+            후보 확인에서 계산한 키가 있으면 재사용하고 그 외에는 현재 program key 접미사를 보존한 목표 key를 계산한다.
             renderer 식별자, 목표 key, 합친 defines의 순서, 작업 색 공간, texture 슬롯의 channel·colorSpace·format을 직렬화한다.
             재질 shader 분기·투명·blending·alpha 조건, geometry attribute, receiveShadow·fog·조명, renderer 그림자·clipping과 재질 clipping 조건을 같은 직렬화 결과에 담아 반환한다.
 
@@ -164,7 +165,7 @@ UTerrainShaderPrewarm 클래스 정의
             재질을 복제하고 목표 program key를 고정한다.
             예열 onBeforeCompile은 복제 재질을 this로 원래 callback을 실행하며, 원본의 _decalShader·_baseShaderUniforms 참조를 finally에서 복원한다.
             texture 슬롯마다 원본 image를 보유하지 않는 placeholder를 만들고 channel·colorSpace·format만 복사한다.
-            기본 투명 상태와 목표 decal 정의를 복제 재질에 적용하고 원본 geometry를 빌린 mesh에 castShadow·receiveShadow를 복사한다.
+            원본 defines를 복사한 뒤 기본 투명 상태와 목표 decal 정의를 복제 재질에 적용하고 원본 geometry를 빌린 mesh에 castShadow·receiveShadow를 복사한다.
             templateCache와 pendingWarmupMaterials에 같은 재질을 등록하고 pending 수를 맞춘다. depth·stencil 없는 1×1 target을 만든다.
             현재 render target·cube face·mipmap level을 저장하고 임시 target에서 compileAsync를 시작한다. 시작의 성공·실패와 무관하게 기존 target을 복원한다.
             Promise가 성공하면 예열 callback을 기본 구현으로 돌린다. 앱 또는 template 동일성이 바뀌었으면 reflection을 생략한다.

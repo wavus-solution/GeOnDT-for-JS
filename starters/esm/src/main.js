@@ -8,28 +8,18 @@ let productPromise;
 let busy = false;
 let generation = 0;
 /**
- * 라이선스의 실행이 끝난 뒤에만 제품을 import합니다. 파일 로드와 인증 성공은 다릅니다.
+ * SDK가 라이선스 확인과 리소스 초기화를 마칠 때까지 기다립니다.
+ * 초기화에 실패하면 createMap()이 실패 원인을 화면에 표시하고 지도 생성을 중단합니다.
  *
  * @returns 초기화가 완료된 제품 모듈
  */
 async function loadProduct() {
-    status.textContent = '라이선스 파일을 불러옵니다.';
-    await new Promise((resolve, reject) => {
-        const script = document.createElement('script');
-        script.src = new URL(settings.licenseUrl, document.baseURI).href;
-        script.onload = () => resolve();
-        script.onerror = () => reject(new Error(`라이선스 파일을 불러오지 못했습니다: ${script.src}`));
-        document.head.append(script);
-    });
     status.textContent = '제품 모듈을 불러옵니다.';
     const moduleUrl = new URL(settings.moduleUrl, document.baseURI).href;
     // 런타임은 복사한 배포본 URL을 사용합니다. 타입도 위 import type의 동일 배포본에서 읽습니다.
     const product = await import(/* @vite-ignore */ moduleUrl);
-    status.textContent = '라이선스 인증과 제품 리소스 준비를 기다립니다.';
-    await new Promise((resolve, reject) => {
-        product.GeOnDT.ready(resolve);
-        product.GeOnDT.fail(reject);
-    });
+    status.textContent = '지도를 준비합니다.';
+    await product.GeOnDT;
     return product;
 }
 /** 지도를 해제하고 진행 중인 초기화 결과가 다시 화면을 변경하지 못하게 합니다. */

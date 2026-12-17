@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import {defined} from "@util/defined";
 import {defaultValue} from "@util/defaultValue";
 import {Coordinates} from "@union3d/3dTiles/Coordinates";
-import {U3dMessage, __GError__, __GInfo__} from "@U3dMessage";
+import {__GError__, __GInfo__} from "@U3dMessage";
 import {deferredPromise} from "@union3d/util/deferredPromise";
 import {UVctrParser} from "@union3d/core/parser/UVctrParser";
 import {U3dModelTilesLayer} from "@union3d/3dLayer/U3dModelTilesLayer";
@@ -42,7 +42,7 @@ let byteOffset = 0;
  *     ext: '.vctr', //레이어 모델 포맷
  *     minlevel: 17, // 가시화 최소 레벨
  *     maxlevel: 19, // 가시화 최대 레벨
- *     apikey: "?api_key=66dd0019-905a-4d66-a0b7-eed7c418dbf0"
+ *     apikey: "?api_key=YOUR_API_KEY"
  *   });
  *   app.addLayer(modellayer);
  *   app.showLayer(name, true);
@@ -147,9 +147,13 @@ class U3dVectorTileLayer extends U3dModelTilesLayer {
      */
     update(drawArg, curTime, force = false) {
         const self = this;
+        if (self.isStopUpdate() || self._drawArg?.isStopUpdate?.()) {
+            // 재개 시 같은 카메라 위치도 새로 선택하고 기존 타일은 그대로 둡니다.
+            self._prevPostion = undefined;
+            return;
+        }
         if (
             self._disposed
-            || self.isStopUpdate()
             || !self.isInitialized()
             || !self._initializedJson
             || !defined(self._drawArg)
@@ -163,14 +167,9 @@ class U3dVectorTileLayer extends U3dModelTilesLayer {
 
         const limit = self._geometricError * /** @type {number} */((/** @type {Partial<{_viewSizeOffset: number | Function}>} */(self))._viewSizeOffset) * 2;
         self._curPostion = drawArg.getCameraPosition();
-        if (!self._curPostion || !self._drawArg.intersectsBox(self._box3) || self._sphere.distanceToPoint(self._curPostion) > limit) {
-            // 콜백이 요청을 먼저 정리하여 아래 조건이 false여도 같은 위치 복귀는 재탐색합니다.
-            self._prevPostion = undefined;
-            // 첫 콘텐츠가 캐시에 들어오기 전에도 다운로드·파싱 요청은 진행 중일 수 있습니다.
-            // 부모와 같은 정리 경로로 요청을 취소하고 복귀 시 재탐색 기준도 무효화합니다.
-            if (self._dataCache.length() > 0 || self._activeTileContentRequests.size > 0) {
-                self.removeAllTiles();
-            }
+        const outside = !self._curPostion || !self._drawArg.intersectsBox(self._box3) || self._sphere.distanceToPoint(self._curPostion) > limit;
+        self._updateTileView(outside);
+        if (outside) {
             self._checkTime.updateTime(self._updateCycleTime);
             return;
         }
@@ -209,6 +208,10 @@ class U3dVectorTileLayer extends U3dModelTilesLayer {
         }
         const self = this;
         const tileEx = /** @type {VctrTile} */(tile);
+        if (self.isStopUpdate() || self._drawArg?.isStopUpdate?.()) {
+            self._prevPostion = undefined;
+            return;
+        }
         if (self._disposed || tileEx.disposed || self.isCancel(updateId)) return;
 
         if (tileEx.children) {
@@ -902,16 +905,11 @@ function _parseVCTR(obj) {
                 //+ 위치 계산
                 _calcPosition.call(self, object, tile, info);
                 promise.resolve(tile);
-            }).catch(() => {
-                promise.reject(tile);
-            });
+            }).catch(promise.reject);
         } else {
             promise.resolve(tile);
         }
-    }).catch((/** @type {string} */ message) => {
-        U3dMessage.info(self._classtype, message, '7144604');
-        promise.reject(tile);
-    });
+    }).catch(promise.reject);
     return promise;
 }
 
@@ -946,15 +944,13 @@ function addVCTR(result, tile, updateId) {
             if (defined(vectorTilePoints_)) {
                 if (self.isCancel(updateId)) {
                     self.deleteMesh(vectorTilePoints_);
-                    promise.reject();
+                    promise.reject(tile);
                     return;
                 }
                 _createVCTR.call(self, tile, vectorTilePoints_);
             }
             promise.resolve();
-        }).catch((/** @type {unknown} */ error) => {
-            promise.reject();
-        });
+        }).catch(promise.reject);
     } else {
         promise.resolve();
     }

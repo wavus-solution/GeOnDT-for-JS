@@ -1,6 +1,6 @@
 // 참조용 타입 선언입니다. 실행 시에는 dist/GeOnDT.modules.js에서 import하십시오.
 import * as three from "../../dist/types/three/build/three.module.js";
-import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, ShaderMaterial, Mesh, Quaternion, Frustum, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, Matrix4, EventDispatcher, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
+import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, Mesh, Quaternion, Frustum, EventDispatcher, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, ShaderMaterial, Matrix4, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
 import * as three_examples_jsm_lines_LineSegments2_js from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import { LineSegments2 } from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import GUI from "../../dist/types/three/examples/jsm/libs/lil-gui.module.min.js";
@@ -132,7 +132,7 @@ declare class U3dCustomModel extends UEventDispatcher {
      */
     removeTexture(): void;
     /**
-     * 모델의 스타일을 설정하는 함수
+     * 모델의 스타일을 설정합니다. 재질의 깊이 검사와 기록 설정은 유지합니다.
      * @param {object} style 스타일 옵션
      * @param {string} style.color 색상 문자열(RGB 또는 HEX)
      * @param {number} style.metalness 금속성 (높을수록 금속재질 강도 상승)
@@ -153,7 +153,7 @@ declare class U3dCustomModel extends UEventDispatcher {
      */
     setColor(color: three.ColorRepresentation): void;
     /**
-     * 모델의 투명도를 설정하는 함수
+     * 모델의 투명도를 설정합니다. 재질의 깊이 검사와 기록 설정은 유지합니다.
      * @param {number} opacity 모델 투명도 (0~1)
      */
     setOpacity(opacity: number): void;

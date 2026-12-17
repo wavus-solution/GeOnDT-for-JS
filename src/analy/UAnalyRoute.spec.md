@@ -59,12 +59,14 @@ UAnalyRoute extends UAnaly 클래스 정의
         의존:
             UAnaly — 앱 연결; 함수: {setApp()}
             ULineGeometry — 경로 생성; 생성자: {new ULineGeometry()}
-            U3dApp — 지형 조회 연계; 속성 읽기: {_drawArg}
             THREE.MeshLambertMaterial — 선·이미지 표시; 생성자: {new MeshLambertMaterial()}
+            applyMaterialDepthOffset — 선·이미지의 표시 깊이 보정; 함수: {applyMaterialDepthOffset()}
             THREE.Mesh — 경로 메시; 생성자: {new Mesh()}
         동작:
-            부모 setApp(app)을 실행한다. 현재 너비·tension, curveType=line·ground=true와 app·drawarg로 경로 형상을 만들고 분석 식별자를 이름으로 설정한다.
+            부모 setApp(app)을 실행한다. 현재 너비·tension, curveType=line·ground=true와 app으로 경로 형상을 만들고 분석 식별자를 이름으로 설정한다.
+            형상의 drawarg에는 입력·중간점과 같은 지형 높이를 조회하는 콜백을 연결한다. 표시 정점의 x·y와 z=0을 넘겨 조회하고, 자료가 없으면 UDEF.TERRAIN_NO_DATA를 반환하여 형상이 이미 지형에 맞춘 제어점의 보간 높이를 유지하게 한다.
             현재 선 색·불투명도와 앞면 표시로 기본 머터리얼을 만들며 투명 여부는 불투명도가 1과 다른지로 정한다. 흰색·불투명도 1·transparent=true·앞면의 이미지 머터리얼도 만든다. 양쪽에 Z_FIGHT_OPT를 적용한다.
+            두 머터리얼에 meters 방식의 깊이 보정값 1을 함께 적용한다. 원근 카메라의 로그 깊이 렌더링에서 뷰 거리를 월드 좌표(EPSG:3857) 1단위만큼 카메라 쪽으로 보정하며, 경로 정점과 주행 좌표는 변경하지 않는다. 직교 카메라 또는 로그 깊이를 사용하지 않는 경우에는 이 추가 보정이 적용되지 않고 Z_FIGHT_OPT를 유지한다.
             형상과 두 머터리얼 배열로 메시를 만들고 자신을 반환한다. 재호출 시 이전 자원을 직접 해제하지 않는다.
 
     override active() -> this
@@ -97,16 +99,18 @@ UAnalyRoute extends UAnaly 클래스 정의
             부모 clear()를 실행한 뒤 앱 갱신을 요청하고 자신을 반환한다. 자체 _tween·_isTween을 직접 초기화하거나 메시·머터리얼·이미지를 dispose하지 않는다. [확인 Q-001]
 
     addPointOrg(point: U3dMouseEvent | Vector3 | {x: number, y: number, z: number}) -> this
+        처리 기준: 입력 높이 대신 현재 지형 높이를 사용하며 입력 객체는 변경하지 않는다. 위치 또는 지형 높이를 조회할 수 없으면 지점을 추가하지 않고 Error를 던진다.
         의존:
             UAnaly — 앱; 속성 읽기: {_app}
             U3dMouseEvent — 이벤트 종류; 생성자: {U3dMouseEvent}
             THREE.Vector3 — 월드 입력 종류·지리 입력 생성; 생성자: {Vector3, new Vector3()}
             U3dApp — 좌표 입력·변환; 함수: {closestPointAtPixel(), vector3ToGeoGraphic(), geographicToVector3()}
             ULineGeometry — 지점·중심; 함수: {addPoint(), getCenterPosition()}
-            defined — 이미지 머터리얼 존재; 함수: {defined()}
+            UDEF — 지형 자료 없음 판정; 속성 읽기: {TERRAIN_NO_DATA}
+            defined — 입력 위치·이미지 머터리얼 존재; 함수: {defined()}
         동작:
-            이벤트는 지형에서 클릭 월드 좌표와 그 지리 좌표를 구하고, Vector3는 월드 원본과 그 변환 좌표를 사용한다. 그 밖의 객체는 x·y·z로 지리 Vector3를 만든 뒤 월드 변환한다.
-            월드 점을 한 번 addPoint하고 메시가 있으면 형상 중심을 복사한다. truthy 지리 좌표를 원본 목록에 추가한다.
+            이벤트는 지형의 클릭 월드 좌표, Vector3는 월드 좌표를 사용한다. 그 밖의 객체는 x·y·z=0으로 지리 Vector3를 만든 뒤 월드 변환한다. 월드 위치가 정의되지 않았으면 Error를 던진다.
+            보정한 월드 점을 한 번 addPoint하고 메시가 있으면 형상 중심을 복사한다. 보정 뒤 변환한 truthy 지리 좌표를 원본 목록에 추가한다.
             지리 좌표 수가 1 이하이면 시작 라벨, 그 외에는 끝 라벨을 만들고 자신을 반환한다. 중간점 보간은 하지 않는다.
 
     getPoints() -> Array<Vector3>
@@ -116,16 +120,19 @@ UAnalyRoute extends UAnaly 클래스 정의
             형상 getPoints()의 원본 배열을 그대로 반환한다.
 
     addPoint(point: U3dMouseEvent | Vector3 | {x: number, y: number, z: number}) -> this
+        처리 기준: 첫 입력과 이후 구간의 양 끝점·중간점에 현재 지형 높이를 사용하며 입력 객체는 변경하지 않는다. 위치 또는 구간의 지형 높이를 조회할 수 없으면 해당 추가 요청을 경로에 반영하지 않고 Error를 던진다.
         의존:
             UAnaly — 앱; 속성 읽기: {_app}
             U3dMouseEvent — 이벤트 종류; 생성자: {U3dMouseEvent}
             THREE.Vector3 — 입력 종류·지리 점; 생성자: {Vector3, new Vector3()}
             U3dApp — 좌표 입력·변환; 함수: {closestPointAtPixel(), vector3ToGeoGraphic(), geographicToVector3()}
             ULineGeometry — 경로·형상·길이 갱신; 함수: {addPoint(), getPoints(), updateGeometry(), getCenterPosition(), spline.updateArcLengths()}
-            defined — 이미지 머터리얼 존재; 함수: {defined()}
+            UDEF — 지형 자료 없음 판정; 속성 읽기: {TERRAIN_NO_DATA}
+            defined — 입력 위치·이미지 머터리얼 존재; 함수: {defined()}
         동작:
-            이벤트는 지형 클릭 월드 점과 변환 지리 점, Vector3는 월드 원본과 변환 지리 점, 그 밖의 객체는 새 지리 Vector3와 월드 변환을 사용한다.
-            지리 좌표 목록이 비어 있으면 월드 점 하나를 addPoint하고 truthy 지리 점을 보관한다.
+            이벤트는 지형 클릭 월드 점, Vector3는 월드 좌표를 사용하고 그 밖의 객체는 x·y·z=0으로 새 지리 Vector3를 만든 뒤 월드 변환한다. 월드 위치가 정의되지 않았으면 Error를 던진다.
+            지리 좌표 목록이 비어 있으면 보정한 월드 점 하나를 addPoint하고 truthy 지리 점을 보관한다.
+            나눈 배열의 인덱스 1부터 addPoint(pt,false)한다. 새 제어점의 spline 길이 캐시를 먼저 갱신하고 추가 전 경로 점 수부터 형상을 부분 갱신한다. 형상 갱신 뒤 추가한 각 점을 지리 좌표로 변환하여 truthy 결과를 보관한다.
             메시가 있으면 형상 중심을 복사한다.
             지리 점 수가 1 이하이면 시작 라벨, 그 외에는 끝 라벨을 만들고 자신을 반환한다.
 

@@ -1,0 +1,135 @@
+<nav class="complexShpUserTexture-rail" data-example-rail aria-label="설계 건물 도구">
+    <button id="analy-bnt" class="rail-button" type="button" data-legacy-toggle-state aria-controls="analy-popup" aria-pressed="false">
+        <span class="rail-icon" aria-hidden="true">▦</span><span>설계 건물</span>
+    </button>
+</nav>
+
+<div id="sun-amount-notice" class="complexShpUserTexture-notice glass-panel" role="status" aria-live="polite" aria-atomic="true" hidden>
+    <div class="building-notice-heading">
+        <strong id="sun-amount-notice-title">일조량 분석 중</strong>
+        <span id="sun-amount-percent">0%</span>
+    </div>
+    <progress id="sun-amount-progress" max="100" value="0" aria-label="일조량 분석 진행률"></progress>
+    <p id="sun-amount-message"></p>
+</div>
+
+<aside id="analy-popup" class="legacy-floating-panel legacy-main-feature-panel legacy-migration-panel complexShpUserTexture-panel" aria-labelledby="building-panel-title" aria-hidden="true" style="display:none;">
+    <div class="div-popup">
+        <header class="div-popup-control building-panel-header">
+            <div>
+                <span class="eyebrow">SHP · USER TEXTURE</span>
+                <h2 id="building-panel-title">설계 건물</h2>
+            </div>
+            <button class="label-popup-control btn popup-exit" type="button" aria-label="설계 건물 패널 닫기">×</button>
+        </header>
+
+        <div class="div-popup-content building-workspace">
+            <p class="building-intro">건물을 선택해 모양을 편집하고, 사용자 텍스처 모델을 내보내세요.</p>
+
+            <div class="building-column building-results">
+                <section class="building-card" aria-labelledby="building-list-title">
+                    <div class="building-section-heading">
+                        <h3 id="building-list-title">설계 건물 목록</h3>
+                        <span class="building-tag">SHP</span>
+                    </div>
+                    <div class="building-list-actions">
+                        <div class="building-actions">
+                            <button class="btn btn-load-building" type="button">샘플 모델 보기</button>
+                            <button class="btn btn-save-building" type="button">저장</button>
+                        </div>
+                        <button class="btn btn-cancel-all building-delete" type="button">전체 지우기</button>
+                    </div>
+                    <div class="remove-target-list building-list" role="region" aria-label="설계 건물 목록" tabindex="0">
+                        <pre>설계 건물이 없습니다. 샘플 모델 보기를 눌러 건물을 추가하세요.</pre>
+                    </div>
+                    <p class="building-hint">목록에서 건물 이름을 누르면 해당 건물을 선택합니다.</p>
+                </section>
+
+                <section class="building-card building-analysis" aria-labelledby="building-analysis-title">
+                    <div class="building-section-heading">
+                        <h3 id="building-analysis-title">일조량 분석</h3>
+                    </div>
+                    <p class="building-hint">선택한 건물이나 층의 분석 지점을 사용합니다.</p>
+                    <button class="btn btn-primary" id="sunAmount" type="button">일조량 분석 실행</button>
+                    <output id="sun-amount-timing" hidden></output>
+                </section>
+            </div>
+
+            <div class="building-column building-tools">
+                <section class="building-card" aria-labelledby="building-selection-title">
+                    <div class="building-section-heading">
+                        <h3 id="building-selection-title">건물 선택</h3>
+                        <button class="btn btn-select-clear" type="button">선택 초기화</button>
+                    </div>
+                    <label class="building-field" for="building-selection-mode">선택 방식</label>
+                    <div class="building-selection-controls">
+                        <select id="building-selection-mode" name="mode" class="form-control">
+                            <option value="point">클릭으로 선택</option>
+                            <option value="area">영역으로 선택</option>
+                        </select>
+                        <button class="btn btn-primary btn-select toggle" type="button" aria-pressed="false">건물 선택</button>
+                    </div>
+                    <div class="building-selection-footer">
+                        <p class="building-hint">Shift + 클릭으로 여러 건물을 선택합니다.</p>
+                        <button class="btn btn-select-floor toggle" type="button" aria-pressed="false">층 선택</button>
+                    </div>
+                </section>
+
+                <section class="building-card" aria-labelledby="building-selected-title">
+                    <div class="building-section-heading">
+                        <h3 id="building-selected-title">선택한 건물</h3>
+                    </div>
+                    <div class="select-target-list building-list" role="region" aria-label="선택한 건물 정보" tabindex="0">
+                        <pre>지도나 목록에서 편집할 건물을 선택하세요.</pre>
+                    </div>
+                </section>
+
+                <details class="building-card building-export">
+                    <summary>선택 건물 내보내기</summary>
+                    <label class="building-checkbox" for="imageFlipY">
+                        <input type="checkbox" id="imageFlipY" checked>
+                        <span>UMesh 텍스처 상하 반전</span>
+                    </label>
+                    <div class="building-actions">
+                        <button class="btn btn-obj-export" type="button">OBJ 내보내기</button>
+                        <button class="btn btn-umesh-export" type="button">UMesh 내보내기</button>
+                    </div>
+                </details>
+            </div>
+        </div>
+    </div>
+</aside>
+
+<aside id="building-edit-panel" class="complexShpUserTexture-panel complexShpUserTexture-edit-panel legacy-migration-panel glass-panel" aria-labelledby="building-edit-title" hidden>
+    <header class="building-panel-header">
+        <h2 id="building-edit-title">선택 건물 편집</h2>
+    </header>
+
+    <div class="building-transform" role="group" aria-label="건물 변형 도구">
+        <button class="btn btn-gizmo" id="translate" type="button">위치</button>
+        <button class="btn btn-gizmo" id="rotate" type="button">회전</button>
+        <button class="btn btn-gizmo" id="scale" type="button">크기</button>
+        <button class="btn btn-gizmo" id="end" type="button">편집 종료</button>
+    </div>
+
+    <div class="building-appearance">
+        <label class="building-field" for="stroke">건물 색상
+            <input id="stroke" type="color" name="stroke" value="#2d5625">
+        </label>
+        <label class="building-field" for="transparent">불투명도 <span class="building-range">0–1</span>
+            <input class="form-control" id="transparent" name="transparent" value="1" min="0" max="1" type="number" step="0.1">
+        </label>
+    </div>
+    <div class="building-actions">
+        <button class="btn apply" id="layer-apply" type="button">소속 레이어에 적용</button>
+        <button class="btn btn-primary apply" id="apply" type="button">선택 건물에 적용</button>
+    </div>
+
+    <form class="building-label-editor">
+        <label class="building-field" for="label">건물 라벨</label>
+        <div class="building-label-controls">
+            <input class="form-control" id="label" name="label" type="text" placeholder="라벨을 입력하세요">
+            <button class="btn label-apply" id="label-apply" type="submit">적용</button>
+        </div>
+    </form>
+</aside>

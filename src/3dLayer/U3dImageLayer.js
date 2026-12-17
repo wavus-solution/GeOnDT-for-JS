@@ -980,6 +980,7 @@ class U3dImageLayer extends U3dLayer {
      * 이 메서드는 하위 이미지 레이어가 프로토콜별 전처리/후처리를 추가할 수 있도록 protected 성격의 `_`
      * 메서드로 제공합니다. 하위 구현은 `_activeTextureRequests`의 단일 소유자 규칙과 상태 객체의 `cancel()`
      * 종료 규칙을 유지해야 합니다.
+     * 유효한 요청 실패는 LOAD_ERROR로 알리며 개별 파일의 빈 타일과 취소·구세대 요청은 제외합니다.
      *
      * @param {import('@U3dQuadTile').U3dQuadTile} tile 텍스처를 적용할 타일
      * @param {import('@UDrawArg').UDrawArg} drawArg DrawArg
@@ -1397,6 +1398,16 @@ class U3dImageLayer extends U3dLayer {
                     }
 
                     const isTerminalEmpty = self._isEmptyTextureError(error);
+                    const failure = /** @type {Partial<{name: string, status: number, response: {status: number}}>} */(error ?? {});
+                    if(!isTerminalEmpty && !tile._disposed && !self._disposed && failure.name !== 'AbortError'){
+                        try {
+                            self.dispatchEvent({type: U3dLayer.EVENT.LOAD_ERROR, data: {stage: 'tile', error}});
+                        } catch(listenerError){
+                            __GError__(self, '레이어 오류 알림 처리에 실패했습니다. : '+ listenerError, '2456486');
+                        }
+                        // 오류 수신자가 레이어를 제거하거나 같은 타일을 다시 요청할 수 있습니다.
+                        if(self._activeTextureRequests.get(key) !== requestState) return;
+                    }
                     /**
                      * 재시도가 필요 없는 빈 타일을 정상 완료하고 현재 요청이 가진 자원을 정리합니다.
                      *

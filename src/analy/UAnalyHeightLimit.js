@@ -219,8 +219,9 @@ class UAnalyHeightLimit extends UAnaly {
     }
 
     /**
-     * 필터(filter) 객체 또는 ID로 등록과 영역 표시를 제거합니다. <br>
-     * 단일 제거는 필터의 결과 초기화나 자원 해제를 호출하지 않습니다.
+     * 필터(filter) 객체 또는 ID로 등록과 SDK 소유 자원을 해제합니다. <br>
+     * 결과·필터 이벤트·내부 선택기·표시 메시를 정리하며 삭제한 필터는 재사용할 수 없습니다. <br>
+     * 입력 도형·원본 모델·공유 텍스처와 앱이 별도로 만든 POI는 해제하지 않습니다.
      *
      * @param {import('@union3d/analy/UHeightFilter').UHeightFilter | string} filter 필터 객체 또는 필터 ID
      */
@@ -233,39 +234,56 @@ class UAnalyHeightLimit extends UAnaly {
     }
 
     /**
-     * ID에 해당하는 필터(filter) 등록과 같은 UUID의 장면 객체를 제거합니다. <br>
-     * 등록되지 않은 ID는 무시하며 필터 결과나 이벤트를 별도로 초기화하지 않습니다.
+     * ID에 해당하는 필터(filter)를 영구 삭제하고 결과·이벤트·SDK 소유 자원을 정리합니다. <br>
+     * 등록되지 않은 ID의 반복 삭제는 무시하며 별도로 만든 POI는 호출자가 제거해야 합니다.
      *
      * @param {string} name 필터 ID
      */
     removeFilterById(name) {
         const filter = this.filters[name];
-        if (defined(filter)) {
-            const obj = this._scene.getObjectByProperty('uuid', name);
-            if (obj) this._scene.remove(obj);
-            delete this.filters[name];
+        if (!defined(filter)) return;
+
+        const mesh = filter.getMesh();
+        const selector = filter._selector;
+        // 해제 알림에서 재진입하거나 로드 감시가 이어져도 삭제한 필터를 다시 사용하지 않습니다.
+        delete this.filters[name];
+        filter._mesh = null;
+        filter._selector = undefined;
+        filter._app = undefined;
+        filter.off();
+        try {
+            filter.clear();
+        } finally {
+            try {
+                if (selector) {
+                    // 검색 전용 선택기가 빌린 공용 측정 레이어의 다른 그리기를 지우지 않게 연결을 끊습니다.
+                    /** @type {{_app: import('@U3dApp').U3dApp | undefined}} */ (selector)._app = undefined;
+                    selector._selectLayer = undefined;
+                    selector._drawArg = undefined;
+                    selector.remove();
+                }
+            } finally {
+                if (mesh) {
+                    try {
+                        // 재질은 SDK가 만들지만 옵션으로 받은 텍스처의 소유권은 넘겨받지 않습니다.
+                        const material = /** @type {import('three').MeshLambertMaterial} */ (mesh.material);
+                        if (material) material.map = null;
+                        UDEF.disposeObject3D(mesh);
+                    } finally {
+                        mesh.removeFromParent();
+                    }
+                }
+            }
         }
     }
 
     /**
-     * 등록된 필터(filter)의 영역 표시와 분석 결과를 제거하고 등록부를 새 빈 객체로 교체합니다. <br>
-     * 표시 메시가 없는 필터는 결과 초기화를 건너뛰며 자원 dispose와 필터 이벤트 해제는 호출하지 않습니다. <br>
-     * 중간에 예외가 발생하면 나머지 제거와 최종 등록부 교체는 수행하지 않습니다.
+     * 등록된 모든 필터(filter)를 개별 삭제와 같은 방식으로 해제하고 등록부를 교체합니다. <br>
+     * 정리 중 예외가 발생하면 호출자에게 전달하고 이후 필터의 삭제를 중단합니다.
      */
     removeFilterAll() {
-        const keys = Object.keys(this.filters);
-        for (let i = 0; i < keys.length; i++) {
-            const key = keys[i];
-            const filterMesh = this.filters[key].getMesh();
-
-            if (!defined(filterMesh)) continue;
-
-            const id = filterMesh.uuid;
-            const obj = this._scene.getObjectByProperty('uuid', id);
-
-            if (obj) this._scene.remove(obj);
-            this.filters[key].clear();
-            delete this.filters[key];
+        for (const key of Object.keys(this.filters)) {
+            this.removeFilterById(key);
         }
         this.filters = {};
     }
@@ -347,10 +365,10 @@ class UAnalyHeightLimit extends UAnaly {
 
     /**
      * 표시된 레이어에서 허용 필터별로 일반·인스턴스 메시를 탐색합니다. <br>
-     * 다중 컴포넌트 레이어는 첫 허용 필터를 적용한 뒤 종료합니다.
+     * 다중 컴포넌트 레이어는 필터별로 컴포넌트 목록만 검사한 뒤 다음 필터로 넘어갑니다.
      *
      * @param {import('@union3d/3dLayer/U3dLayer').U3dLayer} layer 탐색 대상 레이어
-     * @param {import('@union3d/analy/UHeightFilter').UHeightFilter} [filter] 필터
+     * @param {import('@union3d/analy/UHeightFilter').UHeightFilter} [filter] 적용할 필터입니다. 생략하면 이 레이어를 허용하는 모든 등록 필터를 적용합니다.
      *
      * @ignore
      */
@@ -375,7 +393,7 @@ class UAnalyHeightLimit extends UAnaly {
 
                 // 컴포넌트의 표시 방식에 맞는 메시와 인스턴스 식별 정보를 필터 판정에 전달한다.
                 INTERNAL.matchComponentMeshes(components, filter);
-                return;
+                continue;
             }
 
             const scene = layer.getScene();
@@ -433,7 +451,7 @@ class UAnalyHeightLimit extends UAnaly {
         const keys = Object.keys(this.filters);
         for (let i = 0; i < keys.length; i++) {
             const filter = this.filters[keys[i]];
-            filter.match(mesh);
+            filter?.match(mesh);
         }
     }
 }

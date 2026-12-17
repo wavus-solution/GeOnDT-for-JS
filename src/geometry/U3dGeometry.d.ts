@@ -1,6 +1,6 @@
 // 참조용 타입 선언입니다. 실행 시에는 dist/GeOnDT.modules.js에서 import하십시오.
 import * as three from "../../dist/types/three/build/three.module.js";
-import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, ShaderMaterial, Mesh, Quaternion, Frustum, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, Matrix4, EventDispatcher, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
+import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, Mesh, Quaternion, Frustum, EventDispatcher, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, ShaderMaterial, Matrix4, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
 import * as three_examples_jsm_lines_LineSegments2_js from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import { LineSegments2 } from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import GUI from "../../dist/types/three/examples/jsm/libs/lil-gui.module.min.js";
@@ -8,9 +8,7 @@ import * as three_examples_jsm_math_ConvexHull_js from "../../dist/types/three/e
 import * as three_examples_jsm_lines_LineSegmentsGeometry_js from "../../dist/types/three/examples/jsm/lines/LineSegmentsGeometry.js";
 import type { U3dLayer } from "../3dLayer/U3dLayer.js";
 import type { UEventDispatcher, UEventDispatcherCO } from "../core/UEventDispatcher.js";
-import type { UMesh } from "../core/mesh/UMesh.js";
-import type { U3dLine } from "./U3dLine.js";
-import type { U3dOutlineFactory, UGeometryOutlineTarget } from "./U3dOutline.js";
+import type { U3dOutline, UGeometryOutlineTarget } from "./U3dOutline.js";
 import type { ColorLike, GeoPositionVector3, KeyValue, WorldPositionVector3 } from "../types/global.js";
 import type { measureGroundDepthOffset } from "../util/measureGroundDepthOffset.js";
 
@@ -60,6 +58,13 @@ declare class U3dGeometry extends UEventDispatcher {
      * @type {boolean}
      */
     outline: boolean;
+    /**
+     * 도형이 직접 갱신·등록·해제를 요청하는 엔진 내부 외곽선 컨트롤러입니다.
+     * 실제 외곽선 렌더 객체는 _outline에 보관합니다.
+     *
+     * @type {import('@union3d/geometry/U3dOutline').U3dOutline}
+     */
+    _outlineController: U3dOutline;
     /**
      * 도형 이름입니다. <br>
      * 레이어에서 도형을 찾을 때 쓰는 식별자이며, 생성 옵션에 넣지 않으면 무작위 문자열이 자동으로 만들어집니다. <br>
@@ -310,88 +315,17 @@ declare class U3dGeometry extends UEventDispatcher {
      */
     addPosition(x: three.Vector3 | number, y?: number, z?: number): void;
     /**
-     * 전용 외곽선이 없는 도형의 메시 외곽선을 갱신합니다.
-     * @param {UGeometryOutlineTarget} [target] 실제 엔진 렌더 객체. 별도 메시를 사용하는 도형만 지정합니다.
-     * @protected
-     * @ignore
-     */
-    protected _updateCommonOutline(target?: UGeometryOutlineTarget): void;
-    /**
-     * @overload
-     * @param {import('three').BufferGeometry} geometry 본체 형상
-     * @param {boolean} depthTest 깊이 검사 여부
-     * @param {number} thresholdAngle 모서리 추출 기준각
-     * @param {typeof import('@union3d/geometry/U3dLine').U3dLine} LineType 선 생성자
-     * @returns {UGeometryOutlineLine} 인덱스 기반 모서리 외곽선
-     */
-    protected _createEdgeOutline(geometry: three.BufferGeometry, depthTest: boolean, thresholdAngle: number, LineType: typeof U3dLine): UGeometryOutlineLine;
-    /**
-     * @overload
-     * @param {import('three').BufferGeometry} geometry 본체 형상
-     * @param {boolean} depthTest 깊이 검사 여부
-     * @param {number} [thresholdAngle] 모서리 추출 기준각
-     * @returns {import('three/examples/jsm/lines/LineSegments2.js').LineSegments2} 기본 선분 외곽선
-     */
-    protected _createEdgeOutline(geometry: three.BufferGeometry, depthTest: boolean, thresholdAngle?: number): three_examples_jsm_lines_LineSegments2_js.LineSegments2;
-    /**
-     * @overload
-     * @param {import('three').BufferGeometry} edges 선분 형상
-     * @param {boolean} depthTest 깊이 검사 여부
-     * @param {typeof import('@union3d/geometry/U3dLine').U3dLine} LineType 선 생성자
-     * @returns {UGeometryOutlineLine} 인덱스 기반 모서리 외곽선
-     */
-    protected _createOutlineSegments(edges: three.BufferGeometry, depthTest: boolean, LineType: typeof U3dLine): UGeometryOutlineLine;
-    /**
-     * @overload
-     * @param {import('three').BufferGeometry} edges 선분 형상
-     * @param {boolean} [depthTest] 깊이 검사 여부
-     * @returns {import('three/examples/jsm/lines/LineSegments2.js').LineSegments2} 기본 선분 외곽선
-     */
-    protected _createOutlineSegments(edges: three.BufferGeometry, depthTest?: boolean): three_examples_jsm_lines_LineSegments2_js.LineSegments2;
-    /**
-     * 원의 경계를 중심으로 양쪽에 반 두께씩 확장한 공유 정점 띠로 그립니다.
-     * @param {import('three').BufferGeometry} geometry 원판 형상
-     * @param {boolean} depthTest 깊이 검사 여부
-     * @returns {import('three').Mesh} 원판 평면에서 월드 두께만큼 확장되는 테두리
-     * @protected
-     * @ignore
-     */
-    protected _createCircleOutline(geometry: three.BufferGeometry, depthTest: boolean): three.Mesh;
-    /**
-     * 곡면을 반 두께만 확장하고 축소한 실루엣을 제외하여 경계 중심의 테두리를 그립니다.
-     * 깊이 검사로 다른 객체의 가림을 유지합니다.
-     * @param {import('three').BufferGeometry} geometry 본체의 로컬 형상
-     * @param {boolean} [depthTest=true] 다른 객체에 대한 깊이 검사 여부
-     * @returns {import('three').Mesh} 독립된 형상과 재질을 소유하는 외곽선
-     * @protected
-     * @ignore
-     */
-    protected _createSilhouetteOutline(geometry: three.BufferGeometry, depthTest?: boolean): three.Mesh;
-    /**
-     * 공통 처리로 만든 외곽선만 제거하고, 본체·공유 텍스처·사용자 자식은 보존합니다.
-     * @protected
-     * @ignore
-     */
-    protected _disposeCommonOutline(): void;
-    /**
-     * 도형별 생성 전략과 외곽선의 자원 수명을 연결합니다.
-     * @param {U3dOutlineFactory} create 외곽선 생성 함수
-     * @param {number} [offset=0] 부모 기준 렌더 순서
-     * @protected
-     * @ignore
-     */
-    protected _replaceOutline(create: U3dOutlineFactory, offset?: number): void;
-    /**
-     * 외곽선의 렌더 순서를 도형의 현재 값에 연결합니다.
-     * 렌더 목록을 만들 때부터 적용되므로 부모 값을 직접 바꿔도 다음 정렬에 반영됩니다.
+     * 현재 형상과 본체 재질에 맞는 기본 외곽선을 공통 생성 함수로 구성합니다.
+     * 하위 도형은 이 훅을 재정의하며 등록·자식 연결·이전 자원 해제는 컨트롤러가 담당합니다.
      *
-     * @param {import('three').Object3D} outline 외곽선 객체
-     * @param {number} [offset=0] 부모 렌더 순서에 더할 값
-     * @param {UGeometryOutlineTarget} [owner] 외곽선을 포함하는 엔진 렌더 객체
-     * @protected
+     * @param {import('three').BufferGeometry} geometry 현재 본체 형상
+     * @param {import('three').Material | undefined} material 실제 렌더 본체의 첫 재질
+     * @param {UGeometryOutlineTarget} targetMesh 실제 렌더 본체
+     * @returns {import('three').Mesh | undefined} 생성한 외곽선. 본체 재질이 없으면 undefined
+     *
      * @ignore
      */
-    protected _bindOutlineRenderOrder(outline: three.Object3D, offset?: number, owner?: UGeometryOutlineTarget): void;
+    _createOutline(geometry: three.BufferGeometry, material: three.Material | undefined, targetMesh: UGeometryOutlineTarget): three.Mesh | undefined;
     /**
      * 외곽선(테두리 선) 색상을 설정합니다. <br>
      * 외곽선이 꺼져 있어도 색상을 보관하여 다음에 켤 때 적용합니다. <br>
@@ -522,17 +456,6 @@ declare class U3dGeometry extends UEventDispatcher {
     /** @returns {'meter' | 'pixel'} 외곽선 두께 단위. 기본값은 pixel <br> */
     getOutlineType(): "meter" | "pixel";
     /**
-     * 메시로 만든 외곽선에 정점 깊이별 픽셀 두께 환산을 연결합니다.
-     * 색상·좌표 출력 재질이 같은 두께를 사용하며 meter 모드의 기존 형상은 유지합니다.
-     * @param {import('three').Mesh & {customWorldPositionMaterial?: import('three').Material}} outline 외곽선 메시
-     * @param {number} [widthRatio=1] 전체 두께에 대한 비율
-     * @protected
-     * @ignore
-     */
-    protected _bindOutlinePixelWidth(outline: three.Mesh & {
-        customWorldPositionMaterial?: three.Material;
-    }, widthRatio?: number): void;
-    /**
      * 본체와 독립된 외곽선의 불투명도를 설정합니다. <br>
      * 외곽선이 꺼져 있어도 값을 보관하며 재생성할 때 다시 적용합니다. <br>
      * 0이면 외곽선 렌더링을 생략하고, 1이면 완전히 불투명하게 표시합니다. <br>
@@ -546,33 +469,37 @@ declare class U3dGeometry extends UEventDispatcher {
      */
     getLineOpacity(): number;
     /**
-     * 모서리 기반 외곽선의 코너가 둥근 정도를 설정합니다. <br>
-     * 0은 각진 연결, 1은 기존의 둥근 연결이며 중간 값은 반 두께에 대한 코너 반경 비율입니다. <br>
-     * 기본값은 1이며 선 두께·본체 형상·선분 경로는 유지합니다. 급각의 돌출은 반 두께의 네 배로 제한하며 곡면 실루엣의 곡률은 바꾸지 않습니다. <br>
+     * 모서리 튜브 외곽선의 코너 둥글기를 설정합니다. <br>
+     * 0은 각진 연결, 1은 기존 둥근 연결이며 중간 값은 두 형상 사이의 둥글기를 조절합니다. <br>
+     * 미터·픽셀 모두 적용하며 본체·직선 구간의 선폭은 유지합니다. <br>
+     * 부분 원호·저분할 원통의 고정 모서리에도 적용하며, 매끄러운 원둘레·움직이는 접선과 원판·구·파이프의 곡면 실루엣은 유지합니다. <br>
      *
      * @param {number} tension 0~1 범위의 유한한 숫자 <br>
      */
     setOutlineTension(tension: number): void;
     /**
-     * 모서리 기반 외곽선의 둥근 정도를 반환합니다. <br>
+     * 모서리 튜브 외곽선의 코너 둥글기를 반환합니다. <br>
      *
-     * @returns {number} 0은 각진 연결, 1은 둥근 연결인 반경 비율. 기본값은 1 <br>
+     * @returns {number} 0은 각진 연결, 1은 둥근 연결입니다. 기본값은 1 <br>
      */
     getOutlineTension(): number;
     /**
      * 본체와 같은 위도 보정을 적용한 렌더 월드 두께를 반환합니다.
+     * 상속 관계와 무관하게 공통 외곽선 생성 함수에서 사용하는 엔진 내부 조회입니다.
+     *
      * @returns {number} 렌더 좌표계의 외곽선 두께
-     * @protected
+     *
      * @ignore
      */
-    protected _getOutlineWorldWidth(): number;
+    _getOutlineWorldWidth(): number;
     /**
-     * 외곽선을 그리는 선 객체의 전체 월드 두께를 반환합니다.
-     * @returns {number} 선 렌더링 두께
-     * @protected
+     * 공통 외곽선 생성 함수에서 사용할 단위별 렌더 두께를 반환합니다.
+     *
+     * @returns {number} pixel이면 CSS 픽셀 두께, meter이면 위도 보정한 월드 두께
+     *
      * @ignore
      */
-    protected _getOutlineRenderWidth(): number;
+    _getOutlineRenderWidth(): number;
     /**
      * 월드 좌표(EPSG:3857)를 위경도로 변환해 도형에 좌표로 추가합니다. <br>
      * 월드 좌표(EPSG:3857)를 그대로 두려면 `addVertex`를 사용합니다. <br>
@@ -1079,7 +1006,7 @@ declare class U3dGeometry extends UEventDispatcher {
          */
         outlineType?: "meter" | "pixel";
         /**
-         * 모서리 기반 외곽선의 코너 반경 비율 (0~1). 0은 각진 연결, 1은 기존의 둥근 연결입니다. 급각의 돌출은 반 두께의 네 배로 제한하며 본체·선분 경로와 곡면 실루엣의 곡률은 유지합니다. `setOutlineTension` 또는 `setParam`으로 변경합니다 <br>
+         * 모서리 튜브 외곽선의 코너 둥글기 (0~1). 0은 각진 연결, 1은 기존 둥근 연결이며 미터·픽셀 모두 적용합니다. 부분 원호·저분할 원통의 고정 모서리에도 적용하고, 매끄러운 원둘레·움직이는 접선과 원판·구·파이프의 곡면 실루엣은 유지합니다. `setOutlineTension` 또는 `setParam`으로 변경합니다 <br>
          */
         outlineTension?: number;
         /**
@@ -1138,7 +1065,7 @@ declare class U3dGeometry extends UEventDispatcher {
          */
         outlineType?: "meter" | "pixel";
         /**
-         * 모서리 기반 외곽선의 코너 반경 비율 (0~1). 기본값은 1이며 0은 각진 연결, 1은 둥근 연결
+         * 모서리 튜브 외곽선의 코너 둥글기 (0~1). 0은 각진 연결, 1은 둥근 연결이며 기본값은 1
          */
         outlineTension?: number;
         /**
@@ -1246,12 +1173,7 @@ declare class U3dGeometry extends UEventDispatcher {
 type U3dOutlineAliasCO = U3dOutlineCO;
 
 /**
-     * U3dLine의 엔진 API와 Line2 Mesh 믹스인을 함께 사용하는 내부 외곽선 객체입니다.
-     */
-    type UGeometryOutlineLine = U3dLine & UMesh;
-
-/**
-     * 도형별 전용 띠를 그리는 외곽선 메시입니다. U3dLine의 선 API를 포함하지 않습니다.
+     * 도형별 실제 튜브와 전용 곡면을 그리는 외곽선 메시입니다.
      */
     type UGeometryOutlineMaterial = three.ShaderMaterial & {
         color: three.Color;
@@ -1260,10 +1182,10 @@ type U3dOutlineAliasCO = U3dOutlineCO;
     };
 
 /**
-     * 도형별 전용 띠를 그리는 외곽선 메시입니다. U3dLine의 선 API를 포함하지 않습니다.
+     * 도형별 실제 튜브와 전용 곡면을 그리는 외곽선 메시입니다.
      */
     type UGeometryOutlineMesh = three.Mesh<three.BufferGeometry, UGeometryOutlineMaterial> & {
         customWorldPositionMaterial: UGeometryOutlineMaterial;
     };
 
-export type { U3dDepthOffsetFunction, U3dGeometry, U3dGeometryCO, U3dGeometryCO_Content, U3dGeometryEMI, U3dGeometryStyleParam, U3dOutlineAliasCO, U3dOutlineCO, UGeometryOutlineLine, UGeometryOutlineMaterial, UGeometryOutlineMesh };
+export type { U3dDepthOffsetFunction, U3dGeometry, U3dGeometryCO, U3dGeometryCO_Content, U3dGeometryEMI, U3dGeometryStyleParam, U3dOutlineAliasCO, U3dOutlineCO, UGeometryOutlineMaterial, UGeometryOutlineMesh };

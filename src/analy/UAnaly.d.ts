@@ -1,6 +1,6 @@
 // 참조용 타입 선언입니다. 실행 시에는 dist/GeOnDT.modules.js에서 import하십시오.
 import * as three from "../../dist/types/three/build/three.module.js";
-import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, ShaderMaterial, Mesh, Quaternion, Frustum, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, Matrix4, EventDispatcher, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
+import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, Mesh, Quaternion, Frustum, EventDispatcher, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, ShaderMaterial, Matrix4, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
 import * as three_examples_jsm_lines_LineSegments2_js from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import { LineSegments2 } from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import GUI from "../../dist/types/three/examples/jsm/libs/lil-gui.module.min.js";
@@ -127,7 +127,7 @@ declare class UAnaly extends UEventDispatcher {
      */
     deactive(): void;
     /**
-     * 분석 결과 표출 그룹의 자식을 정리하고 앱의 주석 장면에서 그룹을 분리합니다. <br>
+     * 정리 시작 시점의 분석 결과 표출 그룹 자식을 모두 정리하고 앱의 주석 장면에서 그룹을 분리합니다. <br>
      * 앱이 연결되지 않았으면 아무 작업도 하지 않으며 하이라이트 선택 목록은 비우지 않습니다.
      */
     clear(): void;
@@ -368,13 +368,13 @@ declare class UAnaly extends UEventDispatcher {
      */
     getIntersectsFromScenes(raycaster: URaycaster, scenes: Array<UScene>, recursive?: boolean): Array<three.Intersection>;
     /**
-     * 기반 분석의 저장 식별 문자열을 반환합니다.
+     * 하위 분석이 저장 데이터를 반환하는 확장 지점입니다.
      *
-     * @returns {string} 기반 구현의 고정 문자열 'Object'
+     * @returns {string | object} 기반 구현의 고정 문자열 'Object' 또는 하위 분석이 정의한 저장 데이터
      *
      * @ignore
      */
-    save(): string;
+    save(): string | object;
     /**
      * 하위 클래스가 저장 데이터를 복원하는 확장 지점입니다. <br>
      * 기반 구현은 전달한 데이터를 사용하지 않습니다.
@@ -481,7 +481,7 @@ declare class UAnaly extends UEventDispatcher {
         /**
          * 병합 객체를 분할하는 함수이며 레이어를 this로 사용
          */
-        mergedMeshDivision: undefined | ((arg0: three.Object3D) => (Array<three.Object3D> | undefined));
+        mergedMeshDivision?: (arg0: three.Object3D) => (Array<three.Object3D> | undefined);
     };
 
 /**

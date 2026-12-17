@@ -275,6 +275,8 @@ TerrainFeature 부분 타입 명세
             LOD 선별 우선순위
         lodGroupKey?: string
             함께 선별할 feature 그룹 key
+        runtimeLod?: boolean
+            직접 등록 시 지형 단계별 선별에 참여한 도형인지 나타낸다.
         runtime?, selected?: boolean
             실행 중 추가 여부와 선택 상태이며 강제 표시 판정에 쓴다.
         _ishighLight?: boolean
@@ -1928,7 +1930,7 @@ normalizeTerrainFeatureRequest(feature: TerrainFeature, opt: TerrainManagerOptio
 
     처리 기준:
         식별자는 feature.featureId 를 먼저 쓰고 없으면 feature.uid, 그다음 feature.id 를 대체로 쓰며 거짓으로 판정되면 정규화하지 않는다. 따라서 식별자 0 과 빈 문자열은 거부된다.
-        유형은 소문자로 바꾼 뒤 `circle` 과 `pointbuffer` 는 원, `area`·`polygon`·`multipolygon` 은 면, 그 밖의 모든 값은 선으로 확정한다.
+        유형이 `circle`·`area`·`path` 이면 그대로 쓰고 그 외에는 소문자로 변환한다. `circle` 과 `pointbuffer` 는 원, `area`·`polygon`·`multipolygon` 은 면, 그 밖의 모든 값은 선으로 확정한다.
         원본 유형은 feature.sourceType 을 먼저 쓰고 없으면 feature.type, 그다음 정규화된 유형 normalizedType 을 대체로 쓰므로 원본 유형 정보가 없어도 정규화된 유형이 남는다.
         sourceKey 는 opt.sourceKey 를 먼저 쓰고 없으면 feature.sourceKey, 둘 다 없으면 `default` 를 대체로 쓴다.
         sourceIdentityKey 도 opt.sourceIdentityKey 를 먼저 쓰고 없으면 feature.sourceIdentityKey 를 쓴다.
@@ -1964,8 +1966,8 @@ normalizeTerrainFeatureBatch(features: Array<TerrainFeature> = [], opt: TerrainM
         먼저 나온 feature 를 남기고 입력 순서를 유지한다.
 
     동작:
-        feature 를 순회하며 정규화한다.
-        정규화에 실패했거나 이미 본 식별자면 건너뛰고, 아니면 식별자를 기록하고 결과에 넣는다.
+        빈 입력은 빈 목록을 반환하고 한 건이면 중복 확인용 Set 없이 정규화한다.
+        두 건 이상은 정규화한 각 식별자를 Set에 추가하고 크기가 늘었을 때만 결과에 넣는다. 같은 ID도 원래의 정규화와 준비된 입력 인계 규칙을 유지한다.
         결과 목록을 반환한다.
 
 buildTerrainImmutableFeatureHash(feature: TerrainFeature) -> number

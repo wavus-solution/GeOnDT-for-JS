@@ -1,14 +1,17 @@
 // 참조용 타입 선언입니다. 실행 시에는 dist/GeOnDT.modules.js에서 import하십시오.
 import * as three from "../../dist/types/three/build/three.module.js";
-import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, ShaderMaterial, Mesh, Quaternion, Frustum, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, Matrix4, EventDispatcher, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
+import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, Mesh, Quaternion, Frustum, EventDispatcher, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, ShaderMaterial, Matrix4, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
 import * as three_examples_jsm_lines_LineSegments2_js from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import { LineSegments2 } from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import GUI from "../../dist/types/three/examples/jsm/libs/lil-gui.module.min.js";
 import * as three_examples_jsm_math_ConvexHull_js from "../../dist/types/three/examples/jsm/math/ConvexHull.js";
 import * as three_examples_jsm_lines_LineSegmentsGeometry_js from "../../dist/types/three/examples/jsm/lines/LineSegmentsGeometry.js";
 import type { UAnaly } from "./UAnaly.js";
+import type { U3dApp } from "../app/U3dApp.js";
 import type { UClock } from "../core/UClock.js";
+import type { UScene } from "../core/UScene.js";
 import type { UTaskProcessor } from "../core/UTaskProcessor.js";
+import type { UInstancedMesh, UInstancedMeshCO } from "../core/mesh/UInstancedMesh.js";
 import type { UMeasureFeature } from "../ol/UMeasureFeature.js";
 import type { ColorLike, WorldPositionVector3 } from "../types/global.js";
 
@@ -186,13 +189,13 @@ declare class UAnalyPhysicalFlow extends UAnaly {
      */
     _terrainMinHeight: number | undefined;
     /**
-     * 메시 ID별 화면 입자입니다.
+     * 개별 메시 ID와 자동 생성 입자의 음수 ID로 조회하는 표시 상태입니다.
      *
-     * @type {Map<number, import('three').Mesh>}
+     * @type {Map<number, import('three').Mesh | UAnalyPhysicalFlowInstance>}
      *
      * @ignore
      */
-    _flowObject: Map<number, three.Mesh>;
+    _flowObject: Map<number, three.Mesh | UAnalyPhysicalFlowInstance>;
     /**
      * 프레임 시간차를 측정하는 시계입니다.
      *
@@ -226,7 +229,7 @@ declare class UAnalyPhysicalFlow extends UAnaly {
      */
     _worker: UTaskProcessor | undefined;
     /**
-     * 요청 중인 물리 작업 수입니다.
+     * 현재 워커에서 처리 중인 입자 생성·갱신 요청 수입니다.
      *
      * @type {number}
      *
@@ -271,6 +274,7 @@ declare class UAnalyPhysicalFlow extends UAnaly {
     /**
      * 분석을 활성화하고 렌더 전 갱신을 등록합니다. <br>
      * 앱이 연결되어야 하며 측정 불투명도는 0.2로 설정합니다. <br>
+     * 시뮬레이션·입자·처리 중인 요청이 있는 동안 WORK 렌더링을 유지합니다. <br>
      * 등록 실패 시 먼저 설정한 활성 상태를 되돌리지 않습니다.
      *
      * @override
@@ -281,6 +285,7 @@ declare class UAnalyPhysicalFlow extends UAnaly {
     /**
      * 렌더 갱신과 그리기를 중단합니다. <br>
      * 워커·시뮬레이션 데이터는 유지합니다. <br>
+     * 이 분석의 WORK 요청을 중단하며 남은 WORK 프레임은 자동으로 만료됩니다. <br>
      * 부모 비활성화의 예외는 거절로 전달하고 이후 해제 단계의 예외는 false로 완료합니다.
      *
      * @override
@@ -314,6 +319,7 @@ declare class UAnalyPhysicalFlow extends UAnaly {
     stopDraw(): UMeasureFeature | undefined;
     /**
      * 물리 분석 영역을 마우스로 그리고 워커 초기화까지 기다립니다. <br>
+     * 지도에서 영역을 입력하는 동안 연필 커서를 표시합니다. <br>
      * 초기화 실패는 원래 오류로, 중단·초기화·비활성화는 AbortError로 거절됩니다. <br>
      * 비활성·중복 입력은 이유 값 없이 거절하며 이벤트 등록의 동기 예외는 호출 지점에 전달합니다.
      *
@@ -322,6 +328,7 @@ declare class UAnalyPhysicalFlow extends UAnaly {
     drawPhysicalArea(): Promise<void>;
     /**
      * 목표 영역을 마우스로 그리고 분석에 반영합니다. <br>
+     * 지도에서 목표 영역을 입력하는 동안 연필 커서를 표시합니다. <br>
      * 중단·초기화·비활성화된 요청은 AbortError로 거절되며 뒤늦게 영역을 반영하지 않습니다. <br>
      * 비활성·중복 입력은 이유 값 없이 거절하며 이벤트 등록의 동기 예외는 호출 지점에 전달합니다.
      *
@@ -347,16 +354,19 @@ declare class UAnalyPhysicalFlow extends UAnaly {
      */
     removeFlowFeature(): void;
     /**
-     * 활성 시뮬레이션을 실행하고 워커 응답을 화면 입자에 반영합니다.
+     * 렌더 직전에 화면 경과 시간으로 최근 두 물리 구간 중 표시할 위치를 구합니다. <br>
+     * 한 스텝의 여유로 짧은 응답 지연을 흡수하고, 저장된 좌표를 모두 표시하면 다음 결과를 기다립니다. <br>
+     * 처리할 작업이 없어지면 WORK 요청을 중단하여 자동으로 유휴 렌더링으로 돌아갑니다.
      */
     updatePhysics(): void;
     /**
      * 입자를 화면에 등록하고 워커 생성 완료를 기다립니다. <br>
      * mass·radius 배열은 옵션 원본에서 CheckFloat16Array로 교체됩니다. <br>
-     * 실패 이유를 성공 완료값으로 반환하는 기존 경로가 있으며 등록한 메시를 복구하지 않습니다.
+     * 생성 실패 시 이번 요청이 등록한 메시를 제거하고 요청 수를 정리합니다. <br>
+     * 실패 이유를 성공 완료값으로 반환하는 기존 계약은 유지합니다.
      *
      * @param {UAnalyPhysicalFlowGenerateOptions} [option={}] 단일·다중 입자 설정
-     * @returns {Promise<Array<import('three').Mesh> | import('three').Mesh | boolean>} 성공 시 메시 또는 배열, 위치 누락 시 false. 그 외 실패 이유와 선언 차이는 spec에서 추적
+     * @returns {Promise<Array<import('three').Mesh> | import('three').Mesh | boolean>} 성공 시 메시 또는 배열, 위치 누락·워커 교체 시 false. 그 외 실패 이유와 선언 차이는 spec에서 추적
      */
     generateObject(option?: UAnalyPhysicalFlowGenerateOptions): Promise<Array<three.Mesh> | three.Mesh | boolean>;
     /**
@@ -370,16 +380,18 @@ declare class UAnalyPhysicalFlow extends UAnaly {
      */
     getHeightData(origin: WorldPositionVector3, width: number, height: number, resolution: number): UAnalyPhysicalFlowHeightData | undefined;
     /**
-     * 강우 시뮬레이션과 공유 자원을 등록합니다. <br>
-     * 물리 영역의 폭·높이가 먼저 준비되어야 하며 실제 생성은 프레임 갱신에서 실행합니다.
+     * 강우 시뮬레이션을 등록하고 같은 재질의 빗방울을 인스턴스로 묶어 표시합니다. <br>
+     * 물리 영역의 폭·높이가 먼저 준비되어야 하며 실제 생성은 프레임 갱신에서 실행합니다. <br>
+     * 분석이 활성 상태이면 WORK 렌더링을 요청합니다.
      *
      * @param {UAnalyPhysicalFlowRainOptions} [option={}] 강우 설정
      * @returns {string | undefined} 등록 ID, 영역 크기가 없으면 undefined
      */
     simulateRain(option?: UAnalyPhysicalFlowRainOptions): string | undefined;
     /**
-     * 유수 생성 후보와 속도별 표시 자원을 등록합니다. <br>
+     * 유수 생성 후보를 등록하고 속도 단계별 재질을 공유하는 입자를 인스턴스로 묶어 표시합니다. <br>
      * drawTargetArea()로 목표 영역을 먼저 준비합니다. <br>
+     * 분석이 활성 상태이면 WORK 렌더링을 요청합니다. <br>
      * truthy인 비배열·빈 steps는 영역 확인 전에 옵션 원본에서 교체됩니다.
      *
      * @param {UAnalyPhysicalFlowFlowOptions} [option={}] 유수 설정
@@ -387,7 +399,8 @@ declare class UAnalyPhysicalFlow extends UAnaly {
      */
     simulateFlow(option?: UAnalyPhysicalFlowFlowOptions): string | undefined;
     /**
-     * 시뮬레이션·입자와 공유 표시 자원을 제거합니다.
+     * 시뮬레이션·입자와 인스턴스 버퍼, 공유 표시 자원을 제거합니다. <br>
+     * 워커의 입자 제거 완료는 기다리지 않습니다.
      *
      * @param {string} simulationId 시뮬레이션 ID
      * @returns {boolean} ID가 존재하면 true, 없으면 false
@@ -401,7 +414,8 @@ declare class UAnalyPhysicalFlow extends UAnaly {
      */
     stopSimulation(simulationId: string): boolean;
     /**
-     * 시뮬레이션을 재개하고 시작 시각을 현재 시각으로 재설정합니다.
+     * 시뮬레이션을 재개하고 시작 시각을 현재 시각으로 재설정합니다. <br>
+     * 분석이 활성 상태이면 WORK 렌더링을 요청합니다.
      *
      * @param {string} simulationId 시뮬레이션 ID
      * @returns {boolean} ID가 존재하면 true, 없으면 false
@@ -734,13 +748,133 @@ declare class UAnalyPhysicalFlow extends UAnaly {
     };
 
 /**
+     * 자동 생성 입자의 월드 위치와 재질별 인스턴스 위치입니다.
+     */
+    type UAnalyPhysicalFlowInstance = {
+        /**
+         * 워커와 공유하는 음수 ID
+         */
+        id: number;
+        /**
+         * 메시가 할당한 슬롯 번호, 미할당 시 -1
+         */
+        slot: number;
+        /**
+         * 현재 표시 묶음
+         */
+        batch: UAnalyPhysicalFlowBatch;
+        /**
+         * 보간한 월드 위치
+         */
+        position: three.Vector3;
+        /**
+         * 시뮬레이션 공용 형상
+         */
+        geometry: three.SphereGeometry;
+        /**
+         * 현재 표시 단계의 재질
+         */
+        material: three.Material;
+        /**
+         * 물리 응답과 속도별 표시 상태
+         */
+        userData: {
+            simulationId: string;
+            simulationType: number;
+            radius: number;
+            mass: number;
+            speedStep: number;
+            speedMaintain: number;
+        } & Partial<{
+            speed: number;
+            generateCheck: number;
+            prePosition: three.Vector3;
+        }>;
+    };
+
+/**
+     * 입자에 할당된 슬롯과 초기 위치를 연결하는 콜백입니다.
+     */
+    type UAnalyPhysicalFlowInitSlot = (instance: {
+        position: three.Vector3;
+    }, slot: number) => any;
+
+/**
+     * 동일한 구형 형상과 재질을 공유하는 입자의 표시 자원입니다.
+     */
+    type UAnalyPhysicalFlowBatch = {
+        /**
+         * 입자 표시와 슬롯을 관리하는 메시
+         */
+        mesh: UInstancedMesh<three.SphereGeometry, three.Material, number, UInstancedMeshCO> & {
+            addInstances: (arg0: number, arg1: UAnalyPhysicalFlowInitSlot) => void;
+        };
+        /**
+         * 상대 위치를 쓸 때 재사용하는 행렬
+         */
+        matrix: three.Matrix4;
+        /**
+         * 직전 생성 콜백에서 할당된 슬롯 번호
+         */
+        createdSlot: number;
+        /**
+         * 묶음에서 재사용하는 슬롯 초기화 콜백
+         */
+        initSlot: UAnalyPhysicalFlowInitSlot;
+    };
+
+/**
+     * 이동 입자의 보간에 사용하는 두 과거 좌표입니다. 최신 좌표는 입자의 prePosition과 공유합니다.
+     */
+    type UAnalyPhysicalFlowPositionHistory = {
+        /**
+         * 좌표를 표시할 입자
+         */
+        mesh: three.Mesh | UAnalyPhysicalFlowInstance;
+        /**
+         * 직전 구간의 시작 위치
+         */
+        older: three.Vector3;
+        /**
+         * 직전 구간의 끝이자 최신 구간의 시작 위치
+         */
+        previous: three.Vector3;
+    };
+
+/**
+     * 분석 영역이 소유한 입자 표시 상태입니다.
+     */
+    type UAnalyPhysicalFlowDisplay = {
+        /**
+         * 시뮬레이션별로 만든 재질과 표시 묶음
+         */
+        batches: Map<three.Material, UAnalyPhysicalFlowBatch>;
+        /**
+         * 입자를 키로, 해당 입자의 물리 좌표 이력을 값으로 저장하는 맵
+         */
+        moving: Map<UAnalyPhysicalFlowPositionHistory["mesh"], UAnalyPhysicalFlowPositionHistory>;
+    };
+
+/**
      * 물리 응답 계산에 필요한 상태와 조회 계약입니다.
      */
     type UAnalyPhysicalFlowUpdateContext = {
         /**
          * 현재 입자
          */
-        _flowObject: Map<number, three.Mesh>;
+        _flowObject: Map<number, three.Mesh | UAnalyPhysicalFlowInstance>;
+        /**
+         * 인스턴스 렌더러를 제공하는 지도 앱
+         */
+        _app: U3dApp | undefined;
+        /**
+         * 입자 표시 장면
+         */
+        _scene: UScene;
+        /**
+         * 물리 영역의 월드 중심
+         */
+        _targetCenter: WorldPositionVector3;
         /**
          * 공유 표시 자원
          */
@@ -848,4 +982,4 @@ declare class UAnalyPhysicalFlow extends UAnaly {
      */
     type UAnalyPhysicalFlowSimulationLookup = (simulationId: string) => UPhysicalFlowSimulation | undefined;
 
-export type { UAnalyPhysicalFlow, UAnalyPhysicalFlowCO, UAnalyPhysicalFlowFlowContext, UAnalyPhysicalFlowFlowOptions, UAnalyPhysicalFlowFlowState, UAnalyPhysicalFlowGenerateOptions, UAnalyPhysicalFlowHeightContext, UAnalyPhysicalFlowHeightData, UAnalyPhysicalFlowInfo, UAnalyPhysicalFlowOptions, UAnalyPhysicalFlowRainOptions, UAnalyPhysicalFlowRainState, UAnalyPhysicalFlowSimulationLookup, UAnalyPhysicalFlowUpdateActions, UAnalyPhysicalFlowUpdateContext, UPhysicalFlowSimulation };
+export type { UAnalyPhysicalFlow, UAnalyPhysicalFlowBatch, UAnalyPhysicalFlowCO, UAnalyPhysicalFlowDisplay, UAnalyPhysicalFlowFlowContext, UAnalyPhysicalFlowFlowOptions, UAnalyPhysicalFlowFlowState, UAnalyPhysicalFlowGenerateOptions, UAnalyPhysicalFlowHeightContext, UAnalyPhysicalFlowHeightData, UAnalyPhysicalFlowInfo, UAnalyPhysicalFlowInitSlot, UAnalyPhysicalFlowInstance, UAnalyPhysicalFlowOptions, UAnalyPhysicalFlowPositionHistory, UAnalyPhysicalFlowRainOptions, UAnalyPhysicalFlowRainState, UAnalyPhysicalFlowSimulationLookup, UAnalyPhysicalFlowUpdateActions, UAnalyPhysicalFlowUpdateContext, UPhysicalFlowSimulation };

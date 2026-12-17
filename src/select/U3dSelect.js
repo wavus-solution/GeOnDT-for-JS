@@ -23,7 +23,7 @@ import {UTileMesh} from "@union3d/core/mesh/UTileMesh";
 import {U3dAppEventHandler} from "@union3d/event/U3dAppEventHandler";
 import {U3dModelU3FLayer} from "@union3d/3dLayer/U3dModelU3FLayer.js";
 import {U3dComponentInstancedPosition} from "@union3d/3dLayer/U3dComponentInstancedPosition.js";
-import {pickScreenCircle, applyHoverColor} from "@union3d/select/U3dSelect.internal.js";
+import {pickScreenCircle, applyHoverColor, applyInstanceColor} from "@union3d/select/U3dSelect.internal.js";
 import {ol} from '@union3d/lib/ol/ol-debug.js';
 
 const invisibleRay = new URaycaster({usevisible: false});
@@ -561,28 +561,36 @@ class U3dSelect extends UEventDispatcher {
     }
 
     /**
-     * 선택 하이라이트 타입을 설정하는 함수 <br>
-     * - `UDEF.SELECT_TYPE.OUTLINE`||['outline'] : 외곽선 강조 <br>
-     * - `UDEF.SELECT_TYPE.COLOR`||['color'] : 색상 강조 <br>
-     * - `UDEF.SELECT_TYPE.RING`||['ring'] : 지정한 크기의 회전 링 <br>
-     * 링으로 전환하거나 링에서 다른 타입으로 전환하면 기존 선택을 해제합니다.
-     * 외곽선은 초기값과 지정한 farPoint 필드를 보완하여 저장합니다. farPoint가 null이면 간략 윤곽을 해제합니다.
+     * 선택한 객체를 강조하는 방식과 옵션을 설정합니다. <br>
+     * 일반 GLB에서 색상과 외곽선을 전환하면 선택 목록을 유지하고 이 선택기의 이전 강조만 지웁니다. <br>
+     * 기존 선택에 새 방식을 바로 표시하려면 전환 후 `setSelectedColor()`를 호출합니다. <br>
+     * 링으로 전환하거나 링에서 다른 방식으로 전환하면 기존 선택이 해제됩니다. <br>
+     * 외곽선의 `farPoint`를 생략하면 기본값을 적용하고, null로 지정하면 간략 윤곽을 끕니다.
      *
-     * @param {string} val 선택 타입
-     * @param {KeyValue | U3dSelectRingOption} [typeOption] 외곽선 옵션 또는 회전 링 옵션
+     * @param {string} val 외곽선(`outline`), 색상(`color`), 회전 링(`ring`) 중 사용할 방식
+     * @param {KeyValue | U3dSelectRingOption} [typeOption] 외곽선의 선 두께와 간략 윤곽 설정 또는 링의 크기와 회전 설정
      * @throws {TypeError} 외곽선의 farPoint가 옵션 객체 또는 null이 아닌 경우
      */
     setSelectType(val, typeOption){
         const option = this.#normalizeSelectTypeOption(val, typeOption);
-        if (val !== this._selectType && (val === UDEF.SELECT_TYPE.RING || this._selectType === UDEF.SELECT_TYPE.RING)) {
+        const {COLOR, OUTLINE, RING} = UDEF.SELECT_TYPE;
+        const previous = this._selectType;
+        if (val !== previous && (val === RING || previous === RING)) {
             if (this._app) this.clearSelect();
             this._ringEffector?.dispose();
             this._ringEffector = undefined;
+        } else if ((previous === COLOR && val === OUTLINE) || (previous === OUTLINE && val === COLOR)) {
+            // 새 방식을 저장하기 전에 자신이 적용한 표시만 정리한다. 선택과 로드 구독은 유지한다.
+            let changed = false;
+            for (const model of this.getSelected()) {
+                if (TileSelection.get(model, this)?.clear(this)) changed = true;
+            }
+            if (changed) this._app?.updateData();
         }
         this._selectType = val;
         this._selectTypeOption = option;
-        if (val === UDEF.SELECT_TYPE.RING) {
-            for (const selected of this.getSelected()) this.setRing(selected);
+        if (val === RING) {
+            for (const selected of this.getSelected()) applySelectionHighlight(this, selected);
         }
     }
 
@@ -1091,8 +1099,9 @@ class U3dSelect extends UEventDispatcher {
 
             result.push(intersect);
             this.#searchLog.set(intersect.object , intersect);
-        }else {
-            if (typeof intersect.screenDistance === 'number') return false;
+        } else if ((object.isInstancedMesh && object._tileset) || typeof intersect.screenDistance === 'number') {
+            // GLB의 인스턴스는 컴포넌트 레이어의 배치 객체가 아니다. 원본 교차와 instanceId를 유지한다.
+            return false;
         }
 
         return true;
@@ -1310,8 +1319,10 @@ class U3dSelect extends UEventDispatcher {
             const point = hit.point.clone().project(camera);
             const normalized = this.#checkIntersects([hit], {...e, normalizedX: point.x, normalizedY: point.y});
             for (const intersect of normalized) {
-                if (selectedObjects.has(intersect.object)) continue;
-                selectedObjects.add(intersect.object);
+                // 컴포넌트는 이미 레이어가 바꿔 준 배치 객체다. 원본을 공유하는 타일만 번호까지 구분한다.
+                const identity = TileInstanceSelection.identity(intersect.object, intersect.instanceId);
+                if (identity === undefined || selectedObjects.has(identity)) continue;
+                selectedObjects.add(identity);
                 result.push({...intersect, point: intersect.point ?? hit.point,
                     distance: intersect.distance ?? hit.distance, screenDistance: hit.screenDistance});
             }
@@ -1558,6 +1569,9 @@ class U3dSelect extends UEventDispatcher {
      */
     #containsHoverTarget(object, hit) {
         if (object === hit.object) return true;
+        if (object instanceof TileInstanceSelection) {
+            return object.instanceMesh === hit.intersect.object && object.instanceId === hit.intersect.instanceId;
+        }
         if (object instanceof U3dComponentPosition && object.getInstanced()) return false;
         const root = 'getObject' in object && typeof object.getObject === 'function' ? object.getObject() : object;
         /** @type {import('three').Object3D | null} */
@@ -1737,31 +1751,16 @@ class U3dSelect extends UEventDispatcher {
      *
      */
     #setSelected(intersects, isSingle = true, togglable = true) {
-        const self = this;
-
-        if(self._auto){
-            if(intersects.length === 0) return;
-            for(let intersect of intersects){
-                const object = intersect.object;
-                if(togglable){
-                    if(isSelected.call(self, object)){
-                        self.removeSelected(object);
-                    }else{
-                        self.addSelected(object, intersect);
-                    }
-                }else{
-                    if(!isSelected.call(self, object)){
-                        self.addSelected(object, intersect);
-                    }
-                }
-
-                if(isSingle)
-                    return;
+        for (const intersect of intersects) {
+            const object = TileInstanceSelection.resolve(intersect.object, intersect.instanceId, this._selected);
+            if (!object) continue;
+            if (!this._auto) {
+                this._manualSelects.push(object);
+                continue;
             }
-        }else{
-            intersects.forEach((/** @type {any} */ intersect) => {
-                self._manualSelects.push(intersect.object);
-            });
+            if (!isSelected.call(this, object)) this.addSelected(object, intersect);
+            else if (togglable) this.removeSelected(object);
+            if (isSingle) return;
         }
     }
 
@@ -2071,11 +2070,12 @@ class U3dSelect extends UEventDispatcher {
 
 
     /**
-     * 선택 객체에 Outline(외곽선) 하이라이트를 적용하는 함수 <br>
-     * `selectType === UDEF.SELECT_TYPE.OUTLINE`|| 'outline' 에서 사용되며, 외부에서 직접 호출할 수도 있습니다.
-     * 생성 옵션 또는 setSelectType()에 저장한 mode·bounceSpeed·renderOrder·lineWidth·width·farPoint를 배리어에 전달합니다.
+     * 지정한 객체에 선택 색상과 외곽선 옵션을 적용합니다. <br>
+     * 이 선택기에 등록된 일반 GLB에서는 이전 선택 강조를 지우고 외곽선을 표시합니다. <br>
+     * 직접 호출해도 선택기의 기본 강조 방식은 바뀌지 않습니다. <br>
+     * 외곽선은 `mode`, `bounceSpeed`, `renderOrder`, `lineWidth`, `width`, `farPoint` 옵션을 사용합니다.
      *
-     * @param {USelect} selected 선택 객체(모델/메시)
+     * @param {USelect} selected 외곽선을 표시할 객체 또는 `getSelected()`로 얻은 개별 배치 메시
      *
      */
     setOutline(selected){
@@ -2099,19 +2099,23 @@ class U3dSelect extends UEventDispatcher {
             lineWidth: typeOption.lineWidth,
             width: typeOption.width,
         };
+        if (selected instanceof TileInstanceSelection) selected.useOutline(app, self._effector);
+        TileSelection.get(selected, this)?.claim(this, UDEF.SELECT_TYPE.OUTLINE);
         self._effector.setBarrier(/** @type {any} */ (selected), style, false);
 
     }
     /**
-     * 지정한 크기의 회전 링을 적용하거나 기존 링의 대상과 스타일을 갱신합니다.
-     * 지형 타일 및 광선 검사에서 grounded_로 분류하는 지형 평면에는 표시하지 않습니다.
-     * @param {USelect} selected 선택 대상
+     * 대상 위치에 회전 링을 표시하거나 기존 링의 스타일을 갱신합니다. <br>
+     * 지형 타일과 지형 평면은 제외합니다.
+     *
+     * @param {USelect} selected 링을 표시할 객체 또는 개별 배치 메시
      */
     setRing(selected) {
         if (!this._app || !selected || typeof selected !== 'object' || selected instanceof THREE.BufferGeometry) return;
         // 외곽선의 타일 제외와 광선 검사의 grounded_ 판정을 동일하게 적용합니다.
         if (selected instanceof UTileMesh || (selected instanceof THREE.Mesh // UTileMesh 대상은 제외 합니다.
             && 'classtype' in selected.geometry && selected.geometry.classtype === 'UPlaneBufferGeometry')) return;
+        TileSelection.get(selected, this)?.claim(this, UDEF.SELECT_TYPE.RING);
         if (!this._ringEffector) this._ringEffector = new U3dSelectionRing(this._app, this.uuid + '_selectionRing');
         // 이동으로 경계 중심이 달라져도 선택 시 저장한 키를 유지합니다.
         const entry = Object.entries(this._selected).find(([, object]) => object === selected);
@@ -2744,9 +2748,11 @@ U3dSelect.prototype.clearSelect = function (isCheckIdle = false) {
 };
 
 /**
- * 선택된 객체를 반환하는 함수
+ * 현재 선택 목록을 새 배열로 반환합니다. <br>
+ * 3D Tiles의 개별 배치를 선택하면 원본 메시(`instanceMesh`)와 그 안의 번호(`instanceId`)를 가진 선택 메시가 반환됩니다. <br>
+ * 한 배치만 해제하려면 이 선택 메시를 `removeSelected()`에 전달합니다.
  *
- * @returns {Array<USelect>} 선택된 Mesh 객체 리스트
+ * @returns {Array<USelect>} 현재 선택한 객체의 참조를 담은 배열
  */
 U3dSelect.prototype.getSelected = function () {
     return Object.values(this._selected);
@@ -2836,12 +2842,14 @@ U3dSelect.prototype.resetSelectorColor = function () {
 }
 
 /**
- * 선택 객체 출력 색 변경 함수 <br>
- * 현재 선택된 객체 전체와 수직 보조 객체에 즉시 적용되고, 이후 선택되는 객체에도 같은 색이 쓰입니다. <br>
- * 링은 색상 0(검정)과 투명도 0을 지원합니다. 기존 타입은 falsy 값이면 이전 값을 유지합니다.
+ * 현재 선택과 이후 선택에 사용할 강조 색상과 불투명도를 설정합니다. <br>
+ * 일반 GLB의 색상 강조는 이 선택기가 선택한 면을 기준으로 적용합니다. <br>
+ * 형상이 해제된 타일은 건너뛰고 나머지 객체의 색상을 갱신합니다. <br>
+ * 같은 식별자의 메시가 다시 로드되면 자동 선택 모드에서 마지막 강조를 소유한 선택기의 현재 설정을 적용합니다. <br>
+ * 링 이외의 방식에서 숫자 0을 전달하면 해당 항목의 이전 값을 유지합니다.
  *
- * @param {import('three').ColorRepresentation} color 변경색(three.js가 받는 색 표현: 16진수 숫자, CSS 문자열, `Color` 객체)
- * @param {number} opacity 투명도 (0 ~1, 1이 불투명)
+ * @param {import('three').ColorRepresentation} color 강조 색상으로 사용할 숫자, CSS 색상 문자열 또는 `Color` 객체. 검정은 `'#000000'`으로 지정합니다.
+ * @param {number} opacity 0에서 1 사이의 불투명도. 일반 GLB의 정점 색상만 바꾸는 경우 재질 불투명도는 유지됩니다.
  */
 U3dSelect.prototype.setSelectedColor = function (color, opacity) {
     let self = this;
@@ -2856,13 +2864,8 @@ U3dSelect.prototype.setSelectedColor = function (color, opacity) {
         if (model.isMerged) {
             setSelectedStyle.call(self, model, self._selectColor, self._selectOpacity, 'color');
         }
-        if (self.getSelectType() === UDEF.SELECT_TYPE.RING) {
-            self.setRing(model);
-        } else if(self.getSelectType() === UDEF.SELECT_TYPE.OUTLINE){
-            self.setOutline(model);
-        }else if(self.getSelectType() === UDEF.SELECT_TYPE.COLOR){
-            self.setColor(model, self._selectColor, self._selectOpacity, model._intersect);
-        }
+        // 일반 GLB는 메시의 공유 교차 정보 대신 이 선택기가 기억한 면을 다시 사용한다.
+        applySelectionHighlight(self, model, TileSelection.get(model, self) ? undefined : model._intersect);
         if(model.userData && model.userData.verticalObjects){
             const verticalObject = model.userData.verticalObjects.get(self);
             if(verticalObject){
@@ -2882,7 +2885,10 @@ U3dSelect.prototype.setSelectedColor = function (color, opacity) {
 }
 
 /**
- * 선택 객체 출력 색 초기화 함수
+ * 선택 강조색을 초기값인 빨간색으로 되돌립니다. <br>
+ * 링은 불투명도 설정도 1로 되돌립니다. <br>
+ * 일반 GLB와 타일 인스턴스에는 현재 강조 방식으로 초기 색상을 적용합니다. <br>
+ * 선택한 객체의 원래 표면을 보려면 `clearHighlights()`를 사용합니다.
  */
 U3dSelect.prototype.resetSelectedColor = function () {
     let self = this;
@@ -2893,6 +2899,10 @@ U3dSelect.prototype.resetSelectedColor = function () {
     self._selectColor = self._oriSelectColor;
     let models = Object.values(self._selected);
     for (let model of models) {
+        if (model instanceof TileInstanceSelection || TileSelection.get(model, self)) {
+            applySelectionHighlight(self, model, undefined, self._oriSelectOpacity);
+            continue;
+        }
         if (getColorTarget(model, model._intersect).userData?.type === 'trailMesh') {
             self.setColor(model, self._oriSelectColor, self._oriSelectOpacity, model._intersect);
             continue;
@@ -2913,21 +2923,28 @@ U3dSelect.prototype.resetSelectedColor = function () {
 }
 
 /**
- * 선택 객체 전체의 하이라이트를 제거하는 함수 <br>
- * 강조 방식에 따라 외곽선·링을 없애거나 재질을 원래 색·텍스처로 되돌립니다. <br>
- * 선택 목록은 그대로 두므로 `getSelected()`는 같은 객체를 계속 반환합니다.
+ * 선택 목록을 유지한 채 이 선택기의 강조 표시를 지웁니다. <br>
+ * 같은 일반 GLB에 다른 선택기가 마지막으로 적용한 강조는 유지됩니다. <br>
+ * 이 선택기의 강조를 지워도 이전 선택기의 강조가 다시 나타나지 않습니다. <br>
+ * 강조를 지운 일반 GLB는 다시 로드되어도 자동으로 강조되지 않습니다.
  */
 U3dSelect.prototype.clearHighlights = function () {
     let self = this;
+    const models = Object.values(self._selected);
     if (self.getSelectType() === UDEF.SELECT_TYPE.RING) {
+        for (const model of models) TileSelection.get(model, self)?.clear(self);
         self._ringEffector?.dispose();
         self._ringEffector = undefined;
         self._app.updateData();
         return;
     }
-    let models = Object.values(self._selected);
     models.forEach((/** @type {any} */ model) => {
-        if(self.getSelectType() === UDEF.SELECT_TYPE.OUTLINE) {
+        const tile = TileSelection.get(model, self);
+        if (tile) {
+            tile.clear(self);
+        } else if (model instanceof TileInstanceSelection) {
+            model.clearHighlight();
+        } else if(self.getSelectType() === UDEF.SELECT_TYPE.OUTLINE) {
             if (self._effector) {
                 self._effector.removeBarrier(model, false);
             }
@@ -2982,7 +2999,7 @@ U3dSelect.prototype.off = function (type, listener) {
  * 링 선택은 대상의 참조로 이동 전에 보관한 선택 키를 찾아 해제합니다. <br>
  * 연결한 앱이 살아 있을 때 화면 갱신을 요청합니다.
  *
- * @param {USelect} object 선택을 해제할 원래 대상 참조, 형상·재질의 소유권은 변경하지 않음
+ * @param {USelect} object 해제할 선택 객체. 3D Tiles의 한 배치만 해제할 때는 `getSelected()`가 반환한 해당 배치의 선택 메시를 전달합니다.
  */
 U3dSelect.prototype.removeSelected = function (object) {
     this.clearHover(object);
@@ -3018,18 +3035,23 @@ U3dSelect.prototype.getDbClickId = function () {
 }
 
 /**
- * 해당 모델을 선택하는 기능 <br>
- * 선택 목록에 넣고 현재 강조 방식(outline/color)으로 표시하며, 배열을 넘기면 각 원소를 차례로 선택합니다. <br>
- * 배열 머티리얼의 병합 메시도 교차 면 정보가 없으면 전체 모델을 선택합니다. <br>
- * `USelect`가 아닌 값과 공유 메시(`USharedMesh`)는 조용히 무시됩니다. <br>
+ * 객체를 선택 목록에 추가하고 현재 방식(외곽선, 색상, 링)으로 강조합니다. <br>
+ * 배열은 각 객체에 같은 교차 정보를 전달하므로 서로 다른 배치를 지정하려면 한 번에 하나씩 호출합니다. <br>
+ * 여러 재질을 사용하는 병합 메시에서 교차 면을 생략하면 전체 모델을 선택합니다. <br>
+ * 3D Tiles 인스턴스는 `intersect.instanceId`로 한 배치를 지정하며 생략하면 원본 메시를 선택합니다. <br>
+ * 음수, 정수가 아닌 번호, 배치 수 이상의 번호는 무시합니다. <br>
+ * 다른 선택기의 배치 결과를 넘겨도 각 선택기는 독립적으로 강조를 해제할 수 있습니다. <br>
+ * 같은 일반 GLB에는 마지막으로 적용한 강조 하나만 표시됩니다. <br>
+ * 해당 강조를 해제해도 다른 선택기의 목록은 유지되며 이전 강조가 되살아나지 않습니다. <br>
+ * 공유 메시(`USharedMesh`)는 제외하며, 형상 데이터(`BufferGeometry`)만 전달해도 선택되지 않습니다. <br>
  * 이벤트는 발생시키지 않습니다. <br>
  * 살아 있는 앱에서만 대상을 강조합니다. <br>
  * 종료된 앱의 지연 요청은 자원을 조회하지 않고 정상 종결합니다.
  *
- * @param {USelect | Array<USelect>} object 선택할 객체 또는 객체 배열, 호출자가 소유한 USelect 또는 USelect 배열 입력이며 형상·재질의 소유권은 이전하지 않습니다.
- * @param {U3dIntersectLike} [intersect] 부분 면이나 인스턴스 강조에 사용할 picking 결과(faceIndex·instanceId)
- * @returns {Promise<void>} 선택 처리가 끝나면 이행되는 Promise. <br>
- * 내부 선택 목록이 없는 비정상 상태에서만 거부됩니다.
+ * @param {USelect | Array<USelect>} object 선택할 객체 또는 객체 배열. 개별 배치를 선택할 때는 원본 메시와 `intersect.instanceId`를 함께 전달합니다.
+ * @param {U3dIntersectLike} [intersect] 부분 색상 강조에 쓸 교차 면 정보 또는 원본 메시 안의 배치 번호
+ * @returns {Promise<void>} 선택 처리가 끝나면 이행되는 Promise. 배열은 모든 항목이 완료될 때까지 기다립니다. <br>
+ * 선택 사전이 없거나 배열 항목의 작업이 거부되면 반환한 Promise도 거부됩니다.
  */
 U3dSelect.prototype.addSelected = function (object, intersect) {
     if (!isSelectAppAvailable(this)) return Promise.resolve();
@@ -3039,7 +3061,8 @@ U3dSelect.prototype.addSelected = function (object, intersect) {
     /** @type {Array<Promise<void>>} */
     const selections = [];
     if ((object instanceof UGroup || object instanceof THREE.Mesh || object instanceof THREE.Line || object instanceof THREE.Points || object instanceof U3dGeometry || object instanceof U3dComponentPosition || object instanceof U3DTilesMesh) && !(object instanceof USharedMesh)) {
-        addSelected_.call(this, /** @type {USelect} */ (object), intersect, true);
+        const target = TileInstanceSelection.resolve(object, intersect?.instanceId, this._selected);
+        if (target) addSelected_.call(this, target, intersect, true);
     } else if (Array.isArray(object)) {
         for (let i = 0; i < object.length; i++) {
             const data = object[i];
@@ -3067,6 +3090,180 @@ U3dSelect.prototype.addSelected = function (object, intersect) {
 function isValidComponentModelType(mesh) {
     return !!(mesh instanceof THREE.InstancedMesh || mesh instanceof THREE.BatchedMesh || mesh.isInstancedMesh || mesh.type === 'component'
         || mesh.userData?.type === 'trailMesh');
+}
+
+/**
+ * ~extends import('three').Mesh <br>
+ *
+ * 타일의 한 배치를 선택 목록과 외곽선에서 독립적으로 다루는 메시입니다. <br>
+ * 원본 GLB 계층은 타일 캐시가 순회하고 해제하므로 그 안에 선택 메시를 추가하지 않습니다.
+ * 형상만 빌리고 일반 렌더링용 재질은 비워 두어 원본이 두 번 그려지지 않게 합니다.
+ */
+class TileInstanceSelection extends THREE.Mesh {
+    /** 외곽선 도구가 원본의 형상 그룹과 법선을 수정하지 않도록 하는 표시 전용 메시입니다. */
+    isOutlineProxy = true;
+    /** @type {U3dIntersectLike | undefined} */
+    _intersect;
+    /** @type {undefined | function(): void} */
+    #onRemoved;
+    /** @type {undefined | function(): void} */
+    #restoreColor;
+    /** @type {undefined | function(): void} */
+    #removeOutline;
+
+    /**
+     * @param {any} object 레이어의 교차 처리까지 마친 대상
+     * @param {number} [id] 타일 원본 안의 배치 번호
+     * @returns {any} 타일의 배치별 식별자 또는 기존 객체 참조. 잘못된 번호이면 undefined
+     */
+    static identity(object, id) {
+        if (!object?.isInstancedMesh || !object._tileset || id === undefined) return object;
+        if (!Number.isInteger(id) || id < 0 || id >= object.count) return;
+        return UMesh._getObjectId(object) + ':instance:' + id;
+    }
+
+    /**
+     * @param {any} object 교차 대상 또는 다른 선택기에서 받아 온 결과
+     * @param {number | undefined} id 직접 지정한 배치 번호
+     * @param {Record<string, any>} selected 현재 선택기가 소유한 선택 목록
+     * @returns {any} 기존 대상 또는 이 선택기 전용 배치 메시. 명시한 번호가 잘못되면 선택을 생략합니다.
+     */
+    static resolve(object, id, selected) {
+        // 다른 선택기가 가진 구독과 복원 함수를 덮어쓰지 않는다. 미등록 메시만 그대로 인계한다.
+        if (object instanceof TileInstanceSelection) {
+            if (!object.#onRemoved) return object;
+            id = object.instanceId;
+            object = object.instanceMesh;
+        }
+        const identity = TileInstanceSelection.identity(object, id);
+        if (identity === object || identity === undefined) return identity;
+        const key = searchLayerName(object) + '^' + identity;
+        return selected[key] ?? new TileInstanceSelection(object, /** @type {number} */ (id), identity);
+    }
+
+    /**
+     * @param {import('three').InstancedMesh & Partial<{_tileset: {visible: boolean}}>} source 타일에 속한 원본 메시
+     * @param {number} id 클릭한 배치 번호
+     * @param {string} identity 검색과 선택에 공통으로 쓰는 배치 식별자
+     */
+    constructor(source, id, identity) {
+        super(source.geometry, []);
+        this.instanceMesh = source;
+        this.instanceId = id;
+        // 원본이 캐시에서 해제되며 _tileset이 먼저 비워져도 등록 당시의 키로 해제한다.
+        this.selectionId = identity;
+        this._ulayername = searchLayerName(source);
+        this.userData.url = source.userData.url;
+        this.matrixAutoUpdate = false;
+        this.updateWorldMatrix(true, false);
+
+        // 장면에 붙지 않는 색상·링 선택도 보관한 참조에서 최신 표시 상태를 읽을 수 있어야 한다.
+        // 외곽선 렌더링 중에는 원본이 일시적으로 숨겨지므로 렌더 직전에 기록한 값만 사용한다.
+        let visible = true;
+        Object.defineProperty(this, 'visible', {
+            get: () => visible && (this.#removeOutline !== undefined || this.#isSourceVisible()),
+            set: value => { visible = value; }
+        });
+    }
+
+    /**
+     * @param {function(): void} onRemoved 이 선택기에 등록한 대상만 해제하는 함수
+     */
+    bind(onRemoved) {
+        this.#onRemoved = onRemoved;
+        this.instanceMesh.addEventListener('removed', onRemoved);
+    }
+
+    /**
+     * 외곽선을 그리기 전에 배치의 위치와 가시성을 한 번 갱신합니다.
+     *
+     * @param {import('@U3dApp').U3dApp} app 표시할 지도
+     * @param {import('@union3d/select/U3dObjectBarrier').U3dObjectBarrier} barrier 현재 선택기의 외곽선 도구
+     */
+    useOutline(app, barrier) {
+        if (this.#removeOutline) return;
+        this.restoreMaterial();
+        app.setRenderBefore(this.uuid, () => {
+            this.visible = this.#isSourceVisible();
+            this.updateWorldMatrix(false, false);
+        });
+        this.#removeOutline = () => {
+            app.removeRenderBefore(this.uuid);
+            barrier.removeBarrier(this, false);
+            this.visible = true;
+        };
+    }
+
+    /** @returns {boolean} 타일과 상위 객체를 포함해 현재 배치가 표시 가능한지 여부 */
+    #isSourceVisible() {
+        const source = this.instanceMesh;
+        if (this.instanceId >= source.count || source._tileset?.visible === false) return false;
+        /** @type {import('three').Object3D | null} */
+        let node = source;
+        while (node) {
+            if (!node.visible) return false;
+            node = node.parent;
+        }
+        return true;
+    }
+
+    /**
+     * getWorldPosition 등으로 위치를 읽을 때 원본 메시의 변환에 선택한 배치의 지역 변환을 합성합니다.
+     * 링과 색상 선택은 별도의 프레임 콜백 없이 Three.js의 좌표 조회 경로를 사용합니다.
+     *
+     * @override
+     *
+     * @param {boolean} updateParents 상위 객체도 갱신할지 여부
+     * @param {boolean} updateChildren 자식 객체도 갱신할지 여부
+     */
+    updateWorldMatrix(updateParents, updateChildren) {
+        const source = this.instanceMesh;
+        // 일반 좌표 조회는 부모까지 갱신한다. 외곽선 렌더에서는 장면이 갱신한 행렬을 재사용한다.
+        if (updateParents) source.updateWorldMatrix(true, false);
+        source.getMatrixAt(this.instanceId, this.matrix);
+        this.matrix.premultiply(source.matrixWorld);
+        super.updateWorldMatrix(updateParents, updateChildren, true);
+    }
+
+    /**
+     * 선택 표시 자체는 다시 클릭 대상으로 취급하지 않습니다.
+     *
+     * @override
+     */
+    raycast() {}
+
+    /**
+     * @param {U3dIntersectLike} intersect 원본 교차 결과
+     * @param {import('three').ColorRepresentation} color 선택 색상
+     */
+    pickMaterial(intersect, color) {
+        this.clearHighlight();
+        this.#restoreColor = applyInstanceColor(this.instanceMesh, this.instanceId, new THREE.Color(color));
+    }
+
+    /** 공유 메시의 나머지 인스턴스는 그대로 두고 이 배치의 색만 복원합니다. */
+    restoreMaterial() {
+        this.#restoreColor?.();
+        this.#restoreColor = undefined;
+    }
+
+    /** 선택 방식이 바뀌어도 실제로 등록했던 강조만 해제합니다. */
+    clearHighlight() {
+        this.#removeOutline?.();
+        this.#removeOutline = undefined;
+        this.restoreMaterial();
+    }
+
+    /**
+     * 장면 종료와 선택 해제에서 공유 형상을 건드리지 않고 자신의 구독과 표시만 정리합니다.
+     *
+     * @override
+     */
+    dispose() {
+        if (this.#onRemoved) this.instanceMesh.removeEventListener('removed', this.#onRemoved);
+        this.#onRemoved = undefined;
+        this.clearHighlight();
+    }
 }
 
 /**
@@ -3149,7 +3346,135 @@ function commitFeature() {
 }
 
 /**
+ * 일반 GLB의 정점 색상과 외곽선은 한 메시를 선택한 도구들이 공유합니다.
+ * 선택한 면은 선택기별로 기억하고 화면에는 마지막 강조만 남깁니다.
+ * 알람처럼 표시 API만 빌려 쓰는 호출은 등록하지 않습니다.
+ */
+class TileSelection {
+    /** @type {WeakMap<object, TileSelection>} */
+    static #tiles = new WeakMap();
+    /** @type {Map<U3dSelect, U3dIntersectLike | undefined>} */
+    #hits = new Map();
+    /** @type {U3dSelect | undefined} */
+    #owner;
+    /**
+     * 직접 적용한 방식은 선택기의 기본 설정과 다를 수 있습니다.
+     *
+     * @type {string | undefined}
+     */
+    #type;
+
+    /** @param {import('@union3d/core/mesh/U3DTilesMesh').U3DTilesMesh & Partial<{_intersect: U3dIntersectLike}>} mesh 실제 표시 대상과 현재 교차 정보 */
+    constructor(mesh) {
+        this.mesh = mesh;
+    }
+
+    /**
+     * @param {object} model 선택 대상
+     * @param {U3dSelect} selector 일반 선택으로 등록했는지 확인할 선택기
+     */
+    static get(model, selector) {
+        const tile = TileSelection.#tiles.get(model);
+        return tile && tile.#hits.has(selector) ? tile : undefined;
+    }
+
+    /**
+     * @param {USelect} model 선택 목록에 추가한 객체
+     * @param {U3dSelect} selector 선택기
+     * @param {U3dIntersectLike} [hit] 해당 선택기가 클릭한 면
+     */
+    static add(model, selector, hit) {
+        if (!(model instanceof U3DTilesMesh) || model.isBIM()) return;
+        let tile = TileSelection.#tiles.get(model);
+        if (!tile) {
+            tile = new TileSelection(model);
+            TileSelection.#tiles.set(model, tile);
+        }
+        tile.#hits.set(selector, hit);
+        return tile;
+    }
+
+    /**
+     * 색상을 적용할 수 없는 교차 결과가 들어오면 기존 면과 표시를 보존합니다.
+     *
+     * @param {U3dSelect} selector 새로 강조할 선택기
+     * @param {string} type 실제로 적용할 강조 방식
+     * @param {U3dIntersectLike} [hit] 직접 지정한 면이 없으면 이 선택기가 마지막으로 선택한 면
+     * @returns {boolean} 이 선택기가 새 강조를 적용할 수 있는지 여부
+     */
+    claim(selector, type, hit = this.#hits.get(selector)) {
+        if (type === UDEF.SELECT_TYPE.COLOR) {
+            if (!hit || !this.mesh.isPickEnabled(hit)) return false;
+            this.#hits.set(selector, hit);
+        }
+        if (this.#owner && (this.#owner !== selector || this.#type !== type)) this.clear(this.#owner);
+        this.#owner = selector;
+        this.#type = type;
+        this.mesh._intersect = hit;
+        return true;
+    }
+
+    /**
+     * @param {U3dSelect} selector 강조를 해제할 선택기
+     * @returns {boolean} 이 선택기가 현재 표시하던 강조를 반납했는지 여부
+     */
+    clear(selector) {
+        if (this.#owner !== selector) return false;
+        this.#owner = undefined;
+        const type = this.#type;
+        this.#type = undefined;
+        if (type === UDEF.SELECT_TYPE.OUTLINE) selector._effector?.removeBarrier(this.mesh, false);
+        else if (type === UDEF.SELECT_TYPE.COLOR) this.mesh.restoreMaterial();
+        else if (type === UDEF.SELECT_TYPE.RING) selector._ringEffector?.remove(makeObjectKey(this.mesh));
+        return true;
+    }
+
+    /**
+     * 콜백 순서와 관계없이 각 선택기의 면을 새 메시로 옮기고 직전 강조만 이어갑니다.
+     *
+     * @param {U3dSelect} selector 로드 알림을 받은 선택기
+     * @param {ModelMesh} loaded 같은 선택 키로 다시 로드된 메시
+     */
+    transfer(selector, loaded) {
+        const hit = this.#hits.get(selector);
+        const active = this.remove(selector);
+        // GLB 메시는 생성할 때 U3dObject의 정보를 복사한다. 교차 결과에 이전 메시를 남기지 않는다.
+        const object = /** @type {ModelMesh & import('@union3d/core/U3dObject').U3dObject} */ (loaded);
+        TileSelection.add(/** @type {USelect} */ (loaded), selector, hit && {...hit, object});
+        return active;
+    }
+
+    /**
+     * @param {U3dSelect} selector 선택 해제 또는 메시 교체를 요청한 선택기
+     * @returns {boolean} 메시 교체 시 새 메시에도 강조를 이어갈지 여부
+     */
+    remove(selector) {
+        const active = this.clear(selector);
+        this.#hits.delete(selector);
+        if (active || !this.#hits.size) delete this.mesh._intersect;
+        if (!this.#hits.size) TileSelection.#tiles.delete(this.mesh);
+        return active;
+    }
+}
+
+/**
+ * 선택기에 설정된 방식으로 강조합니다. 어떤 선택기가 표시했는지는 각 표시 함수에서 기록합니다.
+ *
+ * @param {U3dSelect} selector 선택기
+ * @param {USelect} model 선택 대상
+ * @param {U3dIntersectLike} [hit] 교차 정보
+ * @param {number} [opacity] 색상 초기화에 사용할 원래 불투명도
+ */
+function applySelectionHighlight(selector, model, hit, opacity = selector._selectOpacity) {
+    const type = selector.getSelectType();
+    if (type === UDEF.SELECT_TYPE.OUTLINE) selector.setOutline(model);
+    else if (type === UDEF.SELECT_TYPE.COLOR) selector.setColor(model, selector._selectColor, opacity, hit);
+    else if (type === UDEF.SELECT_TYPE.RING) selector.setRing(model);
+}
+
+/**
  * 대상을 등록하고 강조합니다. 이동한 링 대상은 기존 선택을 재사용합니다.
+ *
  * @this {U3dSelect}
  * @param {USelect} object
  * @param {U3dIntersectLike} [intersect]
@@ -3160,8 +3485,11 @@ function commitFeature() {
 function addSelected_(object, intersect, isChangeStyle = true) {
     const self = this;
     if(!defined(object)) return;
-    if (self.getSelectType() === UDEF.SELECT_TYPE.RING && Object.values(self._selected).includes(object)) {
-        if (isChangeStyle) self.setRing(object);
+    // 같은 GLB를 명시적으로 다시 선택하면 구독을 추가하지 않고 해당 면의 강조만 갱신한다.
+    const existing = TileSelection.get(object, self);
+    if (existing || (self.getSelectType() === UDEF.SELECT_TYPE.RING && Object.values(self._selected).includes(object))) {
+        if (existing && intersect && self.getSelectType() !== UDEF.SELECT_TYPE.COLOR) TileSelection.add(object, self, intersect);
+        if (isChangeStyle) applySelectionHighlight(self, object, intersect);
         return;
     }
 
@@ -3176,14 +3504,13 @@ function addSelected_(object, intersect, isChangeStyle = true) {
     }
 
     if (defined(result)) {
+        const tile = TileSelection.add(result, self, intersect);
+        if (result instanceof TileInstanceSelection) {
+            // 캐시 반납 시 타일이 원본에 removed를 보낸다. 화면에 분리된 강조와 선택 참조도 같이 걷는다.
+            result.bind(() => self.removeSelected(result));
+        }
         if(isChangeStyle) {
-            if(self.getSelectType() === UDEF.SELECT_TYPE.OUTLINE){
-                self.setOutline(result);
-            }else if(self.getSelectType() === UDEF.SELECT_TYPE.COLOR){
-                self.setColor(result, this._selectColor, this._selectOpacity, intersect);
-            }else if (self.getSelectType() === UDEF.SELECT_TYPE.RING) {
-                self.setRing(result);
-            }
+            applySelectionHighlight(self, result, intersect);
             self.setTexture(result, this.exceptTexture);
 
             if(self._setVerticalObject){
@@ -3193,7 +3520,7 @@ function addSelected_(object, intersect, isChangeStyle = true) {
             }
         }
 
-        result._intersect = intersect;
+        if (!tile) result._intersect = intersect;
     }
 }
 
@@ -3223,20 +3550,16 @@ function addSelectedOnLayer(object, layerName, id, intersect) {
             if (typeof object.puid === 'string' && object.puid.length > 0 && defined(object.getBBox) && defined(object.getBBox())) {
                 let eventName = object.puid;
 
-                let color = self._selectColor;
-                let opacity = self._selectOpacity;
-                if(!self._auto){
-                    color = object.getColor();
-                    opacity = object.getOpacity();
-                }
-
-                // 객체가 병합된 상태인지 확인
-                if (object.isMerged && !object.isMerged()) {
-                    eventName = handleMergedObject.call(self, object, layer, color, opacity, eventName);
-                } else if (object.isMerged && object.isMerged() && Array.isArray(object.material) && defined(intersect?.faceIndex)) {
-                    // 프로그램 선택에는 교차 면 정보가 없습니다. 그 경우 전체 모델을 선택하고,
-                    // 유효한 faceIndex(0 포함)가 전달된 기존 부분 선택만 재질 편집 정보를 만듭니다.
-                    handleMaterialSplit.call(self, object, layer, color, opacity, intersect);
+                // 편집 색상은 병합·분리 모델에만 필요하다. 일반 GLB에는 모델 편집 API가 없다.
+                if (object.isMerged) {
+                    const color = self._auto ? self._selectColor : object.getColor();
+                    const opacity = self._auto ? self._selectOpacity : object.getOpacity();
+                    if (!object.isMerged()) {
+                        eventName = handleMergedObject.call(self, object, layer, color, opacity, eventName);
+                    } else if (Array.isArray(object.material) && defined(intersect?.faceIndex)) {
+                        // 면 번호 0도 유효하다. 교차 정보가 없는 전체 선택은 재질을 나누지 않는다.
+                        handleMaterialSplit.call(self, object, layer, color, opacity, intersect);
+                    }
                 }
 
                 // 객체 로드 이벤트 처리
@@ -3358,17 +3681,17 @@ function handleLoadEvent(object, layer, key, eventName, intersect) {
             if (!subscription.targets.has(selectedKey) || this._loadedListeners[selectedKey] !== listener ||
                 this._selected[selectedKey] !== previous) continue;
 
-            if (!this._reset[selectedKey] && this._auto) {
-                // 오래된 강조 대상은 선택기가 해제하되 메시 자체의 자원은 소유 레이어에 맡긴다.
-                if (previous !== loaded && this.getSelectType() === UDEF.SELECT_TYPE.OUTLINE)
+            const selected = /** @type {USelect} */ (loaded);
+            const tile = TileSelection.get(previous, this);
+            if (tile && previous === loaded) continue;
+            const restore = !tile || tile.transfer(this, loaded);
+            if (restore && !this._reset[selectedKey] && this._auto) {
+                if (!tile && previous !== loaded && this.getSelectType() === UDEF.SELECT_TYPE.OUTLINE)
                     this._effector?.removeBarrier(previous, false);
-                const restoredIntersect = target.intersect ? {...target.intersect} : undefined;
+                // 일반 GLB는 transfer에서 새 메시로 옮긴 선택기별 면을 사용한다.
+                const restoredIntersect = !tile && target.intersect ? {...target.intersect} : undefined;
                 if (incoming.isMerged?.() && restoredIntersect) delete restoredIntersect.faceIndex;
-                const selected = /** @type {USelect} */ (loaded);
-                if (this.getSelectType() === UDEF.SELECT_TYPE.OUTLINE) this.setOutline(selected);
-                else if (this.getSelectType() === UDEF.SELECT_TYPE.COLOR)
-                    this.setColor(selected, this._selectColor, this._selectOpacity, restoredIntersect);
-                else if (this.getSelectType() === UDEF.SELECT_TYPE.RING) this.setRing(selected);
+                applySelectionHighlight(this, selected, restoredIntersect);
                 this.setTexture(selected, this.exceptTexture);
             }
             if (subscription.targets.has(selectedKey) && this._loadedListeners[selectedKey] === listener &&
@@ -3654,20 +3977,18 @@ function restoreMaterial(mesh) {
  */
 function removeSelectedByKey(key, isCheckIdle = false) {
     let self = this;
-    self._ringEffector?.remove(key);
     let selected = self._selected[key];
+    const tile = TileSelection.get(selected, self);
+    if (!tile) self._ringEffector?.remove(key);
     if (!defined(selected)) {
         return;
     }
     const colorTarget = getColorTarget(selected, selected._intersect);
 
-    if (defined(selected._intersect)) {
-        delete selected._intersect;
-    }
-
-    if(self.getSelectType() === UDEF.SELECT_TYPE.OUTLINE){
-        // u3f 분할 재질 인덱스가 정리되기 전에 원본 텍스처를 복원한다.
-        self.setTexture(selected, false);
+    if (!tile) {
+        if (defined(selected._intersect)) delete selected._intersect;
+        // U3F 분할 재질 인덱스가 정리되기 전에 원본 텍스처를 복원한다.
+        if (self.getSelectType() === UDEF.SELECT_TYPE.OUTLINE) self.setTexture(selected, false);
     }
 
     if (isSelectAppAvailable(self)) selected = releaseSelectedLayer.call(self, key, selected, isCheckIdle);
@@ -3678,10 +3999,12 @@ function removeSelectedByKey(key, isCheckIdle = false) {
     // 레이어가 이미 제거됐어도 선택기가 보관한 콜백 참조는 남기지 않습니다.
     delete self._loadedListeners[key];
 
-    if(self.getSelectType() === UDEF.SELECT_TYPE.OUTLINE){
-        if(self._effector){
-            self._effector.removeBarrier(selected, false);
-        }
+    if (tile) {
+        tile.remove(self);
+    } else if (selected instanceof TileInstanceSelection) {
+        selected.dispose();
+    } else if(self.getSelectType() === UDEF.SELECT_TYPE.OUTLINE){
+        self._effector?.removeBarrier(selected, false);
     }else if(self.getSelectType() === UDEF.SELECT_TYPE.COLOR){
         if ('restoreMaterial' in colorTarget && typeof colorTarget.restoreMaterial === 'function')
             colorTarget.restoreMaterial();
@@ -3837,18 +4160,25 @@ function setMaterial(mesh, color, opacity, intersect) {
 }
 
 /**
- * 선택 객체에 색상 하이라이트를 적용하는 함수 <br>
- * `selectType === UDEF.SELECT_TYPE.COLOR`|| ['color'] 에서 사용되며 외부에서 직접 호출할 수도 있습니다.
+ * 지정한 객체에 색상을 직접 적용합니다. <br>
+ * 이 선택기에 등록된 일반 GLB는 지정한 면이나 마지막으로 선택한 면에 해당하는 배치를 강조합니다. <br>
+ * 형상이 해제됐거나 배치를 찾을 수 없으면 기존 강조를 유지합니다. <br>
+ * 이 호출은 선택기의 기본 색상을 바꾸지 않으므로 메시가 다시 로드되면 자동 강조에는 선택기 설정이 쓰입니다.
  *
- * @param {USelect} selected 대상 모델
- * @param {import('three').ColorRepresentation} color 변경 색상
- * @param {number} opacity 투명도(0~1)
- * @param {U3dIntersectLike} [intersect] picking 정보(faceIndex 등)
+ * @param {USelect} selected 색상을 적용할 객체. 3D Tiles 인스턴스 한 개에는 `getSelected()`의 해당 선택 메시를 전달합니다.
+ * @param {import('three').ColorRepresentation} color 대상에 적용할 색상
+ * @param {number} opacity 0에서 1 사이의 불투명도. 정점 색상 또는 인스턴스 색상만 변경할 때는 재질 불투명도를 바꾸지 않습니다.
+ * @param {U3dIntersectLike} [intersect] 일반 GLB의 배치를 찾을 교차 결과. `instanceId`만으로 개별 인스턴스를 선택하지 않습니다.
  *
  */
 U3dSelect.prototype.setColor = function (selected, color, opacity, intersect) {
     let self = this;
     selected = getColorTarget(selected, intersect);
+    const tile = TileSelection.get(selected, self);
+    if (tile) {
+        if (!tile.claim(self, UDEF.SELECT_TYPE.COLOR, intersect)) return;
+        intersect = tile.mesh._intersect;
+    }
     if (hasPickMaterial(selected) && (!(/** @type {any} */ (selected)).isBIM || !(/** @type {any} */ (selected)).isBIM())) {
         /**@type{import('@union3d/core/mesh/U3DTilesMesh').U3DTilesMesh} */(selected).pickMaterial(intersect, color, opacity);
         return;
@@ -3959,6 +4289,7 @@ function searchLayerName(object) {
  * @returns {string} 등록된 puid 또는 현재 객체 참조에만 유효한 선택 키
  */
 function makeId(object) {
+    if (object instanceof TileInstanceSelection) return object.selectionId;
     if (typeof object.puid === 'string' && object.puid.length > 0) return object.puid;
     // 메시·그룹은 다른 소비자도 조회하는 Three.js UUID를 그대로 사용한다.
     // Object3D가 아닌 컴포넌트 배치에는 UUID를 만들거나 puid를 부여하지 않는다.

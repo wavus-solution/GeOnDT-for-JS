@@ -1,3 +1,4 @@
+import {ULocalFileResources} from '@union3d/core/loader/ULocalFileResources';
 import {Box3} from 'three';
 import {defined} from '@util/defined';
 import {defaultValue} from '@util/defaultValue';
@@ -1728,8 +1729,8 @@ class U3dOpenLayer extends U3dImageLayer {
 
     /**
      * OpenLayers 기본 TileImage source의 로드 함수를 감싸 진행 중인 HTMLImageElement 요청을 source별 Map에
-     * 등록합니다. 실제 이미지 로드는 원본 함수를 그대로 호출하므로 URL, CORS, 브라우저 캐시 정책은 변경하지
-     * 않습니다. `setTileLoadFunction()`은 기존 캐시 전체를 지우므로 사용하지 않고, source가 새 ImageTile에 전달할
+     * 등록합니다. 외부 URL·CORS·브라우저 캐시 정책은 유지하며 로컬 파일 묶음만 실제 파일 주소로 연결합니다.
+     * `setTileLoadFunction()`은 기존 캐시 전체를 지우므로 사용하지 않고, source가 새 ImageTile에 전달할
      * 함수 속성만 교체하여 이미 준비된 캐시도 보존합니다. <br>
      *
      * 사용자 정의 tileLoadFunction은 내부적으로 fetch, XHR 또는 별도 캐시를 사용할 수 있어 HTMLImageElement의
@@ -1768,12 +1769,12 @@ class U3dOpenLayer extends U3dImageLayer {
                 const requestUrl = typeof src === 'string' ? src : '';
                 if(!image || typeof image.src !== 'string' || !requestUrl ||
                     requestUrl.startsWith('data:') || requestUrl.startsWith('blob:')){
-                    return originalTileLoadFunction(imageTile, src);
+                    return loadLocalTileImage(originalTileLoadFunction, imageTile, src);
                 }
 
                 state.inflightNetworkRequests.set(imageTile, image);
                 try{
-                    return originalTileLoadFunction(imageTile, src);
+                    return loadLocalTileImage(originalTileLoadFunction, imageTile, src);
                 }catch(error){
                     if(state.inflightNetworkRequests.get(imageTile) === image)
                         state.inflightNetworkRequests.delete(imageTile);
@@ -1817,7 +1818,7 @@ class U3dOpenLayer extends U3dImageLayer {
                 const requestUrl = typeof src === 'string' ? src : '';
                 if(!image || typeof image.src !== 'string' || !requestUrl ||
                     requestUrl.startsWith('data:') || requestUrl.startsWith('blob:')){
-                    return originalTileLoadFunction(imageTile, src);
+                    return loadLocalTileImage(originalTileLoadFunction, imageTile, src);
                 }
 
                 const normalizedUrl = self.#normalizeTileRequestUrl(requestUrl);
@@ -1842,7 +1843,7 @@ class U3dOpenLayer extends U3dImageLayer {
                     );
                 }
                 try{
-                    return originalTileLoadFunction(imageTile, src);
+                    return loadLocalTileImage(originalTileLoadFunction, imageTile, src);
                 }catch(error){
                     if(state.inflightNetworkRequests.get(imageTile) === image)
                         state.inflightNetworkRequests.delete(imageTile);
@@ -1889,8 +1890,9 @@ class U3dOpenLayer extends U3dImageLayer {
 
     /**
      * 다른 renderer가 사용하지 않는 공유 source의 진행 중 ImageTile 요청을 실제로 중단합니다. <br>
-     * 먼저 source Map에서 요청을 분리하고 OL 타일을 ABORT 상태로 dispose하여 TileQueue/source의 loading 카운터와
-     * 이벤트를 정상 종료시킨 뒤, 원래 HTMLImageElement의 src를 data URL로 교체해 브라우저 다운로드를 중단합니다.
+     * 먼저 source Map에서 요청을 분리하고 로컬 폴더 조회를 취소합니다. OL 타일을 ABORT 상태로 dispose하여
+     * TileQueue/source의 loading 카운터와 이벤트를 정상 종료시킨 뒤, 원래 HTMLImageElement의 src를
+     * data URL로 교체해 브라우저 다운로드를 중단합니다.
      * 요청 하나의 예외가 나머지 취소를 막지 않도록 단계별로 격리합니다.
      *
      * @param {OLSharedSourceState} state 공유 source 수명 상태
@@ -1910,6 +1912,8 @@ class U3dOpenLayer extends U3dImageLayer {
             state.inflightNetworkRequests.delete(tile);
 
             try{
+                // 늦은 폴더 응답이 취소된 타일의 이미지 요청을 다시 시작하지 않게 합니다.
+                localTileImageRequests.get(tile)?.abort();
                 this.#removeCancelledNetworkTileFromCache(state, tile);
             }catch(error){
                 errorCount++;
@@ -3189,4 +3193,44 @@ function contractError(message) {
     return error;
 }
 
+/**
+ *  @type {WeakMap<object, AbortController>}
+ *
+ *  같은 타일의 이전 폴더 조회를 취소합니다.
+ *
+ */
+const localTileImageRequests = new WeakMap();
+
+/**
+ * 기본 OpenLayers 이미지 타일의 가상 주소를 요청 시 실제 파일 주소로 변환합니다.
+ * 없는 로컬 타일은 네트워크 요청 대신 기존 타일 오류 상태로 완료합니다.
+ * 종료된 타일의 늦은 파일 응답은 이미지 로드와 오류 상태 변경을 수행하지 않습니다.
+ *
+ * @param {function(object, string): unknown} load 기본 타일 로드 함수
+ * @param {{setState(state: number): void, getState?: () => number}} tile 로드할 이미지 타일
+ * @param {string} src 원본 타일 주소
+ * @returns {unknown} 기본 함수의 반환값 또는 로컬 타일 실패 시 undefined
+ */
+function loadLocalTileImage(load, tile, src){
+    if (ULocalFileResources.isDirectory(src)) {
+        localTileImageRequests.get(tile)?.abort();
+        const controller = new AbortController();
+        localTileImageRequests.set(tile, controller);
+        void ULocalFileResources.resolveAsync(src, controller.signal).then(target => {
+            const state = tile.getState?.();
+            if (controller.signal.aborted || state === ol.TileState.EMPTY || state === ol.TileState.ABORT) return;
+            load(tile, target);
+        }).catch(() => {
+            const state = tile.getState?.();
+            if (!controller.signal.aborted && state !== ol.TileState.EMPTY && state !== ol.TileState.ABORT) tile.setState(ol.TileState.ERROR);
+        }).finally(() => {
+            if (localTileImageRequests.get(tile) === controller) localTileImageRequests.delete(tile);
+        });
+        return undefined;
+    }
+    let requestUrl;
+    try {requestUrl = ULocalFileResources.resolve(src);}
+    catch {tile.setState(ol.TileState.ERROR); return undefined;}
+    return load(tile, requestUrl);
+}
 export {U3dOpenLayer};

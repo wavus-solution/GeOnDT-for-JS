@@ -94,7 +94,7 @@ UAnalyDistance extends UAnaly 클래스 정의
             변환한 두 좌표의 미터 거리를 반환하며 입력 좌표·측정점·라벨은 변경하지 않는다.
 
     drawDistance(coordList: Array<GeoPosition | UGPoint>) -> void
-        인터페이스: coordList는 순서대로 연결할 위경도 좌표계(EPSG:4326)의 목록이다.
+        인터페이스: coordList는 순서대로 연결할 WGS84 위경도 좌표계(EPSG:4326)의 GeoPosition 또는 UGPoint 배열이며 두 종류를 섞어 전달할 수 있다. x는 경도(도), y는 위도(도), z는 실제 높이(m)이며 일반 객체에서 z를 생략하면 0을 사용한다.
         의존:
             UAnaly — 앱·실행 인자와 화면 갱신; 함수: {update()}; 속성 읽기: {_app, _drawArg}
             UGPoint — 일반 좌표 입력을 측정점으로 변환; 생성자: {new UGPoint()}
@@ -103,7 +103,8 @@ UAnalyDistance extends UAnaly 클래스 정의
             UScene — 라벨 그룹 연결; 함수: {add()}
         동작:
             앱 또는 실행 인자가 falsy이거나 앱의 측정 레이어가 falsy이면 점·라벨·피처를 변경하지 않고 종료한다.
-            각 좌표의 isGPoint·isVector3가 모두 truthy이면 원본을 쓰고 그 밖에는 x·y·z로 새 UGPoint를 만든다.
+            각 좌표의 isGPoint·isVector3가 모두 truthy이면 원본 객체를 측정점으로 전달한다. 그 밖에는 같은 x·y·z를 담은 새 UGPoint를 만들어 전달하며 z가 undefined이면 생성자 기본값 0을 사용한다. 이 객체 생성은 좌표계 변환이 아니다.
+            UGPoint로 변환하더라도 입력 배열(coordList)의 원소는 변환된 객체로 교체하지 않는다.
             각 점을 측정에 추가한 다음 월드 좌표(EPSG:3857)로 변환하여 고정 라벨을 추가한다.
             빈 목록이어도 라벨 그룹을 주석 장면에 연결하고 편집 중 피처를 확정한 뒤 화면 갱신을 요청한다.
             기존 측정점을 지우거나 측정 유형을 변경하지 않는다.

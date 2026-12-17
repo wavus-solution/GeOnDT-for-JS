@@ -224,6 +224,12 @@ button:focus-visible, a:focus-visible, input:focus-visible, summary:focus-visibl
 
 .more-menu { position: relative; }
 .more-menu > summary::-webkit-details-marker { display: none; }
+.data-guide-menu > summary { gap: 6px; white-space: nowrap; }
+.data-guide-menu > summary::after {
+    content: ""; width: 5px; height: 5px; margin: -3px 1px 0;
+    border: solid currentColor; border-width: 0 1px 1px 0; transform: rotate(45deg);
+}
+.data-guide-menu[open] > summary::after { margin-top: 3px; transform: rotate(225deg); }
 
 .more-menu > div {
     position: absolute;
@@ -1290,6 +1296,14 @@ mark {
 }
 
 /* 손가락으로 쓰는 폭에서는 한 장씩 크게 보여 주고 확대는 끕니다. */
+@media (max-width: 380px) {
+    .gallery-header { padding-inline: 10px; }
+    .gallery-brand img { width: 38px; }
+    .gallery-nav { gap: 2px; }
+    .gallery-nav > a, .gallery-nav > .more-menu > summary { padding-inline: 4px; }
+    .gallery-nav > .data-guide-menu > summary { gap: 4px; }
+}
+
 @media (max-width: 560px) {
     .gallery-brand span { display: none; }
     .gallery-intro h1 { font-size: 40px; }

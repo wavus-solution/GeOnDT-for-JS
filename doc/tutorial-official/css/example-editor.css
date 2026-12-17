@@ -11,8 +11,8 @@
     display: grid;
     grid-template-rows: 38px minmax(0, 1fr);
     width: var(--side-editor-width, min(40vw, 600px));
-    color: #dceef7;
-    background: #122632;
+    color: var(--theme-editor-text);
+    background: var(--theme-editor-bg);
     border-right: 1px solid rgba(205, 237, 250, .25);
     box-shadow: 12px 0 30px rgba(7, 28, 41, .22);
 }
@@ -24,7 +24,7 @@
     gap: 12px;
     min-width: 0;
     padding: 0 8px 0 12px;
-    background: #234b61;
+    background: var(--theme-editor-toolbar);
     border-bottom: 1px solid rgba(205, 237, 250, .25);
     box-shadow: 0 3px 10px rgba(7, 28, 41, .16);
 }
@@ -522,7 +522,7 @@
     background: transparent;
     border: 0;
     cursor: pointer;
-    font-family: 'Cascadia Code', Consolas, monospace;
+    font-family: var(--theme-font-mono);
     font-size: 11px;
     text-align: left;
 }
@@ -664,7 +664,7 @@
     font-size: 12px;
     line-height: 1;
     transform: translateY(-50%);
-    transition: left .2s ease, background .2s ease, border-color .2s ease;
+    transition: background .2s ease, border-color .2s ease;
 }
 
 .example-editor-open .editor-edge-toggle {
@@ -771,7 +771,7 @@ body:has(.editor-workspace.is-preview-only) .editor-edge-toggle {
 .preview-console-output {
     padding: 5px 8px 12px;
     overflow: auto;
-    font: 9px/1.5 Consolas, "Courier New", monospace;
+    font: 9px/1.5 var(--theme-font-mono);
 }
 
 .console-entry {
@@ -786,7 +786,6 @@ body:has(.editor-workspace.is-preview-only) .editor-edge-toggle {
     color: #64818f;
     font-size: inherit;
     font-weight: 400;
-    text-transform: uppercase;
 }
 
 .console-entry pre {
@@ -858,9 +857,15 @@ body:has(.editor-workspace.is-preview-only) .editor-edge-toggle {
 @media (max-width: 760px) {
     .editor-workspace {
         right: 0;
-        grid-template-rows: 38px minmax(0, 1fr);
+        grid-template-rows: 52px minmax(0, 1fr);
         width: auto;
-        background: linear-gradient(145deg, #7fb4cd, #426f8d);
+        background: var(--theme-editor-mobile-bg);
+    }
+
+    .editor-toolbar button,
+    .editor-mobile-notice button {
+        min-height: 44px;
+        font-size: var(--theme-font-small);
     }
 
     .editor-layout {

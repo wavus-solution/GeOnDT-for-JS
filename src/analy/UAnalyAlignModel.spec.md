@@ -24,15 +24,14 @@ UAnalyAlignModel extends UAnalyGizmoModel 클래스 정의
         부모의 컨트롤 연결 필드를 이 생성자에서도 초기화한다. 런타임에는 정렬 컨트롤을 저장한다.
 
     constructor(opt?: UAnalyAlignModelCO)
-        인터페이스: opt: 분석 이름을 지정하는 옵션이며 생략 시 AlignModel을 사용한다.
+        인터페이스: opt: 앱의 분석 등록·조회에 사용하는 이름 옵션이며 name을 생략하면 AlignModel을 사용한다.
         의존:
             UAnalyGizmoModel — 기반 기즈모 초기화; 생성자: {super()}
             defaultValue — undefined 기본값; 함수: {defaultValue()}
         동작:
-            부모를 opt 없이 초기화하고 opt가 falsy이면 빈 객체로 대체한다.
+            부모를 opt 없이 초기화하고 opt가 falsy이면 빈 객체로 대체한다. 상속된 opt.type은 입력해도 무시하므로 분석 유형은 부모의 기본값 analy를 유지한다.
             opt.name이 undefined이면 name을 AlignModel로 하고 그 밖의 값은 그대로 저장한다. null·false·0·빈 문자열은 defaultValue에서 대체하지 않는다.
             _control·_reference를 undefined로 하고 _targetList를 새 빈 배열로 초기화한다.
-            상속 옵션 type은 부모에게 전달하지 않는다. [확인 Q-001]
 
     override active() -> void
         역할: 분석을 활성화하고 정렬 컨트롤 이벤트를 분석 갱신·변경·편집 종료에 연결한다.
@@ -157,14 +156,14 @@ UAnalyAlignModel extends UAnalyGizmoModel 클래스 정의
 
 UAnalyAlignModelCO_Content 부분 타입 명세
     name?: string = 'AlignModel'
-        분석 이름 옵션이다.
+        앱의 분석 등록·조회에 사용하는 이름이다.
 
 UAnalyAlignModelCO 부분 타입 명세
     UAnalyGizmoModelCO와 UAnalyAlignModelCO_Content의 합성 타입이다.
+    type?: string
+        호환성을 위해 허용하는 상속 옵션이다. 생성자는 이 값을 읽거나 부모에 전달하지 않는다.
     name?: string = 'AlignModel'
         부모의 GizmoModel 기본값 대신 이 클래스가 사용하는 이름 기본값이다.
-    type?: string = 'analy'
-        상속 타입이 선언하는 분석 타입 옵션이지만 이 생성자는 부모에게 전달하지 않는다. [확인 Q-001]
 
 AlignControlTC_Content 타입 정의
     addEventListener: function(string, Function) -> void

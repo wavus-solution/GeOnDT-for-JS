@@ -53,10 +53,7 @@ export async function initialize(context) {
     const vectorLayer = new GeOnDT.vector.U2dVectorShaderLayer({
         name: MAIN_LAYER_NAME, minLevel: 15, transparent: true,
         layerName: 'z_kais_tl_spbd_buld_202007',
-        // 로컬 예제는 개발 서버의 고정 WFS 프록시를 사용해 서버의 출처 제한을 피합니다.
-        baseUrl: ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)
-            ? '/geoserver/digitaltwin/ows'
-            : 'https://3d.geon.kr/geoserver/digitaltwin/ows',
+        baseUrl: '/geoserver/digitaltwin/ows',
         styleFunction: () => ({
             fillColor: settings.fillColor, fillOpacity: settings.fillOpacity,
             strokeColor: settings.strokeColor, strokeOpacity: settings.strokeOpacity,

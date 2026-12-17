@@ -881,6 +881,7 @@
     </div>
 </div>
 
+<script src="../common/proxy-prefix.js"></script>
 <script src="../common/jquery/jquery-3.7.1.min.js"></script>
 <script src="../common/jquery/jquery-ui.min.js"></script>
 <script src="../common/bootstrap/bootstrap.min.js"></script>
@@ -891,7 +892,7 @@
 <script src="../common/dateformat.js"></script>
 <script src="../common/license.js"></script>
 <script src="js/layerInfo.js"></script>
-<script id="GeOnDT" src="../dist/GeOnDT.min.js"></script>
+<script id="GeOnDT" src="../../dist/GeOnDT.min.js"></script>
 <script id="execute-event">
     var strings = document.location.href.split('/');
     $('.execute-popup').click(function () {
@@ -1717,10 +1718,11 @@
     //TMS 레이어 생성
     // 일반 배경 타일 영상입니다. 생성 옵션과 런타임 setter가 같은 초기값을 갖도록 유지합니다.
     async function initBaseTMSLayer(){
+        const {resolveDataProxyUrl, resolveLegacyJspPrefix} = globalThis.GeOnDT_Proxy;
         try{
-            const proxyurl =  (window.location.hostname !== 'localhost') ? './proxy.jsp?url=' : '';
+            const infoUrl = 'http://210.217.19.185:8082/v1/layer/tile_21';
             const serverResponse = await $.ajax({
-                url: proxyurl + 'http://210.217.19.185:8082/v1/layer/tile_21',
+                url: resolveLegacyJspPrefix(infoUrl, window.location.origin) + infoUrl,
                 crossDomain: true,
                 beforeSend: function (xhr) {
                     xhr.setRequestHeader('User-Authorization', 'liSYJPYJhPitIeP6UQznNyhy54iVE2eigdHZGQBgCxcBZng6MxvqMBe2cPbxu2ti');
@@ -1731,13 +1733,15 @@
                 }
             });
             const layerInfo = serverResponse.params.data;
+            const baseurl = resolveDataProxyUrl(layerInfo.baseUrl, window.location.origin);
+            const proxyurl = resolveLegacyJspPrefix(baseurl, window.location.origin);
 
             baseTMSLayer = app.createTMSImageLayer({
                 name: layerInfo.name,
-                baseurl: layerInfo.baseUrl,
+                baseurl,
                 metadata: layerInfo.metaData,
-                proxyurl: './proxy.jsp?url=',
-                useproxy: (window.location.hostname !== 'localhost'),
+                proxyurl,
+                useproxy: Boolean(proxyurl),
                 brightness: NEUTRAL_MAP_SETTINGS_RESET.maps[BASE_MAP_TYPE].layers.baseTMSLayer.brightness,
                 contrast: NEUTRAL_MAP_SETTINGS_RESET.maps[BASE_MAP_TYPE].layers.baseTMSLayer.contrast,
                 saturation: NEUTRAL_MAP_SETTINGS_RESET.maps[BASE_MAP_TYPE].layers.baseTMSLayer.saturation,
@@ -1788,12 +1792,19 @@
     }
 
     // 배경 지도용 음영 기복도 1: 사실적 혼합 스타일
+    async function resolveHillSideWmsOptions() {
+        const {resolveLegacyJspPrefix} = globalThis.GeOnDT_Proxy;
+        const baseurl = 'http://210.217.19.185:58089/geoserver/gcs/wms';
+        const proxyurl = resolveLegacyJspPrefix(baseurl, window.location.origin);
+        return {baseurl, proxyurl, useproxy: Boolean(proxyurl)};
+    }
+
     async function initHillSideType1Layer(){
         try{
             const layerDefaults = NEUTRAL_MAP_SETTINGS_RESET.maps[BASE_MAP_TYPE].layers.hillshadeLayers;
             hillSideType1Layer = new GeOnDT.image.U3dImageWMSLayer({
                 name:'hillSideType1Layer',
-                baseurl: 'http://210.217.19.185:58089/geoserver/gcs/wms',  //+ 이미지 데이터 URL, *필수 입력
+                ...await resolveHillSideWmsOptions(),
                 layername: 'gcs:hillshading_4326', //+ layer 이름
                 styles: 'gcs:AnalyticHillshading-AZ225-G',
                 appendQuery: '&TILED=true',
@@ -1813,8 +1824,6 @@
                 darkColorToneEnabled: layerDefaults.darkColor.enabled,
                 darkColorToneExposure: layerDefaults.darkColor.exposure,
                 blendingType: 'multiply',
-                proxyurl: './proxy.jsp?url=',
-                useproxy: (window.location.hostname !== 'localhost'),
             });
             app.addLayer(hillSideType1Layer);
             await hillSideType1Layer.ready;
@@ -1832,7 +1841,7 @@
             const layerDefaults = NEUTRAL_MAP_SETTINGS_RESET.maps[BASE_MAP_TYPE].layers.hillshadeLayers;
             hillSideType2Layer = new GeOnDT.image.U3dImageWMSLayer({
                 name:'hillSideType2Layer',
-                baseurl: 'http://210.217.19.185:58089/geoserver/gcs/wms',  //+ 이미지 데이터 URL, *필수 입력
+                ...await resolveHillSideWmsOptions(),
                 layername: 'gcs:hillshading_4326', //+ layer 이름
                 styles: 'gcs:AnalyticHillshading-AZ225-M',
                 appendQuery: '&TILED=true',
@@ -1851,8 +1860,6 @@
                 darkColorTone: layerDefaults.darkColor.color,
                 darkColorToneEnabled: layerDefaults.darkColor.enabled,
                 darkColorToneExposure: layerDefaults.darkColor.exposure,
-                proxyurl: './proxy.jsp?url=',
-                useproxy: (window.location.hostname !== 'localhost'),
                 debugLog: false
             });
             app.addLayer(hillSideType2Layer);
@@ -1871,7 +1878,7 @@
             const layerDefaults = NEUTRAL_MAP_SETTINGS_RESET.maps[BASE_MAP_TYPE].layers.hillshadeLayers;
             hillSideType3Layer = new GeOnDT.image.U3dImageWMSLayer({
                 name:'hillSideType3Layer',
-                baseurl: 'http://210.217.19.185:58089/geoserver/gcs/wms',  //+ 이미지 데이터 URL, *필수 입력
+                ...await resolveHillSideWmsOptions(),
                 layername: 'gcs:hillshading_4326', //+ layer 이름
                 styles: 'gcs:AnalyticHillshading-AZ225-MG',
                 appendQuery: '&TILED=true',
@@ -1890,8 +1897,6 @@
                 darkColorTone: layerDefaults.darkColor.color,
                 darkColorToneEnabled: layerDefaults.darkColor.enabled,
                 darkColorToneExposure: layerDefaults.darkColor.exposure,
-                proxyurl: './proxy.jsp?url=',
-                useproxy: (window.location.hostname !== 'localhost'),
             });
             app.addLayer(hillSideType3Layer);
             await hillSideType3Layer.ready;
@@ -1909,7 +1914,7 @@
             const layerDefaults = NEUTRAL_MAP_SETTINGS_RESET.maps[VECTOR_MAP_TYPE].layers.baseHillSideLayer;
             baseHillSideLayer = new GeOnDT.image.U3dImageWMSLayer({
                 name:'baseHillSideLayer',
-                baseurl: 'http://210.217.19.185:58089/geoserver/gcs/wms',  //+ 이미지 데이터 URL, *필수 입력
+                ...await resolveHillSideWmsOptions(),
                 layername: 'gcs:hillshading_4326', //+ layer 이름
                 styles: 'gcs:AnalyticHillshading-AZ225-V',
                 appendQuery: '&TILED=true',
@@ -1928,8 +1933,6 @@
                 darkColorTone: layerDefaults.darkColor.color,
                 darkColorToneEnabled: layerDefaults.darkColor.enabled,
                 darkColorToneExposure: layerDefaults.darkColor.exposure,
-                proxyurl: './proxy.jsp?url=',
-                useproxy: (window.location.hostname !== 'localhost'),
             });
             app.addLayer(baseHillSideLayer);
             await baseHillSideLayer.ready;
@@ -1947,7 +1950,7 @@
             const layerDefaults = NEUTRAL_MAP_SETTINGS_RESET.maps[VECTOR_MAP_TYPE].layers.osmRoadLayer;
             osmRoadLayer = new GeOnDT.image.U3dImageWMSLayer({
                 name:'osmRoadLayer',
-                baseurl: 'http://210.217.19.185:58089/geoserver/gcs/wms',  //+ 이미지 데이터 URL, *필수 입력
+                ...await resolveHillSideWmsOptions(),
                 layername:'gcs:gis_osm_roads_free_1', //+ layer 이름
                 styles: 'gcs:gis_osm_roads_free_1_default',
                 ext: 'image/png', //+ 파일 확장자
@@ -1961,8 +1964,6 @@
                 opacity: layerDefaults.opacity,
                 appendQuery: '&TILED=true',
 
-                proxyurl: './proxy.jsp?url=',
-                useproxy: (window.location.hostname !== 'localhost'),
             });
             app.addLayer(osmRoadLayer);
             await osmRoadLayer.ready;
@@ -1980,7 +1981,7 @@
             const layerDefaults = NEUTRAL_MAP_SETTINGS_RESET.maps[VECTOR_MAP_TYPE].layers.osmWaterWayLayer;
             osmWaterWayLayer = new GeOnDT.image.U3dImageWMSLayer({
                 name:'osmWaterWayLayer',
-                baseurl: 'http://210.217.19.185:58089/geoserver/gcs/wms',  //+ 이미지 데이터 URL, *필수 입력
+                ...await resolveHillSideWmsOptions(),
                 layername:'gcs:gis_osm_waterways_free_1', //+ layer 이름
                 styles: 'gcs:gis_osm_waterways_free_1_default',
                 appendQuery: '&TILED=true',
@@ -1993,8 +1994,6 @@
                 saturation: layerDefaults.saturation,
                 hueRotation: layerDefaults.hueRotation,
                 opacity: layerDefaults.opacity,
-                proxyurl: './proxy.jsp?url=',
-                useproxy: (window.location.hostname !== 'localhost'),
             });
             app.addLayer(osmWaterWayLayer);
             await osmWaterWayLayer.ready;
@@ -2012,7 +2011,7 @@
             const layerDefaults = NEUTRAL_MAP_SETTINGS_RESET.maps[VECTOR_MAP_TYPE].layers.osmBoundaryLayer;
             osmBoundaryLayer = new GeOnDT.image.U3dImageWMSLayer({
                 name:'osmBoundaryLayer',
-                baseurl: 'http://210.217.19.185:58089/geoserver/gcs/wms',  //+ 이미지 데이터 URL, *필수 입력
+                ...await resolveHillSideWmsOptions(),
                 layername:'gcs:gis_osm_adminareas_a_free_1', //+ layer 이름
                 styles: 'gcs:gis_osm_adminareas_a_free_1_default',
                 ext: 'image/png', //+ 파일 확장자
@@ -2025,8 +2024,6 @@
                 saturation: layerDefaults.saturation,
                 hueRotation: layerDefaults.hueRotation,
                 opacity: layerDefaults.opacity,
-                proxyurl: './proxy.jsp?url=',
-                useproxy: (window.location.hostname !== 'localhost'),
             });
             app.addLayer(osmBoundaryLayer);
             await osmBoundaryLayer.ready;

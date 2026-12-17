@@ -1,0 +1,39 @@
+#image-layers-panel .image-layer-order-option {
+    margin-bottom: 0;
+    border-radius: 7px 7px 0 0;
+}
+
+.image-layer-render-order {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 0 0 9px;
+    padding: 7px 10px 9px 39px;
+    color: var(--theme-muted);
+    background: var(--theme-surface);
+    border: 1px solid var(--theme-line);
+    border-top: 0;
+    border-radius: 0 0 7px 7px;
+    font-size: var(--theme-font-small);
+}
+
+.image-layer-render-order input {
+    width: 96px;
+    min-width: 0;
+    padding: 5px 7px;
+    color: var(--theme-text);
+    background: var(--theme-surface);
+    border: 1px solid var(--theme-line);
+    border-radius: 5px;
+    font: inherit;
+}
+
+.image-layer-render-order input:focus-visible {
+    outline: 2px solid var(--theme-accent-strong);
+    outline-offset: 2px;
+}
+
+.image-layer-render-order input:disabled {
+    opacity: .55;
+}

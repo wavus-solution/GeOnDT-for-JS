@@ -1,6 +1,6 @@
 // 참조용 타입 선언입니다. 실행 시에는 dist/GeOnDT.modules.js에서 import하십시오.
 import * as three from "../../dist/types/three/build/three.module.js";
-import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, ShaderMaterial, Mesh, Quaternion, Frustum, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, Matrix4, EventDispatcher, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
+import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, Mesh, Quaternion, Frustum, EventDispatcher, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, ShaderMaterial, Matrix4, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
 import * as three_examples_jsm_lines_LineSegments2_js from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import { LineSegments2 } from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import GUI from "../../dist/types/three/examples/jsm/libs/lil-gui.module.min.js";
@@ -83,7 +83,7 @@ declare class UAnalyDistance extends UAnaly {
      * 앱·실행 인자·측정 레이어가 없으면 아무 작업도 하지 않습니다. <br>
      * 기존 편집점을 비우거나 측정 유형을 바꾸지 않으므로 독립 경로는 측정을 완료한 뒤 추가하십시오.
      *
-     * @param {Array<GeoPosition | import('@UGPoint').UGPoint>} coordList 순서대로 연결할 위경도 좌표계(EPSG:4326)의 목록
+     * @param {Array<GeoPosition | import('@UGPoint').UGPoint>} coordList 순서대로 연결할 WGS84 위경도 좌표계(EPSG:4326)의 GeoPosition 또는 UGPoint 배열. x는 경도(도), y는 위도(도), z는 실제 높이(m)입니다.
      */
     drawDistance(coordList: Array<GeoPosition | UGPoint>): void;
     /**

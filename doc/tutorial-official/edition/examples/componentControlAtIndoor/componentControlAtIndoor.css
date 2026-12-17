@@ -158,14 +158,6 @@
             /*user-select: all*/
         }
 
-        #update-properties {
-            display: inline-flex !important;
-            align-items: center;
-            justify-content: center;
-            min-width: 58px;
-            max-width: 100%;
-            margin: 8px 0 4px auto !important;
-        }
 
 
         /* 정렬 상세 패널 */
@@ -437,11 +429,6 @@
             font-size: 12px;
             margin: 3px 6px;
             font-weight: 400;
-        }
-
-        #analy-popup #adapter-select {
-            color: black;
-            background-color: #ffffffd9;
         }
 
         #analy-popup .div-popup-content {
@@ -728,15 +715,6 @@
             background-color: #d9534f;
         }
 
-        #update-properties {
-            display: block;
-            margin: 5px 0 0 auto;
-        }
-
-        #set-hierarchy-detail {
-            margin-left: 15px;
-        }
-
         #remove-parent-btn,
         #work-io-confirm {
             display: none;
@@ -787,6 +765,120 @@
     display: none;
 }
 
+.indoor-visibility-switch {
+    position: relative;
+    display: inline-grid;
+    grid-template-columns: 30px 3.3em;
+    align-items: center;
+    gap: 6px;
+    min-height: 28px;
+    margin: 0;
+    padding: 4px 8px;
+    vertical-align: middle;
+    color: var(--theme-text);
+    font-size: var(--theme-font-small);
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.indoor-visibility-switch input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+}
+
+.indoor-visibility-track {
+    position: relative;
+    box-sizing: border-box;
+    height: 16px;
+    border: 1px solid var(--theme-line);
+    border-radius: 999px;
+    background: rgba(8, 29, 43, .45);
+}
+
+.indoor-visibility-track::after {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--theme-text);
+    content: "";
+}
+
+.indoor-visibility-switch input:checked + .indoor-visibility-track {
+    border-color: var(--theme-accent);
+    background: var(--theme-accent);
+}
+
+.indoor-visibility-switch input:checked + .indoor-visibility-track::after {
+    right: 2px;
+    left: auto;
+    background: #173647;
+}
+
+.indoor-visibility-switch input:focus-visible + .indoor-visibility-track {
+    outline: 2px solid var(--theme-focus);
+    outline-offset: 2px;
+}
+
+.indoor-visibility-switch input:checked ~ .indoor-visibility-hidden,
+.indoor-visibility-switch input:not(:checked) ~ .indoor-visibility-shown {
+    display: none;
+}
+
+#analy-popup #set-heat-target.is-target-needed:not(:disabled) {
+    border-color: var(--theme-accent);
+    background: var(--theme-accent);
+    color: #173647;
+    font-weight: 700;
+}
+
+#analy-popup #set-heat-target.is-target-needed:not(:disabled):hover {
+    background: var(--theme-accent-strong);
+}
+
+#heat-connection-status {
+    margin: 0 0 8px;
+    padding: 6px 8px;
+    border-radius: 6px;
+    background: var(--theme-surface);
+    color: var(--theme-text);
+    font-size: var(--theme-font-caption);
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+.heat-placement-overlay {
+    position: absolute;
+    z-index: 49;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+}
+
+.heat-placement-label {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: max-content;
+    max-width: min(240px, 90vw);
+    padding: 5px 8px;
+    border: 1px solid var(--theme-accent);
+    border-radius: 6px;
+    background-color: var(--theme-panel-solid, #2f5b74);
+    color: var(--theme-control-text, #f5fbff);
+    font-size: var(--theme-font-caption);
+    overflow-wrap: anywhere;
+    transform: translate(
+        clamp(var(--heat-label-min-x), 14px, calc(var(--heat-label-space-x) - 100%)),
+        clamp(var(--heat-label-min-y), 14px, calc(var(--heat-label-space-y) - 100%))
+    );
+}
+
 /* 선택 목록과 객체 정보 창은 오른쪽 기능 패널과 겹치지 않도록 왼쪽에 둡니다.
    테마의 오른쪽 배치 규칙보다 우선하도록 창의 클래스를 모두 붙여 지정하며, 드래그로 옮긴 위치(인라인 스타일)는 그대로 적용됩니다. */
 .example-app #selectInfo-popup.div-popup.legacy-floating-panel.legacy-selection-panel.legacy-migration-panel,
@@ -795,9 +887,280 @@
     right: auto;
 }
 
-/* 왼쪽 아래의 `코드 편집` 버튼을 가리지 않도록 객체 정보 창 아래쪽에 버튼 높이만큼 여백을 둡니다. */
 .example-app #detailInfo-popup.div-popup.legacy-floating-panel.legacy-detail-panel.legacy-migration-panel {
-    height: calc(100dvh - var(--theme-right-detail-top) - 64px);
+    height: auto;
+}
+
+/* 창 제목과 왼쪽 아래 `코드 편집` 버튼에 필요한 높이를 빼고 스크롤 영역을 제한합니다. */
+#detailInfo-popup > .div-popup-content {
+    max-height: calc(100dvh - var(--theme-right-detail-top) - 34px - 64px);
+}
+
+#detailInfo-popup .object-info-card {
+    padding: 10px 12px;
+    border: 1px solid var(--theme-line);
+    border-radius: 8px;
+    background: rgba(19, 46, 63, .24);
+}
+
+#detailInfo-popup .object-info-card:not([hidden]) ~ .object-info-card {
+    margin-top: 8px;
+}
+
+#detailInfo-popup .object-info-card-title {
+    margin: 0 0 8px;
+    color: var(--theme-text);
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.4;
+}
+
+#hierarchy-edit-tab .hierarchy-fields {
+    display: grid;
+    grid-template-columns: 3em minmax(0, 1fr);
+    align-items: baseline;
+    gap: 6px 8px;
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.45;
+}
+
+#hierarchy-edit-tab .hierarchy-fields dt,
+#hierarchy-edit-tab .hierarchy-empty {
+    color: var(--theme-muted);
+}
+
+#hierarchy-edit-tab .hierarchy-fields dd,
+#hierarchy-edit-tab .hierarchy-empty {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+#hierarchy-edit-tab .hierarchy-parent {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+}
+
+#detailInfo-popup :is(.hierarchy-actions, .object-info-actions) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+}
+
+#detailInfo-popup .object-info-actions {
+    justify-content: flex-end;
+}
+
+#hierarchy-edit-tab #children-list {
+    max-height: 110px;
+    margin: 0;
+    overflow-y: auto;
+}
+
+#children-list .list-group-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 0;
+    padding: 3px 4px 3px 0;
+    border: 0;
+    background: transparent;
+}
+
+#children-list .list-group-item + .list-group-item,
+.hierarchy-target-table td {
+    border-top: 1px solid var(--theme-line);
+}
+
+#children-list .remove-child-btn {
+    flex-shrink: 0;
+}
+
+.hierarchy-target-table {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+
+.hierarchy-target-table th,
+.hierarchy-target-table td {
+    padding: 5px 8px 5px 0;
+    text-align: left;
+    vertical-align: top;
+}
+
+.hierarchy-target-table th {
+    color: var(--theme-muted);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.hierarchy-target-table th:first-child {
+    width: 43%;
+}
+
+.hierarchy-target-table th:last-child {
+    width: 4em;
+}
+
+.hierarchy-target-table :is(th, td):last-child {
+    padding-right: 0;
+    text-align: right;
+    vertical-align: middle;
+    white-space: nowrap;
+}
+
+#detailInfo-popup [hidden] {
+    display: none;
+}
+
+.object-transform-table {
+    width: 100%;
+    table-layout: fixed;
+    font-size: 12px;
+}
+
+.object-transform-table thead td {
+    width: 3.4em;
+}
+
+.object-transform-table th {
+    color: var(--theme-muted);
+    font-weight: 600;
+}
+
+.object-transform-table thead th {
+    padding: 0 0 2px 4px;
+    text-align: center;
+}
+
+.object-transform-table tbody td {
+    padding: 4px 0 0 4px;
+}
+
+#detailInfo-popup .object-transform-table .form-control {
+    width: 100%;
+    min-width: 0;
+    height: 26px;
+    padding: 3px 4px;
+    color: var(--theme-text);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    opacity: 1;
+}
+
+#detailInfo-popup #detail-properties {
+    min-height: 96px;
+    font: 12px/1.5 var(--theme-font-mono);
+}
+
+.object-style-fields {
+    display: grid;
+    gap: 7px;
+}
+
+.object-style-row {
+    display: grid;
+    grid-template-columns: 6em minmax(0, 1fr);
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+}
+
+#detailInfo-popup .object-style-row > label,
+#detailInfo-popup .object-style-toggle {
+    margin: 0;
+    color: var(--theme-muted);
+    font-weight: 600;
+    line-height: 1.35;
+}
+
+#detailInfo-popup .object-style-row .form-control {
+    width: 100%;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+}
+
+#detailInfo-popup .object-style-help {
+    grid-column: 1 / -1;
+    margin: 0;
+    color: var(--theme-muted);
+    font-size: 11px;
+    line-height: 1.4;
+}
+
+.object-style-color,
+.object-style-range {
+    display: grid;
+    align-items: center;
+    gap: 8px;
+}
+
+.object-style-color {
+    grid-template-columns: 32px minmax(0, 1fr);
+}
+
+.object-style-color input[type="color"] {
+    width: 100%;
+    height: 28px;
+    padding: 2px;
+    border: 1px solid var(--theme-line);
+    border-radius: 6px;
+    background: var(--theme-surface);
+    cursor: pointer;
+}
+
+.object-style-range {
+    grid-template-columns: minmax(0, 1fr) 4.5em;
+}
+
+#detailInfo-popup .object-style-range input[type="range"] {
+    min-width: 0;
+    margin: 0;
+}
+
+.object-style-range .form-control {
+    text-align: right;
+}
+
+.object-info-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+#detailInfo-popup .object-info-card-header .object-info-card-title {
+    margin: 0;
+}
+
+.object-style-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 26px;
+    cursor: pointer;
+}
+
+.object-style-toggle input {
+    margin: 0;
+}
+
+#outline-effect-fieldset {
+    margin: 8px 0 0;
+    padding: 0;
+    border: 0;
+}
+
+.object-style-mode-options {
+    margin-top: 8px;
 }
 
 @media (min-width: 761px) {

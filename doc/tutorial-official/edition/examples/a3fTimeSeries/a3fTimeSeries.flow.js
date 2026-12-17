@@ -46,7 +46,7 @@ panel.innerHTML=`<fieldset>
                 <div class="a3f-popover-heading"><strong>입자 설정</strong><button type="button" popovertarget="a3f-flow-extra" popovertargetaction="hide" aria-label="입자 설정 닫기">×</button></div>
                 <div class="a3f-settings-grid">
                     <label>전체 입자 상한<input id="a3f-particle-count" type="number" min="256" max="16384"></label>
-                    <label>표시 배율 · 배<input id="a3f-flow-speed" type="number" min="0.1" max="1000" step="any" value="100"></label>
+                    <label>타임라인 연동 배율<input id="a3f-flow-speed" type="number" min="0.1" max="1000" step="any" value="1" readonly></label>
                     <label>표시 시간 · 초<input id="a3f-flow-life" type="number" min="0.1" max="30" step="0.1" value="4"></label>
                     <label for="a3f-flow-color">입자 색상<input id="a3f-flow-color" type="color" value="#159fe8"><output id="a3f-flow-color-value" for="a3f-flow-color">#159FE8</output></label>
                 </div>
@@ -187,7 +187,7 @@ function onInput(){updateInputSummary();}
     try {
         await runA3FWithLoading(session.configureFlow.bind(session, {vectorFieldVo: vector,
             flowOptionsVo: {mode: mode.value === 'flow' ? 'flow' : mode.value === 'arrows' ? 'arrows' : 'off', spacingPixels: spacing.valueAsNumber, maxArrowCount: count.valueAsNumber, color: mode.value === 'flow' ? waterColor.value : '#ffffff', speedColorRange: readSpeedRange(session, vector)},
-            particleOptionsVo: {particleCount: particleCount.valueAsNumber, visualSpeedScale: speed.valueAsNumber, lifeSeconds: life.valueAsNumber, animateWhenPaused: true},
+            particleOptionsVo: {particleCount: particleCount.valueAsNumber, visualSpeedScale: speed.valueAsNumber, lifeSeconds: life.valueAsNumber, animateWhenPaused: false},
             palette: legendPalette.value==='custom'?session.getState().flowConfigurationVo?.palette??null:readA3FPaletteColors(legendPalette.value), running}));
         if (disposed || current !== operation) return;
         const applied = session.getState().flowConfigurationVo; if (!applied?.vectorFieldVo) throw new Error('적용한 벡터 설정이 없습니다.');

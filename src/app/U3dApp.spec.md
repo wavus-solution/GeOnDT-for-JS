@@ -8,11 +8,43 @@
 
 ## 2. 요구사항과 품질 기준
 
+### 2.1 지표면 편집 1차 통합
+
+```spec
+`getTerrainEditor(options?)`는 앱 단일 편집 문서와 고정 작업 격자를 지연 생성한다. 첫 호출의 cellSize(EPSG:3857 간격), chunkSize, cacheByteLimit, historyByteLimit, dataLevel을 유지한다. receipt.applied는 즉시 갱신 대상의 높이 반영과 보류 대상의 변경 범위 기록이 끝나면 완료된다. 보류한 타일은 다시 표시하기 전에 최신 높이를 반영한다. 화면 반영에 실패해도 확정 기록은 되돌리지 않는다.
+
+앱별 편집 상태, 원본 합성, 공유 snapshot·지역 후보의 수명, 변경 큐·타일 쓰기 준비·등록 보정과 종료 조율은 U3dApp의 비공개 구현이 소유한다. 고도 레이어에는 월드 경계 교차·정점 인덱스 계산과 실제 높이·메시 기록을 맡긴다. 기존 API와 고도 레이어 추가의 재정의 감지 분기는 유지한다.
+
+공통 편집 기록을 받은 적 없는 앱의 고도 재적용은 원본 캐시, 기존 레벨 범위와 동기 반환을 사용한다. 실제 편집이 시작되면 마지막 편집을 제거한 뒤의 원본 복원까지 공통 편집 표면으로 처리한다.
+
+미리보기의 높이 준비와 타일 일괄 기록 경계, 늦은 결과 차단과 타일 등록 후 보정을 유지한다.
+
+원본은 보이는 고도 레이어를 renderOrder 순서로 읽어 유효한 물리 높이(m)를 합성한다. NaN은 NoData이며 전송·해석 실패와 구분한다. 공급 레벨은 화면 LOD와 독립적이며 설정 변경 시 캐시를 무효화한다. 변경 영역과 후속 smooth 읽기 의존영역만 갱신하고 동시 변경의 영역을 합쳐 최신 snapshot으로 반영한다. 새 타일은 편집 계산까지 끝나야 완료한다.
+
+편집 변경 영역은 terrain 타일 공간 인덱스로 검색하고, 같은 타일을 여러 변경 영역에서 찾으면 한 번만 처리한다. 규칙적인 격자는 변경 영역을 행·열 범위로 환산하여 대상 정점만 확인하고 겹치는 범위의 정점은 중복 평가하지 않는다. 같은 편집 revision과 미리보기 입력 버전의 불변 snapshot 하나를 공유해 타일·좌표 조회 사이의 지역 인덱스와 계산 캐시를 재사용한다. 정확한 정점 XY에서 경사를 계산하는 계약을 유지한다.
+
+고도 준비 뒤 영상 준비를 기다리는 동안 편집이 바뀐 타일은 terrain 캐시에 실제 등록된 뒤 최신 상태를 다시 확인한다. 타일별 WeakMap에는 전체 snapshot 대신 revision·미리보기 입력 버전·generation과 그 타일의 지역 편집 bounds 복사본만 보관한다. 준비 상태와 현재 상태가 다르면 이전·현재 지역 bounds를 dirty 큐에 합쳐 편집 삭제·이동도 최신 결과로 보정한다. 같은 토큰은 즉시 끝내며 관련 bounds가 모두 없으면 기록만 갱신한다. 같은 입력에 등록 보정 영역만 추가할 때는 세대를 올리지 않고 기존 준비 작업 뒤 추가 영역을 처리한다. 등록 알림은 기존 타일 등록·LOAD 완료를 기다리게 하지 않고 실패는 draw argument에서 기록한다.
+
+`getTerrainHeightAtPoints(points)`는 편집기의 기준 표면 준비 후 상태·버전·물리 높이를 반환한다. 기존 렌더 높이 조회 의미는 유지한다. dispose는 문서·캐시와 대기 작업을 종료한다. 직접 관련 명세: `union3d/core/height/UTerrainEditor.spec.md`, `union3d/3dLayer/U3dHeightLayer.spec.md`, `union3d/3dLayer/U3dHeightXYZLayer.spec.md`, `union3d/core/UDrawArg.spec.md`.
+
+기본 CustomLand 분석이 앱 생성 중 편집기를 연결하므로, 사용자 격자 설정은 `new U3dApp({terrainEditor:{cellSize,chunkSize,dataLevel,...}})`로 지정한다. 생성자는 상위 name과 terrainEditor 옵션 키를 normalizeOptionKeys로 정규화하고, 기본 분석 생성 전에 편집 설정을 확정한다. 기존 생성자 옵션의 다른 이름은 이 부분 동기화에서 변경하지 않는다.
+```
+
 ```spec
 사용자 로딩 총량·현재량과 엔진 로딩 상태를 기존 계산 기준으로 합쳐 진행률을 표시한다.
 로딩 root와 채움 요소는 DOM으로 생성하며 사용자 CSS로 위치·크기·색상·모양을 지정할 수 있어야 한다.
 공개 로딩 API 이름과 기본 DOM ID loading-canvas를 보존한다.
 비동기 작업 결과는 표준 Promise 체이닝을 따른다. then 콜백은 마이크로태스크로 실행되고 반환값은 다음 체인 결과가 되며 예외는 거부로 전달된다.
+트랙 카메라 모드를 켜면 앱이 소유한 트랙 카메라와 트랙 그리기·편집 UI를 생성하고 기존 설정 UI보다 앞에 표시한다.
+트랙 카메라 모드를 끄거나 앱을 해제하면 촬영 미리보기를 끝내고 편집 카메라와 입력 상태를 복원한 뒤 모드 자원을 정리한다.
+트랙 카메라는 기존 시간 기준 재생과 실제 거리(m) 기준의 m/s 속도 재생을 지원한다. 속도·시간 설정 API는 해당 기준으로 전환하고 재생 중 현재 트랙 위치를 보존한다.
+장면 표면 또는 트랙의 편집 평면에서 고정 시선이나 지점·구간의 시선 대상을 지정하고 기존 XYZ 기즈모로 조정할 수 있어야 한다. 시선 구간 안에서는 카메라가 이동하면서 같은 월드 좌표를 향한다. 겹치거나 가까운 두 시선 구간은 지정 대상끼리 직접 전환한다. 그 외의 시선 구간은 바깥쪽 전환 범위에서 지정 대상과 기본 시선 사이를 부드럽게 보간한다. 기본 시선은 인접한 시선 지점의 보간, 고정 시선 또는 트랙 진행 방향을 따른다. 재생과 슬라이더 탐색에서 같은 진행률이면 같은 시선을 사용한다.
+고정 시선의 유한 x·y·z는 선택적 trackingPoint로 저장·복원한다. 시선 키프레임은 version 3 이상에서 lookAtKeyframes에 진행률과 월드 좌표를 저장하며 시선 구간의 종료 진행률은 version 5에서 저장한다. version 1·2 파일도 복원하며 잘못된 좌표나 시선 구간 입력은 기존 상태를 보존한다.
+편집 UI에서 시선 전환 길이의 상한을 전체 트랙 호 길이의 5~30%로 조정할 수 있어야 한다. 기본값은 10%이며 기본값과 다른 설정은 version 5에서 저장·복원한다.
+위치 오프셋은 기본으로 카메라 로컬 XYZ 축을 사용하며 월드 축으로 바꿀 수 있다. 로컬 오프셋은 트랙의 해당 위치에서 계산한 촬영 자세에 로컬 회전 오프셋을 적용한 방향을 따른다. +X는 오른쪽, +Y는 위쪽, +Z는 뒤쪽, -Z는 앞쪽이다. 이동한 위치에서 시선 또는 경로 자세를 구하고 로컬 XYZ 회전 각도(도)를 적용한다. 위치·회전 오프셋은 미리보기와 재생·탐색에 동일하게 적용하며 version 3 이상에서 저장·복원한다.
+카메라 트랙의 점·활성 재생 기준·그리기 옵션·이벤트 마커를 버전 있는 JSON 호환 스냅샷으로 내보내고 다시 불러올 수 있어야 한다. 불러오기는 전체 입력을 검증한 뒤 적용하며 검증 실패는 트랙 카메라 모드와 기존 트랙 상태를 바꾸지 않는다.
+트랙의 0~1 진행률에 이벤트 마커를 등록하고 정방향·역방향 재생 중 해당 위치를 통과하면 기존 앱 이벤트 구독 경로의 camera-track-event로 사용자에게 알린다. 한 프레임에 여러 마커를 지나면 재생 방향의 통과 순서로 알리고 같은 진행률의 마커는 등록 순서로 알린다. 마커 데이터와 앱 이벤트 구독의 수명은 구분한다.
+트랙 편집 UI에서도 이벤트 위치·id·JSON data를 추가·수정·삭제할 수 있으며 이벤트 수신 함수는 기존 app.on/off/unkey 경로로 코드에서 등록·해제한다. UI에서 입력한 함수 문자열을 실행하지 않는다.
 ```
 
 ```spec
@@ -21,6 +53,83 @@
 ## 3. 정규 자연어 수도코드
 
 ```spec
+U3dAppTerrainEditorOption 부분 타입 명세
+    이 명세에서 사용하는 필드:
+        cellSize?: number = 8
+            EPSG:3857 작업 격자 간격
+        chunkSize?: number = 32
+            chunk 한 변의 표본 수
+        cacheByteLimit?, historyByteLimit?: number
+            표면 배열 cache와 문서 이력의 독립 보관 예산
+        dataLevel?: number = 15
+            표시 LOD와 독립적인 원본 조회 레벨이며 0 이상 30 이하 정수
+
+U3dAppTerrainState 부분 타입 명세
+    이 명세에서 사용하는 필드:
+        editor: UTerrainEditor
+            앱의 확정·미리보기 편집 기록과 재생성 가능한 원본·편집 높이 캐시
+        hasEditedTerrain: boolean = false
+            미리보기를 포함한 실제 편집 기록을 한 번이라도 받았는지 표시한다.
+        snapshot: UTerrainSnapshot | null = null
+            같은 문서·미리보기 입력 버전에서 공유하는 불변 입력
+        notifiedSnapshot: UTerrainSnapshot | null = null
+            마지막 변경 알림의 입력이며 다음 무효화 범위를 비교할 기준
+        tileStates: WeakMap<U3dQuadTile, U3dAppTerrainTileState> = 새 WeakMap
+            타일 준비 후 실제 등록 사이의 변경을 확인할 가벼운 상태와 지역 경계
+        tileEditCandidates: WeakMap<UTerrainSnapshot, WeakMap<U3dQuadTile, UTerrainEditCandidates>> = 새 WeakMap
+            공유 편집 입력과 타일 객체의 조합마다 지역 조회 결과를 하나 유지하며 화면에 반영된 타일의 상태를 변경하지 않는다
+        deferredTiles: WeakMap<U3dQuadTile, U3dAppDeferredTerrainTile> = 새 WeakMap
+            숨긴 시야 밖 타일의 미반영 범위와 표시 전 갱신 상태다.
+        dataLevel, cellSize, chunkSize: number
+            최초 생성에서 고정한 조회·작업 격자 설정
+        generation: number = 0
+            진행 결과가 최신 변경에 대응하는지 확인하는 세대
+        dirty: Array<UHeightSurfaceDirtyBounds> = 빈 배열
+            최신 결과로 다시 반영해야 하는 누적 영역
+        waiters: Array<{resolve: function(): void, reject: function(error: unknown): void}> = 빈 배열
+            현재 화면 반영을 기다리는 resolve·reject callback
+        running, disposed: boolean = false
+            갱신 루프 재진입과 해제 후 반영 차단 상태
+        sourceSignature: string = 빈 문자열
+            가시 원본 레이어·순서·자료 해석 설정의 비교값
+        abort: AbortController
+            앱 종료의 취소 신호
+
+U3dAppTerrainTileState 부분 타입 명세
+    이 명세에서 사용하는 필드:
+        token: Pick<UTerrainSnapshot, 'revision' | 'previewId' | 'previewVersion'>
+            준비에 반영한 확정 편집 버전과 미리보기 입력 토큰이며 기록 배열은 포함하지 않는다
+        generation: number
+            준비 당시 원본·편집 갱신 세대
+        bounds: Array<UTerrainBounds>
+            준비 당시 타일 주변 편집 영역의 복사본이며 전체 snapshot은 보관하지 않는다
+
+U3dAppDeferredTerrainTile 타입 정의
+    bounds: UTerrainBounds
+        보류한 높이 변경을 모두 포함하는 범위다.
+    ready: boolean
+        보류 범위를 반영하고 다음 표시 결정을 기다리는지 나타낸다.
+    refreshing: boolean
+        타일을 표시하기 위해 범위를 갱신 중인지 나타낸다.
+    retryAfter: number
+        실패 뒤 다음 표시 요청이 갱신을 다시 시작할 수 있는 시각이다.
+
+U3dAppTerrainPreviewSample 타입 정의
+    height: number
+        물리 높이(m)이며 자료 없음은 NaN
+    valid, edited: number
+        유효 높이와 편집 영역 포함 여부
+    version: string
+        결과를 준비한 조회 묶음의 버전
+
+U3dAppTerrainPreviewBatch 타입 정의
+    boundarySamples: Map<string, U3dAppTerrainPreviewSample>
+        여러 타일이 공유하는 정확한 월드 XY별 경계 표본
+    preparedChunks: Set<string>
+        이 회차에 표본 준비를 마친 작업 청크의 키이며 직접 조회를 시도하는 기준으로 사용한다.
+    sliceStartedAt: number
+        회차 시작 또는 입력과 화면에 마지막으로 실행 기회를 준 시각
+
 TargetRectOption 부분 타입 명세
     이 명세에서 사용하는 필드:
         x: number
@@ -268,6 +377,8 @@ U3dAppRuntimeState 부분 타입 명세
 
 U3dAppCO 부분 타입 명세
     이 명세에서 사용하는 필드:
+        terrainEditor?: U3dAppTerrainEditorOption
+            기본 분석 생성 전에 확정할 작업 격자·원본 조회·캐시 설정
         containername: string
         type?: string | undefined = undefined
         name?: string
@@ -325,12 +436,149 @@ U3dAppCO 부분 타입 명세
         undergroundFogEndHeight?: number = -5000
         undergroundFogColor?: Vector3
 
+MapRegion 타입 정의
+    typeof UDEF.MAP_REGION[keyof typeof UDEF.MAP_REGION]
+    사용자 지정 타일 범위인 CUSTOM을 포함하는 지도 영역 문자열 값이다.
+
+MapRegionView 타입 정의
+    longitude?: number
+        WGS84 경도(-180~180도)
+    latitude?: number
+        WGS84 위도(약 -85.05112878~85.05112878도)
+    distance?: number
+        타깃에서 카메라까지 양의 월드 거리(m)
+    heading?: number
+        북쪽 0도, 양수는 서쪽 회전이다. 수직 시점에도 화면 방향을 유지한다.
+    pitch?: number
+        수직 하향 0도, 수평 90도이며 현재 모드의 회전 제한을 우선 적용한다.
+
+MapRegionTransitionOptions 타입 정의
+    targetrectopt?: TargetRectOption
+        마지막 사용자 범위가 없을 때의 기본 타일은 (27,19,5)이다.
+    baseLayerName?: string
+        미지정 시 현재 배경을 유지한다.
+    view?: MapRegionView
+        생략한 성분은 현재 시점을 사용하여 목적 영역에 맞게 보정한다.
+    duration?: number = 100
+        이동 시간(ms)이며 0이면 즉시 적용한다.
+
 PIXELRE_SOLUTION_OPTION 타입 정의
     'SD' | 'HD' | 'FHD' | 'QHD'| 'UHD' | 'CUSTOM'
+
+U3dAppCameraTrackSpeedPlayback 타입 정의
+    timingMode: 'speed'
+    speed: number
+        유한한 양수인 기본 이동 속도(m/s)
+    loop: boolean
+    segmentSpeeds?: Array<number | null>
+        version 2 이상의 밀집 구간 순항 속도(m/s) 배열. 길이는 max(점 수-1, 0)이며 null은 기본 속도, 숫자는 유한한 양수이다.
+    pointStops?: Array<number>
+        version 2 이상의 밀집 정차 시간(초) 배열. 길이는 점 수이며 각 값은 0 이상 유한수이다.
+
+U3dAppCameraTrackDurationPlayback 타입 정의
+    timingMode: 'duration'
+    duration: number
+        유한한 양수인 기본 이동 시간(초)이며 구간 설정이 있으면 실제 전체 시간과 다를 수 있다.
+    loop: boolean
+    segmentSpeeds?: Array<number | null>
+        version 2 이상의 밀집 구간 순항 속도(m/s) 배열. 길이는 max(점 수-1, 0)이며 null은 기본 속도, 숫자는 유한한 양수이다.
+    pointStops?: Array<number>
+        version 2 이상의 밀집 정차 시간(초) 배열. 길이는 점 수이며 각 값은 0 이상 유한수이다.
+
+U3dAppCameraTrackPlayback 타입 정의
+    U3dAppCameraTrackSpeedPlayback | U3dAppCameraTrackDurationPlayback
+
+U3dAppCameraTrackLookAtKeyframe 타입 정의
+    progress: number
+        시선 지점 또는 구간의 시작을 나타내는 0 이상 1 이하의 유한한 트랙 진행률이며 트랙 안에서 고유하다.
+    target: Vector3Like
+        바라볼 월드 좌표(EPSG:3857). x·y·z가 모두 유한수이다.
+    endProgress?: number
+        version 5의 시선 구간 종료 진행률. progress보다 크고 1 이하인 유한수이다. 시작과 종료 위치 모두에서 같은 대상을 바라본다.
+
+U3dAppCameraTrackPositionOffsetSpace 타입 정의
+    'local' | 'world'
+    카메라 로컬 축 또는 월드 좌표의 위치 오프셋 기준
+
+U3dAppCameraTrackOffsetOptions 타입 정의
+    position?: Partial<Vector3Like>
+        설정할 위치 오프셋 기준의 성분. 생략한 성분은 기존 값을 사용한다.
+    positionSpace?: 'local' | 'world'
+        카메라 로컬 좌표 또는 월드 좌표의 위치 기준. 생략하면 기존 기준을 사용한다.
+    rotation?: Partial<Vector3Like>
+        설정할 카메라 로컬 XYZ 회전 오프셋의 각도(도). 생략한 성분은 기존 값을 사용한다.
+
+U3dAppCameraTrackOffset 타입 정의
+    position: Vector3Like
+        적용 중인 기준의 위치 오프셋
+    rotation: Vector3Like
+        적용 중인 카메라 로컬 XYZ 회전 오프셋의 각도(도)
+
+U3dAppCameraTrack 타입 정의
+    type: 'shooting-track'
+    version: 1 | 2 | 3 | 4 | 5
+        시선 구간이 있거나 시선 전환 길이가 기본값과 다르면 5로 저장한다. 나머지 트랙에서 0이 아닌 로컬 위치 오프셋 또는 값이 모두 0인 월드 위치 설정은 4로 저장한다. 그 외에는 시선 키프레임이나 0이 아닌 월드 위치·회전 오프셋이 있으면 3, 구간 속도·양수 정차 설정이 있으면 2, 기본 설정이면 1을 사용한다.
+    coordinateSystem: 'EPSG:3857'
+    points: Array<Vector3Like>
+        월드 좌표의 x·y·z 숫자만 가진 평문 점 목록. z도 기존 트랙의 월드 높이 단위를 사용한다.
+    playback: U3dAppCameraTrackPlayback
+        timingMode가 speed이면 speed와 loop, duration이면 duration과 loop를 저장한다. 선택하지 않은 기준의 계산값은 내보내지 않는다.
+    height: number
+        새 점에 더할 월드 좌표 단위 높이
+    pointSize?: number
+        트랙 점과 시선 지점의 표시 비율(%). 10~200의 정수이며 기본값 100은 생략한다.
+    pointRadius?: number
+        표시 비율 적용 전 트랙 점의 공통 월드 좌표 단위 반경(0.25~12). 생략하면 불러올 때 편집 카메라와 가장 가까운 점에서 구한다.
+    smooth: boolean
+    events: Array<U3dAppCameraTrackEvent>
+        id·progress와 JSON 호환 data만 저장한다. 앱 이벤트 리스너·콜백은 포함하지 않는다.
+    trackingPoint?: Vector3Like
+        적용할 시선 구간과 한 지점 시선 설정이 없을 때 사용할 고정 시선의 유한 x·y·z 월드 좌표(EPSG:3857).
+    lookAtKeyframes?: Array<U3dAppCameraTrackLookAtKeyframe>
+        version 3 이상에서 저장하는 시선 키프레임 목록. 내보낼 때 시작 진행률 순서로 저장한다.
+    lookAtBlendPercent?: number
+        version 5에서 지원하는 시선 전환 길이의 상한. 전체 트랙 호 길이에 대한 5~30의 정수 백분율이며 생략한 경우 10을 사용한다.
+    positionOffset?: Vector3Like
+        version 3 이상의 유한 XYZ 위치 오프셋. 모든 성분이 0이면 생략한다. version 3에 이 필드가 있으면 월드 위치 기준으로 해석한다.
+    positionOffsetSpace?: 'local' | 'world'
+        version 4 이상에서 필수인 위치 기준. version 1·2와 positionOffset이 없는 version 3은 로컬 기준을 사용한다.
+    rotationOffset?: Vector3Like
+        version 3 이상의 유한 카메라 로컬 XYZ 회전 각도(도). 모든 성분이 0이면 생략한다.
+
+U3dAppCameraTrackEventOptions 타입 정의
+    id?: string
+        생략하면 자동 생성하며 빈 문자열이나 공백만으로 이루어진 값은 허용하지 않는다. 앞뒤 공백을 포함한 원 문자열을 저장한다.
+    progress: number
+        트랙 시작 0부터 끝 1까지의 유한한 진행률
+    data?: unknown
+        통과 알림에 전달할 사용자 데이터이며 참조형 값은 복제하지 않는다.
+
+U3dAppCameraTrackEvent 타입 정의
+    id: string
+    progress: number
+    data?: unknown
+        조회 결과의 레코드는 복사본이며 사용자 데이터 참조는 등록값과 공유한다.
+
+U3dAppCameraTrackEventPayload 타입 정의
+    type: 'camera-track-event'
+    target: U3dApp
+    id: string
+    progress: number
+        통과한 마커의 진행률
+    playbackProgress: number
+        해당 재생 프레임의 이동 끝 진행률
+    loopIndex: number
+        0부터 시작하는 통과 주기 인덱스. 정방향과 역방향 모두 반복할 때마다 증가하며 정지·seek·재생 방향 전환·끝에서 다시 재생할 때 0으로 초기화한다.
+    data?: unknown
+    position: Vector3
+        마커 진행률의 트랙 위치를 복사한 월드 좌표
+    camera: PerspectiveCamera | OrthographicCamera
+        이후 재생에서도 갱신되는 앱 소유 트랙 카메라 참조
 
 U3dAppEMI 부분 타입 명세
     이 명세에서 사용하는 필드:
         LAYER_CREATE: string
+        CAMERA_TRACK_EVENT: 'camera-track-event'
 
 U3dApp_Analysis 부분 타입 명세
     이 명세에서 사용하는 필드:
@@ -527,12 +775,19 @@ U3dAppClippingPlaneSource 부분 타입 명세
 U3dApp extends U3dObject 클래스 정의
     의존: U3dObject — 기본 객체와 이벤트; 상속: {U3dObject}
 
+    static OPT_KEYS: Array<string> = 상위 OPT_KEYS와 terrainEditor
+        상위 옵션과 새 편집 설정의 대소문자 혼용을 정규화할 정본 키
+
     static EVENT: U3dAppEMI = U3dAppEMD
     static ANALYSIS: U3dApp_Analysis = U3dAppAnalysis
     #tileUpdateSensitivity: number = 1
         쿼드트리 교체 사이에도 보존하는 업데이트 민감도이다.
-    #beforeUnloadHandler: Function | undefined
-        등록한 페이지 종료 리스너이다.
+    #beforeUnloadHandler() -> void
+        의존:
+            U3dMessage — 종료 안내; 함수: {info()}; 상수: {CNT.CMM.EXIT_APP}
+        동작:
+            앱마다 만든 페이지 종료 리스너가 종료 로그를 남기고 앱을 해제한다. 해제 시 리스너 참조를 undefined로 비운다.
+
     #frame: U3dAppFrameState
         활성·유휴 그리기와 데이터·작업·레이어·트윈의 시각, 주기와 준비 단계 상태이다.
         초기 활성 drawFps=60, 유휴 drawIdleFps=5, updateFps=10, updateWorkFps=120, updateLayerFps=60, tweenFps=30이다.
@@ -560,15 +815,35 @@ U3dApp extends U3dObject 클래스 정의
     #viewAngleCanceled: Function | undefined
     positionX_, positionY_, positionZ_, rotationX_, rotationY_, rotationZ_: number | undefined
         외부에서 쓸 수 있는 직전 카메라 위치·회전 값이며 frameMove()의 움직임 판정에 반영된다.
+    _methodHeight: string
+        setMethodHeight()가 앱에 저장한 고도 처리 방식이다.
+    _quadtreeSet: U3dQuadSet | undefined
+        #connectQuadTree()에서 현재 지도 영역의 트리를 연결한다.
+    _cloud: U3dCloud | undefined
+        createCloud()가 생성한 구름이며 제거 시 참조를 비운다.
+    _controls: object
+        createControls()에서 구성하는 모드별 컨트롤러 목록이다.
+    _curControl: object
+        현재 입력을 처리하는 컨트롤러이다. 모드 전환 시 교체한다.
+    _walkEvent: string | null | undefined
+        보행 모드 진입을 위해 설정한 클릭 이벤트의 해제 키이다.
+    _freeFlyControl: UPointLockFlyControls | undefined
+        포인터 잠금 비행 컨트롤러를 생성한 뒤 보관한다.
+    _saveForce, _saveChange: boolean | undefined
+        갱신을 보류할 때 강제 갱신과 변경 여부를 따로 저장하고 다음 갱신에서 소비한다.
 
-    getViewLightList: () -> Array<*>
-        생성자에서 앱을 캡처한 함수로 _viewLightList 원본 배열을 반환한다.
-    getSelected: () -> any
-        생성자에서 앱을 캡처한 함수로 현재 _selected 참조를 반환한다.
+    getViewLightList() -> Array<*>
+        동작:
+            생성자에서 앱을 캡처한 함수로 _viewLightList 원본 배열을 반환한다.
+    getSelected() -> any
+        동작:
+            생성자에서 앱을 캡처한 함수로 현재 _selected 참조를 반환한다.
 
     constructor(opt: U3dAppCO)
         의존:
+            normalizeOptionKeys — 상위 옵션과 terrainEditor 키 정규화; 함수: {normalizeOptionKeys()}
             U3dObject — 기본 상태 초기화; 생성자: {super()}
+            UTestManager — 앱 테스트 관리자 생성; 생성자: {new UTestManager()}
             Web API — 컨테이너 조회와 종료 리스너; 함수: {document.getElementById(), window.addEventListener()}
             U3dLayerList — 실제 직접 import API; 생성자: {new U3dLayerList()}
             U3dStats — 실제 직접 import API; 생성자: {new U3dStats()}
@@ -586,13 +861,13 @@ U3dApp extends U3dObject 클래스 정의
             THREE — 실제 직접 import API; 생성자: {new THREE.Plane(), new THREE.Vector3()}
         동작:
             _disposed를 false로 초기화한다.
-            super()로 객체 기반을 초기화하고 _classtype=U3dApp·_disposed=false를 저장한다.
+            상위 옵션과 terrainEditor 키를 normalizeOptionKeys로 정규화한 뒤 super()로 객체 기반을 초기화하고 _classtype=U3dApp·_disposed=false를 저장한다.
             인터넷 익스플로러이면 지원 오류를 기록하고 나머지 초기화 없이 반환한다.
             _THREE에 THREE를 연결하고 _bInitialized·_stopModel·_appUpdate3d·_isTwenning을 false, _mode를 PAN으로 초기화한다.
             _underground·_undergroundId·_sunSphere·_camera·_frustum·_collapse·_mapControl·_undergroundControl·_walkControl·_flyControl을 undefined로 초기화한다.
             _scene·_sceneComment·_terrainLayer·_measureLayer·_renderer·_drawArg·_terrainDecalManager·_box·_overviewmap·#settingGUI·_eventHandler를 undefined로 초기화하고 _listQuadtreeSet을 빈 배열로 만든다.
             _tweenfrom2To·_tweenMid2To·_tweenFrom2Mid·_tweenFrom2Mid2·_gizmoType를 undefined로 초기화한다.
-            opt의 searchtype과 작업 옵션을 먼저 읽으므로 생략 입력은 최초 필드 접근에서 실패한다. stopupdate || stopUpdate를 _stopUpdate에, stoprender || stopRender를 _stopRender에 저장하며 부재이면 false로 보완한다. maxprocess || maxProcess를 _maxProcess에 저장하며 부재이면 장치 기본값으로 대체한다. _maxDistanceModel은 maxdistancemodel 또는 기본값 3000이다.
+            opt의 searchtype과 작업 옵션을 읽는다. stopupdate || stopUpdate를 _stopUpdate에, stoprender || stopRender를 _stopRender에 저장하며 부재이면 false로 보완한다. maxprocess || maxProcess를 _maxProcess에 저장하며 부재이면 장치 기본값으로 대체한다. _maxDistanceModel은 maxdistancemodel 또는 기본값 3000이다.
             _nameBaseLayer는 baseLayer, _wireFrameRendering은 false, _sizeWorld는 0, _properties는 빈 객체로 초기화한다. setProperties()로 이미지·모델 불투명도와 클리핑 옵션을 저장하고 _idLoad·_rectangle을 undefined로 초기화한다.
             뒤에서 opt가 falsy이면 빈 객체로 보완하고 makeName()으로 생성한 기본 이름 또는 opt.name을 _name에 저장한다.
             vertexlevel || vertexLevel || 1로 정점 레벨을 선택하고 getVertexLevel() 결과가 2이면 TILE_SEG_L2, 그 외에는 TILE_SEG를 사용한다. _skirt·_useAutoSpeed·_auto는 각각 옵션값 또는 기본값 true로 저장한다.
@@ -611,13 +886,14 @@ U3dApp extends U3dObject 클래스 정의
             _fogColor는 opt.fogcolor를 우선하고 null·undefined이면 opt.fogColor, 둘 다 부재이면 UDEF.fogColor로 대체한다. 선택 색과 UDEF.fogValue로 _defaultFog를 만들고 _background는 undefined, _backgroundColor는 옵션 또는 기본 rgb(200, 200, 200)으로 저장한다.
             _layerlist는 undefined, _overlayList·_viewList·_viewLightList·_lightList·_poiList·_objectList는 빈 배열, _editHeightBoxList는 새 Map, _selected는 undefined로 초기화한다. getViewLightList와 getSelected에 원본 목록·선택값을 반환하는 함수를 저장한다.
             getOptionRegion(opt)의 지역 결과로 _sizeWorld·_rectangle·_datalevel·_startlevel을 저장하고 _targetrectopt·_passlevel을 옵션에서 반영한다. createBox() 결과를 _box에 저장한다.
-            _viewportRatio=1·_fov=50·_near=1·_far=지역 size·_cameraType=perspective를 기본으로 사용한다. [확인 Q-012]
+            앱에 현재 영역 종류와 트리 재시작 콜백을 연결한다.
+            _viewportRatio=1·_fov=50·_near=1·_far=지역 size의 두 배·_cameraType=perspective를 기본으로 사용한다. [확인 Q-012]
             _modelImageDistance·_modelImageDefaultLevel·_modelUpdateOffset에 모델 옵션과 fallback을 저장한다.
             opt.homePosition이 defined이면 입력의 종류를 판정한다.
                 객체이면 x·y·z로 만든 새 Vector3를 _homePosition에 저장하고 비객체이면 _homePosition을 초기화하지 않는다.
             opt.homePosition이 null·undefined이면 (0,0,0)의 새 Vector3를 _homePosition에 저장한다.
             _homeRotateLeft와 _homeRotateDown은 각각 입력값 또는 기본값 0으로 저장한다.
-            _resolution은 undefined로 초기화하고 _zoomLevel=10·_minZoomLevel=6·_maxZoomLevel=19를 기본값으로 저장한다. _minlevel은 옵션과 무관하게 0, _maxlevel은 opt.maxlevel 또는 19로 저장하여 U3dQuadTile 전역에 반영한다.
+            _resolution은 undefined로 초기화하고 _zoomLevel=10·_minZoomLevel은 월드 3 또는 지역 기본 6·_maxZoomLevel=19를 기본값으로 저장한다. _minlevel은 옵션과 무관하게 0, _maxlevel은 opt.maxlevel 또는 19로 저장하여 U3dQuadTile 전역에 반영한다.
             _useSunFlare는 opt.useSunFlare를 우선하고 null·undefined이면 opt.usesunflare, 둘 다 부재이면 장치 기본값으로 대체한다. _useCloud는 기본 true로 저장한다.
             _useShadowMap은 opt.useshadowmap을 우선하고 null·undefined이면 opt.useShadowMap, 둘 다 부재이면 true로 대체한다. _sunFlare·_curtime·_currentTween은 undefined, _autoMove는 기본 false, _removedModel은 빈 배열, _isCameraRest는 false로 초기화한다.
             initialize 블록에서 initOpenLayers() 후 createEventHandler()를 실행하고 성공할 때 createScene(), createSceneComment(), createDrawArg()를 순서대로 실행한다. 각 생성 실패는 오류를 기록하여 블록을 즉시 중단하므로 뒤쪽 생성은 건너뛰며 이후 생성자 흐름은 계속한다.
@@ -626,21 +902,48 @@ U3dApp extends U3dObject 클래스 정의
                 지역 UIndexManager·앱 UProcessManager와 _userProcess·_imageProcess·_heightProcess·_modelProcess·_modelWorkProcesses·_customProcess 작업 큐와 UTestManager를 연결한다.
                 _createMeasureLayer()의 반환값을 _measureLayer에 저장한다.
                 측정 레이어 참조를 저장한 뒤 updateData()를 실행한다.
+
                 _createTerrainLayer()를 실행한 뒤 _bInitialized=true를 저장한다.
-            블록 종료 후 _particles·_fires·_analysisList를 빈 배열로 만들고 _globalPlaneX·_globalPlaneY·_globalPlaneZ와 빈 _clippingPlanes를 구성한 뒤 createAnalysis()를 실행한다.
+            블록 종료 후 _particles·_fires·_analysisList를 빈 배열로 만들고 _globalPlaneX·_globalPlaneY·_globalPlaneZ와 빈 _clippingPlanes를 구성한다. opt.terrainEditor가 truthy이면 앱과 옵션을 비공개 편집기 조회에 전달해 최초 격자 설정을 확정한다.
+            편집기 옵션과 무관하게 분석 도구를 생성하고 지하 최소 깊이 _undergroundMinDepth를 0으로 초기화한다.
             _undergroundDepth=95000·_undergroundColor=0x050505·_undergroundOpacity=.95·_undergroundGrid=true·_undergroundGridDivide=50·_undergroundSetTexture=false·_undergroundEdge=false·_undergroundEdgeThickness=1을 기본값으로 저장한다. _undergroundFog=false·_undergroundFogDensity=.005·_undergroundFogStartHeight=0·_undergroundFogEndHeight=-5000·_undergroundFogColor=(.034,.034,.034)를 기본값으로 저장한다.
             스와이프는 opt.enableswipe를 우선하고 null·undefined이면 opt.enableSwipe, 둘 다 부재이면 false로 대체한다. nameswipelayers || nameSwipeLayers가 배열이면 각 이름을 스와이프 맵에 copy=false로 등록한다.
             공개 U3dAppCO에 없는 보존 버퍼·클리핑·지하·스와이프 필드와 여러 별칭도 런타임에서 읽는다. [확인 Q-009]
             _rStats·_uStats·_uwStats·_ulStats·_dStats에 통계 객체를 만들고 _animationManager·_mixerManager·_viewRR을 초기화한 뒤 #setDrawTickFrame()을 실행한다.
-            #beforeUnloadHandler에 종료 로그와 dispose()를 실행하는 함수를 저장하여 등록한다.
+            앱의 #beforeUnloadHandler를 beforeunload 이벤트에 등록한다.
             _auto가 true이면 렌더 환경 생성과 자동 시작을 실행한다.
                 createRenderer()가 실패하면 오류를 기록하고 이어서 createLoadingCanvas()와 setVisibleLoading(false)를 실행한다.
                 createCamera()가 실패하면 오류를 기록하고 createControls(), createLight(), createSky() 순서로 실행한다. 광원 생성 실패도 오류를 기록하고 계속한다.
                 UDEF에 _useSunFlare를 반영하고 사용 설정이 truthy이며 기존 플레어가 defined가 아니면 createSunFlare()를 실행한다.
-                enableShadowMap(), setCameraFitKorea(), setDefaultTimeSun(), resize(), start()를 순서대로 실행한다.
+                그림자 설정과 한국 시점 설정 뒤 기본 제한과 현재 영역의 시점을 계산한다. far와 투영 행렬을 갱신하고 즉시 시점을 적용한 뒤 태양 시각·크기·자동 시작을 처리한다.
             자동 시작 분기 후 _overlayManager를 null로 초기화한다.
 
-    getParam()
+    setMapRegion(region: MapRegion, options: MapRegionTransitionOptions = {}) -> Promise<boolean>
+        동작:
+            영역과 선택 전환 설정을 내부 전환 처리에 전달하고 완료 여부를 나타내는 Promise를 반환한다.
+
+    getMapRegion() -> MapRegion
+        동작:
+            앱별 현재 지도 영역의 종류를 반환한다.
+
+    setUndergroundMinDepth(depth: number) -> void
+        동작:
+            유한한 0 이상 값만 보관한다. 지하 객체가 없거나 원래 깊이가 양수가 아니면 종료한다.
+            새 Z 배율 max(1, depth / _undergroundDepth)가 달라질 때만 적용하고 한 번 그리기를 요청한다.
+
+    _setDrawCursorActive(tool: object, active: boolean, shape: string = 'crosshair') -> void
+        의존:
+            setDrawCursor — 도구별 커서 등록과 해제; 함수: {setDrawCursor()}
+        동작:
+            활성일 때는 현재 캔버스를, 비활성일 때는 undefined를 도구와 모양에 함께 전달한다.
+
+    _stopMapRegionMotion() -> void
+        의존:
+            UMapControlBase — 이동 중단; 함수: {stopFly()}
+        동작:
+            시점 각도 변경을 취소하고 컨트롤의 비행을 중지하며 _isTwenning을 false로 둔다.
+
+    getParam() -> object
         동작:
             현재 카메라·렌더·환경·지역·타일·레이어 표현 상태를 생성 옵션 이름으로 조합한 새 객체를 반환한다. homePosition, rectangle, postOption은 현재 참조를 사용한다.
 
@@ -676,7 +979,8 @@ U3dApp extends U3dObject 클래스 정의
             _disposed가 truthy이면 중복 정리 없이 반환한다.
             UErrorCollector의 attempt()로 동기 해제 호출의 오류를 개별 수집하여 이후 자원 정리와 참조 제거를 계속한다. 종료 콜백의 재진입과 종료 후 재호출은 중복 정리하지 않는다.
             _disposed가 falsy인 첫 종료 경로이면 다음 순서로 자원을 정리한다.
-                _disposed를 먼저 true로 바꿔 재진입을 차단하고 지도 영역 전환을 취소한다. 앱의 보정 전 지형 경계를 복원한 뒤 _bInitialized를 false로 만들고 processManager를 종료한다. 경계 복원 실패도 UErrorCollector로 수집한다. 모델 작업은 이후 트리 해제 단계에서 루트의 DISPOSE 이벤트로 취소한다.
+                _disposed를 먼저 true로 바꿔 재진입을 차단하고 지도 영역 전환을 취소한다. 트랙 카메라를 끄는 정리도 시도한다.
+                앱의 보정 전 지형 경계를 복원한 뒤 _bInitialized를 false로 만들고 processManager를 종료한다. 경계 복원 실패도 UErrorCollector로 수집한다. 모델 작업은 이후 트리 해제 단계에서 루트의 DISPOSE 이벤트로 취소한다.
                 #beforeUnloadHandler가 truthy이면 beforeunload 리스너를 제거하고 #beforeUnloadHandler를 undefined로 만든다.
                 _terrainLayer·_measureLayer 참조를 undefined로 만든다.
                 _eventHandler가 defined이면 이벤트 핸들러를 해제하고 _eventHandler를 undefined로 만든다.
@@ -1296,8 +1600,10 @@ U3dApp extends U3dObject 클래스 정의
         의존:
             U3dStats — RAF·그리기 통계; 함수: {update(), check()}
             UProcessManager — 프레임 기록; 함수: {_recordFrame()}
+            UCameraTrackMode — 카메라 변경 감지 전 트랙 재생; 함수: {_update()}
         동작:
             RAF 통계와 processManager 프레임 기록 후 미초기화·종료·렌더 중지 상태이면 반환한다.
+            트랙 카메라 모드가 있으면 앱 RAF 시각 delta로 트랙 재생을 갱신하여 이후 frameMove()가 트랙 카메라 이동도 감지하게 한다.
             frameMove()가 true이면 활성 프레임 수와 그림자 갱신 시각을 설정한다.
             getDrawFrameMode()로 활성·유휴 그리기 시점을 판정하고 활성에서는 카운트를 감소시키며 유휴 상태를 저장한다.
             #updateShadowFrame()을 실행한다. 아직 그리기 시점이 아니면 #drawTickFrame(delta)과 대기 통계를 실행하고 false를 반환한다.
@@ -1543,6 +1849,7 @@ U3dApp extends U3dObject 클래스 정의
     #setQuadTreeLevel(level: number, type: string, setterName: 'setMinLevel' | 'setMaxLevel') -> boolean
         의존:
             U3dQuadSet — 전체 루트 목록 조회; 함수: {getQuadTrees()}
+            invalidateMaskModelLimit — 강제 마스크의 임시 상한 복원 권한 해제; 함수: {invalidateMaskModelLimit()}
             __GError__ — 실제 직접 import API; 함수: {__GError__()}
         동작:
             레벨이 0 이상의 유한한 정수가 아니면 false를 반환하고 기존 설정을 유지한다. 지형 최소 레벨은 지형 상한 이하, 지형 상한은 최소·현재 영역 시작 레벨 이상이어야 한다. 모델 상한은 모델 최소·현재 영역 시작 레벨 이상이어야 한다. 범위 검사도 대입 전에 수행하며 실패하면 설정을 바꾸지 않는다.
@@ -1590,6 +1897,100 @@ U3dApp extends U3dObject 클래스 정의
         동작:
             this.#settingGUI?.hide?.()에 입력을 전달한다.
 
+    setCameraTrackMode(enabled?: boolean) -> void
+        역할: 앱의 트랙 카메라와 그리기·편집 UI 수명을 함께 제어한다.
+        처리 기준:
+            enabled를 생략하거나 undefined를 전달하면 true를 사용한다. 기본값 적용 후 enabled가 boolean이 아니면 TypeError로 거부한다. 켤 때 앱이 종료되었거나 초기화되지 않았거나 렌더링 캔버스·메인 카메라·컨테이너·지도 컨트롤·주석 장면이 준비되지 않았으면 Error로 거부한다.
+            이미 켜진 모드를 다시 켜면 트랙과 UI를 중복 생성하지 않는다. 끄면 현재 트랙과 선택·재생 상태를 해제하며 새로 켤 때는 이동 속도 10 m/s 기준의 빈 트랙에서 시작한다.
+        의존:
+            UCameraTrackMode — 트랙·카메라·편집 UI의 통합 제어; 생성자: {new UCameraTrackMode()}; 함수: {_dispose()}
+            UMathEngine — 카메라 이동 경로의 실제 3차원 미터 거리; 정적 함수: {getMeterDistanceByGooglePoints()}
+        동작:
+            enabled의 기본값과 타입을 반영한다. false이면 현재 트랙 카메라 제어기를 지역 참조로 보관하고 앱의 #cameraTrackMode를 null로 비운 뒤 기존 제어기가 있으면 해제하고 반환한다.
+            true이면 앱 준비 상태를 확인하고 아직 트랙 카메라 제어기가 없을 때 현재 앱과 두 월드 좌표의 미터 거리를 구하는 콜백을 전달해 생성·보관한다. 거리 콜백은 기존 UMathEngine.getMeterDistanceByGooglePoints()를 재사용한다.
+
+    isCameraTrackMode() -> boolean
+        동작: 현재 앱이 트랙 카메라 제어기를 보유하면 true, 보유하지 않으면 false를 반환한다.
+
+    getCameraTrackCamera() -> PerspectiveCamera | OrthographicCamera | null
+        인터페이스: 반환: 트랙 카메라 모드가 소유한 트랙 카메라. 모드가 꺼져 있으면 null
+        의존: UCameraTrackMode — 최신 투영을 반영한 트랙 카메라 조회; 함수: {_getCamera()}
+        동작: 트랙 카메라 제어기가 있으면 _getCamera()로 최신 투영이 반영된 트랙 카메라를 반환하고 없으면 null을 반환한다.
+
+    setCameraTrackOffset(options: U3dAppCameraTrackOffsetOptions) -> void
+        처리 기준: 트랙 카메라 모드가 꺼져 있으면 Error이다. 제공한 옵션과 두 그룹은 평문 객체이며 성분은 유한수여야 한다. 잘못된 객체 또는 숫자 타입은 TypeError, 비유한 성분은 RangeError이다. positionSpace에 'local' 또는 'world' 외 값을 제공하면 RangeError이다. 모든 입력이 유효한 경우에만 상태를 바꾼다.
+        의존: UCameraTrackMode — 카메라 오프셋 갱신; 함수: {_setOffset()}
+        동작: 제공한 위치 기준과 오프셋 성분을 기존 설정에 병합한다. 트랙 경로와 재생 위치를 유지하면서 현재 진행률에 해당하는 촬영 카메라 자세를 갱신하고 미리보기에도 즉시 반영한다.
+
+    getCameraTrackOffset() -> U3dAppCameraTrackOffset | null
+        의존: UCameraTrackMode — 카메라 오프셋 복사본 조회; 함수: {_getOffset()}
+        동작: 트랙 카메라 모드가 꺼져 있으면 null이다. 그 외에는 위치·회전 오프셋 두 벡터의 독립적인 평문 복사본을 반환한다.
+
+    setCameraTrackSpeed(speed: number) -> void
+        인터페이스: speed는 실제 거리 기준의 초당 미터(m/s)이다.
+        처리 기준: 숫자가 아니면 TypeError, 유한한 양수가 아니면 RangeError이다. 트랙 카메라 모드가 꺼져 있으면 Error이다. 새 일정이 표현 가능한 수치 범위를 벗어나면 RangeError이며 기존 설정을 보존한다.
+        의존: UCameraTrackMode — 속도 기준 설정; 함수: {_setSpeed()}
+        동작: 입력 검증 뒤 트랙 카메라 제어기에 지정 속도를 전달하여 속도 기준으로 전환한다. 같은 기준의 같은 값이면 무동작이며 그 외에는 현재 트랙 진행률·주기·시작 마커 준비를 보존하면서 재생 시각을 초기화한다. 현재 프레임의 남은 통과 마커 알림은 유지하고 이후 이동부터 새 속도를 사용한다.
+
+    getCameraTrackSpeed() -> number | null
+        의존: UCameraTrackMode — 지정 또는 평균 속도 조회; 함수: {_getSpeed()}
+        동작: 트랙 카메라 모드가 꺼져 있으면 null이다. 속도 기준이면 기본 지정 m/s, 시간 기준이면 가감속·정차를 포함한 실제 트랙 거리/실제 전체 시간의 평균 m/s를 반환하며 빈 트랙의 시간 기준 평균 속도는 0이다.
+
+    setCameraTrackDuration(seconds: number) -> void
+        인터페이스: seconds는 기본 이동 시간(초)이다. 구간 속도·정차가 있으면 가감속·정차를 포함한 실제 전체 시간과 다를 수 있다.
+        처리 기준: 숫자가 아니면 TypeError, 유한한 양수가 아니면 RangeError이다. 트랙 카메라 모드가 꺼져 있으면 Error이다. 새 일정이 표현 가능한 수치 범위를 벗어나면 RangeError이며 기존 설정을 보존한다.
+        의존: UCameraTrackMode — 시간 기준 설정; 함수: {_setDuration()}
+        동작: 입력 검증 뒤 트랙 카메라 제어기에 지정 시간을 전달하여 시간 기준으로 전환한다. 같은 기준의 같은 값이면 무동작이며 그 외에는 현재 트랙 진행률·주기·시작 마커 준비를 보존하면서 재생 시각을 초기화한다. 현재 프레임의 남은 통과 마커 알림은 유지하고 이후 이동부터 새 시간을 사용한다.
+
+    getCameraTrackDuration() -> number | null
+        의존: UCameraTrackMode — 지정 또는 계산 시간 조회; 함수: {_getDuration()}
+        동작: 트랙 카메라 모드가 꺼져 있으면 null이다. 구간 재생 일정이 있으면 기준과 관계없이 가감속·정차를 포함한 실제 전체 초를 반환한다. 없으면 기존 시간 기준의 지정 초 또는 속도 기준의 거리/기본 속도 초이며 빈 트랙의 속도 기준 시간은 0이다.
+
+    exportCameraTrack() -> U3dAppCameraTrack
+        처리 기준:
+            트랙 카메라 모드가 꺼져 있으면 Error이다. 이벤트 data는 null·boolean·string·유한한 number·배열·평문 객체로 구성한 JSON 호환 값이어야 한다.
+            함수·BigInt·비유한수·Date·순환 참조 등 지원하지 않는 data는 오류로 거부한다. 접근자나 toJSON 같은 실행 가능한 변환을 호출하여 값을 얻지 않는다. 이벤트의 data가 undefined이면 해당 필드를 생략하며 내부 값의 undefined는 JSON 호환 값으로 취급하지 않는다.
+        의존: UCameraTrackMode — 현재 트랙의 독립 저장 객체 생성; 함수: {_exportTrack()}
+        동작: 현재 점·재생 설정·높이·곡선 여부·이벤트·고정 시선·시선 키프레임·카메라 오프셋을 독립 스냅샷으로 내보낸다. 트랙 점의 기본 반경과 기본값에서 변경한 표시 비율을 버전과 무관하게 저장한다. 콜백과 앱 이벤트 구독은 직렬화하지 않는다. 종료 진행률이 있는 시선 구간을 포함하거나 시선 전환 길이가 10%와 다르면 위치 기준을 명시해 version 5로 저장한다. 전환 길이가 10%와 다르면 lookAtBlendPercent에 저장한다. 나머지 트랙에서 0이 아닌 로컬 위치 오프셋 또는 값이 모두 0인 월드 위치 설정은 위치 기준을 명시해 version 4로 저장한다. 그 외에는 시선 키프레임이나 0이 아닌 월드 위치·회전 오프셋이 있으면 version 3, 명시 구간 속도나 양수 정차가 있으면 version 2, 기본 설정이면 version 1을 사용한다. 키프레임은 시작 진행률로 정렬하며 각 오프셋은 0이 아닌 성분이 있을 때만 저장한다. 재생 기준은 기본 이동 시간·기본 속도와 명시적으로 설정한 배열을 저장한다.
+
+    importCameraTrack(track: U3dAppCameraTrack | string) -> void
+        처리 기준:
+            입력 객체 또는 JSON 문자열을 전체 검증한 뒤에만 트랙 상태를 변경한다. type·version·coordinateSystem, 유한한 점 좌표·높이와 선택적 trackingPoint의 x·y·z, 재생 기준별 유한한 양수, loop·smooth boolean, 0~1의 유한한 이벤트 진행률과 고유하고 비어 있지 않은 id 및 JSON 호환 data를 검증한다. trackingPoint가 없는 구파일도 지원한다.
+            version 1~5를 지원하며 version 1의 구간 배열은 거부한다. version 2 이상의 선택적 segmentSpeeds는 길이 max(점 수-1,0)의 null·유한 양수, pointStops는 길이 점 수의 0 이상 유한수인 밀집 배열이어야 한다. 생략은 기본 속도·정차 없음이다.
+            version 3 이상의 시선 키프레임은 서로 다른 0~1 유한 시작 진행률과 유한한 월드 x·y·z 좌표로 검증한다. 선택적인 endProgress는 version 5에서만 허용하며 시작보다 크고 1 이하인 유한수이어야 한다.
+            선택적인 lookAtBlendPercent는 version 5에서만 허용하며 5~30의 정수로 검증한다. 생략한 시선 전환 길이는 10%를 적용한다.
+            좌표·옵션·data 검증뿐 아니라 새 곡선·물리 거리 표본·구간 일정도 별도 준비하여 길이·표본 좌표·미터 구간 거리·총 거리가 유한한지 확인한다. 파싱·검증·경로·일정 준비 실패는 트랙 편집 UI를 새로 켜거나 기존 트랙·미리보기·재생 상태를 변경하지 않는다.
+            positionOffset·rotationOffset은 version 3 이상에서 허용하며 유한한 x·y·z 성분으로 검증한다. 생략한 오프셋은 각 성분을 0으로 복원한다. version 4 이상은 'local' 또는 'world'인 positionOffsetSpace를 요구하고 이전 버전의 해당 필드는 거부한다. positionOffset이 있는 version 3은 월드 기준으로, 그 외의 이전 버전은 로컬 기준으로 복원한다.
+            모든 버전에서 pointSize·pointRadius를 선택적으로 허용한다. 표시 비율은 10~200의 정수, 기본 반경은 0.25~12의 유한수로 검증한다. 생략한 표시 비율은 100%, 생략한 기본 반경은 편집 카메라에서 가장 가까운 트랙 점의 화면 구도로 정한다.
+        의존:
+            UCameraTrackMode — 상태 변경 전 검증·경로 준비와 최종 교체; 정적 함수: {_prepareTrack()}; 함수: {_importTrack()}
+            UMathEngine — 준비 경로의 실제 3차원 미터 거리; 정적 함수: {getMeterDistanceByGooglePoints()}
+        동작:
+            입력과 미터 거리 콜백으로 UCameraTrackMode._prepareTrack()을 실행하여 전체 입력·깊은 복사·새 경로·구간 일정을 준비한다. 성공한 경우에만 setCameraTrackMode(true)를 실행하고 트랙 카메라 제어기의 _importTrack()에 준비 결과를 전달한다.
+            교체 시 진행 중 제스처·미리보기·카메라 이동을 끝내 편집 시점을 복원하고 점·선택 기준의 기본 값·구간 속도·정차·그리기 옵션·이벤트·시선 키프레임·시선 전환 길이를 교체하고 이전 실행 취소와 일정 경과를 비운다. trackingPoint가 있으면 복사해 고정 시선과 공유 기즈모의 편집 대상으로 복원한다. 검증 실패는 기존 시선 설정을 유지한다. 진행률과 주기 인덱스를 0, 시작 마커 준비를 true로 만들고 트랙 점 또는 시선 지점이 있으면 edit 도구, 둘 다 없으면 draw 도구를 사용한다.
+            검증한 경로·일정으로 실제 거리와 파생 전체 시간·속도를 반영하여 UI를 갱신한다. 앱 이벤트 구독은 유지하며 불러오기 자체로 통과 이벤트를 발생시키지 않는다.
+
+    addCameraTrackEvent(options: U3dAppCameraTrackEventOptions) -> string
+        역할: 현재 카메라 트랙의 지정 진행률에 통과 알림 마커를 등록한다.
+        처리 기준:
+            옵션이 null·배열이거나 객체가 아니면 TypeError이다. progress가 숫자가 아니거나 제공한 id가 문자열이 아니거나 빈 문자열·공백만 있으면 TypeError이다. 유한수가 아니거나 0~1 밖인 progress는 RangeError, 기존 id의 중복은 Error로 거부한다. 타입·범위 검증 뒤 트랙 카메라 모드가 꺼져 있으면 Error이다.
+            id를 생략하면 식별자를 생성한다. 사용자 data는 복제하지 않으며 반환값은 등록 마커의 id이다.
+        의존: UCameraTrackMode — 검증한 이벤트 마커 등록; 함수: {_addEvent()}
+        동작: 현재 트랙 카메라 제어기에 마커를 등록하고 생성 또는 지정된 id를 반환하며 편집 UI의 이벤트 목록도 갱신한다. 통과 알림은 app.on('camera-track-event', callback)과 같은 기존 앱 이벤트 구독으로 받으며 콜백의 this는 해당 앱이다. 마커별 콜백 인수를 추가하지 않는다.
+
+    getCameraTrackEvents() -> Array<U3dAppCameraTrackEvent>
+        의존: UCameraTrackMode — 정렬한 마커 복사본 조회; 함수: {_getEvents()}
+        동작: 트랙 카메라 모드가 꺼져 있으면 빈 배열이다. 켜져 있으면 진행률 오름차순이며 같은 진행률은 등록 순서인 새 레코드 배열을 반환한다. 결과 레코드를 바꿔도 등록값은 바뀌지 않고 data 참조는 공유한다.
+
+    removeCameraTrackEvent(id: string) -> boolean
+        처리 기준: id가 문자열이 아니거나 빈 문자열·공백만 있으면 TypeError이다.
+        의존: UCameraTrackMode — 등록 마커 제거; 함수: {_removeEvent()}
+        동작: id 검증 뒤 트랙 카메라 모드가 꺼져 있거나 해당 id가 없으면 false이다. 등록된 마커가 있으면 그 마커를 제거하고 true를 반환하며 편집 UI의 목록을 갱신한다. 앱의 camera-track-event 구독은 해제하지 않는다.
+
+    clearCameraTrackEvents() -> void
+        의존: UCameraTrackMode — 전체 등록 마커 제거; 함수: {_clearEvents()}
+        동작: 트랙 카메라 모드가 꺼져 있으면 무동작이다. 켜져 있으면 모든 마커를 제거하고 편집 UI의 목록을 갱신하며 앱의 camera-track-event 구독은 유지한다.
+
     createApp(opt)
         동작:
             new U3dApp(opt) 값을 반환한다.
@@ -1602,7 +2003,7 @@ U3dApp extends U3dObject 클래스 정의
         동작:
             this.getParam() 값을 반환한다.
 
-    capture(opt: Partial<{dom: boolean}> = {}) -> Promise<string>
+    async capture(opt: Partial<{dom: boolean}> = {}) -> Promise<string>
         의존:
             URenderer — 기반 이미지 캡처; 함수: {capture()}
             defaultValue — 실제 직접 import API; 함수: {defaultValue()}
@@ -1612,7 +2013,7 @@ U3dApp extends U3dObject 클래스 정의
             기반 캡처 성공 시 #compositeDomLayer()로 DOM을 합성하여 PNG dataURL로 resolve한다.
             기반 캡처를 await한 뒤 DOM 합성과 PNG 인코딩을 진행한다. DOM 합성·인코딩 실패에는 기반 이미지를 반환하고 기반 캡처 실패는 호출자의 Promise를 reject한다.
 
-    captureToBlob(opt: Partial<{dom: boolean}> = {}) -> Promise<Blob | null>
+    async captureToBlob(opt: Partial<{dom: boolean}> = {}) -> Promise<Blob | null>
         의존:
             URenderer — 기반 이미지·Blob 캡처; 함수: {capture(), captureToBlob()}
             defaultValue — 실제 직접 import API; 함수: {defaultValue()}
@@ -1640,8 +2041,9 @@ U3dApp extends U3dObject 클래스 정의
             this._stopRender 값을 반환한다.
 
     setStopRender(stop: boolean) -> void
+        의존: UCameraTrackMode — 재개 시 누적 재생 시간 제외; 함수: {_resetClock()}
         동작:
-            this._stopRender에 stop 값을 저장한다.
+            트랙 카메라 모드가 있으면 이전 프레임 시각을 비워 재생 위치를 유지하고 this._stopRender에 stop 값을 저장한다.
 
     getModelImageDistance() -> number
         동작:
@@ -1672,12 +2074,14 @@ U3dApp extends U3dObject 클래스 정의
             this._methodHeight 값을 반환한다.
 
     setMethodHeight(val: string) -> void
-        의존: UHeightSkirt1_0 — 경계 복원과 렌더 전 연결; 함수: {UHeightSkirt1_0.restoreSurface(), UHeightSkirt1_0.computeDynamicSkirt()}
+        의존:
+            UHeightSkirt1_0 — 보정 전 경계 복원과 렌더 전 훅 연결; 정적 함수: {restoreSurface(), _setRenderHook()}
+            UDEF — 모드 판정과 전역 높이 처리 방식; 상수: {HEIGHT_METHOD._1_0}; 속성 읽기·쓰기: {HEIGHT_METHOD.NOW}
         동작:
-            현재 앱의 보정 전 지형 경계를 복원한다.
-            기존 앱 _methodHeight가 _1_0이면 DynamicSkirt1_0 렌더 이전 콜백을 제거한다. 다른 앱이 바꾼 전역 값으로 자기 훅의 제거 여부를 판단하지 않는다.
-            전역 NOW와 앱 _methodHeight에 입력을 저장한다.
-            새 NOW가 _1_0이면 렌더 이전에 UHeightSkirt1_0.computeDynamicSkirt(this)를 실행할 콜백을 등록한다.
+            먼저 이 앱의 보정 전 지형 경계를 복원한다.
+            기존 앱 _methodHeight가 _1_0이면 enabled=false로 렌더 전 훅을 해제한다.
+            전역 HEIGHT_METHOD.NOW에 val을 저장한 다음 앱 _methodHeight에 val을 저장한다.
+            저장 후 전역 NOW가 _1_0이면 enabled=true로 렌더 전 훅을 등록한다.
 
     setBoundingTree(val) -> void
         의존:
@@ -1799,21 +2203,53 @@ U3dApp extends U3dObject 클래스 정의
         동작:
             this._editHeightBoxList 값을 반환한다.
 
+    getTerrainEditor(options?: U3dAppTerrainEditorOption) -> UTerrainEditor
+        역할: 앱 하나의 높이 편집 문서와 고정 작업 표면을 제공한다.
+        동작:
+    getTerrainHeightAtPoints(points: Array<UTerrainPoint>) -> Promise<UHeightSurfaceSamples>
+        역할: 현재 표시 mesh와 독립적인 최신 편집 기준 높이를 조회한다.
+        동작:
+    _hasTerrainEditor(requireEdits: boolean = false) -> boolean
+        동작:
+    _prepareTerrainTile(layer: U3dHeightLayer, tile: U3dQuadTile, isCurrent?: function, writeBase?: function) -> Promise<void>
+        동작:
+    _isTerrainTilePresentationReady(tile: U3dQuadTile) -> boolean
+    _onTerrainTileRegistered(tile: U3dQuadTile) -> Promise<void>
+        역할: 고도 준비 후 실제 terrain 등록까지 생긴 편집 변경을 보정한다.
+        동작:
+    _refreshTerrainRegion(bounds: UTerrainBounds) -> Promise<void>
+        동작:
     async runHeightUpdateBatch(action: Function) -> Promise<void>
-        인터페이스: action은 인수 없는 함수이며 void 또는 Promise<void>를 반환한다. 중간 지형 조회·레이어 설정 변경은 배치 밖에서 수행하며 같은 앱의 수집 가능한 동시 요청도 이 활성 범위에 포함되므로 호출자가 동시 편집을 조정한다.
-        의존: UHeightReapplyBatchExecutor — 명시적 앱별 높이 편집 배치; 정적 함수: {run()}
-        동작: 현재 앱과 action을 실행기에 전달하여 작업과 최종 재적용을 await하고 그 오류를 그대로 전달한다. 성공 후 앱이 종료되지 않았으면 최종 반영의 갱신 신호를 기록한다. 같은 앱의 중첩 배치는 거절한다.
+        인터페이스: action은 인수 없는 함수이며 void 또는 Promise<void>를 반환한다. 중간 지형 조회·레이어 설정 변경은 배치 밖에서 수행하며 같은 앱의 수집 가능한 동시 요청도 이 활성 범위에 포함되므로 호출자가 동시 편집을 조정한다. 공통 편집 경로의 updateHeightLayers()를 action에서 기다리면 접수가 끝날 때 진행한다. 수집된 갱신의 최종 반영은 바깥 배치의 Promise로 기다린다. 새 편집기의 receipt.applied는 배치 밖에서 기다린다.
+        의존: UHeightReapplyBatchExecutor — 앱별 높이 편집 배치; 정적 함수: {getActive(), run()}
+        동작:
+            같은 앱의 활성 배치가 있으면 오류를 던진다. action을 배치 실행기에 전달하고 완료를 기다리며 실패 사유와 실패 여부를 보관한다.
+            action의 성공·실패와 관계없이 이 앱 편집기의 최종 반영을 기다린다. 반영과 action이 모두 실패했으면 action·반영 오류 순서의 AggregateError를 던지며 반영만 실패하면 그 오류를 전달한다.
+            반영이 성공하면 살아 있는 앱에 갱신 신호를 기록한다. action이 실패했으면 원래 사유를 다시 던진다.
 
-    updateHeightLayers(box, minlevel, maxlevel) -> void
+    updateHeightLayers(box?: Box3 | null, minlevel?: number | null, maxlevel?: number | null) -> Promise<void> | undefined
         의존:
             defined — 박스·드로잉 인자·레벨의 존재 판정; 함수: {defined()}
             UDrawArg — 요청 시점 pass 레벨; 함수: {getPassLevel()}
-            UHeightReapplyBatchExecutor — 배치 수집 또는 원래 타일 순회; 정적 함수: {capture(), applyImmediate()}
+            UHeightReapplyBatchExecutor — 배치 수집 또는 기존 즉시 반영; 정적 함수: {capture(), applyImmediate()}
         동작:
-            box나 드로잉 인자가 없으면 반환한다.
-            minlevel이 없으면 현재 드로잉 인자의 passLevel, maxlevel이 없으면 이 앱의 _maxlevel을 사용하고 고도 레이어가 없으면 반환한다.
-            명시적 배치가 요청을 수집하면 여기서 반환한다. 수집 시점의 레이어·확장 XY·확정 레벨을 보관한다.
-            수집하지 않았으면 상자를 사방 100씩 확장하고 원래 레이어 순서로 즉시 실행한다. 실행기는 레이어의 truthy _minlevel 또는 지정 최소부터 최대까지 원래 X 바깥·Y 안쪽 순회와 기존 infoTile 필드로 updateHeightByUser를 호출한다.
+            box나 이 앱의 드로잉 인자가 null·undefined이면 반환한다.
+            공통 편집 기록을 받은 적 있으면 box의 XY를 _refreshTerrainRegion에 전달한다. 이 경로는 minlevel·maxlevel을 사용하지 않으며 배치 안에서는 요청 접수, 배치 밖에서는 반영 완료 Promise를 반환한다.
+            minlevel이 null·undefined이면 현재 pass 레벨, maxlevel이 null·undefined이면 앱의 최대 레벨을 사용한다. 앱의 고도 레이어가 없으면 반환한다.
+            활성 배치가 요청을 수집하면 반환한다. 수집하지 않았으면 box를 사방 100씩 확장하고 원래 레이어 순서로 즉시 반영한다. 이 동기 경로는 undefined로 끝난다.
+
+    _updateHeightLayersForAddition(customLand: CustomLand) -> void
+        역할:
+            기존 편집이 반영된 타일에 새 평탄 사각 편집만 적용해 재계산을 줄인다.
+            조건이 맞지 않으면 전체 편집을 다시 적용한다.
+        의존:
+            CustomLand — 편집 범위·기본 평탄 사각 여부; 함수: {getBox(), _getFlatOverwriteMode()}
+            UDrawArg — 최소 순회 레벨; 함수: {getPassLevel()}
+            UHeightReapplyBatchExecutor — 활성 배치 판정·증분 후보 전달; 정적 함수: {getActive(), applyImmediate()}
+        동작:
+            편집 박스 또는 드로잉 인자가 없으면 반환한다.
+            고도 갱신 함수가 재정의됐거나 고도 레이어가 정확히 하나가 아니거나 활성 배치가 있거나 기본 평탄 사각 편집이 아니면 기존 전체 재적용을 호출한다.
+            조건을 만족하면 현재 pass 레벨부터 앱 최대 레벨까지 박스를 사방 100 확장한 기존 좌표 순회에 새 편집을 전달한다. 준비되지 않은 개별 타일의 원본 복원은 레이어가 결정한다.
 
     defined(value)
         의존:
@@ -2183,6 +2619,7 @@ U3dApp extends U3dObject 클래스 정의
             set이 null·undefined이거나 truthy이면 setUseCollision(false)와 setFreePolarAngle(true)로 충돌을 끄고 고도각을 자유롭게 한다.
                 이미 UNDERGROUND이면 반환한다. 그 외에는 _mode를 UNDERGROUND로 바꾼다.
                 self._undergroundId가 null·undefined이면 지역 중심·절반 크기와 저장 지하 표현 옵션으로 UUnderground를 만들어 _undergroundId와 객체 참조에 보관하고 장면에 추가한다.
+                    새 지하 객체에 현재 최소 깊이를 적용한다.
             set이 defined이며 falsy이면 충돌을 켜고 각도를 제한한 뒤 UNDERGROUND 상태일 때 _mode를 PAN으로 바꾼다.
                 지하 ID가 defined이면 장면의 해당 객체를 찾아 제거·해제하고 객체와 ID 참조를 undefined로 만든다.
 
@@ -2285,8 +2722,9 @@ U3dApp extends U3dObject 클래스 정의
     setHomePosition(geox: number, geoy: number, height: number, rotateleft: number, rotatedown: number) -> Promise<boolean>
         의존:
             THREE — 실제 직접 import API; 생성자: {new THREE.Vector3()}
+            defined — 홈 회전값 지정 여부 확인; 함수: {defined()}
         동작:
-            경위도·높이로 새 Vector3를 저장하고 rotateleft·rotatedown을 각각 홈 회전에 저장한다. 반환값 없이 종료한다. [확인 Q-011]
+            경위도·높이로 새 Vector3를 저장한다. rotateleft·rotatedown은 각각 값이 있고 유한한 수일 때만 해당 홈 회전을 바꾼다. 반환값 없이 종료한다. [확인 Q-011]
 
     updateHomePosition(duration: number = 100) -> Promise<boolean>
         동작:
@@ -2614,7 +3052,7 @@ U3dApp extends U3dObject 클래스 정의
             U3dAppEventHandler — 직접 런타임 연계; 함수: {createWorkingEndEvent()}
             U3dLayer — 직접 런타임 연계; 함수: {getType(), getVisible(), createWorkingEndEvent()}; 속성 읽기: {_workCheckGeneration}
         동작:
-            이벤트 핸들러 호출 전에 현재 레이어와 각 _workCheckGeneration을 지역 Map에 보관한다.
+            이벤트 핸들러 호출 전에 현재 레이어와 각 _workCheckGeneration을 지역 Map에 보관한다. 종료 상태에서는 이전 완료 통지를 진행하지 않는다.
             이벤트 핸들러가 있으면 createWorkingEndEvent(name, modelOnly)를 호출한다. name은 기존 호출과의 호환용으로 유지하며 감시 범위에는 사용하지 않는다.
             LOAD 콜백 뒤 앱이 해제·트리 변경·영역 적용 중이면 종료한다. 현재 목록에서 호출 전에 포착했고 세대가 유지된 표시 레이어에만 createWorkingEndEvent()를 호출하되, 내부 modelOnly가 true이면 MODEL 레이어만 포함한다.
             교체된 세대와 콜백에서 추가된 레이어는 새 검색에서 감시한다. 변경되지 않은 레이어의 기존 감시를 취소하지 않으며, 기존 인수 생략·이름만 전달하는 호출은 전체 감시를 유지한다.
@@ -2662,14 +3100,23 @@ U3dApp extends U3dObject 클래스 정의
             opt가 falsy이면 {distance:2000}을 적용한다.
             전체 레이어의 getWorkingInDistance(opt) 결과를 합산해 반환한다.
 
-    listenEndWork(callback, param) -> void
+    listenEndWork(callback?: Function, param?: unknown) -> void
+        동작:
+            취소 수신자 없이 작업 완료 콜백을 등록한다.
+
+    #cancelEndWork() -> void
+        동작:
+            현재 대기 집합의 취소 함수를 차례대로 호출한다. 각 함수가 자신을 제거하고 타이머를 취소한다.
+
+    #listenEndWork(callback?: Function, param?: unknown, onCancel?: function(reason: unknown): void) -> void
         의존:
-            Web API — 직접 런타임 연계; 함수: {setTimeout()}
+            Web API — 직접 런타임 연계; 함수: {setTimeout(), clearTimeout()}
             defined — 직접 런타임 연계; 함수: {defined()}
         동작:
-            최초 500ms 뒤 작업량을 확인하며 작업 중이면 같은 간격으로 다시 확인한다.
+            대기 등록 직후 앱 해제·트리 교체·영역 적용 중이면 즉시 취소한다.
+            최초 500ms 뒤 작업량을 확인하며 작업 중이면 같은 간격으로 다시 확인한다. 조회 전후에 대기 소유와 앱 상태를 재확인한다.
             완료 시 대기 등록을 먼저 제거한 뒤 callback이 있으면 앱 this와 param으로 callback.call()을 호출한다.
-            전체·부분 트리 재시작·해제 또는 앱 해제 시 타이머와 이전 완료 콜백을 취소한다. 조회 중 재진입한 변경도 완료로 처리하지 않는다.
+            전체·부분 트리 재시작·해제 또는 앱 해제 시 타이머와 이전 완료 콜백을 취소한다. 조회 중 재진입한 변경도 완료로 처리하지 않는다. onCancel이 있으면 취소 시 AbortError, 조회 실패 시 원래 사유를 전달한다. 없으면 조회 예외를 다시 던진다.
 
     keepModelByDistance(tileloadall: boolean, maxDistance?: number) -> Promise<boolean>
         의존:
@@ -2727,6 +3174,54 @@ U3dApp extends U3dObject 클래스 정의
                 getInstanceModelLayers()로 모델 레이어 배열을 조회한다.
                 각 레이어에 disposeTileFromDistance(limit)를 호출한다.
                 layername이 defined이고 현재 레이어 객체 자체와 엄격히 같으면 해당 처리 뒤 순회를 중단한다.
+
+    #rebuildQuadTree(type?: string) -> void
+        의존:
+            U3dQuadSet — 영역 검증과 루트 교체; 정적 함수: {isValidRegion(), createQuadTreeSet()}; 함수: {restartQuadTree()}
+            UDrawArg — 전체 교체 후 검색 수 초기화; 함수: {resetSearchTileCount()}
+        동작:
+            해제 또는 교체 중이면 종료하고 유효하지 않은 영역이면 RangeError를 던진다.
+            교체 중으로 표시하고 연결을 끊은 뒤 기존 트리를 재시작하거나 새로 생성하여 연결한다.
+            오류를 수집하고 전체 교체 시 기존 트리가 있으면 검색 수를 초기화한다. 마지막에 교체 상태를 해제한다.
+
+    #disposeQuadTree(type?: string) -> void
+        의존:
+            U3dQuadSet — 지정 루트 유무 확인과 해제; 함수: {hasQuadTree(), disposeQuadTree()}
+            UDrawArg — 전체 해제 후 검색 수 초기화; 함수: {resetSearchTileCount()}
+        동작:
+            교체 중이거나 지정한 루트가 없으면 종료한다. 교체 상태에서 연결을 끊고 해당 트리를 해제한다.
+            기존 전체 트리를 해제한 경우 검색 수를 초기화하며 실패도 모아 처리한다.
+
+    #createQuadTreeSet(rectangle: UGeoRect, level: number, type?: string) -> U3dQuadSet | null
+        의존:
+            U3dQuadSet — 기존 트리 보강 또는 새 트리 생성; 함수: {createQuadTreeSet()}
+        동작:
+            해제·교체·영역 적용 중이면 null이다. 기존 트리 유무에 맞게 생성하고 연결 결과를 반환하며 실패해도 종료 절차를 실행한다.
+
+    #connectQuadTree(tree: U3dQuadSet | null, type?: string) -> U3dQuadSet | null
+        의존:
+            U3dQuadSet — 감도 반영과 해제; 함수: {setUpdateSensitivity(), dispose()}
+            U3dLayerList — 연결 대상 조회; 함수: {getInstanceLayers()}
+            U3dLayer — 레이어 종류 확인; 함수: {getType()}
+            UDEF — 모델 여부 판정; 상수: {TILE_TYPE.MODEL, LAYER_TYPE.MODEL}
+        동작:
+            트리가 없으면 null이다. 앱이 해제된 경우 트리도 해제하고 null을 반환한다.
+            트리를 보관하고 감도를 복원한 뒤 지정한 종류에 대응하는 레이어만 연결한다. 종류가 없으면 전체를 연결한다. _appUpdate3d를 false로 두고 트리를 반환한다.
+
+    #finishQuadTreeOperation(tree: U3dQuadSet | undefined, errors: Array<unknown>) -> void
+        동작:
+            앱 해제 시 남은 트리를 해제하며 실패도 수집한다. 앱 또는 트리가 해제되었으면 참조를 끊고 교체 표시를 항상 해제한다. 오류 하나는 그대로, 여러 개이면 errors를 담은 Error를 던진다.
+
+    #disconnectQuadTree(type: string | undefined, errors: Array<unknown>) -> void
+        의존:
+            U3dQuadSet — 감도 보존; 함수: {getUpdateSensitivity()}
+            U3dAppEventHandler — 완료 이벤트 초기화; 함수: {resetWorkingEndEvent()}
+            U3dLayerList — 연결 해제 대상; 함수: {getInstanceLayers()}
+            U3dLayer — 종류 판정과 완료 대기 취소; 함수: {getType(), _resetWorkingEndEvent()}
+            UDEF — 지형·모델 구분; 상수: {TILE_TYPE.TERRAIN, TILE_TYPE.MODEL, LAYER_TYPE.MODEL}
+        동작:
+            대기를 취소하고 감도를 보존한다. 전체 해제이면 앱의 트리 참조를 비운다.
+            대상 이벤트와 해당 레이어의 완료 대기를 초기화하고 같은 트리를 가리키는 연결만 제거한다. 개별 정리 오류를 모아 다음 정리를 계속한다.
 
     restartQuadTree() -> void
         동작:
@@ -3450,7 +3945,7 @@ U3dApp extends U3dObject 클래스 정의
             UCamera — 직접 런타임 연계; 생성자: {new UCamera()}
             UDrawArg — 직접 런타임 연계; 함수: {setCamera()}
         동작:
-            카메라 또는 컨트롤이 없으면 기존 카메라를 반환한다.
+            카메라 또는 컨트롤이 없으면 기존 카메라를 반환한다. 카메라 전환 시 진행하던 영역 요청을 취소한다.
             type===orthographic의 결과가 기존 isOrthographicCamera와 같으면 기존 카메라를 반환한다.
             회전·target·실제 화각·컨테이너 aspect를 보존한다. 원근 배율과 직교 화면 높이를 반영한 동등 거리로 투영을 교체한다.
             직교 전환은 거리와 FOV에 맞는 시야의 UOrthographicCamera를 생성한다.
@@ -3695,17 +4190,19 @@ U3dApp extends U3dObject 클래스 정의
                 생성 컨트롤의 target을 renderer로 설정하고 lock() 후 getObject()를 Scene에 추가한다.
                 try 처리 중 예외는 콘솔에 기록하며 생성된 컨트롤 또는 undefined를 반환한다.
 
-    createPointerLockFlyControls(option: object = {}) -> UPointLockFlyControls
+    createPointerLockFlyControls(option: object) -> UPointLockFlyControls
         의존:
             UPointLockFlyControls — 직접 런타임 연계; 생성자: {new UPointLockFlyControls()}
         동작:
+            비행 대상 component와 pointerElement·horizonElement·speedElement·heightElement를 포함한 설정 객체를 받는다. 설정 객체를 생략할 수 없다.
             원본 option.camera,option.renderer가 falsy이면 앱 값으로 저장한다.
+            선택 입력 flyShift는 front·up 거리, flyRotation은 x·y·z 각도(도)를 갖는 객체이다. 두 옵션을 생략하면 각각 모든 성분이 0인 기본값을 사용한다.
             camera,app,renderer.domElement,component와 속도·가속·roll·이동·회전·계기 DOM·고도 제한 옵션을 UPointLockFlyControls에 전달한다.
             lock() 뒤 _freeFlyControl에 저장하고 반환한다.
 
-    getFreeFlyControl() -> UPointLockFlyControls
+    getFreeFlyControl() -> UPointLockFlyControls | undefined
         동작:
-            this._freeFlyControl 결과를 반환한다.
+            마지막으로 저장한 this._freeFlyControl을 반환한다. 아직 생성하지 않았으면 undefined를 반환한다.
 
     async createUOrbitAndPanControls(opt) -> Promise<UOrbitAndPanControls | undefined>
         의존:
@@ -3917,11 +4414,13 @@ U3dApp extends U3dObject 클래스 정의
     updateFrustum() -> void
         의존:
             defined — 직접 런타임 연계; 함수: {defined()}
+            Camera — 부모 변환을 포함한 월드 행렬과 뷰 행렬 갱신; 함수: {updateWorldMatrix()}
             UFrustum — 직접 런타임 연계; 함수: {update()}
             U3dAppEventHandler — 직접 런타임 연계; 함수: {onchange()}
         동작:
             카메라가 없으면 종료한다.
-            프러스텀이 있으면 update(camera) 뒤 drawArg._frustum에 같은 참조를 저장한다.
+            프러스텀이 있으면 카메라의 현재 위치와 시선을 뷰 행렬(matrixWorldInverse)에 먼저 반영한다. 월드 변환 갱신 범위는 카메라와 그 부모 경로로 한정한다.
+            이어서 프러스텀의 update(camera)를 호출하고 drawArg._frustum에 같은 참조를 저장한다.
             이벤트 핸들러 onchange()를 호출한다.
 
     getCollapsePosition(vec, scenes)
@@ -3990,13 +4489,15 @@ U3dApp extends U3dObject 클래스 정의
 
     forceLoadModel(visible: boolean = true, minx: number = -213890.2, maxx: number = -212195.6, miny: number = 102175.8, maxy: number = 104582.4, signal?: AbortSignal) -> Promise<void> | undefined
         의존:
-            U3dQuadSet — 모델 루트 존재 판정·범위 갱신; 함수: {hasQuadTree(), on(), off(), updateModel()}
-            UScene / THREE — 임시 범위·타일 박스와 자원 해제
-            U3dApp — 모델 완료 대기; 상수: {EVENT.MODEL_LOADED}
-            U3dQuadModelTile — 모델 루트 수명 알림; 이벤트: {TILE.DISPOSE}
+            U3dQuadSet — 모델 루트 존재 판정·범위 갱신; 함수: {hasQuadTree(), getQuadTrees(), on(), off(), updateModel()}
+            UScene — 임시 박스 연결; 함수: {add()}
+            THREE — 범위와 타일 박스 생성; 생성자: {Box3(), Vector3(), Mesh(), BoxGeometry(), MeshBasicMaterial()}
+            UDEF — 모델 종류 및 요청 이름; 상수: {TILE_TYPE.MODEL}; 함수: {createUUID()}
+            U3dQuadModelTile — 모델 루트 수명 알림 연결과 해제; 함수: {on(), off()}
+            U3dEvent — 모델 로딩과 해제 신호; 상수: {TILE.DISPOSE, TILE.FORCE_MODEL_LOADED}
         동작:
             이미 취소된 signal은 상태나 자원을 변경하지 않고 원래 reason으로 거절한다. 실행 중 취소는 이 요청의 종료 경로로 전달하며 정상·실패 종료에서 신호 리스너도 해제한다.
-            유한하지 않거나 순서가 잘못된 경계는 RangeError로 거절한다. 앱 해제·영역 적용·트리 교체 중이거나 모델 루트가 없거나 갱신 중지이면 undefined로 종료한다.
+            모델 루트가 없거나 갱신 중지·앱 해제·트리 교체·영역 적용 중이면 undefined로 종료한다. 그 외에 유한하지 않거나 순서가 잘못된 경계는 RangeError로 거절한다.
             getQuadTrees(MODEL)로 모델 루트를 조회하고 컨테이너와 함께 기록한 뒤 앱 갱신을 중지하고 FORCE_MODEL_LOADED 수집과 MODEL_LOADED 완료 대기를 등록한다. 각 모델 루트의 DISPOSE 이벤트로 취소하며 별도의 앱 세대값이나 취소 목록은 두지 않는다.
             visible이면 적색 범위 박스를 지면 고도+30에, 살아 있는 완료 타일의 녹색 박스를 지면 고도+50에 표시한다. 같은 알림의 앞선 수신자가 폐기한 타일은 표시 수집에서 제외한다. 고도 조회·장면 추가 전에 소유 목록에 기록하고, 준비 중 동기 취소가 발생하면 후속 등록과 검색을 중단한다. 후속 FORCE_MODEL_LOADED 알림에서도 고도 조회·장면 추가 예외를 종료 처리로 전달하여 이벤트 호출부로 전파하지 않고 자원 정리와 Promise 거절을 완료한다. 장면은 추가 이벤트 중 예외·즉시 제거가 발생해도 기존 자식 목록을 실제 부모와 맞춰 박스 제거가 누락되지 않게 한다.
             지형 개별 재시작은 모델 대기를 유지한다. 모델 해제·재시작과 앱 종료는 등록 작업을 취소하여 Promise를 거절한다.
@@ -4101,8 +4602,9 @@ U3dApp extends U3dObject 클래스 정의
             U3dLayer — 직접 런타임 연계; 함수: {setWireframe()}
             URenderer — 직접 런타임 연계; 함수: {getScissorTest(), setScissor(), draw(), removeRenderObjByName(), drawRenderTarget()}
             U3dView — 직접 런타임 연계; 함수: {getCamera(), drawViewImage()}
+            trailMemoryGuard — 렌더링 중 궤적 메모리 감시; 함수: {onDraw()}
         동작:
-            _renderer가 falsy이면 종료하고 이어서 _drawArg가 falsy이면 종료한다.
+            _renderer가 falsy이면 종료하고 이어서 _drawArg가 falsy이면 종료한다. 렌더링 중지가 아닐 때만 궤적 메모리 감시를 진행한다.
             _renderer와 _drawArg가 모두 truthy인 경우:
                 _drawArg.getInstanceModelLayers()로 모델 레이어를 순회한다.
                 layer._setWireframe이 defined이면 해당 레이어 setWireframe(layer._setWireframe)을 호출한다.
@@ -4174,7 +4676,7 @@ U3dApp extends U3dObject 클래스 정의
 
     stopFly() -> void
         동작:
-            앱 this로 모듈 stopFly_(),stopTween_()를 순서대로 호출한다.
+            영역 전환을 취소하고 앱 this로 모듈 stopFly_(),stopTween_()를 순서대로 호출한다.
 
     setZoomSpeed(factor: number = DEFAULT_CONTROL_FACTOR.ZOOM_SPEED) -> boolean
         의존:
@@ -4300,6 +4802,24 @@ U3dApp extends U3dObject 클래스 정의
         동작:
             #viewMode가 VIEW_MODE.TWO_D와 같은지 반환한다.
 
+    getViewState() -> ViewState
+        동작:
+            수직 시점 조회에 위임하여 독립적인 화면 상태를 반환한다.
+            수직 시점의 중심과 화면 네 모서리를 중심 지형 표시 높이의 수평면에서 읽는다. 높이 자료가 없으면 0을 쓴다.
+            수직에서 0.01도까지의 잔여 기울기를 허용한다. 범위를 벗어나거나 표시 크기가 없으면 예외를 던진다.
+            좌표는 경도·위도, 방향은 정북 기준 시계 방향 도, 해상도는 반지름 6,371,000m 구에서 중심의 m/CSS 픽셀이다.
+
+    async setViewState(state: Pick<ViewState, 'center' | 'resolution'> & Partial<ViewState>, options: {fit?: 'resolution' | 'extent'} = {}) -> Promise<void>
+        의존:
+            UMapControlBase — 기본 기울기 제한 변경과 조작 기준점 설정; 함수: {updatePolarAngle(), _setMapRegionView()}
+            DEFAULT_CONTROL_FACTOR — 기본 하한의 판별; 상수: {MIN_POLAR_ANGLE}
+        동작:
+            중심과 양수 해상도를 받아 수직 시점으로 이동한다. 방향 생략 시 정북이다.
+            기본 fit은 resolution이다. extent는 같은 중심과 방향에서 네 모서리를 모두 포함하도록 대상 표시 크기에 맞춘다.
+            입력과 지도 영역·거리·회전 제한을 먼저 검사한다. 적용할 수 없으면 이동 전에 거절한다.
+            이전 이동과 2D 모드 고정을 해제하고 원근 또는 직교 카메라와 조작 기준점을 맞춘다. 기본 기울기 하한만 수직까지 열고 기존 사용자 제한을 보존한다.
+            프러스텀을 갱신하고 그리기를 요청하면 완료된다. 타일 로드 완료는 기다리지 않는다.
+
     set2DMode() -> Promise<void>
         의존:
             defined — 직접 런타임 연계; 함수: {defined()}
@@ -4330,7 +4850,7 @@ U3dApp extends U3dObject 클래스 정의
     addLayer(layer: U3dLayer) -> U3dLayer | undefined
         의존:
             U3dLayerList — 직접 런타임 연계; 함수: {addLayer()}
-            U3dLayer — 직접 런타임 연계; 함수: {_rejectReady(), setApp(), setOpacity(), isDisposed(), getName()}; 속성 읽기: {ready}
+            U3dLayer(layer) — 추가 대상의 초기화 및 등록 유효성 확인; 함수: {_rejectReady(), setApp(), setOpacity(), isDisposed(), getName()}; 속성 읽기: {ready}
             defined — 직접 런타임 연계; 함수: {defined()}
         동작:
             layer가 없거나 레이어 목록 addLayer()가 falsy이면 레이어가 있으면 추가 실패 Error를 _rejectReady에 전달한 뒤 입력 layer를 반환한다.
@@ -4350,7 +4870,7 @@ U3dApp extends U3dObject 클래스 정의
         의존:
             deferredPromise — 직접 런타임 연계; 함수: {deferredPromise()}
             defined — 직접 런타임 연계; 함수: {defined()}
-            U3dView — 직접 런타임 연계; 함수: {getElement(), setApp()}
+            U3dView — 직접 런타임 연계; 함수: {getElement(), _setApp()}
             U3dOverlayManager — 직접 런타임 연계; 생성자: {new U3dOverlayManager()}
             Web API — 래퍼 DOM 조회·배치; 함수: {HTMLElement.appendChild(), HTMLElement.getElementsByClassName()}; 속성 읽기·쓰기: {HTMLElement.style}
         동작:
@@ -4360,7 +4880,7 @@ U3dApp extends U3dObject 클래스 정의
             DOM이 없으면 reject하며 이미 추가한 목록 항목은 남는다.
             DOM이 문서에 연결되어 있지 않을 때만 wrapper에 추가하고 display=block을 적용한다.
             오버레이 매니저가 없으면 생성한다.
-            view.setApp(this) 뒤 view로 resolve하며 예외는 reject하고 deferredPromise를 반환한다.
+            view._setApp(this) 뒤 view로 resolve하며 예외는 reject하고 deferredPromise를 반환한다.
 
     getViewById(id: string) -> U3dView
         동작:
@@ -4385,13 +4905,13 @@ U3dApp extends U3dObject 클래스 정의
 
     addViewLight(viewlight: U3dViewLight) -> void
         의존:
-            U3dViewLight — 직접 런타임 연계; 함수: {getElement(), setApp()}
+            U3dViewLight — 직접 런타임 연계; 함수: {getElement(), _setApp()}
             defined — 직접 런타임 연계; 함수: {defined()}
             Web API — 래퍼 DOM 조회·배치; 함수: {HTMLElement.appendChild(), HTMLElement.getElementsByClassName()}; 속성 읽기·쓰기: {HTMLElement.style}
         동작:
             먼저 _viewLightList에 추가하고 getViewLightWrapper()를 얻는다.
             getElement()의 정규화 DOM이 없으면 종료한다.
-            wrapper에 DOM을 추가하고 display를 빈 문자열로 설정한 뒤 setApp(this)를 호출한다.
+            wrapper에 DOM을 추가하고 display를 빈 문자열로 설정한 뒤 viewlight._setApp(this)를 호출한다.
 
     getViewLightById(id: string) -> U3dViewLight
         동작:
@@ -4524,21 +5044,21 @@ U3dApp extends U3dObject 클래스 정의
 
     getRenderHeightAtPoint(world: WorldPosition, useRaycaster: boolean = false, options: Partial<{ useCache: boolean }> = {}) -> number
         의존:
-            UDrawArg — 직접 런타임 연계; 함수: {getRenderHeightAtPoint()}
+            UDrawArg — 표시 지형 높이 조회; 함수: {getRenderHeightAtPoint()}
+            UMesh — 교차 객체의 타일 종류 확인; 함수: {getUType()}
+            UDEF — 타일 종류와 자료 없음 판정; 상수: {UMESH_TYPE._tile, TERRAIN_NO_DATA}
         동작:
-            useRaycaster가 falsy이면 _drawArg.getRenderHeightAtPoint(world.x,world.y,options)를 반환한다.
-            useRaycaster가 truthy인 경우:
-                intersectAtVector3_(world,true,true)로 지형 교차 목록을 얻는다.
-                getUType()이 타일이고 distance가 0이 아닌 첫 교차점의 point.z를 반환한다.
-                해당 교차가 없으면 TERRAIN_NO_DATA를 반환한다.
+            useRaycaster가 falsy이면 이 앱 드로잉 인자의 getRenderHeightAtPoint(world.x, world.y, options)를 반환한다.
+            truthy이면 intersectAtVector3_(world, true, true)로 교차 목록을 구한다. getUType()이 타일이고 distance가 엄격히 0이 아닌 첫 교차점의 point.z를 반환하며 해당 교차가 없으면 TERRAIN_NO_DATA를 반환한다.
 
     getHeightAtPoint(world: WorldPosition, useRaycaster: boolean = false, options: Partial<{ useCache: boolean }> = {}) -> number
         의존:
-            defined — 직접 런타임 연계; 함수: {defined()}
-            UMathEngine — 직접 런타임 연계; 정적 함수: {getRealScaleAtGoogle()}
+            defined — 조회값의 존재 판정; 함수: {defined()}
+            UDEF — 무효·자료 없음 높이 판정; 상수: {INVALID, TERRAIN_NO_DATA}
+            UMathEngine — 투영 높이의 미터 환산; 정적 함수: {getRealScaleAtGoogle()}
         동작:
-            getRenderHeightAtPoint()가 undefined/null,TERRAIN_NO_DATA,INVALID이면 TERRAIN_NO_DATA를 반환한다.
-            렌더 높이에 world.y의 실제 스케일을 곱해 미터 높이를 반환한다.
+            this.getRenderHeightAtPoint에 입력을 전달하여 앱 메서드의 재정의 경로를 유지한다. 반환 높이가 null·undefined·TERRAIN_NO_DATA·INVALID이면 TERRAIN_NO_DATA를 반환한다.
+            유효한 렌더 높이에 world.y의 실제 스케일을 곱해 미터 높이를 반환한다.
 
     getHeightAtGeographicPoint(geo: GeoPosition, useRaycaster: boolean = false) -> number
         동작:
@@ -4780,7 +5300,7 @@ U3dApp extends U3dObject 클래스 정의
         의존:
             UMapControls — 직접 런타임 연계; 함수: {getFactor()}
         동작:
-            컨트롤과 getFactor가 있으면 minDistance를 기본 최소값,maxDistance를 최소 줌의 resolution*0.7로 설정한다.
+            컨트롤과 getFactor가 있으면 현재 영역의 기본 최소·최대 거리를 적용한다.
 
     setCollisionFactor(factor: number) -> void
         의존:
@@ -4961,33 +5481,6 @@ checkCollision(mesh, cubeBox) -> boolean
         mesh.geometry가 없으면 false를 반환한다.
         boundsTree가 없으면 computeBoundsTree()로 생성한다.
         mesh.matrixWorld의 역행렬로 cubeBox를 로컬로 해석한 boundsTree.intersectsBox() 결과를 반환한다.
-
-setMapRegion(region: MapRegion, options?: MapRegionTransitionOptions) -> Promise<boolean>
-    입력:
-        MapRegion은 UDEF.MAP_REGION의 문자열 값에서 유도한다.
-        UDEF.MAP_REGION.WORLD='world', KOREA='korea', CUSTOM='custom'을 사용하며 기존 문자열 입력도 유지한다.
-    동작:
-        korea, world, custom을 구분한다. custom 범위 생략 시 마지막 성공 범위 또는 기본 타일을 사용한다.
-        전체 옵션은 선택이고 baseLayerName 생략 시 현재 배경을 유지한다.
-        목적 영역의 시작 레벨이 앱의 _maxlevel을 넘으면 현재 영역·진행 중 이동을 유지하고 거절한다.
-        view의 경도·위도·거리·방위·기울기는 모두 선택이며 생략 값은 현재 카메라에서 읽는다.
-        직교 카메라의 생략 거리는 공개 배율과 화면 크기를 반영한 시야에서 환산하며, 방향·기울기 계산과 명시 거리 입력은 기존 기준을 유지한다.
-        수직 시점은 위치와 별도로 방위각을 전달해 실제 화면 방향과 컨트롤 각도를 유지한다.
-        즉시·애니메이션·일반 갱신·실패 복구에서 같은 방향 규칙을 사용하며 현재 모드의 회전 제한을 우선한다.
-        생략한 시점은 목적 경계와 거리 제한에 맞추며, 명시한 좌표 축이 영역 밖이면 거절한다.
-        duration 기본은 100ms이며 0은 즉시 적용한다.
-        영역 종류 또는 사용자 타일 인덱스가 바뀌면 restartQuadTree 공통 경로로 트리를 교체한다.
-        동일 영역·동일 타일은 트리와 현재 카메라 제한을 유지하되 지면 가시성에 필요한 경우 far만 확장한다.
-        영역 종류나 타일이 달라지면 목적 영역의 기본 줌·최대 거리·far를 계산하고 현재 최소 거리를 유지한다. 이전 영역의 사용자 제한은 재사용하지 않는다.
-        전환 중 재진입한 요청은 실제 적용 시 확정된 영역·제한·시점으로 다시 계산하여 중간 상태를 재사용하지 않는다.
-        영역 값 적용 직후 종류도 함께 갱신하여 재진입 콜백에서 종류·인덱스·제한이 일치한다. 이동 중단 콜백 뒤의 제한을 새로 읽고 중단 전 복사본은 실패 복구에만 사용한다.
-        예약 후 바뀐 제한이 목적 영역에서 유효하지 않으면 현재 영역과 트리를 변경하지 않고 거절한다.
-        지하 격자는 현재 영역 너비와 원래 설정 간격으로 분할 수를 계산하며 작은 영역에서도 최소 한 칸을 유지한다.
-        영역 적용 직전의 범위·카메라·제한·배경은 실패 복구에만 사용하고 적용 처리 종료 시 복사본 참조를 제거한다.
-        예약된 트리 재시작까지 성공한 뒤에만 customIndex를 갱신하므로 실패한 범위가 이후 생략 요청에 남지 않는다.
-        적용이 끝난 뒤 이동 중단·실패는 적용 영역을 유지하며 이전 요청 취소 계약도 유지한다.
-        타일·배경 콜백에서 새 사용자 이동이 시작되면 이전 요청의 시점 적용과 복구용 시점 복원은 그 이동을 중단하거나 덮어쓰지 않는다.
-        getMapRegion은 custom 생성·전환을 custom으로 반환한다.
 
 removeModelByObject(obj) -> void
     인터페이스: this는 호출한 U3dApp이다.
@@ -5264,6 +5757,7 @@ calculateNonMercatorTMSMinLevel(option: object) -> number | undefined
 U3dAppEMD: U3dAppEMI
     U3dAppEventHandler.EVENT를 펼친 공유 공개 이벤트 객체이다.
 U3dAppEMD.LAYER_CREATE: string = 'layer-create'
+U3dAppEMD.CAMERA_TRACK_EVENT: string = 'camera-track-event'
 
 U3dAppAnalysis: U3dApp_Analysis
     분석 이름의 공유 공개 대응 객체이다.

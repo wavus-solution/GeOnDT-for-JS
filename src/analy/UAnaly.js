@@ -150,14 +150,13 @@ class UAnaly extends UEventDispatcher {
     }
 
     /**
-     * 분석 결과 표출 그룹의 자식을 정리하고 앱의 주석 장면에서 그룹을 분리합니다. <br>
+     * 정리 시작 시점의 분석 결과 표출 그룹 자식을 모두 정리하고 앱의 주석 장면에서 그룹을 분리합니다. <br>
      * 앱이 연결되지 않았으면 아무 작업도 하지 않으며 하이라이트 선택 목록은 비우지 않습니다.
      */
     clear() {
         if (!this._app) return;
         if (defined(this._poiGroup) && this._poiGroup.children.length > 0) {
-            // 해제 중 자식 배열이 변경되는 경우의 기존 순회 방식도 그대로 유지한다.
-            const children = this._poiGroup.children;
+            const children = [...this._poiGroup.children];
             for (let i = 0; i < children.length; i++) {
                 UDEF.disposeObject3D(children[i]);
             }
@@ -653,7 +652,8 @@ class UAnaly extends UEventDispatcher {
         if (result.length > 0 && defined(this._drawArg)) {
             const app = this._drawArg._app;
             if (defined(app)) {
-                // 병합 모델을 분할한 교차 결과를 반영하되 외부 호출과 오류 전달 순서를 유지한다.
+                // 가까운 후보부터 분할하며, 자식 교차 거리는 원본과 다를 수 있다.
+                result.sort((a, b) => a.distance - b.distance);
                 result = INTERNAL.refineMergedIntersections(app, raycaster, result, recursive);
             }
         }
@@ -662,9 +662,9 @@ class UAnaly extends UEventDispatcher {
     }
 
     /**
-     * 기반 분석의 저장 식별 문자열을 반환합니다.
+     * 하위 분석이 저장 데이터를 반환하는 확장 지점입니다.
      *
-     * @returns {string} 기반 구현의 고정 문자열 'Object'
+     * @returns {string | object} 기반 구현의 고정 문자열 'Object' 또는 하위 분석이 정의한 저장 데이터
      *
      * @ignore
      */

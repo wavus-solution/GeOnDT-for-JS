@@ -129,6 +129,7 @@
     </div>
 </div>
 
+<script src="../common/proxy-prefix.js"></script>
 <script src="../common/jquery/jquery-3.7.1.min.js"></script>
 <script src="../common/jquery/jquery-ui.min.js"></script>
 <script src="../common/bootstrap/bootstrap.min.js"></script>
@@ -139,7 +140,7 @@
 <script src="../common/dateformat.js"></script>
 <script src="../common/license.js"></script>
 <script src="js/layerInfo.js"></script>
-<script id="GeOnDT" src="../dist/GeOnDT.min.js"></script>
+<script id="GeOnDT" src="../../dist/GeOnDT.min.js"></script>
 <script id="execute-event">
     const strings = document.location.href.split('/');
     $('.execute-popup').click(function () {
@@ -372,7 +373,7 @@
 
             }
         }
-        const demUrl = 'https://dt-data.mappick.co.kr/ServiceData/dem/DEM_CS/Korean_peninsula/';
+        const demUrl = `${GeOnDT_Proxy_Prefix}/dt-data/dem/DEM_CS/Korean_peninsula/`;
         function getHeightToServer (x, y, level, crs = null) {
             const  url= "https://3d-api.geon.kr/dem/getHeight"
             const testNum = 5010;

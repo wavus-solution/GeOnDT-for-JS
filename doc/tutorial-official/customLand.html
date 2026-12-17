@@ -71,6 +71,11 @@
             margin-top: 10px;
         }
 
+        #terrain-sculpt-panel:has(input[value="terrainSmooth"]:checked) label[for="terrain-sculpt-strength"],
+        #terrain-sculpt-panel:not(:has(input[value="terrainSmooth"]:checked)) label[for="terrain-sculpt-smooth-strength"] {
+            display: none;
+        }
+
     </style>
 </head>
 <body>
@@ -224,6 +229,40 @@
                             동적 편집
                         </label>
                     </div>
+                    <div class="panel panel-default" style="margin-top: 12px;">
+                        <div class="panel-heading">공통 편집기 검수</div>
+                        <div class="panel-body" id="terrain-sculpt-panel">
+                            <label><input type="radio" name="mode" value="terrainRaise"> 지형 높이기 브러시</label><br>
+                            <label><input type="radio" name="mode" value="terrainLower"> 지형 낮추기 브러시</label><br>
+                            <label><input type="radio" name="mode" value="terrainSmooth"> 지형 다듬기 브러시</label>
+                            <p>높이기·낮추기는 왼쪽 버튼을 누른 동안 적용합니다. 다듬기는 클릭하거나 드래그해 각진 지형을 부드럽게 만듭니다. 버튼을 놓으면 한 번의 편집으로 확정됩니다.</p>
+                            <label>반경(m) <input id="terrain-sculpt-radius" type="number" min="1" value="30" style="width:65px"></label>
+                            <label for="terrain-sculpt-strength">속도(m/s) <input id="terrain-sculpt-strength" type="number" min="0.01" step="0.5" value="30" style="width:65px"></label>
+                            <label for="terrain-sculpt-smooth-strength">다듬기 강도 <input id="terrain-sculpt-smooth-strength" type="number" min="0.05" max="1" step="0.05" value="0.1" style="width:65px"></label>
+                            <div id="terrain-sculpt-status" role="status">지형 브러시를 선택하세요.</div>
+                            <hr>
+                            <label><input type="radio" name="mode" value="terrainBrush"> 브러시 미리보기</label>
+                            <p>선택 후 지형을 차례로 클릭하면 한 스트로크로 연결됩니다. 입력값 변경은 다음 클릭 때 현재 스트로크 전체에 반영됩니다.</p>
+                            <label>작업 <select id="terrain-brush-mode">
+                                <option value="raise">높이 올리기</option><option value="lower">높이 내리기</option>
+                                <option value="flatten">평탄화</option><option value="smooth">평활화</option>
+                            </select></label><br>
+                            <label>반경(m) <input id="terrain-brush-radius" type="number" min="1" value="30" style="width:65px"></label>
+                            <label>강도 <input id="terrain-brush-strength" type="number" min="0.01" step="0.1" value="1" style="width:65px"></label><br>
+                            <label>평탄 높이(m) <input id="terrain-brush-height" type="number" value="30" style="width:75px"></label>
+                            <div class="btn-group" style="margin:8px 0">
+                                <button type="button" class="btn btn-primary btn-xs terrain-commit">미리보기 확정</button>
+                                <button type="button" class="btn btn-default btn-xs terrain-cancel">미리보기 취소</button>
+                                <button type="button" class="btn btn-default btn-xs terrain-undo">실행 취소</button>
+                                <button type="button" class="btn btn-default btn-xs terrain-redo">다시 실행</button>
+                            </div>
+                            <div id="terrain-edit-status" role="status">미리보기 없음</div>
+                            <p>자유 영역·높이·경사는 기존 지형편집 모드로 생성합니다. 아래 JSON은 브러시를 포함한 전체 편집 상태입니다.</p>
+                            <textarea id="terrain-edit-state" rows="3" style="width:100%" aria-label="전체 편집 상태 JSON"></textarea>
+                            <button type="button" class="btn btn-default btn-xs terrain-export">전체 상태 내보내기</button>
+                            <button type="button" class="btn btn-default btn-xs terrain-import">전체 상태 불러오기</button>
+                        </div>
+                    </div>
                     <div class="radio" style="height: 20px;">
                         <label class="col-sm-6 control-label">편집 크기
                             <input type="number" name="editDynamic" class="input-axis-value" id="editSize"
@@ -287,6 +326,7 @@
 </div>
 
 
+<script src="../common/proxy-prefix.js"></script>
 <script src="../common/jquery/jquery-3.7.1.min.js"></script>
 <script src="../common/jquery/jquery-ui.min.js"></script>
 <script src="../common/bootstrap/bootstrap.min.js"></script>
@@ -297,7 +337,7 @@
 <script src="../common/dateformat.js"></script>
 <script src="../common/license.js"></script>
 <script src="js/layerInfo.js"></script>
-<script id="GeOnDT" src="../dist/GeOnDT.min.js"></script>
+<script id="GeOnDT" src="../../dist/GeOnDT.min.js"></script>
 <script id="execute-event">
     let strings = document.location.href.split('/');
     $('.execute-popup').click(function () {
@@ -532,7 +572,7 @@
         }
     }
 </script>
-<script>
+<script type="module">
     let editLandParamString = '[{"id":"b9b3c9c0-1777-425a-99b1-e33b3c027574","name":"100","height":100,"geoVertex":[{"x":126.93809414030167,"y":37.5212890883087,"z":0},{"x":126.93756413428399,"y":37.51906612324678,"z":0},{"x":126.93876787676486,"y":37.518510371633276,"z":0},{"x":126.9399177203287,"y":37.51926562281637,"z":0},{"x":126.9399177203287,"y":37.51926562281637,"z":0}]}]';
     GeOnDT.ready(function () {
 
@@ -624,7 +664,7 @@
                     let options = {
                         name:  model + "_T2",
                         basename: model + '.u3g',
-                        baseurl: 'https://dt-data.mappick.co.kr/ServiceData/' + subUrl,
+                        baseurl: `${GeOnDT_Proxy_Prefix}/dt-data/` + subUrl,
                         useproxy: false,
                         minlevel: 13,
                         maxlevel:  17,
@@ -658,68 +698,240 @@
         let analy = app.getAnalysis('CustomLand');
         window.analy = analy;
         let vertexList = [];
+        const terrainEditor = analy.getTerrainEditor();
+        window.terrainEditor = terrainEditor;
+        let brushSession = null;
+        let brushSamples = [];
+        let brushQueue = Promise.resolve();
+        let terrainListFrame = null;
+        let terrainInputsDisposed = false;
+        let terrainModeVersion = 0;
+        let terrainActionQueue = Promise.resolve();
+        let terrainActionCount = 0;
+        let terrainModePending = false;
+        const map = document.getElementById('map');
+        analy.setDynamicEditInput({
+            isEnabled: () => !terrainModePending && terrainActionCount === 0
+                && $('input[value=dynamicEdit]:checked').length > 0,
+            readSettings: () => ({sizeDegrees: Number($('#editSize').val()) / 10000, height: Number($('#editHeight').val())}),
+            onError: reportTerrainError,
+        });
+        connectSculptInput();
+
+        /**
+         * 현재 패널 설정으로 분석의 브러시 입력을 연결합니다.
+         */
+        function connectSculptInput() {
+            const mode = getSculptMode();
+            if (terrainInputsDisposed || app.isDisposed() || terrainModePending || terrainActionCount > 0 || !mode) return;
+            try {
+                analy.setBrushInput({
+                    mode,
+                    radius: Number($('#terrain-sculpt-radius').val()),
+                    strength: Number($(mode === 'smooth' ? '#terrain-sculpt-smooth-strength' : '#terrain-sculpt-strength').val()),
+                    textureUrl: mode === 'smooth' ? undefined : 'default',
+                    onStatus: setSculptStatus, createCursor: createSculptCursor
+                });
+            } catch (error) {
+                analy.setBrushInput(null);
+                setSculptStatus('브러시 설정 실패: ' + error.message);
+                console.error('지형 브러시 설정 실패:', error);
+            }
+        }
+
+        /**
+         * 선택한 지형 브러시의 편집 모드를 반환합니다.
+         *
+         * @returns {'raise' | 'lower' | 'smooth' | null} 선택한 브러시 또는 선택 없음
+         */
+        function getSculptMode() {
+            const mode = $('#terrain-sculpt-panel input[name="mode"]:checked').val();
+            if (mode === 'terrainRaise') return 'raise';
+            if (mode === 'terrainLower') return 'lower';
+            if (mode === 'terrainSmooth') return 'smooth';
+            return null;
+        }
+
+        /**
+         * 연속 브러시의 입력과 반영 상태를 안내합니다.
+         *
+         * @param {string} message 사용자에게 표시할 상태
+         */
+        function setSculptStatus(message) {
+            $('#terrain-sculpt-status').text(message);
+        }
+
+        /**
+         * 브러시 컨트롤러가 마우스 위치에서 원형으로 설정할 빈 도장을 만듭니다.
+         *
+         * @returns {import('@union3d/helpers/UTerrainStamp').UTerrainStamp} 컨트롤러가 소유하고 해제할 빈 지형 도장
+         */
+        function createSculptCursor() {
+            return new GeOnDT.terrain.UTerrainStamp({visible: false, opacity: 0.18});
+        }
+
+        function scheduleLandEdit() {
+            if (terrainInputsDisposed || app.isDisposed() || terrainListFrame !== null) return;
+            terrainListFrame = requestAnimationFrame(function () {
+                terrainListFrame = null;
+                if (!terrainInputsDisposed && !app.isDisposed()) printLandEdit();
+            });
+        }
+
+        function disposeTerrainInputs() {
+            if (terrainInputsDisposed) return;
+            terrainInputsDisposed = true;
+            terrainModeVersion++;
+            analy.setDynamicEditInput(null);
+            map.removeEventListener('pointermove', moveDynamicCursor, true);
+            if (terrainListFrame !== null) cancelAnimationFrame(terrainListFrame);
+            terrainListFrame = null;
+            analy.setBrushInput(null);
+            $(document).off('.terrainBrush');
+            unsubscribeTerrainList();
+        }
+
+        function terrainStatus(message) {
+            $('#terrain-edit-status').text(message);
+        }
+
+        function reportTerrainError(error) {
+            terrainStatus('편집 실패: ' + error.message);
+            console.error('공통 지형 편집 실패:', error);
+        }
+
+        function brushDefinition() {
+            return {
+                id: 'brush-' + Date.now(), ownerId: analy.name, region: null,
+                operation: {
+                    kind: 'brush', mode: $('#terrain-brush-mode').val(), samples: brushSamples.slice(),
+                    radius: Number($('#terrain-brush-radius').val()), strength: Number($('#terrain-brush-strength').val()),
+                    height: Number($('#terrain-brush-height').val()), softness: 0.5, iterations: 1
+                }
+            };
+        }
+
+        function addBrushPoint(event) {
+            const hit = app.intersectAtPixel(event, true)?.[0];
+            if (!hit) return;
+            const sample = {x: hit.point.x, y: hit.point.y, pressure: 1};
+            // 연속 클릭의 갱신 완료를 기다려 오래된 미리보기가 뒤늦게 덮지 않게 합니다.
+            brushQueue = brushQueue.then(async function () {
+                brushSamples.push(sample);
+                if (!brushSession) brushSession = terrainEditor.beginSession({kind: 'add', definition: brushDefinition()});
+                await terrainEditor.updateSession(brushSession, {definition: {operation: brushDefinition().operation}});
+                terrainStatus('브러시 미리보기 · ' + brushSamples.length + '개 표본 · 확정 또는 취소를 선택하세요.');
+            }).catch(reportTerrainError);
+        }
+
+        async function cancelBrushPreview() {
+            await brushQueue;
+            if (brushSession) await terrainEditor.cancelSession(brushSession);
+            brushSession = null;
+            brushSamples = [];
+        }
+
+        /**
+         * 진행 중인 브러시와 동적 편집 입력을 멈춘 뒤 편집 상태 변경과 저장을 순서대로 실행합니다.
+         *
+         * @param {function(): (void | Promise<unknown>)} action 현재 편집 반영 후 실행할 작업
+         * @param {boolean} [cancelSculpt=false] 브러시 획 취소 여부
+         * @param {boolean} [cancelDynamic=false] 동적 편집 획 취소 여부
+         * @returns {Promise<void>} 작업과 오류 안내 완료
+         */
+        function applyTerrainAction(action, cancelSculpt = false, cancelDynamic = false) {
+            if (terrainInputsDisposed || app.isDisposed()) return Promise.resolve();
+            terrainActionCount++;
+            // 확정 반영이 끝난 뒤 입력을 해제해야 종료 중인 획을 취소하지 않습니다.
+            const stopped = Promise.all([
+                analy.finishDynamicEditInput(cancelDynamic),
+                (cancelSculpt ? analy.cancelBrushInput() : analy.finishBrushInput())
+                    .finally(() => { analy.setBrushInput(null); })
+            ]);
+            // 앞선 작업을 기다리는 동안의 취소 실패도 아래 직렬 작업에서 전달합니다.
+            stopped.catch(() => {});
+            const task = terrainActionQueue.then(async function () {
+                try {
+                    await stopped;
+                    await brushQueue;
+                    if (terrainInputsDisposed || app.isDisposed()) return;
+                    await action();
+                    printLandEdit();
+                } finally {
+                    terrainActionCount--;
+                    if (terrainActionCount === 0) connectSculptInput();
+                }
+            });
+            terrainActionQueue = task.catch(reportTerrainError);
+            return terrainActionQueue;
+        }
+
+        $(document).on('input.terrainBrush change.terrainBrush', '#terrain-sculpt-radius, #terrain-sculpt-strength, #terrain-sculpt-smooth-strength', function () {
+            void applyTerrainAction(() => {});
+        });
+
+        $('.terrain-commit').on('click', function () {
+            applyTerrainAction(async function () {
+                if (!brushSession) { terrainStatus('먼저 브러시 모드에서 지형을 클릭하세요.'); return; }
+                const receipt = terrainEditor.commitSession(brushSession);
+                brushSession = null;
+                brushSamples = [];
+                await receipt.applied;
+                terrainStatus('편집 확정 · revision ' + receipt.revision);
+            });
+        });
+        $('.terrain-cancel').on('click', function () {
+            applyTerrainAction(async function () { await cancelBrushPreview(); terrainStatus('미리보기를 취소했습니다.'); }, true);
+        });
+        $('.terrain-undo, .terrain-redo').on('click', function () {
+            const redo = $(this).hasClass('terrain-redo');
+            applyTerrainAction(async function () {
+                await cancelBrushPreview();
+                const receipt = redo ? terrainEditor.redo() : terrainEditor.undo();
+                if (receipt) await receipt.applied;
+                terrainStatus(receipt ? '이력 반영 · revision ' + receipt.revision : '이력이 없습니다.');
+            });
+        });
+        $('.terrain-export').on('click', function () {
+            applyTerrainAction(function () {
+                $('#terrain-edit-state').val(JSON.stringify(terrainEditor.exportState(), null, 2));
+                terrainStatus('확정된 전체 편집 상태를 내보냈습니다. 미리보기는 포함하지 않습니다.');
+            });
+        });
+        $('.terrain-import').on('click', function () {
+            applyTerrainAction(async function () {
+                const state = JSON.parse($('#terrain-edit-state').val());
+                await cancelBrushPreview();
+                const receipt = terrainEditor.importState(state);
+                await receipt.applied;
+                terrainStatus('전체 편집 상태를 불러왔습니다.');
+            }, false, true);
+        });
+        const unsubscribeTerrainList = terrainEditor.addChangeListener(scheduleLandEdit, {includePreview: false});
+        window.addEventListener('pagehide', disposeTerrainInputs, {once: true});
 
 
         // 동적 고도편집 테스트
         window.THREE = app._THREE;
-        window.editTest = false;
 
 
         ////////////////////////////////////////////////////////////////////////////////////////////////////////
         ///////////////////////////////////////// event 등록 ///////////////////////////////////////////////////
         ///////////////////////////////////////////////////////////////////////////////////////////////////////
 
-        //+ 마우스 버튼 누르고 있는 상태
-        app.on('mousedown', function (e) {
-            if ($('input[value=dynamicEdit]:checked').val()) {
-                //+ radio 버튼이 동적 편집 일 경우
-                app.disableCameraMove(true); //+ 카메라 이동 잠금
-                editTest = true;
-            }
-        });
-        //+ 마우스 버튼 mousedown에서 뗀 상태
-        app.on('mouseup', function (e) {
-            if ($('input[value=dynamicEdit]:checked').val()) {
-                //+ radio 버튼이 동적 편집 일 경우
-                editTest = false;
-                app.disableCameraMove(false); //+ 카메라 이동 잠금 해제
-            }
-        })
-        //+ 마우스 이동 event 등록
-        app.on('mousemove', function (e) {
-            //+ 동적편집과 mousedown 상태 일때 동작
-            if (!editTest)
-                return;
-            //+ 이동 중인 마우스 위치 좌표 지도좌표로 변환
-            let coord = app.pixelToGeographic(e, true);
-            if(!coord) return;
-            let boxSize = $('#editSize').val() / 10000 / 2;
-            let options = {
-                geoVertex: [
-                    {x: coord.x - boxSize, y: coord.y - boxSize, z: 0},
-                    {x: coord.x + boxSize, y: coord.y - boxSize, z: 0},
-                    {x: coord.x + boxSize, y: coord.y + boxSize, z: 0},
-                    {x: coord.x - boxSize, y: coord.y + boxSize, z: 0}
-                ],
-                // name: 'test',
-                height: Number($('#editHeight').val()), //+ 높이
-                dynamicEdit: true
-            };
-            //+ 편집 된 지형 추가
-            analy.addCustomLand(options).catch(error => {
-                console.error('편집지형 추가 실패:', error);
-            });
-        });
-        $("#map").mousemove(function (e) {
-            //+ 동적 편집 시 마우스 따라다니는 box점
-            $('.box').css("top", e.pageY - 7.5);
-            $('.box').css("left", e.pageX - 7.5);
-        })
+        // 드래그 중 캔버스가 포인터 이벤트를 소비하기 전에 미리보기 위치를 갱신합니다.
+        map.addEventListener('pointermove', moveDynamicCursor, true);
+
+        function moveDynamicCursor(event) {
+            $('.box').css({top: event.pageY - 7.5, left: event.pageX - 7.5});
+        }
         // 동적 고도편집 테스트 end
 
         app.on('click', clickEvent);
 
         function clickEvent(e){
+            if (getSculptMode() || terrainModePending || terrainActionCount > 0) return;
+            if ($('input[value=terrainBrush]:checked').val()) { addBrushPoint(e); return; }
             if(overlay !== undefined){
                 removeOverlay();
                 analy.clear(false);
@@ -741,6 +953,8 @@
         //+ 마우스 더블 클릭시 동작하는  function
         app.on('dblclick',dblClickEvent);
         function dblClickEvent(e){
+            if (getSculptMode() || terrainModePending || terrainActionCount > 0) return;
+            if ($('input[value=terrainBrush]:checked').val()) return;
             if (overlay !== undefined) {
                 //+ 기존에 overlay가 있다면 제거
                 app.removeOverlay(overlay);
@@ -764,102 +978,149 @@
         //+ 거리측정 - 'Distance',  app.activeAnalysis("Distance");
         $(document).on('click', 'input[type="radio"]', function (e) {
             let target = e.target.value;
+            const version = ++terrainModeVersion;
+            if (terrainInputsDisposed || app.isDisposed()) return;
+            terrainModePending = true;
+            const reset = target === 'reset';
             //+ 동적편집 모드가 아닐 경우 mousemove event에 필요한 box visible:false
             $('.box').css("display", "none");
             //+ 그리기 정지
             analy.stopDraw();
-            //+ 분석 모드 정지
-            analy.deactive();
             //+ 거리측정 분석 모드 정지
             app.deactiveAnalysis("Distance");
-            if (target === 'edit') {
-                //+ 지형편진 모드 선택
-                analy.active()
-            } else if (target === 'dynamicEdit') {
-                //+ 동적 편집 선택
-                $('.box').css("display", "block"); //+ box visible:true
-            } else if (target === 'Distance') {
-                //+ 거리측정 모드 선택
-                // analy.clear();
-                app.activeAnalysis("Distance"); //+ 거리측정 모드 활성화
-            } else if (target === 'reset') {
-                //+ 초기화 선택
-                analy.clear();//+ 전체 지우기
-                app.clearAnalysis("Distance"); //+ 거리측정 내용 지우기
-            }
+            // 이전 미리보기 취소가 끝나기 전에는 새 브러시가 세션을 열지 못하게 합니다.
+            applyTerrainAction(async function () {
+                if (target !== 'terrainBrush') await cancelBrushPreview();
+                if (terrainInputsDisposed || app.isDisposed() || version !== terrainModeVersion) return;
+                analy.deactive();
+                if (target === 'edit') {
+                    analy.active();
+                } else if (target === 'dynamicEdit') {
+                    $('.box').css("display", "block");
+                } else if (target === 'Distance') {
+                    app.activeAnalysis("Distance");
+                } else if (target === 'reset') {
+                    analy.clear();
+                    app.clearAnalysis("Distance");
+                }
+                setSculptStatus(getSculptMode()
+                    ? '지형 위에서 왼쪽 마우스를 누르세요. 놓으면 편집을 확정합니다.'
+                    : '지형 브러시를 선택하세요.');
+            }, reset, reset).finally(function () {
+                if (version === terrainModeVersion) {
+                    terrainModePending = false;
+                    if (terrainActionCount === 0) connectSculptInput();
+                }
+            });
         });
 
         // 저장하기 버튼
         $('.btn-save-editLand').on('click', function () {
-            const params = JSON.stringify(analy.getParam());
-            editLandParamString = params; //+ 해당 변수에 저장
-            confirm('고도편집 내용이 저장되었습니다.');
+            applyTerrainAction(function () {
+                editLandParamString = JSON.stringify(terrainEditor.exportState());
+                confirm('고도편집 내용이 저장되었습니다.');
+            });
         });
 
         // 불러오기 버튼
         $('.btn-load-editLand').on('click', function () {
-            analy.removeEditLandAll(); //불러오기전에 전체 삭제
-
-            const params = JSON.parse(editLandParamString);
-            const workPromise = analy.addCustomLand(params);
-            workPromise?.then(()=>{
-                printLandEdit(); //+ 지형편집 목록 갱신
-            }).catch(error => {
-                console.error('편집지형 불러오기 실패:', error);
-            });
+            applyTerrainAction(async function () {
+                const params = JSON.parse(editLandParamString);
+                await cancelBrushPreview();
+                if (Array.isArray(params)) {
+                    analy.removeEditLandAll();
+                    await analy.addCustomLand(params);
+                } else {
+                    await terrainEditor.importState(params).applied;
+                }
+                terrainStatus('저장한 편집 상태를 불러왔습니다.');
+            }, false, true);
         });
 
         // 모두 지우기 버튼
         $('.btn-remove-all').on('click', function () {
-            analy.removeEditLandAll(); //+ 지형 편집 전체 삭제
-            printLandEdit(); //+ 지형편집 목록 갱신
-            analy.deactive(); // 분석 종료
-            analy.active(); // 분석 시작
+            applyTerrainAction(async function () {
+                await cancelBrushPreview();
+                await app.runHeightUpdateBatch(function () {
+                    analy.removeEditLandAll();
+                });
+                analy.deactive();
+                if ($('input[value=edit]:checked').val()) analy.active();
+                terrainStatus('편집을 모두 제거했습니다.');
+            }, false, true);
         });
 
 
         // 지형편집 수정
         $(document).on('click', '.btn-land-update', function () {
             let uid = $(this).closest('.edit-item').attr('target');
-            let customLand = analy.getCustomLand(uid); //+ id로 customeLand 얻기
             let update_height = $(this).closest('.edit-item').children('.flex-1').children().children('.update-height').val(); //+ 수정된 높이
             let update_incline = $(this).closest('.edit-item').children('.flex-1').children().children('.update-incline').val();//+ 수정된 기울기
-            let opt = {
-                id: customLand.id,
-                height: Number(update_height),
-                geoVertex: customLand.getVertex(),
-                inclineEdit: customLand.getInclineEdit(),
-                insideIncline: customLand.isInsideIncline(),
-                inclineRate: update_incline,
-                useTexture : true, //생성영역에 텍스쳐를 덮어쓸건지의 여부, 기본값 true
-                //textureUrl : 'texture.jpg'  //텍스쳐 url, 입력하지 않을 시, 기본 텍스쳐 적용
-            };
-            const workPromise = analy.editCustomLand(uid, opt);
-            if (!workPromise) return;
-            // 수정에 성공한 지형의 체적만 계산하고 같은 체인에서 실패를 처리합니다.
-            workPromise.then(() => analy.getVolume(customLand.id)).then(function (land) {
-                console.log(customLand.id, '원본부피 :', land.beforeVolume);
-                console.log(customLand.id, '편집부피 :', land.volume);
-                let diff = land.getDifference();
-                console.log(customLand.id, '토공량(' + (diff > 0 ? '절토' : '성토') + '):', diff);
+            applyTerrainAction(async function () {
+                await cancelBrushPreview();
+                const customLand = analy.getCustomLand(uid);
+                if (!customLand) return;
+                let opt = {
+                    id: customLand.id,
+                    height: Number(update_height),
+                    geoVertex: customLand.getVertex(),
+                    inclineEdit: customLand.getInclineEdit(),
+                    insideIncline: customLand.isInsideIncline(),
+                    inclineRate: update_incline,
+                    useTexture : true, //생성영역에 텍스쳐를 덮어쓸건지의 여부, 기본값 true
+                    //textureUrl : 'texture.jpg'  //텍스쳐 url, 입력하지 않을 시, 기본 텍스쳐 적용
+                };
+                const workPromise = analy.editCustomLand(uid, opt);
+                if (!workPromise) return;
+                // 수정에 성공한 지형의 체적만 계산하고 같은 체인에서 실패를 처리합니다.
+                await workPromise.then(() => analy.getVolume(customLand.id)).then(function (land) {
+                    console.log(customLand.id, '원본부피 :', land.beforeVolume);
+                    console.log(customLand.id, '편집부피 :', land.volume);
+                    let diff = land.getDifference();
+                    console.log(customLand.id, '토공량(' + (diff > 0 ? '절토' : '성토') + '):', diff);
 
-                if (customLand.getInclineEdit()) {
-                    console.log(customLand.id, '경사면 원본부피 :', land.inclineBeforeVolume);
-                    console.log(customLand.id, '경사면 편집부피 :', land.inclineVolume);
-                    let diff = land.getInclineDifference();
-                    console.log(customLand.id, '경사면 토공량(' + (diff > 0 ? '절토' : '성토') + '):', diff);
-                }
-                printLandEdit(); //+ 지형편집 목록 갱신
-            }).catch(error => {
-                console.error('편집지형 수정 또는 체적 계산 실패:', error);
+                    if (customLand.getInclineEdit()) {
+                        console.log(customLand.id, '경사면 원본부피 :', land.inclineBeforeVolume);
+                        console.log(customLand.id, '경사면 편집부피 :', land.inclineVolume);
+                        let diff = land.getInclineDifference();
+                        console.log(customLand.id, '경사면 토공량(' + (diff > 0 ? '절토' : '성토') + '):', diff);
+                    }
+                    printLandEdit(); //+ 지형편집 목록 갱신
+                }).catch(error => {
+                    console.error('편집지형 수정 또는 체적 계산 실패:', error);
+                });
             });
         });
 
         // 지형편집 단일 삭제
         $(document).on('click', '.btn-land-remove', function () {
             const uid = $(this).closest('.edit-item').attr('target');
-            analy.removeEditLandById(uid);
-            printLandEdit(); //+ 지형편집 목록 갱신
+            applyTerrainAction(async function () {
+                await cancelBrushPreview();
+                await analy.removeEditLandById(uid);
+            });
+        });
+        $(document).on('click.terrainBrush', '.btn-dynamic-update', function () {
+            const editId = $(this).data('editId');
+            const height = $(this).closest('.edit-item').find('.update-height')[0].valueAsNumber;
+            if (!Number.isFinite(height)) { terrainStatus('편집 높이를 입력하세요.'); return; }
+            applyTerrainAction(async function () {
+                await cancelBrushPreview();
+                const prepared = terrainEditor.prepareChange({
+                    kind: 'update', editId, definition: {operation: {kind: 'setHeight', height}}
+                });
+                await terrainEditor.commitChange(prepared).applied;
+                terrainStatus('동적 편집 높이를 수정했습니다.');
+            });
+        });
+        $(document).on('click', '.btn-terrain-remove', function () {
+            const editId = $(this).data('editId');
+            applyTerrainAction(async function () {
+                await cancelBrushPreview();
+                const prepared = terrainEditor.prepareChange({kind: 'remove', editId});
+                await terrainEditor.commitChange(prepared).applied;
+                terrainStatus('공통 편집을 제거했습니다.');
+            });
         });
 
 
@@ -989,29 +1250,32 @@
                     //textureUrl : 'texture.jpg'  //텍스쳐 url, 입력하지 않을 시, 기본 텍스쳐 적용
                 };
 
-                const workPromise = analy.addCustomLand(option);
-                if(workPromise){
-                    workPromise?.then(()=>{
-                        //부피 계산 수행 원본 데이터를 비동기로 호출해 계산
-                        printLandEdit(); // 추가 완료 후 목록을 갱신합니다.
-                        return analy.getVolume(id).then(function (land) {
-                            console.log(id, '원본부피 :', land.beforeVolume);
-                            console.log(id, '편집부피 :', land.volume);
-                            let diff = land.getDifference();
-                            console.log(id, '토공량(' + (diff > 0 ? '절토' : '성토') + '):', diff);
+                applyTerrainAction(async function () {
+                    await cancelBrushPreview();
+                    const workPromise = analy.addCustomLand(option);
+                    if(workPromise){
+                        await workPromise.then(()=>{
+                            //부피 계산 수행 원본 데이터를 비동기로 호출해 계산
+                            printLandEdit(); // 추가 완료 후 목록을 갱신합니다.
+                            return analy.getVolume(id).then(function (land) {
+                                console.log(id, '원본부피 :', land.beforeVolume);
+                                console.log(id, '편집부피 :', land.volume);
+                                let diff = land.getDifference();
+                                console.log(id, '토공량(' + (diff > 0 ? '절토' : '성토') + '):', diff);
 
-                            if (land.getInclineEdit()) {
-                                //+ 기울기가 존재할 경우
-                                console.log(id, '경사면 원본부피 :', land.inclineBeforeVolume);
-                                console.log(id, '경사면 편집부피 :', land.inclineVolume);
-                                let diff = land.getInclineDifference();
-                                console.log(id, '경사면 토공량(' + (diff > 0 ? '절토' : '성토') + '):', diff);
-                            }
+                                if (land.getInclineEdit()) {
+                                    //+ 기울기가 존재할 경우
+                                    console.log(id, '경사면 원본부피 :', land.inclineBeforeVolume);
+                                    console.log(id, '경사면 편집부피 :', land.inclineVolume);
+                                    let diff = land.getInclineDifference();
+                                    console.log(id, '경사면 토공량(' + (diff > 0 ? '절토' : '성토') + '):', diff);
+                                }
+                            });
+                        }).catch(function (error) {
+                            console.error('편집지형 추가 또는 체적 계산 실패:', error);
                         });
-                    }).catch(function (error) {
-                        console.error('편집지형 추가 또는 체적 계산 실패:', error);
-                    });
-                }
+                    }
+                });
 
                 removeOverlay();//+ overlay 제거
             });
@@ -1036,6 +1300,8 @@
 
         function printLandEdit() {
             let list = analy.getCustomLandList();
+            const projected = new Set(list.map(land => land.getId()));
+            const nativeRecords = terrainEditor.list(analy.name).filter(record => !projected.has(record.id));
             let str = '';
 
             list.forEach(function (landEdit) {
@@ -1053,8 +1319,24 @@
                 str += '</div>';
                 str += '</div>';
             });
-            str = str === '' ? '<pre>지형편집 내용이 없습니다.</pre>' : str;
+            str = str === '' && nativeRecords.length === 0 ? '<pre>지형편집 내용이 없습니다.</pre>' : str;
             $('.remove-target-list').html(str);
+            nativeRecords.forEach(function (record) {
+                const row = $('<div class="d-flex edit-item"></div>');
+                const details = $('<div class="flex-1"></div>').appendTo(row);
+                if (record.region?.kind === 'rectangles' && record.operation.kind === 'setHeight') {
+                    const label = $('<label>').text('동적 편집 · 높이(m) ').appendTo(details);
+                    $('<input class="update-height" type="number" step="any">').val(record.operation.height).appendTo(label);
+                    $('<button type="button" class="btn btn-xs btn-primary btn-dynamic-update">수정</button>')
+                        .data('editId', record.editId).appendTo(row);
+                } else {
+                    const operation = record.operation.kind === 'brush' ? 'brush / ' + record.operation.mode : record.operation.kind;
+                    details.text(record.id + ' · ' + operation + ' · 순서 ' + record.order);
+                }
+                $('<button type="button" class="btn btn-xs btn-danger btn-terrain-remove">삭제</button>')
+                    .data('editId', record.editId).appendTo(row);
+                $('.remove-target-list').append(row);
+            });
         }
 
         function dxfEntityToCustomLand(id, entity, crs, height) {
@@ -1069,19 +1351,22 @@
                     y: coord[1]
                 });
             }
-            //+ EditLand 추가
-            analy.addCustomLand({
-                id: id,
-                height: height,
-                geoVertex: coords
-            }).then(() => analy.getVolume(id)).then(function (land) {
-                // 지형 추가와 체적 계산이 모두 성공한 뒤 결과를 출력합니다.
-                console.log(id, '원본부피 :', land.beforeVolume);
-                console.log(id, '편집부피 :', land.volume);
-                let diff = land.getDifference();
-                console.log(id, '토공량(' + (diff > 0 ? '절토' : '성토') + '):', diff);
-            }).catch(error => {
-                console.error('DXF 편집지형 추가 또는 체적 계산 실패:', error);
+            applyTerrainAction(async function () {
+                await cancelBrushPreview();
+                //+ EditLand 추가
+                await analy.addCustomLand({
+                    id: id,
+                    height: height,
+                    geoVertex: coords
+                }).then(() => analy.getVolume(id)).then(function (land) {
+                    // 지형 추가와 체적 계산이 모두 성공한 뒤 결과를 출력합니다.
+                    console.log(id, '원본부피 :', land.beforeVolume);
+                    console.log(id, '편집부피 :', land.volume);
+                    let diff = land.getDifference();
+                    console.log(id, '토공량(' + (diff > 0 ? '절토' : '성토') + '):', diff);
+                }).catch(error => {
+                    console.error('DXF 편집지형 추가 또는 체적 계산 실패:', error);
+                });
             });
         }
 

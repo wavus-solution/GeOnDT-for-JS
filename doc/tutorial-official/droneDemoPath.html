@@ -251,6 +251,7 @@
 
 
 
+<script src="../common/proxy-prefix.js"></script>
 <script src="../common/jquery/jquery-3.7.1.min.js"></script>
 <script src="../common/jquery/jquery-ui.min.js"></script>
 <script src="../common/bootstrap/bootstrap.min.js"></script>
@@ -262,7 +263,7 @@
 <script src="../common/license.js"></script>
 <script src="../common/ol/ol-debug.js"></script>
 <script src="js/layerInfo.js"></script>
-<script id="GeOnDT" src="../dist/GeOnDT.min.js"></script>
+<script id="GeOnDT" src="../../dist/GeOnDT.min.js"></script>
 <script id="execute-event">
     var strings = document.location.href.split('/');
     $('.execute-popup').click(function () {
@@ -1829,7 +1830,7 @@
 </script>
 
 <script>
-    var dataServerUrl = 'https://dt-data.mappick.co.kr/ServiceData/';
+    var dataServerUrl = `${GeOnDT_Proxy_Prefix}/dt-data/`;
     var unionServerFor3D = 'http://www.theunionit.co.kr:7070/unionserver/';
     var listPoi = {};
     listPoi['청라'] = {x: 126.6224174, y: 37.5563786, z: 16};
@@ -1925,19 +1926,20 @@
                 error: function (e) {
                     console.error(e);
                 }
-            }).then(function (result) {
+            }).then(async function (result) {
+                const {resolveDataProxyOptions} = globalThis.GeOnDT_Proxy;
                 let infos = result.params.data;
                 for (let i = 0; i < infos.length; i++) {
                     let baseName = infos[i].fileName;
                     if (!baseName || baseName === '')
                         baseName = infos[i].name;
-                    let options = {
+                    let options = resolveDataProxyOptions({
                         name: infos[i].name,
                         basename: baseName,
                         baseurl: infos[i].baseUrl,
                         minlevel: infos[i].metaData.minLevel,
                         maxlevel: infos[i].metaData.maxLevel
-                    };
+                    }, window.location.origin);
                     let layer = app.create3DFModelLayer(options);
                     if (layer) {
                         u3fGroupLayer.addLayer(layer);

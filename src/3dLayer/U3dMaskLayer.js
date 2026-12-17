@@ -329,6 +329,8 @@ class U3dMaskLayer extends U3dModelLayer {
      */
     initialize() {
         U3dModelLayer.prototype.initialize.call(this);
+        // 격자는 화면에 필요한 타일마다 나중에 만든다. 레이어 준비는 앱 등록이 끝난 시점이다.
+        this._resolveReady();
     }
 
     /**

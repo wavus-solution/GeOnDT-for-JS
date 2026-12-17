@@ -26,7 +26,7 @@ const TERRAIN_COMPOSITE_SCISSOR_RECT = {x: 0, y: 0, width: 0, height: 0};
 const TERRAIN_COMPOSITE_SLICE_RECT = {x: 0, y: 0, width: 0, height: 0};
 /** 분할 격자 계산에 재사용하는 임시 객체입니다. */
 const TERRAIN_COMPOSITE_SLICE_GRID = {columns: 1, rows: 1, count: 1};
-const TERRAIN_COMPOSITE_MAX_RESOLUTION_SCALE = 8;
+const TERRAIN_COMPOSITE_MAX_RESOLUTION_SCALE = 2;
 const TERRAIN_COMPOSITE_SETUP_CHECK_INTERVAL = 32;
 const TERRAIN_COMPOSITE_PATH_STYLE_TEXELS = 2;
 
@@ -55,7 +55,7 @@ export class UTerrainDecalCompositeComposer {
     _resolution;
     /**
      * stroke 보존을 위해 content 해상도를 기본 해상도의 몇 배까지 키울지의 상한입니다.
-     * 저레벨 tile은 이 상한(기본 8 → 4096²)까지 커져 첫 draw stall과 GPU 메모리 부담이 생기므로 조정 가능하게 둡니다.
+     * 첫 draw의 GPU 메모리 부담을 줄이도록 기본 상한을 2배로 제한합니다. 기본 해상도에서는 여백을 제외하고 최대 1024²입니다.
      *
      * @type {number}
      */

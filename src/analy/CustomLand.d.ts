@@ -1,6 +1,6 @@
 // 참조용 타입 선언입니다. 실행 시에는 dist/GeOnDT.modules.js에서 import하십시오.
 import * as three from "../../dist/types/three/build/three.module.js";
-import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, ShaderMaterial, Mesh, Quaternion, Frustum, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, Matrix4, EventDispatcher, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
+import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, Mesh, Quaternion, Frustum, EventDispatcher, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, ShaderMaterial, Matrix4, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
 import * as three_examples_jsm_lines_LineSegments2_js from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import { LineSegments2 } from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import GUI from "../../dist/types/three/examples/jsm/libs/lil-gui.module.min.js";
@@ -10,10 +10,14 @@ import type { U3dHeightTilePayload, U3dHeightXYZLayer } from "../3dLayer/U3dHeig
 import type { U3dLayer } from "../3dLayer/U3dLayer.js";
 import type { UBox3 } from "../core/UBox3.js";
 import type { UDrawArg } from "../core/UDrawArg.js";
+import type { UGroup } from "../core/UGroup.js";
+import type { UTerrainBounds, UTerrainEditRecord, UTerrainLegacySlopeOperation, UTerrainMetadata, UTerrainPolygonRegion, UTerrainSetHeightOperation } from "../core/height/UTerrainEditor.js";
 import type { UTextureLoader } from "../core/loader/UTextureLoader.js";
 import type { UMesh } from "../core/mesh/UMesh.js";
 import type { UPlaneBufferGeometry } from "../geometry/UPlaneBufferGeometry.js";
+import type { RBush } from "../lib/rbush/rbush.js";
 import type { Double_Array, GeoPosition, GeoPositionVector3, WorldPosition, WorldPositionVector3 } from "../types/global.js";
+import type { OLFeature } from "../types/ol.js";
 import type { DeferredPromise } from "../util/deferredPromise.js";
 
 /**
@@ -36,10 +40,33 @@ import type { DeferredPromise } from "../util/deferredPromise.js";
  * @see UAnalyCustomLand
  */
 declare class CustomLand {
+    /**
+     * @type {Array<string>}
+     * @ignore
+     */
+    static OPT_KEYS: Array<string>;
+    /**
+     * geoCoordinates로 들어온 위경도 좌표를 geoVertex로 정리합니다.
+     *
+     * @template {CustomLandCO | UTerrainMetadata | undefined} T
+     * @param {T} options 편집 옵션 또는 저장된 옵션
+     * @returns {T} 두 키가 모두 있으면 geoVertex를 사용하는 옵션
+     * @ignore
+     */
+    static _normalizeGeoVertexOptions<T extends CustomLandCO | UTerrainMetadata | undefined>(options: T): T;
     static textureDefaultUrl: string;
     static textureCache: Map<any, any>;
-    /** @param {CustomLandCO} options */
-    constructor(options: CustomLandCO);
+    /**
+     * @param {CustomLandCO} options 도형과 경계가 준비된 편집 지형 옵션
+     * @param {CustomLandCO} [legacyInput] 준비 과정에서 외곽선이 바뀌기 전의 기존 편집 입력
+     */
+    constructor(options: CustomLandCO, legacyInput?: CustomLandCO);
+    /** @type {string | null} */ _terrainEditId: string | null;
+    /** @type {number} */ _terrainEditVersion: number;
+    /** @type {null | function(CustomLandCO): void} */ _terrainParameterSetter: null | ((arg0: CustomLandCO) => void);
+    /** @type {boolean} */ _resourcesActivated: boolean;
+    /** @type {Promise<void>} */ _terrainApplied: Promise<void>;
+    /** @type {OLFeature | undefined} */ _terrainFeature: OLFeature | undefined;
     /** @type {number} */ beforeVolume: number;
     /** @type {number} */ volume: number;
     /** @type {number} */ cutVolume: number;
@@ -63,7 +90,6 @@ declare class CustomLand {
     drawArg: any;
     height: any;
     vertex: any;
-    geoVertex: any;
     textureGeoVertex: any;
     oriVertex: any;
     box: any;
@@ -107,6 +133,37 @@ declare class CustomLand {
     _textureReady: DeferredPromise<void> | undefined;
     _disposed: boolean;
     /**
+     * 지정한 편집 영역의 텍스처를 취득하고 이미지 레이어에 연결합니다.
+     *
+     * @ignore
+     */
+    _activateResources(): void;
+    /**
+     * 공통 편집의 현재 영역을 텍스처 합성에 연결합니다.
+     * 텍스처 적용 영역이 바뀐 타일의 변경 픽셀을 원본에서 다시 합성합니다.
+     *
+     * @param {UTerrainEditRecord} record 사각형 묶음 또는 브러시 편집 정의
+     * @param {number | null} [appendFrom=null] 편집기가 확인한 추가 사각형의 시작 순번
+     * @param {ReadonlyArray<UTerrainBounds>} [directRectangles] 직접 편집에서 새로 들어온 사각형
+     * @param {boolean} [preview=false] 확정 전 편집인지 여부
+     * @param {{from: number, previous: UTerrainEditRecord} | null} [brushAppend=null] 첫 변경 후보 브러시 표본 순번과 앞부분 재사용의 기준이 되는 이전 정의
+     * @ignore
+     */
+    _setTerrainTextureRecord(record: UTerrainEditRecord, appendFrom?: number | null, directRectangles?: ReadonlyArray<UTerrainBounds>, preview?: boolean, brushAppend?: {
+        from: number;
+        previous: UTerrainEditRecord;
+    } | null): void;
+    /**
+     * 공통 편집기의 정의와 호환 객체를 연결하며 편집 버전이 달라진 체적 결과를 무효화합니다.
+     *
+     * @param {UTerrainEditRecord} record 확정된 편집 정의
+     * @param {function(CustomLandCO): void} updateParameter 기존 setter가 전달할 편집 변경
+     * @param {boolean} [preparedMesh=false] 이번 확정 정의를 만든 사면 메시와 외곽선의 재사용 허용 여부
+     *
+     * @ignore
+     */
+    _bindTerrainEdit(record: UTerrainEditRecord, updateParameter: (arg0: CustomLandCO) => void, preparedMesh?: boolean): void;
+    /**
      * 편집지형 경사면의 Z값(Incline ZValue)을 반환하는 함수
      * @param {number} x x값
      * @param {number} y y값
@@ -116,10 +173,11 @@ declare class CustomLand {
     getInclineZValue(x: number, y: number, z: number): number;
     getResolutionMask(): Map<any, any>;
     /**
-     * CustomLand의 도형과 그리드의 정점을 비교하여
-     * 포함되는 정점만 계산하기 위해 Mask 생성
-     * @param {DemTile} tile
-     * @return {DemMask} mask
+     * DEM 셀 중심이 편집 영역 내부인 표본의 마스크를 만듭니다.
+     * 도형 경계 상자로 후보를 줄이고, 경계점은 제외합니다.
+     *
+     * @param {DemTile} tile 셀 중심과 해상도를 제공하는 DEM 타일
+     * @returns {DemMask} 원본 영역과 선택적인 경사 영역의 표본 인덱스
      *
      * @ignore
      */
@@ -199,9 +257,26 @@ declare class CustomLand {
      * }
      */
     getBox(): UBox3 | undefined;
+    /**
+     * 평탄한 사각 편집의 덮어쓰기 순서를 최적화할 수 있는지 판정합니다. <br>
+     * 조회 함수가 재정의된 객체는 호출 순서에 영향을 받을 수 있어 최적화에서 제외합니다.
+     *
+     * @returns {boolean | null} 기본 평탄 사각형이면 true, 그 밖의 기본 편집이면 false, 조회 함수가 재정의됐으면 null
+     *
+     * @ignore
+     */
+    _getFlatOverwriteMode(): boolean | null;
     clone(): void;
     /**
-     * 편집 지형의 파라미터를 반환하는 함수
+     * 형상을 준비하거나 편집기에 연결할 때 보관한 정의를 반환합니다.
+     * 정의가 갱신되기 전에는 같은 객체를 반환합니다. 하위 객체와 배열은 공유 참조이므로 읽기 전용으로 사용합니다.
+     *
+     * @returns {Readonly<CustomLandEditDefinition>} 최상위 속성이 고정된 편집 정의
+     * @throws {Error} 외곽선 또는 사면 메시가 준비되지 않았거나 지형이 해제된 경우
+     */
+    getEditDefinition(): Readonly<CustomLandEditDefinition>;
+    /**
+     * 편집 지형의 파라미터를 반환합니다. 저장할 위경도 좌표는 geoVertex로 제공합니다.
      * @return {CustomLandCO} 편집 지형 Parameter
      *
      * @example
@@ -218,6 +293,16 @@ declare class CustomLand {
      * }
      */
     getParameter(): CustomLandCO;
+    /**
+     * 편집 외곽선의 위경도 좌표를 바꿉니다.
+     * @param {Array<GeoPosition>} value 새 위경도 좌표
+     */
+    set geoVertex(value: Array<GeoPosition>);
+    /**
+     * 편집 외곽선의 위경도 좌표를 조회합니다.
+     * @returns {Array<GeoPosition>} 현재 위경도 좌표
+     */
+    get geoVertex(): Array<GeoPosition>;
     /** @return {Array<GeoPositionVector3>} */
     getVertex(): Array<GeoPositionVector3>;
     /**
@@ -242,6 +327,7 @@ declare class CustomLand {
     /**
      * 편집된 지형의 높이를 수정하는 함수
      * @param {number} height 수정할 높이
+     * @throws {import('@union3d/error/UAbortError').UAbortError} 이 객체가 이미 교체·제거된 경우
      */
     setLandHeight(height: number): void;
     /**
@@ -345,7 +431,11 @@ type CustomLandCO = {
          */
         name?: string;
         /**
-         * 편집지형 drawArg
+         * 편집지형 drawArg. 기존 소문자 drawarg 입력도 허용
+         */
+        drawArg?: UDrawArg;
+        /**
+         * 기존 소문자 입력과의 호환 별칭
          */
         drawarg?: UDrawArg;
         /**
@@ -357,15 +447,19 @@ type CustomLandCO = {
          */
         vertex?: Array<WorldPosition>;
         /**
-         * 편집지형 vertex 좌표(위경도) 리스트
+         * 편집 지형 외곽선의 위경도 좌표 목록
          */
         geoVertex?: Array<GeoPosition>;
+        /**
+         * 이전 입력과 저장 데이터 호환용 위경도 좌표. geoVertex가 우선합니다.
+         */
+        geoCoordinates?: Array<GeoPosition>;
         /**
          * 텍스처 매핑용 좌표(위경도)
          */
         textureGeoVertex?: Array<GeoPosition>;
         /**
-         * 사용자 최초 입력 원본 좌표(위경도)
+         * 내부 사면의 평탄부가 안쪽 경계로 바뀌기 전의 입력 위경도 외곽선
          */
         oriVertex?: Array<GeoPosition>;
         /**
@@ -420,6 +514,10 @@ type CustomLandCO = {
          */
         textureUrl?: string;
         /**
+         * 내부 준비 객체의 텍스처 취득·이미지 레이어 연결을 명시적 활성화까지 지연
+         */
+        deferActivation?: boolean;
+        /**
          * 경사면 vertex 좌표 리스트 (월드, EPSG:3857)
          */
         inclineVertex?: Array<WorldPosition>;
@@ -439,6 +537,318 @@ type CustomLandCO = {
          * 경사면 시각화용 외곽 좌표(위경도)
          */
         drawGeoVertex?: Array<GeoPosition>;
+    };
+
+/**
+     * 편집 지형이 공통 편집기에 제공하는 편집 정의입니다.
+     */
+    type CustomLandEditDefinition = {
+        /**
+         * 편집 지형 ID
+         */
+        id: string;
+        /**
+         * 영향을 받는 월드 좌표 영역
+         */
+        region: UTerrainPolygonRegion;
+        /**
+         * 평탄 높이 또는 사면 연산
+         */
+        operation: UTerrainSetHeightOperation | UTerrainLegacySlopeOperation;
+        /**
+         * 외곽선 재편집과 저장·복원에 사용할 옵션
+         */
+        legacyOptions?: UTerrainMetadata;
+    };
+
+/**
+     * 영상 타일 검색에 사용하는 월드 좌표계의 텍스처 도형입니다.
+     * 원에는 중심 좌표와 투영한 반지름을 함께 보관합니다.
+     */
+    type CustomLandTerrainTextureShape = UTerrainBounds & ({
+        kind: "rectangle";
+    } | {
+        kind: "circle";
+        x: number;
+        y: number;
+        worldRadius: number;
+    });
+
+/**
+     * 단일 편집 객체가 소유하는 최신 텍스처 도형 인덱스입니다.
+     */
+    type CustomLandTerrainTextureIndex = {
+        /**
+         * 타일 범위로 도형을 찾는 공간 인덱스
+         */
+        tree: RBush;
+        /**
+         * 입력 순번별 인덱스 항목. 칠하지 않는 표본은 null
+         */
+        shapes: Array<CustomLandTerrainTextureShape | null>;
+    };
+
+type CustomLandBrushTextureSource = {
+        /**
+         * 브러시 텍스처를 합성하는 편집 객체
+         */
+        owner: CustomLand;
+        /**
+         * 합성한 브러시 정의
+         */
+        record: UTerrainEditRecord;
+        /**
+         * 합성에 사용한 정적 이미지
+         */
+        image: ImageBitmap;
+        /**
+         * 이미지 텍스처 버전
+         */
+        version: number;
+    };
+
+type CustomLandBrushTextureBackground = {
+        /**
+         * 원본 타일의 정적 이미지
+         */
+        base: ImageBitmap;
+        /**
+         * 원본 타일 텍스처 버전
+         */
+        baseVersion: number;
+        /**
+         * 원본 이미지의 세로 방향 표시
+         */
+        baseFlipped: boolean;
+        /**
+         * 합성에 사용한 타일 월드 경계
+         */
+        bounds: Array<number>;
+        /**
+         * 합성 순서의 브러시 원본 정보
+         */
+        brushes: Array<CustomLandBrushTextureSource>;
+        /**
+         * 클립 사각형별 브러시 합성 이미지
+         */
+        patches: Map<string, {
+            canvas: HTMLCanvasElement;
+            x: number;
+            y: number;
+        }>;
+        /**
+         * 저장한 합성 조각의 총 픽셀 수
+         */
+        pixelCount: number;
+    };
+
+type CustomLandBrushTextureCache = {
+        /**
+         * 합성 타일별 브러시 바탕 캐시
+         */
+        tiles: WeakMap<HTMLCanvasElement, CustomLandBrushTextureBackground>;
+        /**
+         * 브러시 바탕을 준비하고 복원하는 공용 문맥
+         */
+        scratch: CanvasRenderingContext2D | null;
+    };
+
+type CustomLandCommittedTextureSource = {
+        /**
+         * 등록 순서대로 합성한 편집 객체
+         */
+        owner: CustomLand;
+        /**
+         * 합성한 확정 정의
+         */
+        record: UTerrainEditRecord;
+        /**
+         * 사용한 편집 텍스처
+         */
+        texture: three.Texture;
+        /**
+         * 사용한 편집 이미지
+         */
+        image: ImageBitmap;
+        /**
+         * 편집 텍스처 버전
+         */
+        version: number;
+        /**
+         * 편집 텍스처 소스 버전
+         */
+        sourceVersion: number;
+    };
+
+type CustomLandCommittedBrushBackground = {
+        /**
+         * 확정된 브러시와 사각형 편집만 합성한 타일 문맥
+         */
+        context: CanvasRenderingContext2D;
+        /**
+         * 원본 타일 이미지
+         */
+        base: ImageBitmap;
+        /**
+         * 타일 원본 텍스처
+         */
+        baseTexture: three.Texture;
+        /**
+         * 타일 원본 텍스처 버전
+         */
+        baseVersion: number;
+        /**
+         * 타일 원본 텍스처 소스 버전
+         */
+        baseSourceVersion: number;
+        /**
+         * 타일 원본 이미지의 세로 방향 표시
+         */
+        baseFlipped: boolean;
+        /**
+         * 타일의 월드 경계
+         */
+        bounds: Array<number>;
+        /**
+         * 영상 타일 레벨
+         */
+        level: number;
+        /**
+         * 합성 순서의 확정 편집 원본 정보
+         */
+        edits: Array<CustomLandCommittedTextureSource>;
+        /**
+         * 모든 확정 편집이 반영됐음을 확인한 타일과 버전
+         */
+        completeFor: {
+            layer: U3dLayer;
+            geometry: UPlaneBufferGeometry;
+            revision: number;
+        } | null;
+    };
+
+/**
+     * 활성 브러시 또는 동적 사각형 획 앞의 합성 순서를 확인한 타일 바탕입니다.
+     */
+    type CustomLandBrushPreviewBackground = {
+        /**
+         * 확인할 당시의 타일 격자
+         */
+        geometry: UPlaneBufferGeometry;
+        /**
+         * 확인한 확정 바탕
+         */
+        background: CustomLandCommittedBrushBackground;
+    };
+
+/**
+     * 영상 레이어에서 표시를 기다리는 타일 텍스처 변경입니다.
+     */
+    type CustomLandTexturePresentation = {
+        /**
+         * 영상 타일의 표시 그룹
+         */
+        group: UGroup;
+        /**
+         * 그룹을 사용하는 편집 텍스처 소유자
+         */
+        owners: Set<CustomLand>;
+        /**
+         * 레이어의 누적 브러시 변경 범위
+         */
+        bounds: UTerrainBounds | null;
+        /**
+         * 누적 범위가 갱신된 순번
+         */
+        revision: number;
+        /**
+         * 타일마다 합성을 확인한 순번
+         */
+        applied: WeakMap<three.Object3D, number>;
+        /**
+         * 캐시 타일의 표시 직전 갱신 함수
+         */
+        onTileAdded: (event: {
+            child: three.Object3D;
+        }) => void;
+    };
+
+/**
+     * 영상 타일 합성에서 다시 그릴 정수 픽셀 범위입니다.
+     */
+    type CustomLandTexturePixelRect = {
+        /**
+         * 좌측 픽셀
+         */
+        x: number;
+        /**
+         * 상단 픽셀
+         */
+        y: number;
+        /**
+         * 가로 픽셀 수
+         */
+        width: number;
+        /**
+         * 세로 픽셀 수
+         */
+        height: number;
+    };
+
+type CustomLandTextureMaterial = three.MeshBasicMaterial & {
+        _oriMap?: three.Texture;
+    };
+
+/**
+     * 기존 합성 자원을 다시 쓸 때 타일 재질과 원본 이미지의 소유 관계를 확인하는 자료입니다.
+     */
+    type CustomLandTileComposite = {
+        /**
+         * 합성 텍스처를 처음 연결한 재질
+         */
+        material: CustomLandTextureMaterial;
+        /**
+         * 합성의 원본 텍스처
+         */
+        base: three.Texture;
+        /**
+         * 합성 픽셀을 보관한 타일 캔버스 문맥
+         */
+        context: CanvasRenderingContext2D;
+    };
+
+/**
+     * 영상 레이어에 등록된 편집 텍스처의 합성 순번입니다.
+     */
+    type CustomLandTextureOwner = {
+        owner: CustomLand;
+        order: number;
+    };
+
+/**
+     * 영상 레이어에서 타일별 합성 대상을 찾기 위한 등록 자료입니다.
+     */
+    type CustomLandTextureOwnerIndex = {
+        /**
+         * 공간 범위를 가진 편집 텍스처 등록 항목
+         */
+        tree: RBush;
+        /**
+         * 소유자별 등록 항목
+         */
+        entries: Map<CustomLand, CustomLandTextureOwner | (CustomLandTextureOwner & UTerrainBounds)>;
+        /**
+         * 일반 편집 텍스처 등록 항목
+         */
+        general: Set<CustomLandTextureOwner>;
+        /**
+         * 미확정 텍스처 소유자
+         */
+        previews: Set<CustomLand>;
+        /**
+         * 다음 등록 순번
+         */
+        nextOrder: number;
     };
 
 /**
@@ -583,4 +993,4 @@ type VolumeResult = {
         inclineShellCount?: number;
     };
 
-export type { CustomLand, CustomLandCO, DemMask, DemTile, VolumeResult };
+export type { CustomLand, CustomLandBrushPreviewBackground, CustomLandBrushTextureBackground, CustomLandBrushTextureCache, CustomLandBrushTextureSource, CustomLandCO, CustomLandCommittedBrushBackground, CustomLandCommittedTextureSource, CustomLandEditDefinition, CustomLandTerrainTextureIndex, CustomLandTerrainTextureShape, CustomLandTextureMaterial, CustomLandTextureOwner, CustomLandTextureOwnerIndex, CustomLandTexturePixelRect, CustomLandTexturePresentation, CustomLandTileComposite, DemMask, DemTile, VolumeResult };

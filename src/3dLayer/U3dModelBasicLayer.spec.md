@@ -276,6 +276,11 @@ U3dModelBasicLayer extends U3dModelLayer 클래스 정의
             소유한 요청을 #modelLoads에서 찾는다. 요청이 존재하고 현재 model.ready와 같으며 그 요청의 isReady가 true인 경우만 true를 반환한다.
             성공 여부는 구분하지 않는다. 미등록 정보와 외부에서 바꾼 Promise는 완료된 것으로 추측하지 않는다.
 
+    _loadFbx(model: ModelInfo & KeyValue) -> Promise<ModelObject3D>
+        동작:
+            보호 메서드이며 기본 구현은 기존 loadFBXLoader의 Promise를 그대로 반환한다.
+            하위 레이어는 FBX 읽기만 재정의할 수 있다. 모델 요청·ready 기록과 공통 배치·복제·장면 반영은 load와 afterLoadFBX가 처리한다.
+
     load(model: ModelInfo, textureUrl?: string) -> Promise<ModelObject3D>
         의존:
             defined — 파일 이름·확장자 존재 검사; 함수: {defined()}
@@ -295,7 +300,7 @@ U3dModelBasicLayer extends U3dModelLayer 클래스 정의
             현재 modelType 값들에 ext.toLowerCase()가 없으면 로그·거부한다. 통과하면 String(ext).toLowerCase()로 로더를 선택하며, 이 선택은 model.resolve의 원래 존재 여부와 무관하다.
             OBJ·3DS·DAE를 각 로더로 전달하고 각 성공 후처리를 등록한다. OBJ 실패와 3DS 로더·후처리 Promise 실패는 promiseObj.reject로 전달한다. 3DS는 후처리 Promise 완료까지 연결한다. textureUrl은 3DS에만 전달한다.
             u3f는 문자열 분기로 선택하여 loadU3FLoader의 완료 후 후처리를 실행하고 같은 체인의 실패를 promiseObj.reject로 전달한다.
-            FBX·JPG·PNG·UMESH도 형식별 로딩과 성공 후처리를 연결한다. 로더의 실패와 후처리 예외는 같은 체인의 promiseObj.reject로 전달한다.
+            FBX·JPG·PNG·UMESH도 형식별 로딩과 성공 후처리를 연결한다. FBX는 재정의할 수 있는 _loadFbx를 거쳐 읽고 기존 afterLoadFBX로 처리한다. 로더의 실패와 후처리 예외는 같은 체인의 promiseObj.reject로 전달한다.
             GLB와 GLTF는 같은 분기에서 GLB 로더로 읽으며, 로딩 성공 시 장면 후처리를 실행한다. 로더의 비동기 거부, 요청 설정의 동기 예외와 장면 후처리 예외는 별도 로딩 결과의 reject로 보내 외부 완료 객체와 모델에 같은 이유를 전달한다. 이미 성공을 통지했다면 뒤의 예외로 실패를 중복 통지하지 않는다.
             외부에서 바꾼 modelType 값으로 지원 검사를 통과해도 switch의 분기값과 일치하지 않으면 로더를 시작하거나 완료 객체를 종결하지 않는다. 등록 작업 안의 동기 예외는 UDEF.createPromise가 반환 Promise를 원래 오류로 거부하지만 promiseObj.reject를 거치지 않으면 선택 model.reject 콜백을 호출하지 않는다.
             반환 타입은 ModelObject3D로 선언되어 있지만 GLB는 로더 결과 객체, U3F는 레이어, 이미지와 UMESH는 레이어 객체 그룹을 완료값으로 전달한다. [확인 Q-003]
@@ -350,6 +355,9 @@ U3dModelBasicLayer extends U3dModelLayer 클래스 정의
             고도 레이어가 있으면 먼저 1/getRealScaleAtGoogle(location)을 구하고 (geoLocation.z+height)에 곱한 높이를 사용한다. 없으면 location.z를 사용한다.
             현재 객체 Z와 엄격히 다를 때만 위치를 쓰고 존재하는 setManualUpdate를 호출한다.
 
+    protected override _clearGroupOnHide() -> void
+        동작: 표시 객체와 공유하는 원본 그룹을 재표시에 사용하므로 그룹을 비우지 않는다. 자원 해제는 dispose에서 수행한다.
+
     override show(show: boolean) -> void
         의존:
             defined — null·undefined 검사; 함수: {defined()}
@@ -361,6 +369,7 @@ U3dModelBasicLayer extends U3dModelLayer 클래스 정의
             객체가 장면에 있고 show가 falsy이면 제거하고, 없고 truthy이면 추가한다.
             기즈모가 truthy일 때만 UI를 제거한다.
             기즈모 유무와 장면 추가·제거 여부에 관계없이 U3dModelLayer.show에 show만 전달한다. 부모 반환값은 전달하지 않는다.
+            표시 상태·윤곽선 선택·타일 작업 취소·초기 로딩 상태·화면 갱신은 부모 구현을 공유한다. _clearGroupOnHide 재정의로 모델 메시만 보존한다.
 
     editUndo(object: ModelObject3D) -> void
         의존:
@@ -503,9 +512,6 @@ loadOBJLoader(promise: U3dModelBasicLayerCompletion, model: ModelInfo & KeyValue
         localobjdata가 정의되지 않은 원격 경로는 materials를 설정하고 정의된 model.baseurl 또는 레이어 baseUrl을 경로로 사용한다. OBJ 경로 끝에 슬래시를 별도로 추가하지 않는다.
         fileName의 마지막 점 앞 부분에 .obj를 붙여 로드한다. 성공은 로그 뒤 객체로 완료하고, 실패는 오류 message를 로그에 포함한 뒤 값 없이 거부한다.
         전달받은 promise를 그대로 반환한다.
-
-loadFBX(model: ModelInfo & KeyValue)
-    동작: 해당 로더가 반환한 Promise를 그대로 반환하여 완료값과 실패 이유를 전달한다.
 
 loadGLB(model: ModelInfo & KeyValue)
     동작: GLB 로더 결과의 userData.inputNmae에 모델 이름을 기록한 뒤 같은 결과를 반환한다. 로더 실패와 userData 후처리 예외 모두 반환 Promise에 전달한다.
@@ -708,6 +714,7 @@ load3DS(model: ModelInfo & KeyValue, textureUrl?: string) -> Promise<ModelMesh>
         UTDSLoader — 3DS 로딩; 생성자: {new UTDSLoader()}; 함수: {setPath(), setResourcePath(), loadAsync(), dispose()}
         U3dModelLayer — 첫 파일 중심; 함수: {setOriginCenter()}
         THREE.Mesh — 청크 위치를 제거할 메시 판정; 속성 읽기: {Mesh}
+        Web API — XML의 3DS 파일 목록 판정; 함수: {Document.getElementsByTagName()}; 속성 읽기: {Node.textContent}
     동작:
         needTexture·drawArg·side·color·needXml로 로더를 만든다. 로더가 정의되지 않았으면 값 없이 거부한다.
         정의된 model.baseurl 또는 레이어 baseUrl을 사용하고 대체 주소가 정의되지 않았으면 완료하지 않고 실행을 끝낸다. 끝 슬래시가 없으면 붙여 setPath에 전달한다. [확인 Q-005]
@@ -715,8 +722,10 @@ load3DS(model: ModelInfo & KeyValue, textureUrl?: string) -> Promise<ModelMesh>
         _containMetaData가 truthy이면 metaData.json을 별도로 요청한다. [확인 Q-011]
             수신 callback에서 JSON 파싱값·fileName을 로더에 저장하고 같은 메타 객체를 레이어에 저장한다.
             이 callback에서 _usePositionOffset이 truthy일 때만 로더 _useOffset=true로 한다. _usePositionOffset만 켜져 있고 _containMetaData가 falsy이면 메타데이터 요청과 offset 변경 모두 하지 않는다.
+        모델을 요청하기 전에 _needXml이 truthy이고 _setAveragePosition이 falsy이며, 읽은 XML 문서 중 파일 이름이 대소문자와 관계없이 .3ds로 끝나는 file 요소가 둘 이상인 문서가 있는지 판정한다. 해당하면 XML 배치 기준에 대한 파일 간 상대 위치를 보존한다.
         메타데이터 사용 여부와 관계없이 loadAsync로 모델을 요청하며 메타데이터 수신을 기다리지 않는다.
-        모델 성공 시 로더를 dispose한다. _needXml 또는 _hasGeoLocation이 truthy이면 순회 중 처음 만난 tds 메타데이터가 있는 Mesh의 위치를 복제하여 공통 기준점으로 사용한다. tds 메타데이터가 있는 모든 Mesh의 위치에서 같은 기준점을 빼고 로컬 행렬을 갱신한다. 평균 중심 처리 전에 수행하며 메시 사이의 상대 위치·회전·크기와 원본 메타데이터는 보존한다. 둘 다 falsy이면 청크 위치를 유지한다.
+        모델 성공 시 로더를 dispose한다. 파일 간 상대 위치 보존 경로에서는 로더가 복원한 메시 위치를 유지한다.
+        그 외에 _needXml 또는 _hasGeoLocation이 truthy이면 순회 중 처음 만난 tds 메타데이터가 있는 Mesh의 위치를 복제하여 해당 파일의 기준점으로 사용한다. tds 메타데이터가 있는 모든 Mesh의 위치에서 같은 기준점을 빼고 로컬 행렬을 갱신한다. 평균 중심 처리 전에 수행하며 파일 내부의 상대 위치·회전·크기와 원본 메타데이터는 보존한다. 두 옵션 판정이 모두 falsy이면 청크 위치를 유지한다.
         _averagePos가 정의되지 않았고 _setAveragePosition이 truthy이며 목록이 둘 이상일 때만 첫 파일 판정을 한다.
             fileName의 첫 점 앞 부분과 정의된 XML _firstFileName을 대소문자 무시 비교한다. 두 이름이 일치하고 자식이 있으면 첫 자식의 중심을 설정하고 그 position 복제본을 _averagePos로 저장한다.
         첫 파일 판정·중심 저장 여부와 관계없이 원본 모델로 완료한다. loadAsync의 거부와 성공 처리 중 예외는 이어지는 catch에서 원래 사유로 거부한다.

@@ -388,6 +388,7 @@
     </div>
 </div>
 
+<script src="../common/proxy-prefix.js"></script>
 <script src="../common/jquery/jquery-3.7.1.min.js"></script>
 <script src="../common/jquery/jquery-ui.min.js"></script>
 <script src="../common/bootstrap/bootstrap.min.js"></script>
@@ -398,7 +399,7 @@
 <script src="../common/dateformat.js"></script>
 <script src="../common/license.js"></script>
 <script src="js/layerInfo.js"></script>
-<script id="GeOnDT" src="../dist/GeOnDT.min.js"></script>
+<script id="GeOnDT" src="../../dist/GeOnDT.min.js"></script>
 <script id="execute-event">
     var strings = document.location.href.split('/');
     $('.execute-popup').click(function () {
@@ -676,10 +677,9 @@
     }
 </script>
 <script>
-    var dataServerUrl = 'http://175.126.38.102/'; // cafe24 호스팅 데이터 서버
-
     //라이센스 인증
-    Union3D.ready(function () {
+    GeOnDT.ready(async function () {
+        const {resolveDataProxyOptions} = globalThis.GeOnDT_Proxy;
 
         ////////////////////////////////////////////////////////////////////////////////////////////////////////
         ///////////////////////////////////////// 지도 기본세팅 /////////////////////////////////////////////////
@@ -839,7 +839,7 @@
             let buldLayerConstruct = {};
             Object.assign(buldLayerConstruct, {name: subLayerName}); //+ U3F 3D 모델 레이어 이름, *필수 입력
             Object.assign(buldLayerConstruct, {basename: subLayerName}); //+ U3F 데이터dml 정보가 있는 U3G 파일 이름, *필수 입력
-            Object.assign(buldLayerConstruct, {baseurl: info.baseUrl}); //+ U3F 데이터 경로의 기본 URL, *필수 입력
+            Object.assign(buldLayerConstruct, resolveDataProxyOptions({baseurl: info.baseUrl}, window.location.origin)); //+ U3F 데이터 경로의 기본 URL, *필수 입력
             Object.assign(buldLayerConstruct, {minlevel: metaData.minLevel}); //+ 가시화 최소레벨
             Object.assign(buldLayerConstruct, {maxlevel: metaData.maxLevel}); //+ 가시화 최대레벨
             Object.assign(buldLayerConstruct, {srs: metaData.srs});

@@ -76,11 +76,12 @@ U3dSphere extends U3dGeometry 클래스 정의
         의존:
             defined — 기존 본체 판정과 구 형상 생성; 함수: {defined()}
             THREE — 기존 본체 판정과 구 형상 생성; 함수: {SphereGeometry()}
-        동작: radius에 _googleScale을 곱한 SphereGeometry를 만들고 기존 본체 형상을 해제하여 교체한다. 현재 형상의 생성 전략을 갱신한다.
-    _updateOutline() -> void
-        의존:
-            U3dGeometry — 현재 형상을 받는 외곽선 전략; 함수: {_replaceOutline(), _createSilhouetteOutline(), _createEdgeOutline()}
-        동작: SphereGeometry에는 반 두께 확장 곡면과 축소 실루엣으로 중앙 정렬한 테두리를, setGeometry로 받은 그 밖의 형상에는 깊이 검사하는 모서리 외곽선을 생성하는 전략을 등록한다. 표시·형상 교체와 해제는 공통 컨트롤러가 처리한다.
+            U3dOutline(_outlineController) — 외곽선 갱신; 함수: {_update()}
+        동작: radius에 _googleScale을 곱한 SphereGeometry를 만들고 기존 본체 형상을 해제하여 교체한 뒤 공통 컨트롤러에 외곽선 갱신을 요청한다.
+    override _createOutline(geometry: BufferGeometry, material: Material | undefined, targetMesh: UGeometryOutlineTarget) -> Mesh
+        의존: U3dOutline(INTERNAL) — 곡면 실루엣과 일반 모서리 생성; 함수: {createSilhouetteOutline(), createEdgeOutline()}
+        동작:
+            material의 깊이 설정과 관계없이 두 경로 모두 깊이 검사를 사용한다. 본체 정점은 유지하며 등록·교체·해제는 컨트롤러가 담당한다.
     override updateVertex() -> void
         의존:
             defined — 정점·위도 판정과 본체 형상 생성; 함수: {defined()}

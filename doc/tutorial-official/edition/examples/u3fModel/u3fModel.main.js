@@ -4,6 +4,7 @@
  * @returns {Promise<Record<string, unknown>>} 예제 상태
  */
 export async function initialize(context) {
+    const {resolveDataProxyOptions} = globalThis.GeOnDT_Proxy;
     const homePositon = {lat: 126.9395, lon: 37.52, height: 450, left: 2, down: 60}
     let disposeVersionLayers = function () {};
 
@@ -71,14 +72,8 @@ export async function initialize(context) {
                 return;
             }
             let self = this;
-            if (self._name === 'emapbase') {
-                self.layer = self._app.createEmapBaseLayer(this.options);
-            } else if (self._name === 'emapsat') {
-                self.layer = self._app.createEmapSatLayer(this.options);
-            } else {
-                self.layer = new self._union3d.image.U3dImageXYZLayer(this.options);
-                self._app.addLayer(this.layer);
-            }
+            self.layer = new self._union3d.image.U3dImageXYZLayer(this.options);
+            self._app.addLayer(this.layer);
             this.layer.ready.then(() => {
                 self.ready.resolve();
             }).catch(function () {
@@ -159,29 +154,9 @@ export async function initialize(context) {
                 reverseY: true, //+ Y축 반전 여부, defaultValue(opt.reverseY, false)
                 transparent: true, //+ layer 투명화 여부
             },
-            google: {
-                name: 'google',  //+ 레이어 이름, defaultValue(opt.naem, Guid()) : 임의의 문자열을 생성하는 함수. @return {string}
-                baseurl: "http://mt{0-1}.google.com/vt/lyrs=m&hl=en&x={x}&y={-y}&z={z}", //+ 이미지 데이터 URL, *필수 입력
-                reverseY: true, //+ Y축 반전 여부, defaultValue(opt.reverseY, false)
-                transparent: true,  //+ layer 투명화 여부
-            },
-            emapsat: {
-                name: 'emapsat',  //+ 레이어 이름, defaultValue(opt.naem, Guid()) : 임의의 문자열을 생성하는 함수. @return {string}
-                url: "http://210.117.198.120:8081/o2map/services", //+ 레이어 url, defaultValue(opt.url, 'http://210.117.198.120:8081/o2map/services');
-                reverseY: true, //+ Y축 반전 여부, defaultValue(opt.reverseY, false)
-                useProxy: true, //+ 프록시 사용 여부, defaultValue(opt.useproxy, faLse)
-                xyorder: "xy" //+ Col Row 순서, defaultValue(opt.xyorder, 'xy');
-            },
-            emapbase: {
-                name: 'emapbase', //+ 레이어 이름, defaultValue(opt.naem, Guid()) : 임의의 문자열을 생성하는 함수. @return {string}
-                url: "http://mapapi.ngii.go.kr:8013/openapi/Gettile.do", //+ 레이어 url, defaultValue(opt.url, 'http://mapapi.ngii.go.kr:8013/openapi/Gettile.do');
-                reverseY: true, //+ Y축 반전 여부, defaultValue(opt.reverseY, false)
-                useProxy: true, //+ 프록시 사용 여부, defaultValue(opt.useproxy, faLse)
-                xyorder: "xy", //+ Col Row 순서, defaultValue(opt.xyorder, 'xy');
-            },
             korea_terrain: {
                 name: 'korea_terrain', //+ 레이어 이름, defaultValue(opt.name, Guid()) : 임의의 문자열을 생성하는 함수. @return {string}, *필수 입력
-                baseurl: 'https://dt-data.mappick.co.kr/ServiceData/dem/DEM_4/Korean_peninsula/', //+ 고도 데이터 기본 URL, *필수 입력
+                baseurl: `${GeOnDT_Proxy_Prefix}/dt-data/dem/DEM_4/Korean_peninsula/`, //+ 고도 데이터 기본 URL, *필수 입력
                 ext: '.umf', //+ 파일 확장자, *필수 입력
                 reverseY: true, //+ X축 반전 여부, defaultValue(opt.reverseY, false)
                 minlevel: 9,  //+ 가시화 최소 레벨
@@ -198,9 +173,6 @@ export async function initialize(context) {
                 base: new ImageLayer(Union3D, app, LAYER_OPT.base),
                 hybrid: new ImageLayer(Union3D, app, LAYER_OPT.hybrid),
                 osm: new ImageLayer(Union3D, app, LAYER_OPT.osm),
-                google: new ImageLayer(Union3D, app, LAYER_OPT.google),
-                emapsat: new ImageLayer(Union3D, app, LAYER_OPT.emapsat),
-                emapbase: new ImageLayer(Union3D, app, LAYER_OPT.emapbase),
 
                 //고도레이어
                 korea_terrain: new HeightLayer(Union3D, app, LAYER_OPT.korea_terrain)
@@ -340,14 +312,14 @@ export async function initialize(context) {
             }
 
             function createU3fSubLayer(version, info, config) {
-                const options = Object.assign({}, info, config.options, {
+                const options = resolveDataProxyOptions(Object.assign({}, info, config.options, {
                     name: info.name + '_u3f_' + version.replace('.', '_'),
                     basename: info.basename || info.fileName || info.name,
                     baseurl: info.baseUrl,
                     useproxy: info.useproxy === true,
                     minlevel: info.minlevel ?? info.metaData?.minLevel ?? config.minlevel,
                     maxlevel: info.maxlevel ?? info.metaData?.maxLevel ?? config.maxlevel
-                });
+                }), window.location.origin);
                 return app.create3DFModelLayer(options);
             }
 
@@ -419,21 +391,6 @@ export async function initialize(context) {
                 window.modelayers = {};
                 window.metalayers = {};
             };
-
-            function createEmapBaseLayer(name) {
-                let opt = {
-                    name: name
-                    , useProxy: true
-                }
-                opt = Object.assign(opt, {
-                    reverseY: true
-                    , useproxy: true
-                    , url: "http://mapapi.ngii.go.kr:8013/openapi/Gettile.do"
-                    , xyorder: "xy"
-                });
-
-                return app.createEmapBaseLayer(opt);
-            }
 
         };
 

@@ -7,7 +7,6 @@ import {UDEF} from "@union3d/core/UDEF";
 import {UMesh} from "@union3d/core/mesh/UMesh";
 import {UGroup} from "@union3d/core/UGroup";
 import {U3dSelect} from "@union3d/select/U3dSelect";
-import {U3DTilesMesh} from "@union3d/core/mesh/U3DTilesMesh";
 import {U3dEvent} from "@union3d/event/U3dEvent";
 import {INTERNAL} from '@union3d/analy/UAnalyAverageHeight.internal';
 

@@ -91,6 +91,8 @@ class U3dModelTilesLayer extends U3dModelLayer {
     _materialStateMap = new WeakMap();
 
     #stopUpdate = false;
+    // 중지는 마지막 표시를 유지한다. 실제로 범위를 벗어난 경우에만 복귀용 루트를 복원한다.
+    #outsideView = true;
     #scaledHeightOffset = 0; //3857스케일 적용된 heightOffset
     /**
      * 타일 해제 횟수입니다. 같은 타일을 즉시 재사용하면 disposed는 false로 돌아오지만,
@@ -100,6 +102,13 @@ class U3dModelTilesLayer extends U3dModelLayer {
      * @type {WeakMap<object, number>}
      */
     #contentRevisions = new WeakMap();
+    /**
+     * 최종 요청 URL별 외부 타일셋 원본. 최근 사용한 항목이 뒤에 온다.
+     * @type {Map<string, ArrayBuffer>}
+     */
+    #externalJsonBuffers = new Map();
+    /** 보관 중인 원본의 바이트 합계. 파싱된 타일·부모·메시는 보관하지 않는다. */
+    #externalJsonBytes = 0;
     /**
      * 콘텐츠 캐시의 최대 항목 수입니다.
      *
@@ -386,8 +395,9 @@ class U3dModelTilesLayer extends U3dModelLayer {
 
     /**
      * 자동 타일 갱신의 중지 여부를 설정합니다.
+     * 앱의 갱신 중지와 별도로 이 레이어의 탐색·신규 요청을 보류하며 진행 중 작업은 완료할 수 있습니다.
      *
-     * @param {boolean} [stop=false] true이면 이후 update 호출에서 탐색을 건너뜁니다.
+     * @param {boolean} [stop=false] true이면 이후 탐색과 신규 요청을 보류합니다.
      */
     setStopUpdate(stop = false) {
         this.#stopUpdate = stop;
@@ -417,6 +427,7 @@ class U3dModelTilesLayer extends U3dModelLayer {
     /**
      * 매 프레임 타일셋의 가시 범위와 갱신 주기를 확인해 3D Tiles 트리를 탐색·갱신합니다. <br>
      * 앱은 `drawArg` 하나만 넘기며, 내부에서 갱신 주기를 무시해야 할 때 `force`를 `true`로 호출합니다.
+     * 앱 또는 레이어의 갱신 중지 중에는 현재 타일을 유지하고 재개할 다음 선택을 남깁니다.
      *
      * @override
      *
@@ -427,9 +438,13 @@ class U3dModelTilesLayer extends U3dModelLayer {
     update(drawArg, curTime, force = false) {
         const self = this;
 
+        if (self.isStopUpdate() || self._drawArg?.isStopUpdate?.()) {
+            // 재개 시 같은 카메라 위치도 새로 선택하고 기존 타일은 그대로 둡니다.
+            self._prevPostion = undefined;
+            return;
+        }
         if (
             self._disposed
-            || self.isStopUpdate()
             || !self.isInitialized()
             || !self._initializedJson
             || !defined(self._drawArg)
@@ -455,15 +470,9 @@ class U3dModelTilesLayer extends U3dModelLayer {
         const contentBox = INTERNAL.contentOffsetBox(self._box3, contentOffsetContext);
         const contentSphere = INTERNAL.contentOffsetSphere(self._sphere, contentOffsetContext);
         self._contentOffsetBoundsDirty = false;
-        if (!self._drawArg.intersectsBox(contentBox) || contentSphere.distanceToPoint(curPosition) > limit) {
-            // 비동기 후처리가 이 프레임보다 먼저 요청을 정리했어도 복귀는 새 탐색입니다.
-            // 비어 있는 트리는 순회하지 않고 위치 비교 기준만 무효화합니다.
-            self._prevPostion = undefined;
-            // 화면 밖으로 완전히 벗어난 경우에는 캐시 등록 전인 진행 요청도 제거해야 네트워크 슬롯과
-            // 파서 작업이 현재 화면에 필요 없는 타일에 계속 사용되지 않습니다.
-            if (self._dataCache.length() > 0 || self._activeTileContentRequests.size > 0) {
-                self.removeAllTiles();
-            }
+        const outside = !self._drawArg.intersectsBox(contentBox) || contentSphere.distanceToPoint(curPosition) > limit;
+        const enteredView = self._updateTileView(outside, true);
+        if (outside) {
             self._checkTime.updateTime(self._updateCycleTime);
             return;
         }
@@ -483,7 +492,10 @@ class U3dModelTilesLayer extends U3dModelLayer {
             const rootChild = rootChildren[i];
             // 루트 자체가 콘텐츠인 단일 타일은 자식 배열 없이 직접 탐색합니다.
             // 로딩 집계는 별도 최상위 컨테이너에 두어 자기 자신을 부모로 사용하지 않습니다.
-            if (rootChild.content) {
+            if (rootChild.content || rootChild.contents?.length) {
+                // 첫 복귀 프레임에도 외벽이 보이도록 상세 선택의 비동기 완료 전에 복원한다.
+                if (enteredView && rootChild.contents?.length && rootChild.userData.meshes?.length)
+                    self.addGroup(rootChild);
                 self._rootTileSet.loadCount = 0;
                 self._rootTileSet.loadList = [rootChild];
                 self.searchTiles(rootChild, self._rootTileSet, updateId, true, checkContext);
@@ -529,6 +541,11 @@ class U3dModelTilesLayer extends U3dModelLayer {
             tile.viewBox.getBoundingSphere(tile.worldSphere);
 
             tile.worldSphere.center.z = tile.worldSphere.center.z + self.#scaledHeightOffset;
+            if (tile.type === TILES_TYPE.GLB || tile.contents?.some(content => content.type === TILES_TYPE.GLB)) {
+                tile.viewBox.min.z += self.#scaledHeightOffset;
+                tile.viewBox.max.z += self.#scaledHeightOffset;
+                tile.viewBox.center?.();
+            }
         }
     }
 
@@ -873,7 +890,7 @@ class U3dModelTilesLayer extends U3dModelLayer {
         if (!object) object = this._rootTileSet;
         if (!object.children) return;
         for (let child of object.children) {
-            if (child.content && child.content.uri && child.content.uri === uri)
+            if ((child.content?.uri && child.content.uri === uri) || child.contents?.some(content => content.uri === uri))
                 return child;
             else if (child.userData && child.userData.meshes && child.userData.meshes.length > 0 && child.userData.meshes[0].uuid === uri) {
                 return child;
@@ -935,7 +952,7 @@ class U3dModelTilesLayer extends U3dModelLayer {
 
     /**
      * 초기화된 레이어의 높이 이동량(offset)을 바꾸고 표시 경계를 이동합니다. <br>
-     * 0은 적용하지 않으며 초기화 전에는 오류 로그를 남기고 끝냅니다.
+     * 직접 GLB는 로드된 콘텐츠와 선택 경계를 함께 이동하며 0으로 복원할 수 있습니다.
      *
      * @param {number} offset 높이 이동량(미터)
      */
@@ -946,20 +963,70 @@ class U3dModelTilesLayer extends U3dModelLayer {
             return;
         }
 
-        if (Number(offset)) {
-            self._box3.min.z = self._box3.min.z - self.#scaledHeightOffset;
-            self._box3.max.z = self._box3.max.z - self.#scaledHeightOffset;
+        if (!self._rootTileSet || self._disposed) return;
+        if (typeof offset !== 'number' && !(typeof offset === 'string' && String(offset).trim())) return;
+        const height = Number(offset);
+        if (!Number.isFinite(height) || height === self._heightOffset) return;
+        const bounds = new Set();
+        const roots = new Set();
+        // 외부 JSON은 열기 전까지 콘텐츠 형식을 알 수 없습니다. 직접 GLB가 있거나
+        // 아직 열지 않은 외부 JSON으로 이어지는 경로만 선택 경계 갱신 대상으로 모읍니다.
+        const collect = tile => {
+            const isGLB = tile.type === TILES_TYPE.GLB || tile.contents?.some(content => content.type === TILES_TYPE.GLB);
+            for (const part of tile.userData?.pendingContents?.parts ?? []) {
+                if (part.type === TILES_TYPE.GLB) {
+                    for (const mesh of part.userData.meshes ?? []) roots.add(mesh);
+                }
+            }
+            let affected = isGLB || (tile.type === TILES_TYPE.JSON && !tile.children?.length);
+            for (const child of tile.children ?? []) {
+                if (collect(child)) affected = true;
+            }
+            if (affected) {
+                if (tile.viewBox) bounds.add(tile);
+                // 외부 JSON을 해제하면 원래 노드가 같은 자리에 복귀합니다.
+                if (tile.originalTile?.viewBox) bounds.add(tile.originalTile);
+            }
+            if (isGLB) {
+                for (const mesh of tile.userData.meshes ?? []) {
+                    if (tile.type === TILES_TYPE.GLB || mesh.userData._objectType === TILES_TYPE.GLB) roots.add(mesh);
+                }
+            }
+            return affected;
+        };
+        const hasGLBPath = collect(self._rootTileSet);
+        // 표시 트리와 캐시가 공유하는 장면 루트도 한 번만 이동합니다.
+        for (const entry of self._dataCache.values()) {
+            for (const mesh of entry.meshes ?? []) {
+                if (mesh.userData._objectType === TILES_TYPE.GLB) roots.add(mesh);
+            }
+        }
+        if (height === 0 && !hasGLBPath && !roots.size) return;
+        const center = self._box3.getCenter(new THREE.Vector3());
+        const scaled = height / UMathEngine.getRealScaleAtGoogle(center);
+        const delta = scaled - self.#scaledHeightOffset;
+        self._heightOffset = height;
+        self.#scaledHeightOffset = scaled;
+        self._box3.min.z += delta;
+        self._box3.max.z += delta;
+        self._box3.getBoundingSphere(self._sphere);
 
-            self._heightOffset = Number(offset);
-            const center = new THREE.Vector3();
-            self._box3.getCenter(center);
-            const googleScale = 1 / UMathEngine.getRealScaleAtGoogle(center);
-            self.#scaledHeightOffset = self._heightOffset * googleScale;
-
-            self._box3.min.z = self._box3.min.z + self.#scaledHeightOffset;
-            self._box3.max.z = self._box3.max.z + self.#scaledHeightOffset;
-
-            self._box3.getBoundingSphere(self._sphere);
+        for (const tile of bounds) {
+            if (tile.type === TILES_TYPE.GLB || tile.contents?.some(content => content.type === TILES_TYPE.GLB)) {
+                tile.viewBox.min.z += delta;
+                tile.viewBox.max.z += delta;
+                tile.viewBox.center?.();
+            }
+            tile.worldSphere.center.z += delta;
+        }
+        for (const root of roots) {
+            root.position.z += delta;
+            root.matrix.elements[14] = root.position.z;
+            root.matrixWorldNeedsUpdate = true;
+        }
+        if (hasGLBPath || roots.size) {
+            self._prevPostion = undefined;
+            self._app?.forceUpdate();
         }
     }
 
@@ -1136,7 +1203,7 @@ class U3dModelTilesLayer extends U3dModelLayer {
     }
 
     /**
-     * 캐시(cache)의 메시 자원을 삭제하고 저장 목록을 비웁니다.
+     * 메시 자원을 삭제하고 외부 JSON 원본과 용량 집계를 함께 비웁니다.
      *
      */
     clearCache() {
@@ -1154,6 +1221,54 @@ class U3dModelTilesLayer extends U3dModelLayer {
         }
 
         self._dataCache.clear();
+        self.#externalJsonBuffers.clear();
+        self.#externalJsonBytes = 0;
+    }
+
+    /**
+     * 화면 이탈·숨김 때 캐시, 진행 요청, 캐시에서 밀려난 루트 메시까지 정리 대상으로 확인합니다.
+     * @returns {boolean} 정리할 자원의 존재 여부
+     * @ignore
+     */
+    _hasTileResources() {
+        return this._dataCache.length() > 0 || this._activeTileContentRequests.size > 0 || this.#externalJsonBuffers.size > 0
+            || !!this._rootTileSet?.children?.[0]?.userData?.meshes?.length;
+    }
+
+    /**
+     * 표시 범위를 벗어나면 마지막 탐색에서 선택한 하위 트리를 한 번 정리합니다.
+     * @param {boolean} outside 화면·거리 범위 밖이거나 레이어를 명시적으로 숨겼으면 true
+     * @param {boolean} [keepReplaceRoot=false] 화면 복귀에 사용할 모델의 다중 REPLACE 루트를 보관할지 여부
+     * @returns {boolean} 범위 안으로 들어와 다시 표시할 시점이면 true
+     * @ignore
+     */
+    _updateTileView(outside, keepReplaceRoot = false) {
+        const wasOutside = this.#outsideView;
+        this.#outsideView = outside;
+        if (!outside) return wasOutside;
+
+        this._prevPostion = undefined;
+        if (!this._rootTileSet) return false;
+        const root = this._rootTileSet.children[0];
+        if (keepReplaceRoot && root?.contents?.length && root.userData.meshes?.length && root.refine === 'REPLACE') {
+            if (!wasOutside) {
+                // 완성된 외형은 장면에서 분리해 보관하고, 상세 타일은 이탈 시점에 해제한다.
+                this.updateCancel();
+                this.removeGroup(root);
+                for (const child of root.children ?? []) this.disposeTile(child);
+                const key = root.userData.meshCacheKey;
+                const coarse = this._dataCache.get(key);
+                this._dataCache.delete(key);
+                this.clearCache();
+                if (coarse) this._dataCache.put(key, coarse);
+                root.complete = UDEF.TILES_STATE._END;
+            }
+        } else if (!wasOutside || this._hasTileResources()) {
+            // 직전 탐색의 자식 메시는 캐시 예산을 넘거나 로드 이벤트 처리 중일 수 있다.
+            // 첫 이탈은 캐시와 무관하게 정리하고, 계속 범위 밖이면 잔여 자원이 있을 때만 순회한다.
+            this.removeAllTiles();
+        }
+        return false;
     }
 
     /**
@@ -1193,6 +1308,10 @@ class U3dModelTilesLayer extends U3dModelLayer {
      */
     searchTiles(tile, parent, updateId, isFirst = true, checkContext = this.#createCheckContext(undefined, updateId)) {
         const self = this;
+        if (self.isStopUpdate() || self._drawArg?.isStopUpdate?.()) {
+            self._prevPostion = undefined;
+            return;
+        }
         if (self._disposed || parent.disposed || self.isCancel(updateId)) return;
 
         if (!defined(tile.viewBox))
@@ -1222,9 +1341,11 @@ class U3dModelTilesLayer extends U3dModelLayer {
                     if (workedTile.complete === UDEF.TILES_STATE._END)
                         self.addGroup(workedTile);
                     workedTile.loadList = results;
-                    for (let child of results) {
+                    // REPLACE 묶음은 외형 전체가 준비되어야 교체할 수 있다. ADD 자식은 각각 시야를 검사한다.
+                    const checkChildBounds = isFirst && !(workedTile.contents?.length && workedTile.refine === UDEF.TILE_REFINE.REPLACE);
+                    for (const child of results) {
                         if (!isCurrent()) return;
-                        self.searchTiles(child, workedTile, updateId, isFirst, checkContext);
+                        self.searchTiles(child, workedTile, updateId, checkChildBounds, checkContext);
                     }
 
                 } else {
@@ -1247,13 +1368,18 @@ class U3dModelTilesLayer extends U3dModelLayer {
             request.then((workedTile) => { //같은 레벨 형제들 까지 다 완료 되면
                 if (!isCurrent() || workedTile.disposed) return;
                 const results = [];
+                // 부모 외형을 표시하는 동안에는 손자 메시가 먼저 붙지 않아야 한다.
+                // 느린 형제 하나를 기다리는 동안 같은 면을 두 번 그리는 것을 막는다.
+                const refineAfterSwap = parent.contents?.length && parent.visible;
                 workedTile.loadCount = 0;
                 // REPLACE 방식도 같은 updateId 안에서는 동일한 판정 기준을 유지한다.
                 if (self.checkTileDepth(workedTile, 3, results, checkContext)) {
                     workedTile.loadList = results;
-                    for (let child of results) {
-                        if (!isCurrent()) return;
-                        self.searchTiles(child, workedTile, updateId, isFirst, checkContext);
+                    if (!refineAfterSwap) {
+                        for (const child of results) {
+                            if (!isCurrent()) return;
+                            self.searchTiles(child, workedTile, updateId, isFirst, checkContext);
+                        }
                     }
                 } else {
                     workedTile.loadList = undefined;
@@ -1280,6 +1406,15 @@ class U3dModelTilesLayer extends U3dModelLayer {
                         }
 
                         self.removeGroupUpTree(workedTile, parent.parent);
+                    }
+                    if (refineAfterSwap) {
+                        for (const sibling of parent.loadList) {
+                            const ready = self.#getReplaceTile(sibling);
+                            for (const child of ready.loadList ?? []) {
+                                if (!isCurrent()) return;
+                                self.searchTiles(child, ready, updateId, false, checkContext);
+                            }
+                        }
                     }
                 }
             }, () => {
@@ -1381,6 +1516,18 @@ class U3dModelTilesLayer extends U3dModelLayer {
      * @returns {boolean} 시작 타일의 판정이 통과하면 true
      */
     checkTileDepth(tile, depth = 2, results = [], checkContext) {
+        // 분할된 외형을 교체할 때 빈 경계 노드를 완료된 대체 메시로 세면
+        // 그 아래 파일이 도착하기 전에 부모 외벽이 사라진다. 실제 콘텐츠가 있는
+        // 다음 단계까지만 모으고 모든 형제가 준비된 뒤 기존 REPLACE 전환을 사용한다.
+        if (tile.contents?.length && tile.refine === 'REPLACE') {
+            if (!this.checkTile(tile, undefined, checkContext) || !tile.children?.length) return false;
+            const collect = node => {
+                if (node.type !== TILES_TYPE.BOUND) results.push(node);
+                else for (const child of node.children ?? []) collect(child);
+            };
+            for (const child of tile.children) collect(child);
+            return results.length > 0;
+        }
         // 현재 판정 문맥으로 후보 타일을 기존 결과 배열에 추가합니다.
         return INTERNAL.checkTileDepth(this, tile, depth, results, checkContext);
     }
@@ -1388,9 +1535,7 @@ class U3dModelTilesLayer extends U3dModelLayer {
     /**
      * 원본 콘텐츠 URL에 현재 레이어의 프록시와 API 키를 결합합니다.
      *
-     * 다운로드를 시작할 때 만든 이 값을 요청 상태에 저장하고, `disposeTile()`에서도 동일한 값을 사용합니다. <br>
-     * 원본 URL로 요청하고 다른 URL로 취소를 조회하던 기존 불일치를 제거하며, 하위 레이어가 별도의 URL <br>
-     * 조합 규칙이 필요할 때 오버라이드할 수 있도록 `_` 메서드로 제공합니다.
+     * 로더에 전달할 주소와 외부 JSON 원본의 캐시 키로 사용합니다.
      *
      * @param {string} sourceUrl 타일 JSON에서 계산한 원본 콘텐츠 URL
      * @returns {string} UFileLoader에 전달할 최종 요청 URL
@@ -1450,7 +1595,7 @@ class U3dModelTilesLayer extends U3dModelLayer {
      *
      * 오래된 callback이 같은 타일의 후속 상태를 지우지 않도록 Map과 `tile.work`는 객체 identity가 <br>
      * 일치할 때만 제거합니다. <br>
-     * 네트워크 오류는 타일 dispose와 구분하며 여기에서 `abort()`를 호출하지 <br>
+     * 네트워크 오류는 타일 dispose와 구분하며 여기에서 소비자를 취소하지 <br>
      * 않습니다. <br>
      * 실제 네트워크 중단 권한은 `_cancelTileContentRequest()`에만 둡니다.
      *
@@ -1474,11 +1619,8 @@ class U3dModelTilesLayer extends U3dModelLayer {
     /**
      * 타일이 실제로 폐기되는 시점에 해당 타일의 다운로드·파싱 파이프라인을 취소합니다.
      *
-     * 큐에 대기 중인 work는 비활성화하고, 다운로드 중이면 요청 상태에 저장한 최종 `requestUrl`로 <br>
-     * `UFileLoader.abort()`를 호출합니다. <br>
-     * 이 abort는 UFileLoader의 URL 공유 callback 전체를 중단하므로 <br>
-     * 카메라 세대 변경에서는 절대 호출하지 않고 `disposeTile()`·clear·refresh·dispose 수명주기에서만 <br>
-     * 호출합니다. <br>
+     * 대기 중인 작업은 비활성화하고, 다운로드 중이면 이 요청의 콜백 ID로 구독을 해제합니다. <br>
+     * 로더는 같은 다운로드의 마지막 소비자가 사라질 때 네트워크를 중단합니다. <br>
      * 진행 중인 파서는 즉시 중단할 수 없지만 `cancelled` 표시와 Map 제거로 완료 결과 적용을 <br>
      * 차단합니다.
      *
@@ -1487,6 +1629,17 @@ class U3dModelTilesLayer extends U3dModelLayer {
      */
     _cancelTileContentRequest(tile) {
         if (!tile) return false;
+        const batch = tile.userData?.pendingContents;
+        if (batch) {
+            delete tile.userData.pendingContents;
+            for (const part of batch.parts) {
+                part.disposed = true;
+                this._cancelTileContentRequest(part);
+                for (const mesh of part.userData.meshes ?? []) this.deleteMesh(mesh);
+            }
+            batch.promise.reject(tile);
+            return true;
+        }
         const state = this._activeTileContentRequests.get(tile.id);
         if (!state || state.cancelled || state.settled) return false;
 
@@ -1494,11 +1647,9 @@ class U3dModelTilesLayer extends U3dModelLayer {
         state.work?.setActive(false);
         tile.failMsg = '타일 작업 취소됨: ' + state.updateId;
 
-        // UFileLoader.loading은 URL을 전역 공유하므로 이 호출은 같은 URL의 callback 전체를 중단합니다.
-        // 그 전역 소유권 개선은 별도 작업 범위이며, 여기서는 사용자가 확정한 "타일 dispose = 전부 취소"
-        // 정책에 따라 실제 요청 URL이 로딩 중일 때만 한 번 abort를 전달합니다.
-        if (state.networkStarted && !state.networkCompleted && this._loader.isLoading(state.requestUrl)) {
-            this._loader.abort(state.requestUrl);
+        // 네트워크를 공유하는 다른 타일의 소비자와 컨트롤러는 로더가 관리한다.
+        if (state.networkStarted && !state.networkCompleted) {
+            this._loader.cancelById(state.callbackId);
         }
 
         this._finishTileContentRequest(state, 'reject', tile);
@@ -1521,7 +1672,21 @@ class U3dModelTilesLayer extends U3dModelLayer {
     }
 
     /**
+     * 실패 단계와 원본 타일을 함께 기록합니다. 프록시 주소나 인증 쿼리는 로그에 덧붙이지 않습니다.
+     *
+     * @param {string} stage 오류를 발견한 처리 단계
+     * @param {import('@U3DTileset').U3DTileset} tile 해당 콘텐츠 타일
+     * @param {unknown} error 로더·파서·캐시가 전달한 실패 사유
+     */
+    #logTileError(stage, tile, error) {
+        const uri = tile.content?.uri || tile.userData?.url || tile.id;
+        console.error(`타일 ${stage} 오류`, String(uri).split(/[?#]/, 1)[0],
+            error instanceof Error ? error.message : error ?? '상세 사유 없음');
+    }
+
+    /**
      * 타일 콘텐츠 다운로드·파싱 작업을 예약하거나 동일 타일의 기존 작업을 새 탐색 세대에 연결합니다.
+     * 갱신 중지 중 새 호출은 취소 결과로 끝내며 이미 실행 중인 다운로드·파싱은 취소하지 않습니다.
      *
      * @param {import('@U3DTileset').U3DTileset} tile 대상 타일
      * @param {string | number} updateId 현재 탐색 세대 ID
@@ -1530,7 +1695,9 @@ class U3dModelTilesLayer extends U3dModelLayer {
     addRequestQueue(tile, updateId) {
         const self = this;
 
-        if (self._disposed || self.isCancel(updateId)) {
+        const stopped = self.isStopUpdate() || self._drawArg?.isStopUpdate?.();
+        if (stopped) self._prevPostion = undefined;
+        if (self._disposed || self.isCancel(updateId) || stopped) {
             const cancelledPromise = deferredPromise();
             tile.failMsg = '작업 취소됨: ' + updateId; //failMsg는 삭제 예정
             cancelledPromise.reject(tile);
@@ -1545,11 +1712,25 @@ class U3dModelTilesLayer extends U3dModelLayer {
             return completedPromise;
         }
 
-        let url = tile.userData.url || tile.userData.uri;
-        if (!url || url === '') {
+        const multiple = tile.contents?.length > 0;
+        const batch = tile.userData.pendingContents;
+        if (batch) {
+            for (const part of batch.parts) {
+                const state = self._activeTileContentRequests.get(part.id);
+                if (state) self._adoptTileContentRequest(state, updateId);
+            }
+            return batch.promise;
+        }
+        // 외부 JSON을 다시 펼치면 런타임 ID가 바뀐다. 부모 슬롯과 파일 목록으로
+        // 배치를 식별하고 해제 때는 트리에서 분리된 뒤에도 같은 키를 사용한다.
+        if (multiple) {
+            tile.userData.meshCacheKey ??= JSON.stringify([this.#getTilePath(tile), tile.baseURL, tile.contents.map(content => content.uri)]);
+        }
+        let cacheKey = tile.userData.meshCacheKey ?? (tile.userData.url || tile.userData.uri);
+        if (!cacheKey) {
             if (tile.content && (tile.content.uri || tile.content.url)) {
-                url = tile.baseURL + (tile.content.uri || tile.content.url);
-                tile.userData.url = url;
+                cacheKey = tile.baseURL + (tile.content.uri || tile.content.url);
+                tile.userData.url = cacheKey;
             } else if (tile.type === TILES_TYPE.BOUND) {
                 // 경계 전용 타일도 일반 콘텐츠처럼 새 탐색에서 재사용할 수 있어야 합니다.
                 // URL 없는 분기는 아래의 공통 복원 지점에 도달하지 않으므로 완료 전에 복원합니다.
@@ -1560,6 +1741,7 @@ class U3dModelTilesLayer extends U3dModelLayer {
             } else {
                 const invalidUrlPromise = deferredPromise();
                 tile.failMsg = 'URL 없음: ' + updateId;
+                self.#logTileError('다운로드', tile, '콘텐츠 URL이 없습니다.');
                 invalidUrlPromise.reject(tile);
                 return invalidUrlPromise;
             }
@@ -1568,7 +1750,7 @@ class U3dModelTilesLayer extends U3dModelLayer {
 
         const activeState = self._activeTileContentRequests.get(tile.id);
         if (activeState && !activeState.cancelled && !activeState.settled) {
-            if (activeState.sourceUrl === url) {
+            if (activeState.sourceUrl === cacheKey) {
                 return self._adoptTileContentRequest(activeState, updateId);
             }
 
@@ -1587,18 +1769,23 @@ class U3dModelTilesLayer extends U3dModelLayer {
         const isCurrentContent = () => !self._disposed && !tile.disposed
             && self.#contentRevisions.get(tile) === contentRevision;
         promise.then((workedTile) => {
-            if (!isCurrentContent() || workedTile.disposed) return;
+            // 외부 JSON은 하위 요청의 완료만 전달합니다. 이벤트와 캐시는 실제 콘텐츠 소유자가 한 번 반영합니다.
+            if (workedTile !== tile || !isCurrentContent()) return;
             if (workedTile.userData.meshes) {
                 if (workedTile.userData.unitMeshes) {
-                    for (let mesh of workedTile.userData.unitMeshes) {
-                        if (!isCurrentContent() || workedTile.disposed) return;
-                        self.dispatchEvent({ type: U3dEvent.MESH.LOADED, data: mesh });
+                    try {
+                        for (let mesh of workedTile.userData.unitMeshes) {
+                            if (!isCurrentContent()) return;
+                            self.dispatchEvent({ type: U3dEvent.MESH.LOADED, data: mesh });
+                        }
+                    } catch (error) {
+                        self.#logTileError('메시 로드 이벤트', tile, error);
+                        return;
                     }
                 }
 
-                if (!isCurrentContent() || workedTile.disposed) return;
-                const workedUrl = workedTile.userData.url;
-                if (!self._dataCache.has(workedUrl)) {
+                if (!isCurrentContent()) return;
+                if (!self._dataCache.has(cacheKey)) {
                     const cacheValue = {
                         byteLength: workedTile.userData.meshes.byteLength,
                         meshes: workedTile.userData.meshes
@@ -1606,15 +1793,17 @@ class U3dModelTilesLayer extends U3dModelLayer {
                     if (workedTile.userData.unitMeshes) {
                         cacheValue.unitMeshes = workedTile.userData.unitMeshes;
                     }
-                    self._dataCache.put(workedUrl, cacheValue);
+                    self._dataCache.put(cacheKey, cacheValue);
                 }
             }
+        }, () => {
+            // 요청 거부는 호출자에게 그대로 전달됩니다. 실패한 요청은 캐시 반영 대상이 아닙니다.
         }).catch(error => {
-            if (error !== tile && !self._disposed) console.error('타일 캐시 반영 중 오류가 발생했습니다.', error);
+            self.#logTileError('캐시 반영', tile, error);
         });
         // /////////////////////////////////////// 캐쉬 입력
 
-        const cacheValue = self._dataCache.get(url);
+        const cacheValue = self._dataCache.get(cacheKey);
         if (cacheValue) {
             tile.userData.meshes = cacheValue.meshes;
             for (let mesh of tile.userData.meshes) {
@@ -1641,6 +1830,76 @@ class U3dModelTilesLayer extends U3dModelLayer {
             tile.work.setActive(false);
         }
 
+        if (multiple) {
+            self.#queueContents(tile, updateId, promise);
+        } else {
+            self.#queueFile(tile, cacheKey, updateId, promise);
+        }
+        return promise;
+    }
+
+    /**
+     * 외부 타일셋이 같은 부모 슬롯에 복원되면 동일한 루트 기준 배치 경로를 돌려준다.
+     * @param {import('@U3DTileset').U3DTileset} tile 현재 트리에 연결된 콘텐츠 타일
+     * @returns {number[]} 루트부터 해당 타일까지의 자식 순번
+     */
+    #getTilePath(tile) {
+        const path = [];
+        for (let node = tile; node.parent; node = node.parent) {
+            const index = node.parent.children.indexOf(node);
+            if (index < 0) throw new Error('현재 타일 계층에 등록되지 않은 콘텐츠의 배치 경로를 찾을 수 없습니다.');
+            path.push(index);
+        }
+        return path.reverse();
+    }
+
+    // 파일별로 큐 슬롯을 사용하되, 모두 준비된 순간에만 한 타일의 결과로 공개한다.
+    #queueContents(tile, updateId, promise) {
+        const parts = tile.contents.map((content, index) => ({
+            id: UDEF.createUUID(), content, type: content.type, userData: {},
+            contentOwner: tile, contentIndex: index, parent: tile.parent, refine: tile.refine,
+            gltfUpAxis: tile.gltfUpAxis, transform: tile.transform,
+            _worldFromLocalTransform: tile._worldFromLocalTransform, worldBox: tile.worldBox,
+            geometricError: tile.geometricError, level: tile.level
+        }));
+        const batch = {parts, promise};
+        tile.userData.pendingContents = batch;
+        tile.complete = UDEF.TILES_STATE._DOWNLOADING;
+        const requests = parts.map(part => {
+            const request = deferredPromise();
+            const uri = part.content.uri;
+            const url = this.#isAbsolutePath(uri) || uri.startsWith('/') ? uri : tile.baseURL + uri;
+            this.#queueFile(part, url, updateId, request);
+            return request;
+        });
+        Promise.all(requests).then(() => {
+            if (tile.userData.pendingContents !== batch) return;
+            const meshes = [], unitMeshes = [];
+            let byteLength = 0;
+            for (const part of parts) {
+                for (const mesh of part.userData.meshes ?? []) {
+                    meshes.push(mesh);
+                    byteLength += mesh.byteLength;
+                }
+                for (const mesh of part.userData.unitMeshes ?? []) {
+                    mesh._tileset = tile;
+                    unitMeshes.push(mesh);
+                }
+            }
+            Object.assign(meshes, {byteLength});
+            tile.userData.meshes = meshes;
+            tile.userData.unitMeshes = unitMeshes;
+            delete tile.userData.pendingContents;
+            tile.complete = UDEF.TILES_STATE._END;
+            promise.resolve(tile);
+        }).catch(() => {
+            if (tile.userData.pendingContents === batch) this._cancelTileContentRequest(tile);
+        });
+    }
+
+    // 단일 파일의 다운로드와 파싱에는 기존 큐의 동시 실행 한도와 취소 절차를 사용한다.
+    #queueFile(tile, url, updateId, promise) {
+        const self = this;
         const requestUrl = self._createTileContentRequestUrl(url);
         /** @type {ModelTileContentRequestState} */
         const state = {
@@ -1649,7 +1908,8 @@ class U3dModelTilesLayer extends U3dModelLayer {
             sourceUrl: url,
             requestUrl: requestUrl,
             updateId: updateId,
-            callbackId: tile.id + ':' + updateId,
+            // 같은 세대에서도 취소 직후 새 다운로드가 시작될 수 있다. 이 ID의 수명은 요청 하나다.
+            callbackId: UDEF.createUUID(),
             promise: promise,
             phase: 'queued',
             cancelled: false,
@@ -1677,43 +1937,48 @@ class U3dModelTilesLayer extends U3dModelLayer {
             }
         };
 
-        const callback = function(info) {
-            // WorkProcess에는 파싱 완료가 아니라 네트워크 완료 시점에 settle되는 slotDone을
-            // 반환합니다. 다운로드 슬롯을 파서 큐 대기·실행까지 점유하면 같은 슬롯 수로 처리할
-            // 수 있는 동시 다운로드가 파싱 시간만큼 줄어들기 때문이며, 파서 동시 실행은
-            // _workProcess2가 별도로 제한합니다. 타일 파이프라인 완료는 기존 공유 Promise가
-            // 그대로 담당합니다.
-            const slotDone = deferredPromise();
-            self.#processQueue(info, slotDone).then((workedTile) => {
-                const requestState = info.requestState;
-                // JSON 해석과 이 콜백 사이에도 취소·타일 교체가 가능합니다. 이미 폐기된
-                // 결과로 addRequestQueue를 호출하면 disposed를 풀고 다운로드를 되살리게 됩니다.
-                if (self._disposed || self._isTileContentRequestCancelled(info) || workedTile.disposed) {
-                    self._finishTileContentRequest(requestState, 'reject', info.tile);
-                    return;
+        /** @type {ModelTileContentQueueInfo} */
+        const queueInfo = { url, tile, updateId, requestState: state };
+        state.queueInfo = queueInfo;
+        /** @param {import('@U3DTileset').U3DTileset} failedTile */
+        const reject = failedTile => self._finishTileContentRequest(state, 'reject', failedTile);
+        /** @param {import('@U3DTileset').U3DTileset} workedTile */
+        const resolve = workedTile => {
+            // 캐시 적중과 다운로드 완료 모두 현재 요청만 하위 콘텐츠를 연결할 수 있다.
+            if (self._disposed || self._isTileContentRequestCancelled(queueInfo) || workedTile.disposed) {
+                reject(tile);
+            } else if (tile.type === TILES_TYPE.JSON && workedTile.type !== TILES_TYPE.BOUND) {
+                workedTile.updateId = state.updateId;
+                self.addRequestQueue(workedTile, state.updateId).then(
+                    child => self._finishTileContentRequest(state, 'resolve', child), reject);
+            } else {
+                self._finishTileContentRequest(state, 'resolve', workedTile);
+            }
+        };
+        const cached = tile.type === TILES_TYPE.JSON && !tile.contentOwner && self.#externalJsonBuffers.get(requestUrl);
+        if (cached) {
+            self.#externalJsonBuffers.delete(requestUrl);
+            self.#externalJsonBuffers.set(requestUrl, cached);
+            // 탐색 중인 부모의 children을 동기적으로 교체하지 않는다. 그 사이 취소된 요청은
+            // 원본을 펼치지 않고, 새 탐색이 승계한 요청은 최신 세대로 하위 콘텐츠를 연결한다.
+            queueMicrotask(() => {
+                if (self._isTileContentRequestCancelled(queueInfo)) return;
+                try {
+                    resolve(self.#expandExternalJson(cached, tile, url));
+                } catch (error) {
+                    tile.failMsg = '타일 콘텐츠 처리 실패: ' + state.updateId;
+                    self.#logTileError('파싱', tile, error);
+                    reject(tile);
                 }
-                if (requestState.tile.type === TILES_TYPE.JSON && workedTile.type !== TILES_TYPE.BOUND) {
-                    // 외부 tileset JSON이 실제 콘텐츠 타일로 교체되면 교체된 타일도 현재 최신 세대에
-                    // 연결합니다. 이후 세대가 교체 타일을 선택하면 그 하위 요청 역시 동일하게 승계됩니다.
-                    workedTile.updateId = requestState.updateId;
-                    self.addRequestQueue(workedTile, requestState.updateId).then((workedTile2) => {
-                        self._finishTileContentRequest(requestState, 'resolve', workedTile2);
-                    }).catch((workedTile2) => {
-                        self._finishTileContentRequest(requestState, 'reject', workedTile2);
-                    });
-                } else {
-                    self._finishTileContentRequest(requestState, 'resolve', workedTile);
-                }
-            }).catch((workedTile) => {
-                const requestState = info.requestState;
-                self._finishTileContentRequest(requestState, 'reject', workedTile);
             });
+            return promise;
+        }
+        const callback = function(info) {
+            // 실제 다운로드만 슬롯을 점유한다. 바이너리 파서가 등록되면 다운로드 슬롯을 먼저 반환한다.
+            const slotDone = deferredPromise();
+            self.#processQueue(info, slotDone).then(resolve).catch(() => reject(tile));
             return slotDone;
         };
-
-        /** @type {ModelTileContentQueueInfo} */
-        const queueInfo = { url: url, tile: tile, updateId: updateId, requestState: state };
-        state.queueInfo = queueInfo;
         const work = new U3dQuadTileWork({
             message: UDEF._MSG_WORK._UPDATE_MESH_BUILDING
             , selector: self
@@ -1829,13 +2094,21 @@ class U3dModelTilesLayer extends U3dModelLayer {
         }
         const callback = function(item) {
             if (item.requestState) item.requestState.phase = 'parsing';
+            // 작업 큐는 실패 후에도 cancel을 호출합니다. 그 전에 실제 파서 사유를 기록하고,
+            // 외부 Promise에는 성공·실패 모두 기존 계약대로 타일을 전달합니다.
+            const rejectParser = error => {
+                if (error !== item.tile && error?.name !== 'AbortError' && !self._isTileContentRequestCancelled(item)) {
+                    self.#logTileError('파싱', item.tile, error);
+                }
+                promise.reject(item.tile);
+            };
             /** @type {Promise<import('@U3DTileset').U3DTileset> | undefined} */
             let parserResult;
             try {
                 parserResult = fnc.call(self, item);
-            } catch {
+            } catch (error) {
                 item.tile.failMsg = '파서 호출 실패: ' + item.updateId;
-                promise.reject(item.tile);
+                rejectParser(error);
                 return promise;
             }
 
@@ -1846,7 +2119,7 @@ class U3dModelTilesLayer extends U3dModelLayer {
                 || typeof parserResult.then !== 'function'
                 || typeof parserResult.catch !== 'function') {
                 item.tile.failMsg = '파서 반환값 오류: ' + item.updateId;
-                promise.reject(item.tile);
+                rejectParser('파서가 Promise를 반환하지 않았습니다.');
                 return promise;
             }
 
@@ -1859,9 +2132,7 @@ class U3dModelTilesLayer extends U3dModelLayer {
                 }
 
                 promise.resolve(item.tile);
-            }).catch(() => {
-                promise.reject(item.tile);
-            });
+            }).catch(rejectParser);
             // catch가 반환하는 체인은 실패를 처리한 뒤 성공으로 끝납니다. 그 체인을 큐에
             // 반환하면 파싱 실패도 성공으로 기록하고 Cancel을 건너뛰므로, 호출자와 큐가
             // 같은 완료 객체를 기다리게 합니다. 성공·실패·취소 모두 슬롯은 한 번만 반환됩니다.
@@ -1926,13 +2197,7 @@ class U3dModelTilesLayer extends U3dModelLayer {
      */
     show(show, refresh) {
         U3dModelLayer.prototype.show.call(this, show, refresh);
-        if (!show) {
-            // 아직 캐시에 들어가지 않은 다운로드·파싱 작업도 숨김 수명주기에서 함께 정리해야 합니다.
-            if (this._dataCache.length() > 0 || this._activeTileContentRequests.size > 0) {
-                this.removeAllTiles();
-            }
-            this._prevPostion = undefined;
-        }
+        if (!show) this._updateTileView(true);
     }
 
     /**
@@ -1958,20 +2223,8 @@ class U3dModelTilesLayer extends U3dModelLayer {
 
         // disposeTile은 프러스텀 컬링이나 레이어 수명주기에서 "이 타일은 더 이상 필요 없다"고 확정한
         // 시점입니다. 따라서 탐색 세대와 무관하게 이 타일의 모든 다운로드·파싱 단계를 폐기합니다.
-        // 관리 상태가 있으면 그 안의 최종 요청 URL을 사용하므로 프록시/API 키 환경에서도 실제 요청과
-        // 동일한 key로 abort됩니다.
-        const cancelledActiveRequest = self._cancelTileContentRequest(tile);
-        if (!cancelledActiveRequest) {
-            // Map 생성 전 또는 비정상 종료로 상태가 남지 않은 구버전 경로도 놓치지 않되, 원본 URL이
-            // 존재할 때만 최종 URL을 재구성하여 조회합니다. 정상 경로에서는 위 상태 기반 취소만 실행됩니다.
-            const sourceUrl = tile.userData.url || tile.userData.uri;
-            if (sourceUrl) {
-                const requestUrl = self._createTileContentRequestUrl(sourceUrl);
-                if (self._loader.isLoading(requestUrl)) {
-                    self._loader.abort(requestUrl);
-                }
-            }
-        }
+        // 로더가 주소를 변환하거나 여러 타일이 다운로드를 공유해도 이 타일의 구독만 해제한다.
+        self._cancelTileContentRequest(tile);
 
         tile.updateId = updateId;
         if (defined(tile.userData.boxHelper)) {
@@ -1983,7 +2236,7 @@ class U3dModelTilesLayer extends U3dModelLayer {
 
         if (defined(tile.userData.meshes)) {
             //캐쉬를 빼거나 캐쉬 라이프 감소
-            if (self._dataCache.has(tile.userData.url)) {
+            if (self._dataCache.has(tile.userData.meshCacheKey ?? tile.userData.url)) {
                 for (let mesh of tile.userData.meshes) {
                     self.deallocateMesh(mesh);
                 }
@@ -2585,7 +2838,7 @@ class U3dModelTilesLayer extends U3dModelLayer {
 
                 tile.level = level;
             }
-        } else
+        } else if (!tile.contents?.length)
             tile.type = TILES_TYPE.BOUND;
 
         //+ 영역범위
@@ -2731,12 +2984,50 @@ class U3dModelTilesLayer extends U3dModelLayer {
     }
 
     /**
+     * 부모 참조와 변환은 배치마다 달라지므로 같은 원본도 매번 새 트리로 확장한다.
+     * @param {ArrayBuffer} buffer 외부 타일셋 UTF-8 원본
+     * @param {import('@U3DTileset').U3DTileset} tile 교체할 참조 타일
+     * @param {string} url 자식 상대 경로의 기준이 될 콘텐츠 주소
+     * @returns {import('@U3DTileset').U3DTileset} 현재 부모에 연결한 새 루트
+     */
+    #expandExternalJson(buffer, tile, url) {
+        const decoder = this._textDecoder || new TextDecoder('utf-8');
+        const json = JSON.parse(decoder.decode(buffer));
+        const root = this._rootTileSet.extendTileset(json, tile, url.slice(0, url.lastIndexOf('/') + 1));
+        tile.complete = UDEF.TILES_STATE._NONE;
+        return root;
+    }
+
+    /**
+     * 정상적으로 확장한 원본만 보관한다. 같은 URL의 동시 응답도 용량에 한 번만 반영한다.
+     * @param {string} url 프록시·인증 설정을 반영한 최종 요청 URL
+     * @param {ArrayBuffer} buffer 파싱에 성공한 원본
+     */
+    #storeExternalJson(url, buffer) {
+        const buffers = this.#externalJsonBuffers;
+        const previous = buffers.get(url);
+        if (previous) {
+            this.#externalJsonBytes -= previous.byteLength;
+            buffers.delete(url);
+        }
+        const maxBytes = 256 * 1024;
+        if (buffer.byteLength > maxBytes) return;
+        while (buffers.size >= 32 || this.#externalJsonBytes + buffer.byteLength > maxBytes) {
+            const [oldestUrl, oldest] = /** @type {[string, ArrayBuffer]} */ (buffers.entries().next().value);
+            this.#externalJsonBytes -= oldest.byteLength;
+            buffers.delete(oldestUrl);
+        }
+        buffers.set(url, buffer);
+        this.#externalJsonBytes += buffer.byteLength;
+    }
+
+    /**
      * 큐에서 선택된 타일 콘텐츠를 내려받고 형식별 파서 큐로 전달합니다.
      *
      * 이 단계가 시작된 뒤에는 카메라 `updateId` 변경만으로 네트워크를 취소하지 않습니다. <br>
      * 같은 타일이 <br>
      * 새 탐색에서도 필요하면 `requestState.updateId`가 갱신되어 기존 작업을 이어받고, 필요 없어진 타일은 <br>
-     * `disposeTile()`이 상태를 취소하고 저장된 최종 URL을 abort합니다.
+     * `disposeTile()`이 상태를 취소하고 저장된 콜백 ID로 해당 다운로드 소비자만 취소합니다.
      *
      * `slotDone`은 다운로드 WorkProcess의 슬롯 반납 신호이므로 파서 완료를 기다리지 않습니다. <br>
      * 네트워크 실패·사전 폐기 경로에서는 반환 Promise와 같은 방식으로 settle하고, 파서 경로에서는 <br>
@@ -2763,7 +3054,6 @@ class U3dModelTilesLayer extends U3dModelLayer {
         state.networkStarted = true;
 
         const utf8Decoder = self._textDecoder || new TextDecoder('utf-8');
-        const baseUrl = info.url.slice(0, info.url.lastIndexOf('/') + 1);
         const loader = self._loader;
         const requestUrl = state.requestUrl;
 
@@ -2778,6 +3068,7 @@ class U3dModelTilesLayer extends U3dModelLayer {
                 }
                 if (!buffer || buffer.byteLength === 0) {
                     tile.failMsg = '네트워크 오류: ' + state.updateId;
+                    self.#logTileError('다운로드', tile, '응답 본문이 비어 있습니다.');
                     promise.reject(tile);
                     slotDone.reject(tile);
                     return;
@@ -2786,9 +3077,11 @@ class U3dModelTilesLayer extends U3dModelLayer {
                 try {
                     const magic = utf8Decoder.decode(new Uint8Array(buffer, 0, 4));
                     if (magic[0] === '{') { // tile is tileset.json
-                        const json = JSON.parse(utf8Decoder.decode(new Uint8Array(buffer)));
-                        const workedTile = self._rootTileSet.extendTileset(json, tile, baseUrl);
-                        tile.complete = UDEF.TILES_STATE._NONE;
+                        if (tile.contentOwner) {
+                            throw new Error('콘텐츠 배열 안의 외부 타일셋 참조를 처리할 수 없습니다.');
+                        }
+                        const workedTile = self.#expandExternalJson(buffer, tile, info.url);
+                        if (tile.type === TILES_TYPE.JSON) self.#storeExternalJson(requestUrl, buffer);
                         promise.resolve(workedTile);
                         slotDone.resolve(workedTile);
                         return;
@@ -2831,6 +3124,7 @@ class U3dModelTilesLayer extends U3dModelLayer {
                         // 점유합니다. 지원하지 않는 magic은 즉시 실패시켜 호출자가 재시도·오류 처리를 할 수
                         // 있게 합니다. 정상 형식의 분기와 렌더링 결과에는 영향을 주지 않습니다.
                         tile.failMsg = '지원하지 않는 타일 형식(' + magic + '): ' + state.updateId;
+                        self.#logTileError('파싱', tile, tile.failMsg);
                         promise.reject(tile);
                         slotDone.reject(tile);
                         return;
@@ -2846,17 +3140,23 @@ class U3dModelTilesLayer extends U3dModelLayer {
                     // 남은 파이프라인이 어느 작업 카운터에도 잡히지 않는 순간이 생깁니다.
                     // Promise 콜백 실행 전에 파서 등록을 완료하여 다음 다운로드가 일관된 상태를 봅니다.
                     slotDone.resolve(tile);
-                } catch {
+                } catch (error) {
                     // JSON 해석, tileset 확장 또는 형식 판별 중 예외가 callback 밖으로 빠져나가면 외부
                     // DeferredPromise가 끝나지 않습니다. 반드시 현재 타일 실패로 변환해 작업을 닫습니다.
                     tile.failMsg = '타일 콘텐츠 처리 실패: ' + state.updateId;
+                    self.#logTileError('파싱', tile, error);
                     promise.reject(tile);
                     slotDone.reject(tile);
                 }
             },
             undefined,
-            function() {
-                tile.failMsg = '로드 실패: ' + state.updateId;
+            function(error) {
+                // 공유 다운로드의 abort도 onError로 도착합니다. 폐기된 요청의 늦은 응답은
+                // 같은 타일의 새 요청 상태나 취소 사유를 덮어쓰지 않습니다.
+                if (error?.name !== 'AbortError' && error !== 'delete Callback' && !self._isTileContentRequestCancelled(info)) {
+                    tile.failMsg = '로드 실패: ' + state.updateId;
+                    self.#logTileError('다운로드', tile, error);
+                }
                 promise.reject(tile);
                 slotDone.reject(tile);
             },
@@ -2950,21 +3250,40 @@ class U3dModelTilesLayer extends U3dModelLayer {
         return INTERNAL.computeTransform(info);
     }
 
-    #calcPosition(object, tile, info, callback, contentIndex = 0) {
+    /**
+     * 콘텐츠의 ECEF 중심을 지도 표시 좌표로 변환하고 노드별 배치 후처리를 수행합니다. <br>
+     * 지구 중심 기준(EPSG:4978)의 중심점을 위경도 좌표계(EPSG:4326)를 거쳐 월드좌표(EPSG:3857)로 변환합니다.
+     * 콘텐츠와 타일의 중심 좌표 및 노드 식별자를 갱신하며 형식별 위치 보정에도 이 결과를 사용합니다.
+     * 중심을 구할 수 없으면 반환 Promise를 거부하고, 타일이 부모의 자식 목록에 없으면 동기 오류를 발생시킵니다.
+     *
+     * @param {ModelMesh} object 파싱된 콘텐츠의 루트 객체
+     * @param {import('@U3DTileset').U3DTileset} tile 콘텐츠를 배치할 타일
+     * @param {ModelTileContentQueueInfo & Partial<{editCenter: boolean, localBox: import('three').Box3, useTranslation: boolean}>} info 콘텐츠 URL·타일과 형식별 위치 보정 결과를 공유하는 작업 정보
+     * @param {function(this: import('@union3d/3dLayer/U3dModelTilesLayer').U3dModelTilesLayer, ModelMesh): void} [callback] 레이어를 this로 받아 방문 노드의 후처리를 수행하는 콜백
+     * @param {number} [contentIndex=0] CMPT 내부 원본 콘텐츠 순번이며 단일 콘텐츠는 0
+     * @param {import('three').Matrix4} [glbTransform] 로컬 노드로 구성된 직접 GLB의 누적 타일 변환
+     * @returns {Promise<void>} 좌표 반영 완료 Promise
+     *
+     * @ignore
+     */
+    #calcPosition(object, tile, info, callback, contentIndex = 0, glbTransform) {
         const self = this;
-        //+ 타일에 중심점이 있으면
         const promise = deferredPromise();
+        // 콘텐츠에 RTC 중심이 없어 타일 정보로 중심을 보완했는지 기록합니다.
         let editCenter = false;
         let rtcCenter = undefined;
 
-        if (defined(object.userData.rtcCenter)) {
+        // 파서가 보관한 콘텐츠의 ECEF 기준점을 우선하여 타일 경계 중심으로 덮어쓰지 않습니다.
+        if (glbTransform) {
+            rtcCenter = new THREE.Vector3().setFromMatrixPosition(glbTransform);
+        } else if (defined(object.userData.rtcCenter)) {
             rtcCenter = object.userData.rtcCenter;
-        } else { //+ 없으면 타일에 중심점으로 체크해서 반영한다
+        } else {
 
             if (self.#isTransform(info)) {
                 const mat = self.#computeTransform(info);
 
-                //+ position by matrix [12,13,14]
+                // 조상까지 합성한 행렬의 평행이동 성분을 콘텐츠의 ECEF 기준점으로 해석합니다.
                 rtcCenter = new THREE.Vector3(
                     (mat.elements[12]),
                     (mat.elements[13]),
@@ -2972,6 +3291,7 @@ class U3dModelTilesLayer extends U3dModelLayer {
                 );
                 editCenter = true;
             } else if (defined(tile.worldBox)) {
+                // worldBox는 이미 지도 표시 좌표이므로 위경도를 거쳐 다른 후보와 같은 ECEF로 맞춥니다.
                 const center = new THREE.Vector3();
                 info.tile.worldBox.getCenter(center);
                 const gCenter = self._drawArg.getWorldToGeographic(center.x, center.y, center.z);
@@ -2980,6 +3300,7 @@ class U3dModelTilesLayer extends U3dModelLayer {
             }
         }
 
+        // 기준점이 없는 콘텐츠에는 이후의 노드 등록과 좌표 보정을 적용하지 않습니다.
         if (!defined(rtcCenter)) {
             promise.reject();
             return promise;
@@ -2988,29 +3309,24 @@ class U3dModelTilesLayer extends U3dModelLayer {
         // 같은 콘텐츠 파일을 다른 타일에 배치한 경우도 독립된 사용 메시다.
         // 런타임 tile.id 대신 원본 children 순번을 사용한다. 외부 tileset의
         // root 교체는 같은 부모 슬롯을 차지하므로 재로딩 후에도 경로가 유지된다.
-        const tilePath = [];
-        for (let node = tile; node.parent; node = node.parent) {
-            const index = node.parent.children.indexOf(node);
-            if (index < 0) {
-                throw new Error('현재 타일 계층에 등록되지 않은 콘텐츠에는 puid를 부여할 수 없습니다.');
-            }
-            tilePath.unshift(index);
-        }
+        const tilePath = this.#getTilePath(tile.contentOwner ?? tile);
         const ownerId = JSON.stringify(['layer', self._name]);
         // BIM 그룹 재편성·좌표 보정 전에 원본 노드 경로를 기록한다.
         // CMPT의 하위 콘텐츠 순번까지 포함하여 같은 파일 내 복합 타일을 구분한다.
         const assignPuid = (node, nodePath) => {
             node.puid = UMesh._createPuid(ownerId, info.url,
-                JSON.stringify([tilePath, contentIndex, nodePath]));
+                JSON.stringify([tilePath, tile.contentOwner ? [tile.contentIndex, contentIndex] : contentIndex, nodePath]));
             for (let i = 0; i < node.children.length; i++) {
                 assignPuid(node.children[i], [...nodePath, i]);
             }
         };
         assignPuid(object, []);
 
+        // ECEF의 XYZ는 지도상의 XY·높이가 아니므로 위경도를 거쳐 표시 좌표로 바꿉니다.
         const gCenter = self.#transformPoint(rtcCenter);
         const center3857 = self._drawArg.getGeographicToGoogle(gCenter.x, gCenter.y, gCenter.z);
 
+        // 후속 회전·스케일·배치 계산에서 좌표계를 혼동하지 않도록 같은 중심을 각각 보관합니다.
         object.userData.geographic = info.tile.geographic = gCenter;
         object.userData.google = info.tile.google = center3857;
         object.userData.epsg4978 = info.tile.epsg4978 = rtcCenter;
@@ -3022,11 +3338,18 @@ class U3dModelTilesLayer extends U3dModelLayer {
             }
         }
 
-        const localBox = new THREE.Box3;
         const q3 = new THREE.Quaternion().setFromEuler(
             new THREE.Euler(_rad(self._rotation.x), _rad(self._rotation.y), _rad(self._rotation.z))
         );
 
+        if (glbTransform) {
+            INTERNAL.placeLocalGLB(object, glbTransform, tile.gltfUpAxis, q3);
+            object.traverse(node => callback?.call(self, node));
+            promise.resolve();
+            return promise;
+        }
+
+        const localBox = new THREE.Box3();
         const calcInfo = {
             localBox: localBox,
             useTranslation: false,
@@ -3037,8 +3360,10 @@ class U3dModelTilesLayer extends U3dModelLayer {
             callback: callback
         };
 
+        // 노드의 좌표·회전을 공통 보정하고, 제공된 콜백으로 메시별 등록·스케일 보정을 연결합니다.
         self.#calcTraverse(object, calcInfo, new THREE.Quaternion());
 
+        // B3DM·PNTS에는 최초 중심 보완 여부를 유지하고 이동·경계 정보만 순회 결과로 전달합니다.
         const type = tile.type;
         if (type === TILES_TYPE.B3DM) {
             info.editCenter = editCenter;
@@ -3055,8 +3380,6 @@ class U3dModelTilesLayer extends U3dModelLayer {
             info.useTranslation = calcInfo.useTranslation;
             self.#changePNTSPosition(object, info, editCenter);
 
-        } else if (type === TILES_TYPE.GLB) {
-            //
         }
 
         promise.resolve();
@@ -3255,7 +3578,7 @@ class U3dModelTilesLayer extends U3dModelLayer {
             let tiles = result.tiles;
 
             if (!defined(tiles)) {
-                promise.reject(tile);
+                promise.reject(new Error('CMPT 파싱 결과에 타일 목록이 없습니다.'));
                 return promise;
             }
 
@@ -3274,9 +3597,7 @@ class U3dModelTilesLayer extends U3dModelLayer {
 
             info.tile.type = TILES_TYPE.CMPT;
             promise.resolve(tile);
-        }).catch((message) => {
-            promise.reject(tile);
-        });
+        }).catch(promise.reject);
 
         return promise;
     }
@@ -3318,9 +3639,7 @@ class U3dModelTilesLayer extends U3dModelLayer {
             self.#afterParseI3DM(result, info);
             promise.resolve(tile);
 
-        }).catch((message) => {
-            promise.reject(tile);
-        });
+        }).catch(promise.reject);
         return promise;
     }
 
@@ -3377,9 +3696,7 @@ class U3dModelTilesLayer extends U3dModelLayer {
             self.#afterParsePNTS(result, info);
 
             promise.resolve(tile);
-        }).catch((message) => {
-            promise.reject(tile);
-        });
+        }).catch(promise.reject);
 
         return promise;
     }
@@ -3459,9 +3776,7 @@ class U3dModelTilesLayer extends U3dModelLayer {
             self.#afterParseB3DM(result, info);
 
             promise.resolve(tile);
-        }).catch((message) => {
-            promise.reject(tile);
-        });
+        }).catch(promise.reject);
 
         return promise;
     }
@@ -3510,9 +3825,16 @@ class U3dModelTilesLayer extends U3dModelLayer {
             function(result) {
 
             const object = result.scene;
+            const prepareNormals = self._app?.isPostProcess() === true;
             object.traverse(
                 // 직접 GLB 경로에도 B3DM과 같은 원본 재질 보존 처리를 적용합니다.
-                function prepareMesh(mesh) { prepareTileMeshMaterials(mesh, option); }
+                function prepareMesh(mesh) {
+                    // unlit GLB가 생략한 법선도 AO의 법선 패스에는 필요. 연산해준다.
+                    if (prepareNormals && mesh.isMesh && mesh.geometry.attributes.position && !mesh.geometry.attributes.normal) {
+                        mesh.geometry.computeVertexNormals();
+                    }
+                    prepareTileMeshMaterials(mesh, option);
+                }
             );
 
             if (tile.disposed) {
@@ -3533,9 +3855,7 @@ class U3dModelTilesLayer extends U3dModelLayer {
             promise.resolve(tile);
         },
         // GLB 해석 실패를 현재 타일 요청 실패로 전달합니다.
-        function(e) {
-            promise.reject(tile);
-        }, undefined, 0, undefined, {
+        promise.reject, undefined, 0, undefined, {
             // 3D Tiles의 직접 GLB 타일은 화면 렌더에 scene만 사용하므로 animation/camera 파싱을 선택적으로 생략한다.
             skipAnimations: true,
             skipCameras: true
@@ -3717,17 +4037,28 @@ class U3dModelTilesLayer extends U3dModelLayer {
         info.tile.userData.meshes = info.tile.userData.meshes || [];
         info.tile.userData.unitMeshes = info.tile.userData.unitMeshes || [];
 
-        //+ 위치 계산
+        // 유효한 타일 원점이 있으면 glTF 노드의 translation은 그 원점에 대한 상대값입니다.
+        // RTC나 원점 이동 없는 기존 콘텐츠는 노드 자체의 절대좌표를 처리하던 경로를 유지합니다.
+        const transform = tile._worldFromLocalTransform;
+        const elements = transform?.elements;
+        const hasTileOrigin = elements && (elements[12] !== 0 || elements[13] !== 0 || elements[14] !== 0);
+        const glbTransform = hasTileOrigin && !defined(object.userData.rtcCenter) ? transform : undefined;
         self.#calcPosition(object, tile, info, function(temp) {
             if (temp instanceof THREE.Mesh) {
+                // 타일 루트에서 지도 축척을 합성한 경우 자식 메시에는 중복 적용하지 않습니다.
+                if (!glbTransform) self.#calcScale(temp, tile, object.userData.world, object.userData.geographic);
                 temp.renderOrder = self._renderOrder;
                 temp.userData.url = tile.content.uri;
-
-                //            temp = self.#redefineMesh(temp, result);
+                // 직접 GLB는 배치 테이블을 처리하는 redefineMesh를 거치지 않는다.
+                // 일반 메시와 인스턴스 모두 로드 이벤트가 전달되기 전에 소속을 확정한다.
+                temp._ulayername = self._name;
                 info.tile.userData.unitMeshes.push(temp);
                 temp._tileset = tile;
             }
-        });
+        }, 0, glbTransform);
+        object.position.z += self.#scaledHeightOffset;
+        object.matrix.elements[14] = object.position.z;
+        object.matrixWorldNeedsUpdate = true;
 
         info.tile.type = TILES_TYPE.GLB;
         if (!defined(info.tile.refine))

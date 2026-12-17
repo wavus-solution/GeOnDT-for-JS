@@ -14,8 +14,8 @@ UDEF 클래스 정의
         Copyright — 버전·저작권 초기값; 속성 읽기: {Version, Copyright}
         THREE — 렌더·색상·그림자 기본 설정; 상수: {FrontSide, BackSide, DoubleSide, ACESFilmicToneMapping, SRGBColorSpace, VSMShadowMap}
         UResourceManager — 전역 리소스 관리자; 생성자: {new UResourceManager()}
-        UPackage — 외부 디코더와 내부 WASM 초기 경로; 속성 읽기: {WORKER.UTIL.DRACO_DECODER_PATH, WORKER.UTIL.TRANS_CODER_PATH, WASM.FILE.PBF_WASM_PATH, WASM.FILE.TERRAIN_DECAL_WASM_PATH}
-        UDefaultSource — 구름·지형 노멀·노이즈·앵커 이미지 경로; 속성 읽기: {CLOUD_IMAGE, TERRAIN_NORMAL, BLUE_NOSIE, ANCHOR_POINT}
+        UPackage — 외부 디코더·내부 WASM·기본 이미지 초기 경로; 속성 읽기: {WORKER.UTIL.DRACO_DECODER_PATH, WORKER.UTIL.TRANS_CODER_PATH, WASM.FILE.PBF_WASM_PATH, WASM.FILE.TERRAIN_DECAL_WASM_PATH, RESOURCE.PATH}
+        packageAssetResolver — SDK 배포 주소 조회; 함수 호출: {resolveSdkAsset}
         UPassInfo — 후처리 패스 이름·순서·종류; 생성자: {new UPassInfo()}
         Web API — 바이트 문자열 디코더; 생성자: {new TextDecoder()}
     속성 — 전역 식별·분류·초기 설정
@@ -115,11 +115,11 @@ UDEF 클래스 정의
         static POSTLOADSKIRT: object = { UP: 1, DOWN: -1, LEFT: 2, RIGHT: -2 }
         static DEFAULT_MODEL_EMISSIVE_COLOR: object = { r: 0.006, g: 0.006, b: 0.006 }
         static DEFAULT_IMAGE_EMISSIVE_COLOR: object = { r: 0.07, g: 0.07, b: 0.07 }
-        static cloudImgUrl: unknown = UDefaultSource.CLOUD_IMAGE
+        static cloudImgUrl: unknown = UPackage.RESOURCE.PATH + '/rainy_cloud.png'
         static fogColor: number = 0x79AEDA
         static fogValue: number = 0.0000138
         static APP_COMMAND_TPYE: object = { MAIN : 'main', SUB: 'sub', ENV:'env' }
-        static RESOURCE: object = { TERRAIN_NORMAL:{ NAME: 'TERRAIN_NORMAL', URL: UDefaultSource.TERRAIN_NORMAL, TEXTURE: null }, BLUE_NOSIE:{ NAME: 'BLUE_NOSIE', URL: UDefaultSource.BLUE_NOSIE, TEXTURE: null }, ANCHOR_POINT:{ NAME: 'ANCHOR_POINT', URL: UDefaultSource.ANCHOR_POINT, TEXTURE: null } }
+        static RESOURCE: object = { TERRAIN_NORMAL:{ NAME: 'TERRAIN_NORMAL', URL: UPackage.RESOURCE.PATH + '/terrainNormal1.png', TEXTURE: null }, BLUE_NOSIE:{ NAME: 'BLUE_NOSIE', URL: UPackage.RESOURCE.PATH + '/HDR_L_30.png', TEXTURE: null }, ANCHOR_POINT:{ NAME: 'ANCHOR_POINT', URL: UPackage.RESOURCE.PATH + '/anchorPoint.png', TEXTURE: null } }
         static IMPROVE_TEXTURE_LEVEL: object = { none: 0, //모든 향상 효과 없음 low: 1, // anisotropy (비등방성) 적용 medium:2, //지면 노말 속성 재계산 high:3, //지면 노말 맵 적용 ultra:4 }
         static POSTPASS_TYPE: object = { DEFAULT_GRAPHIC:1, OPTIONAL_GRAPHIC:2, MAIN:3, ANALYSIS:4, UTIL:5 }
         static POSTPASS: object = { RENDER: new UPassInfo({name:'renderPass', order:1, type: UDEF.POSTPASS_TYPE.MAIN}), GTAO: new UPassInfo({name:'gtaoPass', order:3, type: UDEF.POSTPASS_TYPE.OPTIONAL_GRAPHIC}), OUTPUT_POST: new UPassInfo({name:'outputPostPass', order:4, type: UDEF.POSTPASS_TYPE.MAIN}), BLOOM: new UPassInfo({name:'bloomPass', order:5, type: UDEF.POSTPASS_TYPE.OPTIONAL_GRAPHIC}), SKYLINE: new UPassInfo({name:'skyLinePass', order:50, type: UDEF.POSTPASS_TYPE.ANALYSIS}), SUNAMOUNT : new UPassInfo({name:'sunAmountPass', order:51, type: UDEF.POSTPASS_TYPE.ANALYSIS}), HEIGHT : new UPassInfo({name:'heightPass', order:52, type: UDEF.POSTPASS_TYPE.ANALYSIS}), DRAW_OVERLAY : new UPassInfo({name:'drawOverlayPass', order:90, type: UDEF.POSTPASS_TYPE.UTIL}), FXAA_DITHER: new UPassInfo({name:'fxaaDitherPass', order:100, type: UDEF.POSTPASS_TYPE.DEFAULT_GRAPHIC}), UNKNOWN: new UPassInfo({name:'unknownPass', order:1000, type: UDEF.POSTPASS_TYPE.UTIL}), BLITL: new UPassInfo({name:'blitPass', order:1000, type: UDEF.POSTPASS_TYPE.UTIL}), OUTLINE: new UPassInfo({name:'outLine', order:1000, type: UDEF.POSTPASS_TYPE.UTIL}), }
@@ -265,7 +265,7 @@ UDEF 클래스 정의
     static setCloudImgUrl(val: string) -> void
         동작: cloudImgUrl을 입력값으로 바꾼다.
     static getCloudImgUrl() -> string
-        동작: 현재 path와 cloudImgUrl을 그대로 더한 값을 반환한다.
+        동작: path와 cloudImgUrl을 이어 붙여 resolveSdkAsset에 전달한다. 등록된 자원은 배포 URL 또는 Blob URL을 반환하고 미등록 경로는 결합한 값을 그대로 반환한다.
     static disposeObject3D(obj: Record<string, any>, callback?: function) -> void
         인터페이스: obj는 해제 대상이며 callback은 공통 자원 정리 경로에서 obj를 수신 객체·인자로 받는다. 자체 dispose만 실행하는 객체에는 공통 callback을 별도로 호출하지 않는다.
         의존:
@@ -295,7 +295,7 @@ UDEF 클래스 정의
         인터페이스: 0~1 범위 RGB를 기준으로 계산한 [색상, 채도, 명도]를 반환하며 입력 범위를 별도로 제한하지 않는다.
         동작: 최댓값·최솟값 평균을 명도로 둔다. 두 값이 같으면 [0,0,명도]를 반환한다. 아니면 명도 0.5 기준 채도 식을 선택하고 최대 RGB 성분별 색상 구간을 구해 6으로 나눠 반환한다.
     static setRBush(val: boolean) -> void
-        의존: ol.ext.rbush — XY 공간 인덱스; 상속: {rbush}; 생성자: {new RBUSH()}
+        의존: 호출 시 __GEONDT__.ol에서 읽는 ol.ext.rbush — XY 공간 인덱스; 상속: {rbush}; 생성자: {new RBUSH()}
         동작: box.min/max xy를 인덱스 경계로, 최소 x/y 차이를 정렬 기준으로 사용하는 지역 RBUSH 클래스를 정의한다. val이 truthy이면 새 인덱스를 저장하고 아니면 RBUSH를 undefined로 만든 뒤 속성 자체를 삭제한다.
     static rgbStringToHex(rgb: THREE.ColorRepresentation) -> string | null
         의존: THREE.Color — Color 객체의 HEX 조회; 함수: {getHexString()}

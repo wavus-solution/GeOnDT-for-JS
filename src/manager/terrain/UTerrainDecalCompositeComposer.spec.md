@@ -72,7 +72,7 @@ TERRAIN_COMPOSITE_GUTTER_TEXELS: number = 3
 TERRAIN_COMPOSITE_SCISSOR_PADDING_TEXELS: number = 2
     batch scissor를 양쪽으로 넓히는 여유 texel 수. 가는 path가 scissor 경계에서 잘리지 않게 한다.
 
-TERRAIN_COMPOSITE_MAX_RESOLUTION_SCALE: number = 8
+TERRAIN_COMPOSITE_MAX_RESOLUTION_SCALE: number = 2
     기본 해상도 대비 content 해상도 배율 상한의 기본값
 
 TERRAIN_COMPOSITE_SETUP_CHECK_INTERVAL: number = 32
@@ -299,7 +299,7 @@ UTerrainDecalCompositeComposer 클래스 정의
 
         인터페이스:
             opt.resolution: 기본 content 해상도이며 숫자로 바꿀 수 없거나 0이면 기본값 512를 쓴다.
-            opt.maxResolutionScale: 기본 해상도 대비 content 해상도 배율 상한이며 숫자로 바꿀 수 없거나 0이면 기본값 8을 쓴다.
+            opt.maxResolutionScale: 기본 해상도 대비 content 해상도 배율 상한이며 숫자로 바꿀 수 없거나 0이면 기본값 2를 쓴다.
             opt.batchSplitMaxEdgeTexels: batch draw 한 조각의 변 길이 상한이며 정수화한 유한 양수일 때만 켜진다. 생략하면 분할하지 않는다.
 
         처리 기준:
@@ -868,7 +868,7 @@ packed row 범위 수집 책임 그룹
             minimumStrokeWidth: 확인된 최소 외곽선 반경이며 유한하지 않으면 두께 근거가 없다는 뜻이다.
             baseResolution: 기본 content 해상도
             rendererMaxTextureSize: renderer texture 한 변 상한이며 유한하지 않으면 설정 상한만 적용한다.
-            maxResolutionScale: 기본 해상도 대비 배율 상한이며 생략하면 기본값 8 을 쓴다.
+            maxResolutionScale: 기본 해상도 대비 배율 상한이며 생략하면 기본값 2 를 쓴다.
             반환: bounds 는 gutter 를 포함한 합성 범위, width 와 height 는 gutter 를 더한 target 해상도, coverageFallbackEnabled 는 요청 해상도를 채우지 못했는지 여부
 
         처리 기준:

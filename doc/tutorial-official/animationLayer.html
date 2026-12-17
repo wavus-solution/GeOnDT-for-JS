@@ -211,6 +211,7 @@
     </div>
 </div>
 
+<script src="../common/proxy-prefix.js"></script>
 <script src="../common/jquery/jquery-3.7.1.min.js"></script>
 <script src="../common/jquery/jquery-ui.min.js"></script>
 <script src="../common/bootstrap/bootstrap.min.js"></script>
@@ -221,7 +222,7 @@
 <script src="../common/dateformat.js"></script>
 <script src="../common/license.js"></script>
 <script src="js/layerInfo.js"></script>
-<script id="GeOnDT" src="../dist/GeOnDT.min.js"></script>
+<script id="GeOnDT" src="../../dist/GeOnDT.min.js"></script>
 <script id="execute-event">
     var strings = document.location.href.split('/');
     $('.execute-popup').click(function () {
@@ -632,7 +633,8 @@
             });
             if (!groupLayer) return groupLayer;
 
-            requestU3fLayerList(info.serverUrl).then(function (result) {
+            requestU3fLayerList(info.serverUrl).then(async function (result) {
+                const {resolveDataProxyOptions} = globalThis.GeOnDT_Proxy;
                 const infos = (result && result.params && result.params.data) ? result.params.data : [];
                 const activeInfos = infos.filter(function (layerInfo) {
                     return layerInfo && layerInfo.state === 'ACTIVE';
@@ -648,7 +650,7 @@
                         baseName = layerInfo.name;
                     }
 
-                    const options = {
+                    const options = resolveDataProxyOptions({
                         name: layerInfo.name,
                         basename: baseName,
                         baseurl: layerInfo.baseUrl,
@@ -658,7 +660,7 @@
                         compressmodel: info.options.compressmodel,
                         isShareMaterial: info.options.isShareMaterial,
                         makeU3FPackage: info.options.makeU3FPackage
-                    };
+                    }, window.location.origin);
 
                     const subLayer = app.create3DFModelLayer(options);
                     if(subLayer){

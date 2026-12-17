@@ -15,7 +15,7 @@
     <!-- 한글 본문용 가변 서체입니다. 내려받지 못해도 styles/jaguar.css의 대체 서체로 그대로 표시됩니다. -->
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-    <link type="text/css" rel="stylesheet" href="styles/jaguar.css?v=mwkfcrzx">
+    <link type="text/css" rel="stylesheet" href="styles/jaguar.css?v=mxraeol5">
     <script>
         // 화면이 그려지기 전에 테마를 정해 화면이 한 번 번쩍이는 것을 막습니다.
         // 상단 전환 버튼으로 직접 고른 적이 없으면 운영체제 설정을 따릅니다.
@@ -59,13 +59,18 @@
         <a href="../home/index.html">Home</a>
         <a href="./index.html" class="active" aria-current="page">API</a>
         <a href="../tutorial-official/index.html">Examples</a>
-        <a href="../dataGuide/index.html">Guide</a>
-        <details class="more-menu">
-            <summary>더보기</summary>
+        <details class="more-menu data-guide-menu" name="docs-nav">
+            <summary>Data Resources</summary>
+            <div>
+                <a href="../dataGuide/index.html">Data Format Guide</a>
+                <a href="../tutorial-official/edition/data-viewer.html">3D Data Viewer</a>
+            </div>
+        </details>
+        <details class="more-menu" name="docs-nav">
+            <summary>More</summary>
             <div>
                 <a class="mobile-nav-link" href="../home/index.html">Home</a>
                 <a class="mobile-nav-link" href="../tutorial-official/index.html">Examples</a>
-                <a class="mobile-nav-link" href="../dataGuide/index.html">Guide</a>
                 <a href="../media/index.html">Media</a>
                 <a href="../integration/index.html" target="_blank" rel="noopener">Integration</a>
                 <a href="../service/index.html">Service Ex</a>
@@ -97,7 +102,7 @@
         <li class="navigation-global">
             <a href="global.html">
                 <span>Global</span>
-                <span class="navigation-badge" data-total-count="17">17</span>
+                <span class="navigation-badge" data-total-count="18">18</span>
             </a>
         </li>
         
@@ -141,6 +146,10 @@
                     <a href="U3dApp.html#_stopMapRegionMotion">_stopMapRegionMotion</a>
                 </li>
             
+                <li data-name="_updateheightlayersforaddition">
+                    <a href="U3dApp.html#_updateHeightLayersForAddition">_updateHeightLayersForAddition</a>
+                </li>
+            
                 <li data-name="activeanalysis">
                     <a href="U3dApp.html#activeAnalysis">activeAnalysis</a>
                 </li>
@@ -155,6 +164,10 @@
             
                 <li data-name="addautoheightupdate">
                     <a href="U3dApp.html#addAutoHeightUpdate">addAutoHeightUpdate</a>
+                </li>
+            
+                <li data-name="addcameratrackevent">
+                    <a href="U3dApp.html#addCameraTrackEvent">addCameraTrackEvent</a>
                 </li>
             
                 <li data-name="addlayer">
@@ -227,6 +240,10 @@
             
                 <li data-name="clearanalysis">
                     <a href="U3dApp.html#clearAnalysis">clearAnalysis</a>
+                </li>
+            
+                <li data-name="clearcameratrackevents">
+                    <a href="U3dApp.html#clearCameraTrackEvents">clearCameraTrackEvents</a>
                 </li>
             
                 <li data-name="clearclippingaxis">
@@ -485,6 +502,10 @@
                     <a href="U3dApp.html#endloadingBar">endloadingBar</a>
                 </li>
             
+                <li data-name="exportcameratrack">
+                    <a href="U3dApp.html#exportCameraTrack">exportCameraTrack</a>
+                </li>
+            
                 <li data-name="findlightbyname">
                     <a href="U3dApp.html#findLightByName">findLightByName</a>
                 </li>
@@ -587,6 +608,26 @@
             
                 <li data-name="getcameratargetposition">
                     <a href="U3dApp.html#getCameraTargetPosition">getCameraTargetPosition</a>
+                </li>
+            
+                <li data-name="getcameratrackcamera">
+                    <a href="U3dApp.html#getCameraTrackCamera">getCameraTrackCamera</a>
+                </li>
+            
+                <li data-name="getcameratrackduration">
+                    <a href="U3dApp.html#getCameraTrackDuration">getCameraTrackDuration</a>
+                </li>
+            
+                <li data-name="getcameratrackevents">
+                    <a href="U3dApp.html#getCameraTrackEvents">getCameraTrackEvents</a>
+                </li>
+            
+                <li data-name="getcameratrackoffset">
+                    <a href="U3dApp.html#getCameraTrackOffset">getCameraTrackOffset</a>
+                </li>
+            
+                <li data-name="getcameratrackspeed">
+                    <a href="U3dApp.html#getCameraTrackSpeed">getCameraTrackSpeed</a>
                 </li>
             
                 <li data-name="getcameratype">
@@ -945,6 +986,14 @@
                     <a href="U3dApp.html#getTerrainDecalManager">getTerrainDecalManager</a>
                 </li>
             
+                <li data-name="getterraineditor">
+                    <a href="U3dApp.html#getTerrainEditor">getTerrainEditor</a>
+                </li>
+            
+                <li data-name="getterrainheightatpoints">
+                    <a href="U3dApp.html#getTerrainHeightAtPoints">getTerrainHeightAtPoints</a>
+                </li>
+            
                 <li data-name="getterrainlayer">
                     <a href="U3dApp.html#getTerrainLayer">getTerrainLayer</a>
                 </li>
@@ -1009,6 +1058,10 @@
                     <a href="U3dApp.html#getViewList">getViewList</a>
                 </li>
             
+                <li data-name="getviewstate">
+                    <a href="U3dApp.html#getViewState">getViewState</a>
+                </li>
+            
                 <li data-name="getworking">
                     <a href="U3dApp.html#getWorking">getWorking</a>
                 </li>
@@ -1037,6 +1090,10 @@
                     <a href="U3dApp.html#hideDevToolView">hideDevToolView</a>
                 </li>
             
+                <li data-name="importcameratrack">
+                    <a href="U3dApp.html#importCameraTrack">importCameraTrack</a>
+                </li>
+            
                 <li data-name="intersectatpixel">
                     <a href="U3dApp.html#intersectAtPixel">intersectAtPixel</a>
                 </li>
@@ -1063,6 +1120,10 @@
             
                 <li data-name="isautoclear">
                     <a href="U3dApp.html#isAutoClear">isAutoClear</a>
+                </li>
+            
+                <li data-name="iscameratrackmode">
+                    <a href="U3dApp.html#isCameraTrackMode">isCameraTrackMode</a>
                 </li>
             
                 <li data-name="isdebug">
@@ -1167,6 +1228,10 @@
             
                 <li data-name="removeautoheightupdatebyid">
                     <a href="U3dApp.html#removeAutoHeightUpdateById">removeAutoHeightUpdateById</a>
+                </li>
+            
+                <li data-name="removecameratrackevent">
+                    <a href="U3dApp.html#removeCameraTrackEvent">removeCameraTrackEvent</a>
                 </li>
             
                 <li data-name="removecloud">
@@ -1319,6 +1384,22 @@
             
                 <li data-name="setcameratargetzeroz">
                     <a href="U3dApp.html#setCameraTargetZeroZ">setCameraTargetZeroZ</a>
+                </li>
+            
+                <li data-name="setcameratrackduration">
+                    <a href="U3dApp.html#setCameraTrackDuration">setCameraTrackDuration</a>
+                </li>
+            
+                <li data-name="setcameratrackmode">
+                    <a href="U3dApp.html#setCameraTrackMode">setCameraTrackMode</a>
+                </li>
+            
+                <li data-name="setcameratrackoffset">
+                    <a href="U3dApp.html#setCameraTrackOffset">setCameraTrackOffset</a>
+                </li>
+            
+                <li data-name="setcameratrackspeed">
+                    <a href="U3dApp.html#setCameraTrackSpeed">setCameraTrackSpeed</a>
                 </li>
             
                 <li data-name="setcameratype">
@@ -1581,6 +1662,14 @@
                     <a href="U3dApp.html#setUndergroundFogStartHeight">setUndergroundFogStartHeight</a>
                 </li>
             
+                <li data-name="setundergroundmindepth">
+                    <a href="U3dApp.html#setUndergroundMinDepth">setUndergroundMinDepth</a>
+                </li>
+            
+                <li data-name="setviewstate">
+                    <a href="U3dApp.html#setViewState">setViewState</a>
+                </li>
+            
                 <li data-name="setvisibleloading">
                     <a href="U3dApp.html#setVisibleLoading">setVisibleLoading</a>
                 </li>
@@ -1741,6 +1830,10 @@
                     <a href="CustomLand.html#fillVolume">fillVolume</a>
                 </li>
             
+                <li data-name="geovertex">
+                    <a href="CustomLand.html#geoVertex">geoVertex</a>
+                </li>
+            
                 <li data-name="geometry">
                     <a href="CustomLand.html#geometry">geometry</a>
                 </li>
@@ -1828,6 +1921,10 @@
                     <a href="CustomLand.html#getDifference">getDifference</a>
                 </li>
             
+                <li data-name="geteditdefinition">
+                    <a href="CustomLand.html#getEditDefinition">getEditDefinition</a>
+                </li>
+            
                 <li data-name="getheight">
                     <a href="CustomLand.html#getHeight">getHeight</a>
                 </li>
@@ -1902,29 +1999,6 @@
             
                 <li data-name="setlandheight">
                     <a href="CustomLand.html#setLandHeight">setLandHeight</a>
-                </li>
-            
-            </ul>
-        </section>
-
-        <section class="navigation-member-list" data-type="typedefs">
-            <h3>Type Definitions</h3>
-            <ul>
-            
-                <li data-name="customlandco">
-                    <a href="CustomLand.html#~CustomLandCO">CustomLandCO</a>
-                </li>
-            
-                <li data-name="demmask">
-                    <a href="CustomLand.html#~DemMask">DemMask</a>
-                </li>
-            
-                <li data-name="demtile">
-                    <a href="CustomLand.html#~DemTile">DemTile</a>
-                </li>
-            
-                <li data-name="volumeresult">
-                    <a href="CustomLand.html#~VolumeResult">VolumeResult</a>
                 </li>
             
             </ul>
@@ -2722,6 +2796,10 @@
                     <a href="UAnalyCustomLand.html#addEditLand">addEditLand</a>
                 </li>
             
+                <li data-name="cancelbrushinput">
+                    <a href="UAnalyCustomLand.html#cancelBrushInput">cancelBrushInput</a>
+                </li>
+            
                 <li data-name="checkheightbylayer">
                     <a href="UAnalyCustomLand.html#checkHeightByLayer">checkHeightByLayer</a>
                 </li>
@@ -2736,6 +2814,14 @@
             
                 <li data-name="editcustomland">
                     <a href="UAnalyCustomLand.html#editCustomLand">editCustomLand</a>
+                </li>
+            
+                <li data-name="finishbrushinput">
+                    <a href="UAnalyCustomLand.html#finishBrushInput">finishBrushInput</a>
+                </li>
+            
+                <li data-name="finishdynamiceditinput">
+                    <a href="UAnalyCustomLand.html#finishDynamicEditInput">finishDynamicEditInput</a>
                 </li>
             
                 <li data-name="getcustomland">
@@ -2762,6 +2848,10 @@
                     <a href="UAnalyCustomLand.html#getParam">getParam</a>
                 </li>
             
+                <li data-name="getterraineditor">
+                    <a href="UAnalyCustomLand.html#getTerrainEditor">getTerrainEditor</a>
+                </li>
+            
                 <li data-name="getvolume">
                     <a href="UAnalyCustomLand.html#getVolume">getVolume</a>
                 </li>
@@ -2786,12 +2876,20 @@
                     <a href="UAnalyCustomLand.html#setApp">setApp</a>
                 </li>
             
+                <li data-name="setbrushinput">
+                    <a href="UAnalyCustomLand.html#setBrushInput">setBrushInput</a>
+                </li>
+            
                 <li data-name="setcustomlandtoapp">
                     <a href="UAnalyCustomLand.html#setCustomLandToApp">setCustomLandToApp</a>
                 </li>
             
                 <li data-name="setdrawstyle">
                     <a href="UAnalyCustomLand.html#setDrawStyle">setDrawStyle</a>
+                </li>
+            
+                <li data-name="setdynamiceditinput">
+                    <a href="UAnalyCustomLand.html#setDynamicEditInput">setDynamicEditInput</a>
                 </li>
             
                 <li data-name="setparam">
@@ -2808,29 +2906,6 @@
             
                 <li data-name="stopdraw">
                     <a href="UAnalyCustomLand.html#stopDraw">stopDraw</a>
-                </li>
-            
-            </ul>
-        </section>
-
-        <section class="navigation-member-list" data-type="typedefs">
-            <h3>Type Definitions</h3>
-            <ul>
-            
-                <li data-name="customlandstyleco">
-                    <a href="UAnalyCustomLand.html#~CustomLandStyleCO">CustomLandStyleCO</a>
-                </li>
-            
-                <li data-name="dataopt">
-                    <a href="UAnalyCustomLand.html#~DataOPT">DataOPT</a>
-                </li>
-            
-                <li data-name="dataopt_input">
-                    <a href="UAnalyCustomLand.html#~DataOPT_Input">DataOPT_Input</a>
-                </li>
-            
-                <li data-name="uanalycustomlandco">
-                    <a href="UAnalyCustomLand.html#~UAnalyCustomLandCO">UAnalyCustomLandCO</a>
                 </li>
             
             </ul>
@@ -4533,6 +4608,10 @@
             <h3>Methods</h3>
             <ul>
             
+                <li data-name="_refreshroadlayout">
+                    <a href="UAnalyRoad.html#_refreshRoadLayout">_refreshRoadLayout</a>
+                </li>
+            
                 <li data-name="active">
                     <a href="UAnalyRoad.html#active">active</a>
                 </li>
@@ -4577,6 +4656,10 @@
                     <a href="UAnalyRoad.html#getGrid">getGrid</a>
                 </li>
             
+                <li data-name="getintersectionmode">
+                    <a href="UAnalyRoad.html#getIntersectionMode">getIntersectionMode</a>
+                </li>
+            
                 <li data-name="getintersections">
                     <a href="UAnalyRoad.html#getIntersections">getIntersections</a>
                 </li>
@@ -4585,8 +4668,16 @@
                     <a href="UAnalyRoad.html#getLayer">getLayer</a>
                 </li>
             
-                <li data-name="getroadbyname">
-                    <a href="UAnalyRoad.html#getRoadByName">getRoadByName</a>
+                <li data-name="getlinewidthscale">
+                    <a href="UAnalyRoad.html#getLineWidthScale">getLineWidthScale</a>
+                </li>
+            
+                <li data-name="getroad">
+                    <a href="UAnalyRoad.html#getRoad">getRoad</a>
+                </li>
+            
+                <li data-name="getroadinfo">
+                    <a href="UAnalyRoad.html#getRoadInfo">getRoadInfo</a>
                 </li>
             
                 <li data-name="getroads">
@@ -4609,6 +4700,10 @@
                     <a href="UAnalyRoad.html#isDrawRoad">isDrawRoad</a>
                 </li>
             
+                <li data-name="load">
+                    <a href="UAnalyRoad.html#load">load</a>
+                </li>
+            
                 <li data-name="removeclickedroad">
                     <a href="UAnalyRoad.html#removeClickedRoad">removeClickedRoad</a>
                 </li>
@@ -4629,8 +4724,8 @@
                     <a href="UAnalyRoad.html#revertRoad">revertRoad</a>
                 </li>
             
-                <li data-name="saveroad">
-                    <a href="UAnalyRoad.html#saveRoad">saveRoad</a>
+                <li data-name="save">
+                    <a href="UAnalyRoad.html#save">save</a>
                 </li>
             
                 <li data-name="setapp">
@@ -4641,8 +4736,16 @@
                     <a href="UAnalyRoad.html#setDrawGridImage">setDrawGridImage</a>
                 </li>
             
+                <li data-name="setintersectionmode">
+                    <a href="UAnalyRoad.html#setIntersectionMode">setIntersectionMode</a>
+                </li>
+            
                 <li data-name="setlayer">
                     <a href="UAnalyRoad.html#setLayer">setLayer</a>
+                </li>
+            
+                <li data-name="setlinewidthscale">
+                    <a href="UAnalyRoad.html#setLineWidthScale">setLineWidthScale</a>
                 </li>
             
                 <li data-name="setroad">
@@ -4676,12 +4779,24 @@
                     <a href="UAnalyRoad.html#~UAnalyRoadCO">UAnalyRoadCO</a>
                 </li>
             
+                <li data-name="uanalyroadconnection">
+                    <a href="UAnalyRoad.html#~UAnalyRoadConnection">UAnalyRoadConnection</a>
+                </li>
+            
                 <li data-name="uanalyroaddata">
                     <a href="UAnalyRoad.html#~UAnalyRoadData">UAnalyRoadData</a>
                 </li>
             
+                <li data-name="uanalyroadinfo">
+                    <a href="UAnalyRoad.html#~UAnalyRoadInfo">UAnalyRoadInfo</a>
+                </li>
+            
                 <li data-name="uanalyroadintersection">
                     <a href="UAnalyRoad.html#~UAnalyRoadIntersection">UAnalyRoadIntersection</a>
+                </li>
+            
+                <li data-name="uanalyroadnetwork">
+                    <a href="UAnalyRoad.html#~UAnalyRoadNetwork">UAnalyRoadNetwork</a>
                 </li>
             
                 <li data-name="ugizmocontrolsex">
@@ -5227,12 +5342,20 @@
                     <a href="UAnalySlopeAspect.html#max">max</a>
                 </li>
             
+                <li data-name="maxlevel">
+                    <a href="UAnalySlopeAspect.html#maxLevel">maxLevel</a>
+                </li>
+            
                 <li data-name="mesh">
                     <a href="UAnalySlopeAspect.html#mesh">mesh</a>
                 </li>
             
                 <li data-name="min">
                     <a href="UAnalySlopeAspect.html#min">min</a>
+                </li>
+            
+                <li data-name="minlevel">
+                    <a href="UAnalySlopeAspect.html#minLevel">minLevel</a>
                 </li>
             
                 <li data-name="mode">
@@ -5427,6 +5550,10 @@
             
                 <li data-name="clear">
                     <a href="UAnalySun.html#clear">clear</a>
+                </li>
+            
+                <li data-name="clearsunamountpass">
+                    <a href="UAnalySun.html#clearSunAmountPass">clearSunAmountPass</a>
                 </li>
             
                 <li data-name="deactive">
@@ -8108,12 +8235,35 @@
             <span class="navigation-primary-link"><a href="U3dHeightLayer.html">U3dHeightLayer</a></span>
         </summary>
         <div class="navigation-symbol-details">
+        <section class="navigation-member-list" data-type="members">
+            <h3>Members</h3>
+            <ul>
+            
+                <li data-name="g_taskprocessor">
+                    <a href="U3dHeightLayer.html#.g_taskProcessor">g_taskProcessor</a>
+                </li>
+            
+                <li data-name="terrains">
+                    <a href="U3dHeightLayer.html#.terrains">terrains</a>
+                </li>
+            
+            </ul>
+        </section>
+
         <section class="navigation-member-list" data-type="methods">
             <h3>Methods</h3>
             <ul>
             
+                <li data-name="_tryapplyflateditaddition">
+                    <a href="U3dHeightLayer.html#_tryApplyFlatEditAddition">_tryApplyFlatEditAddition</a>
+                </li>
+            
                 <li data-name="changeheight">
                     <a href="U3dHeightLayer.html#changeHeight">changeHeight</a>
+                </li>
+            
+                <li data-name="checkdembufvalidation">
+                    <a href="U3dHeightLayer.html#checkDEMBufValidation">checkDEMBufValidation</a>
                 </li>
             
                 <li data-name="createheight">
@@ -8134,6 +8284,14 @@
             
                 <li data-name="getheightscale">
                     <a href="U3dHeightLayer.html#getHeightScale">getHeightScale</a>
+                </li>
+            
+                <li data-name="getworkinglevel2">
+                    <a href="U3dHeightLayer.html#getWorkingLevel2">getWorkingLevel2</a>
+                </li>
+            
+                <li data-name="getworkinglevel3">
+                    <a href="U3dHeightLayer.html#getWorkingLevel3">getWorkingLevel3</a>
                 </li>
             
                 <li data-name="setheightscale">
@@ -8178,6 +8336,10 @@
         <section class="navigation-member-list" data-type="typedefs">
             <h3>Type Definitions</h3>
             <ul>
+            
+                <li data-name="u3dheighteditappliedstate">
+                    <a href="U3dHeightLayer.html#~U3dHeightEditAppliedState">U3dHeightEditAppliedState</a>
+                </li>
             
                 <li data-name="u3dheightlayerco">
                     <a href="U3dHeightLayer.html#~U3dHeightLayerCO">U3dHeightLayerCO</a>
@@ -8239,16 +8401,16 @@
                     <a href="U3dHeightXYZLayer.html#dispose">dispose</a>
                 </li>
             
-                <li data-name="disposetile">
-                    <a href="U3dHeightXYZLayer.html#disposeTile">disposeTile</a>
-                </li>
-            
                 <li data-name="getboundingbox">
                     <a href="U3dHeightXYZLayer.html#getBoundingBox">getBoundingBox</a>
                 </li>
             
                 <li data-name="getheightatpoints">
                     <a href="U3dHeightXYZLayer.html#getHeightAtPoints">getHeightAtPoints</a>
+                </li>
+            
+                <li data-name="getmetadata">
+                    <a href="U3dHeightXYZLayer.html#getMetaData">getMetaData</a>
                 </li>
             
                 <li data-name="initialize">
@@ -8265,6 +8427,10 @@
             
                 <li data-name="readxml">
                     <a href="U3dHeightXYZLayer.html#readXml">readXml</a>
+                </li>
+            
+                <li data-name="setapp">
+                    <a href="U3dHeightXYZLayer.html#setApp">setApp</a>
                 </li>
             
             </ul>
@@ -8952,6 +9118,10 @@
             <h3>Methods</h3>
             <ul>
             
+                <li data-name="_cleargrouponhide">
+                    <a href="U3dLayer.html#_clearGroupOnHide">_clearGroupOnHide</a>
+                </li>
+            
                 <li data-name="add">
                     <a href="U3dLayer.html#add">add</a>
                 </li>
@@ -9564,6 +9734,10 @@
         <section class="navigation-member-list" data-type="methods">
             <h3>Methods</h3>
             <ul>
+            
+                <li data-name="_cleargrouponhide">
+                    <a href="U3dModelBasicLayer.html#_clearGroupOnHide">_clearGroupOnHide</a>
+                </li>
             
                 <li data-name="_ismodelloadready">
                     <a href="U3dModelBasicLayer.html#_isModelLoadReady">_isModelLoadReady</a>
@@ -14393,6 +14567,10 @@
                     <a href="U3dFlowPipe.html#setFlowOpacity">setFlowOpacity</a>
                 </li>
             
+                <li data-name="setflowoptions">
+                    <a href="U3dFlowPipe.html#setFlowOptions">setFlowOptions</a>
+                </li>
+            
                 <li data-name="setloop">
                     <a href="U3dFlowPipe.html#setLoop">setLoop</a>
                 </li>
@@ -15228,10 +15406,6 @@
         <section class="navigation-member-list" data-type="methods">
             <h3>Methods</h3>
             <ul>
-            
-                <li data-name="_getoutlineworldwidth">
-                    <a href="U3dPathGeometry.html#_getOutlineWorldWidth">_getOutlineWorldWidth</a>
-                </li>
             
                 <li data-name="addpoint">
                     <a href="U3dPathGeometry.html#addPoint">addPoint</a>
@@ -18853,6 +19027,21 @@
             <span class="navigation-primary-link"><a href="URaycaster.html">URaycaster</a></span>
         </summary>
         <div class="navigation-symbol-details">
+        <section class="navigation-member-list" data-type="members">
+            <h3>Members</h3>
+            <ul>
+            
+                <li data-name="firsthitonly">
+                    <a href="URaycaster.html#firstHitOnly">firstHitOnly</a>
+                </li>
+            
+                <li data-name="iscameraanchor">
+                    <a href="URaycaster.html#isCameraAnchor">isCameraAnchor</a>
+                </li>
+            
+            </ul>
+        </section>
+
         <section class="navigation-member-list" data-type="methods">
             <h3>Methods</h3>
             <ul>
@@ -18890,10 +19079,6 @@
             
                 <li data-name="uintersectpoint">
                     <a href="URaycaster.html#~UIntersectPoint">UIntersectPoint</a>
-                </li>
-            
-                <li data-name="uraycasterco">
-                    <a href="URaycaster.html#~URaycasterCO">URaycasterCO</a>
                 </li>
             
             </ul>
@@ -19415,6 +19600,78 @@
             
                 <li data-name="setopacity">
                     <a href="UGroup.html#setOpacity">setOpacity</a>
+                </li>
+            
+            </ul>
+        </section>
+</div>
+    </details>
+    
+</li>
+
+                
+                </ul>
+            </details>
+        </li>
+        
+        <li class="navigation-group-shell" data-group-key="loader">
+            <details class="navigation-group" id="nav-group-loader-nixb84">
+                <summary class="navigation-group-summary">
+                    <span class="navigation-group-label">Loader</span>
+                    <span class="navigation-badge" data-total-count="1">1</span>
+                </summary>
+                <ul class="navigation-group-items">
+                
+                    
+<li class="navigation-item item-class" data-longname="UFileImporter" data-name="UFileImporter" data-group-key="loader">
+    
+    <details class="navigation-symbol">
+        <summary class="navigation-symbol-summary">
+            <span class="navigation-kind" aria-hidden="true">C</span>
+            <span class="navigation-primary-link"><a href="UFileImporter.html">UFileImporter</a></span>
+        </summary>
+        <div class="navigation-symbol-details">
+        <section class="navigation-member-list" data-type="members">
+            <h3>Members</h3>
+            <ul>
+            
+                <li data-name="analysis">
+                    <a href="UFileImporter.html#Analysis">Analysis</a>
+                </li>
+            
+                <li data-name="definition">
+                    <a href="UFileImporter.html#Definition">Definition</a>
+                </li>
+            
+                <li data-name="directory">
+                    <a href="UFileImporter.html#Directory">Directory</a>
+                </li>
+            
+                <li data-name="display">
+                    <a href="UFileImporter.html#Display">Display</a>
+                </li>
+            
+                <li data-name="placement">
+                    <a href="UFileImporter.html#Placement">Placement</a>
+                </li>
+            
+                <li data-name="sourcetypes">
+                    <a href="UFileImporter.html#sourceTypes">sourceTypes</a>
+                </li>
+            
+            </ul>
+        </section>
+
+        <section class="navigation-member-list" data-type="methods">
+            <h3>Methods</h3>
+            <ul>
+            
+                <li data-name="createlayeradapters">
+                    <a href="UFileImporter.html#.createLayerAdapters">createLayerAdapters</a>
+                </li>
+            
+                <li data-name="createruntime">
+                    <a href="UFileImporter.html#.createRuntime">createRuntime</a>
                 </li>
             
             </ul>
@@ -20210,10 +20467,15 @@ BOX 모드에서는 드래그 동안 지도 카메라 조작이 막힙니다.</p
     
     
     <div class="description">
-        <p>해당 모델을 선택하는 기능 <br>
-선택 목록에 넣고 현재 강조 방식(outline/color)으로 표시하며, 배열을 넘기면 각 원소를 차례로 선택합니다. <br>
-배열 머티리얼의 병합 메시도 교차 면 정보가 없으면 전체 모델을 선택합니다. <br>
-<code>USelect</code>가 아닌 값과 공유 메시(<code>USharedMesh</code>)는 조용히 무시됩니다. <br>
+        <p>객체를 선택 목록에 추가하고 현재 방식(외곽선, 색상, 링)으로 강조합니다. <br>
+배열은 각 객체에 같은 교차 정보를 전달하므로 서로 다른 배치를 지정하려면 한 번에 하나씩 호출합니다. <br>
+여러 재질을 사용하는 병합 메시에서 교차 면을 생략하면 전체 모델을 선택합니다. <br>
+3D Tiles 인스턴스는 <code>intersect.instanceId</code>로 한 배치를 지정하며 생략하면 원본 메시를 선택합니다. <br>
+음수, 정수가 아닌 번호, 배치 수 이상의 번호는 무시합니다. <br>
+다른 선택기의 배치 결과를 넘겨도 각 선택기는 독립적으로 강조를 해제할 수 있습니다. <br>
+같은 일반 GLB에는 마지막으로 적용한 강조 하나만 표시됩니다. <br>
+해당 강조를 해제해도 다른 선택기의 목록은 유지되며 이전 강조가 되살아나지 않습니다. <br>
+공유 메시(<code>USharedMesh</code>)는 제외하며, 형상 데이터(<code>BufferGeometry</code>)만 전달해도 선택되지 않습니다. <br>
 이벤트는 발생시키지 않습니다. <br>
 살아 있는 앱에서만 대상을 강조합니다. <br>
 종료된 앱의 지연 요청은 자원을 조회하지 않고 정상 종결합니다.</p>
@@ -20271,7 +20533,7 @@ BOX 모드에서는 드래그 동안 지도 카메라 조작이 막힙니다.</p
                         
                     
                 
-                <p>선택할 객체 또는 객체 배열, 호출자가 소유한 USelect 또는 USelect 배열 입력이며 형상·재질의 소유권은 이전하지 않습니다.</p></td>
+                <p>선택할 객체 또는 객체 배열. 개별 배치를 선택할 때는 원본 메시와 <code>intersect.instanceId</code>를 함께 전달합니다.</p></td>
         </tr>
 	
 	
@@ -20301,7 +20563,7 @@ BOX 모드에서는 드래그 동안 지도 카메라 조작이 막힙니다.</p
                         
                     
                 
-                <p>부분 면이나 인스턴스 강조에 사용할 picking 결과(faceIndex·instanceId)</p></td>
+                <p>부분 색상 강조에 쓸 교차 면 정보 또는 원본 메시 안의 배치 번호</p></td>
         </tr>
 	
 	
@@ -20366,8 +20628,8 @@ BOX 모드에서는 드래그 동안 지도 카메라 조작이 막힙니다.</p
                         
                     
             </td>
-            <td class="description last">선택 처리가 끝나면 이행되는 Promise. <br>
-내부 선택 목록이 없는 비정상 상태에서만 거부됩니다.</td>
+            <td class="description last">선택 처리가 끝나면 이행되는 Promise. 배열은 모든 항목이 완료될 때까지 기다립니다. <br>
+선택 사전이 없거나 배열 항목의 작업이 거부되면 반환한 Promise도 거부됩니다.</td>
         </tr>
     
     </tbody>
@@ -20818,9 +21080,10 @@ BOX 모드에서는 드래그 동안 지도 카메라 조작이 막힙니다.</p
     
     
     <div class="description">
-        <p>선택 객체 전체의 하이라이트를 제거하는 함수 <br>
-강조 방식에 따라 외곽선·링을 없애거나 재질을 원래 색·텍스처로 되돌립니다. <br>
-선택 목록은 그대로 두므로 <code>getSelected()</code>는 같은 객체를 계속 반환합니다.</p>
+        <p>선택 목록을 유지한 채 이 선택기의 강조 표시를 지웁니다. <br>
+같은 일반 GLB에 다른 선택기가 마지막으로 적용한 강조는 유지됩니다. <br>
+이 선택기의 강조를 지워도 이전 선택기의 강조가 다시 나타나지 않습니다. <br>
+강조를 지운 일반 GLB는 다시 로드되어도 자동으로 강조되지 않습니다.</p>
     </div>
     
 
@@ -22799,7 +23062,9 @@ POINT 모드에서는 반환과 함께 내부 지점 목록을 비우므로 <str
     
     
     <div class="description">
-        <p>선택된 객체를 반환하는 함수</p>
+        <p>현재 선택 목록을 새 배열로 반환합니다. <br>
+3D Tiles의 개별 배치를 선택하면 원본 메시(<code>instanceMesh</code>)와 그 안의 번호(<code>instanceId</code>)를 가진 선택 메시가 반환됩니다. <br>
+한 배치만 해제하려면 이 선택 메시를 <code>removeSelected()</code>에 전달합니다.</p>
     </div>
     
 
@@ -22866,7 +23131,7 @@ POINT 모드에서는 반환과 함께 내부 지점 목록을 비우므로 <str
                         
                     
             </td>
-            <td class="description last">선택된 Mesh 객체 리스트</td>
+            <td class="description last">현재 선택한 객체의 참조를 담은 배열</td>
         </tr>
     
     </tbody>
@@ -23762,7 +24027,7 @@ POINT 모드에서는 반환과 함께 내부 지점 목록을 비우므로 <str
             
             <td class="description last">
                 
-                <p>선택을 해제할 원래 대상 참조, 형상·재질의 소유권은 변경하지 않음</p></td>
+                <p>해제할 선택 객체. 3D Tiles의 한 배치만 해제할 때는 <code>getSelected()</code>가 반환한 해당 배치의 선택 메시를 전달합니다.</p></td>
         </tr>
 	
 	
@@ -24071,7 +24336,10 @@ POINT 모드에서는 반환과 함께 내부 지점 목록을 비우므로 <str
     
     
     <div class="description">
-        <p>선택 객체 출력 색 초기화 함수</p>
+        <p>선택 강조색을 초기값인 빨간색으로 되돌립니다. <br>
+링은 불투명도 설정도 1로 되돌립니다. <br>
+일반 GLB와 타일 인스턴스에는 현재 강조 방식으로 초기 색상을 적용합니다. <br>
+선택한 객체의 원래 표면을 보려면 <code>clearHighlights()</code>를 사용합니다.</p>
     </div>
     
 
@@ -24316,8 +24584,10 @@ POINT 모드에서는 반환과 함께 내부 지점 목록을 비우므로 <str
     
     
     <div class="description">
-        <p>선택 객체에 색상 하이라이트를 적용하는 함수 <br>
-<code>selectType === UDEF.SELECT_TYPE.COLOR</code>|| ['color'] 에서 사용되며 외부에서 직접 호출할 수도 있습니다.</p>
+        <p>지정한 객체에 색상을 직접 적용합니다. <br>
+이 선택기에 등록된 일반 GLB는 지정한 면이나 마지막으로 선택한 면에 해당하는 배치를 강조합니다. <br>
+형상이 해제됐거나 배치를 찾을 수 없으면 기존 강조를 유지합니다. <br>
+이 호출은 선택기의 기본 색상을 바꾸지 않으므로 메시가 다시 로드되면 자동 강조에는 선택기 설정이 쓰입니다.</p>
     </div>
     
 
@@ -24369,7 +24639,7 @@ POINT 모드에서는 반환과 함께 내부 지점 목록을 비우므로 <str
                         
                     
                 
-                <p>대상 모델</p></td>
+                <p>색상을 적용할 객체. 3D Tiles 인스턴스 한 개에는 <code>getSelected()</code>의 해당 선택 메시를 전달합니다.</p></td>
         </tr>
 	
 	
@@ -24397,7 +24667,7 @@ POINT 모드에서는 반환과 함께 내부 지점 목록을 비우므로 <str
                         
                     
                 
-                <p>변경 색상</p></td>
+                <p>대상에 적용할 색상</p></td>
         </tr>
 	
 	
@@ -24425,7 +24695,7 @@ POINT 모드에서는 반환과 함께 내부 지점 목록을 비우므로 <str
                         
                     
                 
-                <p>투명도(0~1)</p></td>
+                <p>0에서 1 사이의 불투명도. 정점 색상 또는 인스턴스 색상만 변경할 때는 재질 불투명도를 바꾸지 않습니다.</p></td>
         </tr>
 	
 	
@@ -24455,7 +24725,7 @@ POINT 모드에서는 반환과 함께 내부 지점 목록을 비우므로 <str
                         
                     
                 
-                <p>picking 정보(faceIndex 등)</p></td>
+                <p>일반 GLB의 배치를 찾을 교차 결과. <code>instanceId</code>만으로 개별 인스턴스를 선택하지 않습니다.</p></td>
         </tr>
 	
 	
@@ -24955,9 +25225,10 @@ POINT 모드에서는 반환과 함께 내부 지점 목록을 비우므로 <str
     
     
     <div class="description">
-        <p>선택 객체에 Outline(외곽선) 하이라이트를 적용하는 함수 <br>
-<code>selectType === UDEF.SELECT_TYPE.OUTLINE</code>|| 'outline' 에서 사용되며, 외부에서 직접 호출할 수도 있습니다.
-생성 옵션 또는 setSelectType()에 저장한 mode·bounceSpeed·renderOrder·lineWidth·width·farPoint를 배리어에 전달합니다.</p>
+        <p>지정한 객체에 선택 색상과 외곽선 옵션을 적용합니다. <br>
+이 선택기에 등록된 일반 GLB에서는 이전 선택 강조를 지우고 외곽선을 표시합니다. <br>
+직접 호출해도 선택기의 기본 강조 방식은 바뀌지 않습니다. <br>
+외곽선은 <code>mode</code>, <code>bounceSpeed</code>, <code>renderOrder</code>, <code>lineWidth</code>, <code>width</code>, <code>farPoint</code> 옵션을 사용합니다.</p>
     </div>
     
 
@@ -25004,7 +25275,7 @@ POINT 모드에서는 반환과 함께 내부 지점 목록을 비우므로 <str
             
             <td class="description last">
                 
-                <p>선택 객체(모델/메시)</p></td>
+                <p>외곽선을 표시할 객체 또는 <code>getSelected()</code>로 얻은 개별 배치 메시</p></td>
         </tr>
 	
 	
@@ -25403,8 +25674,8 @@ POINT 모드에서는 반환과 함께 내부 지점 목록을 비우므로 <str
     
     
     <div class="description">
-        <p>지정한 크기의 회전 링을 적용하거나 기존 링의 대상과 스타일을 갱신합니다.
-지형 타일 및 광선 검사에서 grounded_로 분류하는 지형 평면에는 표시하지 않습니다.</p>
+        <p>대상 위치에 회전 링을 표시하거나 기존 링의 스타일을 갱신합니다. <br>
+지형 타일과 지형 평면은 제외합니다.</p>
     </div>
     
 
@@ -25451,7 +25722,7 @@ POINT 모드에서는 반환과 함께 내부 지점 목록을 비우므로 <str
             
             <td class="description last">
                 
-                <p>선택 대상</p></td>
+                <p>링을 표시할 객체 또는 개별 배치 메시</p></td>
         </tr>
 	
 	
@@ -25515,14 +25786,11 @@ POINT 모드에서는 반환과 함께 내부 지점 목록을 비우므로 <str
     
     
     <div class="description">
-        <p>선택 하이라이트 타입을 설정하는 함수 <br></p>
-<ul>
-<li><code>UDEF.SELECT_TYPE.OUTLINE</code>||['outline'] : 외곽선 강조 <br></li>
-<li><code>UDEF.SELECT_TYPE.COLOR</code>||['color'] : 색상 강조 <br></li>
-<li><code>UDEF.SELECT_TYPE.RING</code>||['ring'] : 지정한 크기의 회전 링 <br>
-링으로 전환하거나 링에서 다른 타입으로 전환하면 기존 선택을 해제합니다.
-외곽선은 초기값과 지정한 farPoint 필드를 보완하여 저장합니다. farPoint가 null이면 간략 윤곽을 해제합니다.</li>
-</ul>
+        <p>선택한 객체를 강조하는 방식과 옵션을 설정합니다. <br>
+일반 GLB에서 색상과 외곽선을 전환하면 선택 목록을 유지하고 이 선택기의 이전 강조만 지웁니다. <br>
+기존 선택에 새 방식을 바로 표시하려면 전환 후 <code>setSelectedColor()</code>를 호출합니다. <br>
+링으로 전환하거나 링에서 다른 방식으로 전환하면 기존 선택이 해제됩니다. <br>
+외곽선의 <code>farPoint</code>를 생략하면 기본값을 적용하고, null로 지정하면 간략 윤곽을 끕니다.</p>
     </div>
     
 
@@ -25574,7 +25842,7 @@ POINT 모드에서는 반환과 함께 내부 지점 목록을 비우므로 <str
                         
                     
                 
-                <p>선택 타입</p></td>
+                <p>외곽선(<code>outline</code>), 색상(<code>color</code>), 회전 링(<code>ring</code>) 중 사용할 방식</p></td>
         </tr>
 	
 	
@@ -25607,7 +25875,7 @@ POINT 모드에서는 반환과 함께 내부 지점 목록을 비우므로 <str
                         
                     
                 
-                <p>외곽선 옵션 또는 회전 링 옵션</p></td>
+                <p>외곽선의 선 두께와 간략 윤곽 설정 또는 링의 크기와 회전 설정</p></td>
         </tr>
 	
 	
@@ -25833,9 +26101,11 @@ POINT 모드에서는 반환과 함께 내부 지점 목록을 비우므로 <str
     
     
     <div class="description">
-        <p>선택 객체 출력 색 변경 함수 <br>
-현재 선택된 객체 전체와 수직 보조 객체에 즉시 적용되고, 이후 선택되는 객체에도 같은 색이 쓰입니다. <br>
-링은 색상 0(검정)과 투명도 0을 지원합니다. 기존 타입은 falsy 값이면 이전 값을 유지합니다.</p>
+        <p>현재 선택과 이후 선택에 사용할 강조 색상과 불투명도를 설정합니다. <br>
+일반 GLB의 색상 강조는 이 선택기가 선택한 면을 기준으로 적용합니다. <br>
+형상이 해제된 타일은 건너뛰고 나머지 객체의 색상을 갱신합니다. <br>
+같은 식별자의 메시가 다시 로드되면 자동 선택 모드에서 마지막 강조를 소유한 선택기의 현재 설정을 적용합니다. <br>
+링 이외의 방식에서 숫자 0을 전달하면 해당 항목의 이전 값을 유지합니다.</p>
     </div>
     
 
@@ -25882,7 +26152,7 @@ POINT 모드에서는 반환과 함께 내부 지점 목록을 비우므로 <str
             
             <td class="description last">
                 
-                <p>변경색(three.js가 받는 색 표현: 16진수 숫자, CSS 문자열, <code>Color</code> 객체)</p></td>
+                <p>강조 색상으로 사용할 숫자, CSS 색상 문자열 또는 <code>Color</code> 객체. 검정은 <code>'#000000'</code>으로 지정합니다.</p></td>
         </tr>
 	
 	
@@ -25905,7 +26175,7 @@ POINT 모드에서는 반환과 함께 내부 지점 목록을 비우므로 <str
             
             <td class="description last">
                 
-                <p>투명도 (0 ~1, 1이 불투명)</p></td>
+                <p>0에서 1 사이의 불투명도. 일반 GLB의 정점 색상만 바꾸는 경우 재질 불투명도는 유지됩니다.</p></td>
         </tr>
 	
 	
@@ -26225,7 +26495,7 @@ AREA/LINE/CIRCLE 모드에서 그려지는 도형의 외곽선·채움 스타일
 
     </div>
 </div>
-<script src="scripts/prism.js?v=mwkfcrzx"></script>
-<script src="scripts/main.js?v=mwkfcrzx"></script>
+<script src="scripts/prism.js?v=mxraeol5"></script>
+<script src="scripts/main.js?v=mxraeol5"></script>
 </body>
 </html>

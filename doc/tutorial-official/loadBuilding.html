@@ -196,6 +196,7 @@
 
 
 
+<script src="../common/proxy-prefix.js"></script>
 <script src="../common/jquery/jquery-3.7.1.min.js"></script>
 <script src="../common/jquery/jquery-ui.min.js"></script>
 <script src="../common/bootstrap/bootstrap.min.js"></script>
@@ -206,7 +207,7 @@
 <script src="../common/dateformat.js"></script>
 <script src="../common/license.js"></script>
 <script src="js/layerInfo.js"></script>
-<script id="GeOnDT" src="../dist/GeOnDT.min.js"></script>
+<script id="GeOnDT" src="../../dist/GeOnDT.min.js"></script>
 <script id="execute-event">
     var strings = document.location.href.split('/');
     $('.execute-popup').click(function () {
@@ -531,15 +532,15 @@
         var maxprocess_model = 10;
         var sizeblock_model = 10;
         var name = 'busan';
-        var url = 'https://dt-data.mappick.co.kr/ServiceData/model-2.2/busan';
+        var url = `${GeOnDT_Proxy_Prefix}/dt-data/model-2.2/busan`;
 
         var modelLayer = new Union3D.model.U3dModelU3FLayer({
             name: name,
-            useproxy: true,
+            useproxy: false,
             baseurl: url,
             basename: name,
-            minlevel: app.isIE() ? 17 : 17,
-            maxlevel: app.isIE() ? 17 : 17,
+            minlevel: 17,
+            maxlevel: 17,
             opacity: 0.7,
             maxprocess: maxprocess_model,
             sizeblock: sizeblock_model,

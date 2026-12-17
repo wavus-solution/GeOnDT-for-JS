@@ -4,6 +4,7 @@
  * @returns {Promise<Record<string, unknown>>} 예제 상태
  */
 export async function initialize(context) {
+    const {resolveDataProxyOptions} = globalThis.GeOnDT_Proxy;
     const {filesESS, ESSList} = context.modules.sampleLoadData;
     let cleanupEditorEvents = () => {};
 
@@ -14,7 +15,7 @@ export async function initialize(context) {
 
     const API_KEY = 'YKAFjxVvNJEA/S1xcEjprW49M6wQSAva3PC7u3KHJxrZ3ZaTVfN40QdiqzAYrFf5';
     const serverURL = 'https://3d.geon.kr/';
-    const baseUrl = 'https://3d-dev.geon.kr/data/';
+    const baseUrl = `${GeOnDT_Proxy_Prefix}/data/`;
 
     const exceptHandlingList = [
         {name: '느티나무', removeAlphaMap: true, alphaTest: 0.5},
@@ -694,13 +695,13 @@ export async function initialize(context) {
                     let baseName = infos[i].fileName;
                     if (!baseName || baseName === '')
                         baseName = infos[i].name;
-                    let options = {
+                    let options = resolveDataProxyOptions({
                         name: infos[i].name,
                         basename: baseName,
                         baseurl: infos[i].baseUrl,
                         minlevel: infos[i].metaData.minLevel,
                         maxlevel: infos[i].metaData.maxLevel
-                    };
+                    }, window.location.origin);
                     let layer = app.create3DFModelLayer(options);
                     if (layer) {
                         u3fGroupLayer.addLayer(layer);
@@ -1018,10 +1019,10 @@ export async function initialize(context) {
         //+ 도로 컴포넌트에 이미지를 지정하는 함수
         function setRoadUrl(name) {
             var promise = $.Deferred();
-            getRegisteredComponent(name).then((result) => {
+            getRegisteredComponent(name).then(async (result) => {
                 const info = result.params.data;
-                let joinList = [info.baseUrl, info.fileName];
-                let roadImageURL = joinList.join('/');
+                const {resolveDataProxyUrl} = globalThis.GeOnDT_Proxy;
+                const roadImageURL = resolveDataProxyUrl([info.baseUrl, info.fileName].join('/'), window.location.origin);
 
                 promise.resolve(roadImageURL);
                 console.log(roadImageURL);
@@ -1064,7 +1065,7 @@ export async function initialize(context) {
                 const modelInfo = {
                     name: name,
                     type: 'Component',
-                    baseurl: 'https://3d-dev.geon.kr/data/component/ess/ESS_TEST/',
+                    baseurl: `${GeOnDT_Proxy_Prefix}/data/component/ess/ESS_TEST/`,
                     fileName: file,
                     ext: ext
                 };

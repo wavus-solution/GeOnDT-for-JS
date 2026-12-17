@@ -8,13 +8,10 @@ export function initialize(context) {
     const {ROOM_POSITIONS, ROOM_TARGETS, CROWD_AREAS, CAMERAS} = context.modules.sceneData;
     const indoorName = 'kwangmeong_indoor';
     const crowdName = 'indoorExtension-crowd';
-    const characterBase = 'https://3d-dev.geon.kr/data/component/walkmodel/';
+    const characterBase = `${GeOnDT_Proxy_Prefix}/data/component/walkmodel/`;
     // FBX 군중과 GLB 보행 모델의 원본 단위가 달라, 군중을 보행 모델과 비슷한 체격으로 맞춥니다.
     const crowdScale = 0.011;
-    // 원본 서버는 localhost CORS를 허용하지 않으므로 로컬에서는 이 모델 폴더 전용 프록시를 사용합니다.
-    const indoorBase = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)
-        ? '/indoor-assets/'
-        : 'https://dt-data.mappick.co.kr/ServiceData/space/KTX_kwangmeong/TEST2/';
+    const indoorBase = `${GeOnDT_Proxy_Prefix}/dt-data/space/KTX_kwangmeong/TEST2/`;
     const state = {ready: false, busy: true, progress: 0, message: '실내 모델과 캐릭터 자료를 준비합니다.', mode: '준비 중', room: '', crowdCount: 0, error: ''};
     const listeners = new Set();
     const views = [];

@@ -302,6 +302,7 @@
     </div>
 </div>
 
+<script src="../common/proxy-prefix.js"></script>
 <script src="../common/jquery/jquery-3.7.1.min.js"></script>
 <script src="../common/jquery/jquery-ui.min.js"></script>
 <script src="../common/bootstrap/bootstrap.min.js"></script>
@@ -312,7 +313,7 @@
 <script src="../common/dateformat.js"></script>
 <script src="../common/license.js"></script>
 <script src="js/layerInfo.js"></script>
-<script id="GeOnDT" src="../dist/GeOnDT.min.js"></script>
+<script id="GeOnDT" src="../../dist/GeOnDT.min.js"></script>
 <script id="execute-event">
     var strings = document.location.href.split('/');
     $('.execute-popup').click(function () {
@@ -657,14 +658,15 @@
                     selector.append(
                         '<option value="' + name + '">' + name + '</option>'
                     );
-                    getRegisteredObject(name).then(function (info) {
-                        let listModel = {
+                    getRegisteredObject(name).then(async function (info) {
+                        const {resolveDataProxyOptions} = globalThis.GeOnDT_Proxy;
+                        let listModel = resolveDataProxyOptions({
                             name: info.name,
                             baseurl: info.baseUrl,
                             fileName: info.metaData.modelURL,
                             crs: 'EPSG:5186',
                             ext: info.metaData.format
-                        }
+                        }, window.location.origin)
                         window.listModel.push(listModel);
                         appendUploadList(name, '완료');
                         if (--window.infoListSize === 0) {

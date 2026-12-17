@@ -54,7 +54,7 @@ const CONFIG = Object.freeze({
      */
     model: Object.freeze({
         name: 'uam_01',                                                 // 레이어 안에서 모델 원본을 구분하는 이름
-        baseurl: 'https://3d-dev.geon.kr/data/component/DroneShow/UAM/', // 에셋 파일이 있는 경로(마지막 / 포함)
+        baseurl: `${GeOnDT_Proxy_Prefix}/data/component/DroneShow/UAM/`, // 에셋 파일이 있는 경로(마지막 / 포함)
         fileName: 'UAM_A_Anim_WA_001',                                  // 에셋 파일명
         ext: 'fbx',                                                     // 에셋 파일 포맷
         rotation: Object.freeze({x: 90, y: 0, z: 0}),                   // 모델 로컬 회전(°). 모델 축을 지도 축에 맞춥니다.

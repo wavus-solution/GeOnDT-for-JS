@@ -1295,6 +1295,7 @@
 
 </div>
 
+<script src="../common/proxy-prefix.js"></script>
 <script src="../common/jquery/jquery-3.7.1.min.js"></script>
 <script src="../common/jquery/jquery-ui.min.js"></script>
 <script src="../common/bootstrap/bootstrap.min.js"></script>
@@ -1305,7 +1306,7 @@
 <script src="../common/dateformat.js"></script>
 <script src="../common/license.js"></script>
 <script src="js/layerInfo.js"></script>
-<script id="GeOnDT" src="../dist/GeOnDT.min.js"></script>
+<script id="GeOnDT" src="../../dist/GeOnDT.min.js"></script>
 <script id="execute-event">
     var strings = document.location.href.split('/');
     $('.execute-popup').click(function () {
@@ -1556,7 +1557,8 @@
     const API_KEY = '?api_key=66dd0019-905a-4d66-a0b7-eed7c418dbf0&api_key=66dd0019-905a-4d66-a0b7-eed7c418dbf0'
     let mapFunc = {};
     //라이센스 인증
-    Union3D.ready(function () {
+    Union3D.ready(async function () {
+        const {resolveDataProxyOptions} = globalThis.GeOnDT_Proxy;
         var app = new Union3D.U3dAPP({
             containername: 'map',
             searchType: 'sphere',
@@ -1684,8 +1686,9 @@
 
             let layer = new Union3D.model.U3dModelStaticLayer(opt);
             app.addLayer(layer);
-            layer.ready.then(function () {
-                let url = info.baseUrl + "/" + info.fileName;
+            layer.ready.then(async function () {
+                const {resolveDataProxyUrl} = globalThis.GeOnDT_Proxy;
+                let url = resolveDataProxyUrl(info.baseUrl + "/" + info.fileName, window.location.origin);
                 let importer = new Union3D.parser.UMeshParser();
 
                 importer.load(url, function (result) {
@@ -1727,7 +1730,7 @@
                 error: function (e) {
                     console.info(e);
                 }
-            }).then(function (res) {
+            }).then(async function (res) {
                 Union3D.UDEF.assert(res.params);
                 Union3D.UDEF.assert(res.params.data);
 
@@ -1745,7 +1748,8 @@
                 Union3D.UDEF.assert(Array.isArray(data.metaData.boundingVolume));
                 Union3D.UDEF.assert(data.metaData.boundingVolume.length === 6);
 
-                var url = TD_SERVER_URL + '/data/' + data.metaPath;
+                const {resolveDataProxyUrl} = globalThis.GeOnDT_Proxy;
+                const url = resolveDataProxyUrl(TD_SERVER_URL + '/data/' + data.metaPath, window.location.origin);
                 let batchGroupPath;
                 if (data.metaData.batchGroupPath) {
                     batchGroupPath = data.metaData.batchGroupPath;
@@ -1757,8 +1761,8 @@
                     useproxy: false,
                     baseurl: url,
                     ext: '.b3dm',
-                    minlevel: Union3D.UDEF.isIE() ? 17 : 17,
-                    maxlevel: Union3D.UDEF.isIE() ? 17 : 17,
+                    minlevel: 17,
+                    maxlevel: 17,
                     apikey: '',
                     autoHeight: false,
                     batchGroupPath: batchGroupPath, // 3D 서버 등록 시에 저장된 batchGroup.json 파일 경로
@@ -1803,7 +1807,8 @@
                 error: function (e) {
                     console.info(e);
                 }
-            }).then(function (res) {
+            }).then(async function (res) {
+                const {resolveDataProxyUrl} = globalThis.GeOnDT_Proxy;
                 Union3D.UDEF.assert(res.params);
                 Union3D.UDEF.assert(res.params.data);
 
@@ -1817,7 +1822,7 @@
                 Union3D.UDEF.assert(data.type = "i3f");
                 var spath = data.metaPath.split('/');
                 var filename = spath[spath.length - 1];
-                var url = data.baseUrl + '/' + filename;
+                var url = resolveDataProxyUrl(data.baseUrl + '/' + filename, window.location.origin);
                 console.info(url);
 
                 var modellayer = new Union3D.model.U3dModelI3FLayer({
@@ -1825,8 +1830,8 @@
                     useproxy: false,
                     baseurl: url,
                     ext: '.b3dm',
-                    minlevel: Union3D.UDEF.isIE() ? 17 : 17,
-                    maxlevel: Union3D.UDEF.isIE() ? 17 : 17,
+                    minlevel: 17,
+                    maxlevel: 17,
                     apikey: ''
                 });
                 app.addLayer(modellayer);
@@ -1854,12 +1859,12 @@
 
         function createTMS(info) {
             let baseurl = TD_SERVER_URL + '/data/' + info.metaPath.replace('/tilemapresource.xml', '');
-            var image3dLayer = app.createTMSImageLayer({
+            var image3dLayer = app.createTMSImageLayer(resolveDataProxyOptions({
                 name: info.name,
                 baseurl: baseurl,
                 metadata: info.metaData,
                 useproxy: true
-            });
+            }, window.location.origin));
             image3dLayer.ready.then(function (layer) {
                 app.showLayer(layer.getName(), true);
                 app.endloadingBar();
@@ -1882,7 +1887,7 @@
             if (info.makeU3FPackage != null)
                 makeU3FPackage = info.makeU3FPackage;
 
-            var u3fLayer = app.create3DFModelLayer({
+            var u3fLayer = app.create3DFModelLayer(resolveDataProxyOptions({
                 name: info.name,
                 basename: basename,
                 baseurl: info.baseUrl,
@@ -1893,7 +1898,7 @@
                 compressmodel: info.compressmodel || true,
                 isShareMaterial: info.isShareMaterial || false,
                 makeU3FPackage: makeU3FPackage
-            });
+            }, window.location.origin));
 
             u3fLayer.ready.then(function (layer) {
                 app.showLayer(layer.getName(), true);
@@ -1926,7 +1931,7 @@
             googleRect = Union3D.UMathEngine.convertGoogleRectangle(geoRect, googleRect);
             let baseurl = TD_SERVER_URL + '/data/' + info.metaPath.replace('/tilemapresource.xml', '');
             var tileSets = metaData.tilesets.list;
-            let layer = app.createHeightXYZLayer({
+            let layer = app.createHeightXYZLayer(resolveDataProxyOptions({
                 name: info.name,
                 baseurl: baseurl,
                 ext: '.umf',
@@ -1942,7 +1947,7 @@
                 unitheight: metaData.tileUMFSet.pixelSize,
                 unittype: metaData.tileUMFSet.pixelTypeName,
                 boundingbox: box
-            });
+            }, window.location.origin));
 
             app.disposeQuadTree();
             app.createQuadTreeSet();
@@ -1964,7 +1969,7 @@
             let fileName = fileNames[0];
 
             meta.location.z = 500;
-            const opt = {
+            const opt = resolveDataProxyOptions({
                 name: info.name,
                 title: info.name,
                 type: "model",
@@ -1979,7 +1984,7 @@
                 side: Union3D.UDEF.DoubleSide,
                 needtexture: true,
                 setAveragePosition: true
-            };
+            }, window.location.origin);
 
             if (fileFomat.equal('xml')) {
                 opt.needxml = true;
@@ -2007,7 +2012,7 @@
 
         function createComponentLayer(info) {
             const meta = info.metaData;
-            const opt = {
+            const opt = resolveDataProxyOptions({
                 name: info.name,
                 baseurl: info.baseUrl,
                 fileName: info.fileName,
@@ -2019,7 +2024,7 @@
                 rotation: meta.rotation,
                 location: meta.location,
                 boundingBox: meta.boundingBox
-            };
+            }, window.location.origin);
             const optlayer = {
                 name: info.name,
                 baseurl: opt.baseurl + "/",
@@ -2038,7 +2043,7 @@
 
         function createBIMObjLayer(info) {
             let layerName = info.name;
-            const opt = {
+            const opt = resolveDataProxyOptions({
                 name: layerName,
                 layername: layerName,
                 serverurl: TD_SERVER_URL + "/",
@@ -2046,7 +2051,7 @@
                 metaData: info.metaData,
                 autoHeight: true,
                 useproxy: false
-            };
+            }, window.location.origin);
             let layer = app.createBIMObjModelLayer(opt);
             layer.ready.then(function (layer) {
                 app.showLayer(layer.getName(), true);

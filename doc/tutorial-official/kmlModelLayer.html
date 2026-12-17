@@ -73,6 +73,7 @@
     </div>
 </div>
 
+<script src="../common/proxy-prefix.js"></script>
 <script src="../common/jquery/jquery-3.7.1.min.js"></script>
 <script src="../common/jquery/jquery-ui.min.js"></script>
 <script src="../common/bootstrap/bootstrap.min.js"></script>
@@ -83,13 +84,13 @@
 <script src="../common/dateformat.js"></script>
 <script src="../common/license.js"></script>
 <script src="js/layerInfo.js"></script>
-<script id="GeOnDT" src="../dist/GeOnDT.min.js"></script>
+<script id="GeOnDT" src="../../dist/GeOnDT.min.js"></script>
 <script>
     const strings = document.location.href.split('/');
     $('.execute-popup').click(function () {
         window.open('./runner.html?url=' + strings[strings.length - 1] + '&title=' + document.title);
     });
-    const serverDevUrl = 'https://3d-dev.geon.kr/data/';
+    const serverDevUrl = `${GeOnDT_Proxy_Prefix}/data/`;
     const localUrl = './';
     const kmlInfo = {
         test1 : serverDevUrl + 'sample/kml/SeoulData.kml',

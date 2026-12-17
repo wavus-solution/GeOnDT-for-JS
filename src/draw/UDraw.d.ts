@@ -1,6 +1,6 @@
 // 참조용 타입 선언입니다. 실행 시에는 dist/GeOnDT.modules.js에서 import하십시오.
 import * as three from "../../dist/types/three/build/three.module.js";
-import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, ShaderMaterial, Mesh, Quaternion, Frustum, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, Matrix4, EventDispatcher, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
+import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, Mesh, Quaternion, Frustum, EventDispatcher, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, ShaderMaterial, Matrix4, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
 import * as three_examples_jsm_lines_LineSegments2_js from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import { LineSegments2 } from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import GUI from "../../dist/types/three/examples/jsm/libs/lil-gui.module.min.js";
@@ -254,7 +254,7 @@ declare class UDraw extends UEventDispatcher {
     setApp(app: U3dApp): void;
     /**
      * 그리기 모듈 활성화 함수 <br/>
-     * 클릭, 더블클릭 이벤트 리스너를 등록한다.
+     * 클릭, 더블클릭 이벤트 리스너를 등록하고 그리기 커서를 표시한다.
      */
     active(): void;
     /**
@@ -373,7 +373,7 @@ declare class UDraw extends UEventDispatcher {
      */
     getClickCount(): number;
     /**
-     * draw 작업 종료 함수
+     * 현재 도형을 확정하고 기존 커서를 복원한다. 다음 클릭으로 새 도형을 그릴 수 있다.
      */
     finish(): void;
     #private;

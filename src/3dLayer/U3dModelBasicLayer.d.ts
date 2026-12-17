@@ -1,6 +1,6 @@
 // 참조용 타입 선언입니다. 실행 시에는 dist/GeOnDT.modules.js에서 import하십시오.
 import * as three from "../../dist/types/three/build/three.module.js";
-import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, ShaderMaterial, Mesh, Quaternion, Frustum, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, Matrix4, EventDispatcher, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
+import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, Mesh, Quaternion, Frustum, EventDispatcher, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, ShaderMaterial, Matrix4, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
 import * as three_examples_jsm_lines_LineSegments2_js from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import { LineSegments2 } from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import GUI from "../../dist/types/three/examples/jsm/libs/lil-gui.module.min.js";
@@ -61,8 +61,8 @@ declare class U3dModelBasicLayer extends U3dModelLayer {
     /**@type {Array<ModelObject3D>} */
     _objectList: Array<ModelObject3D>;
     _center: three.Vector3;
-    /**@type {Array<string>} */
-    _xmlList: Array<string>;
+    /** @type {Array<Document>} */
+    _xmlList: Array<Document>;
     _color: any;
     _side: any;
     _drawLine: any;
@@ -198,6 +198,17 @@ declare class U3dModelBasicLayer extends U3dModelLayer {
      */
     _isModelLoadReady(model: ModelInfo): boolean;
     /**
+     * FBX를 읽어 기존 모델 등록·배치 후처리에 전달합니다.
+     * 하위 레이어는 파일 읽기만 재정의하고 공통 완료·후처리는 그대로 사용합니다.
+     *
+     * @param {ModelInfo & KeyValue} model 원본 파일명과 기준 폴더를 가진 모델 정보
+     * @returns {Promise<ModelObject3D>} FBX 로더가 반환한 모델 객체
+     *
+     * @protected
+     * @ignore
+     */
+    protected _loadFbx(model: ModelInfo & KeyValue): Promise<ModelObject3D>;
+    /**
      * 파일 확장자로 로더를 선택하고 형식별 후처리 결과를 전달합니다.
      * 입력 항목을 목록과 공유하고 파일 이름을 보완합니다. 모델 정보의 ready에는 이 호출과 같은 Promise를 기록합니다.
      * 로딩 성공 값은 반환 Promise와 모델의 성공 콜백에, 로더·후처리 실패는 반환 Promise와 모델의 실패 콜백에 전달합니다.
@@ -251,12 +262,13 @@ declare class U3dModelBasicLayer extends U3dModelLayer {
      */
     updateHeightByMetadata(): void;
     /**
-     * 앱과 장면이 연결되어 있으면 표시 객체를 추가하거나 분리합니다.
-     * 기즈모 UI를 정리한 뒤 부모의 표시 상태를 반영하며 부모 반환값은 전달하지 않습니다.
+     * 앱과 장면이 연결되어 있으면 메시를 보존한 표시 객체를 추가하거나 분리합니다.
+     * 기즈모 UI를 정리한 뒤 표시 상태·윤곽선 선택·작업 취소·화면 갱신은 부모 show()에 위임합니다.
      *
      * @override
      *
      * @param {boolean} show true이면 표시, false이면 장면에서 분리
+     * @returns {void}
      */
     override show(show: boolean): void;
     /**
@@ -369,6 +381,10 @@ declare class U3dModelBasicLayer extends U3dModelLayer {
          * 모델 데이터 형식
          */
         ext: string;
+        /**
+         * 로컬 UMESH 파일 한 개와 참조 OBJ·MTL·PNG·JPG 파일 목록
+         */
+        localumeshfiles?: Array<File>;
         /**
          * 엔진이 로딩 시작 시 기록하는 완료 Promise. 입력하지 않고 조회 결과에서 기다리며, 모델 정보 자체는 thenable이 아닙니다.
          */

@@ -18,6 +18,8 @@
 
 책임 경계: tile geometry 내부의 bilinear height 계산은 `U3dQuadTile`이 담당한다.
 
+terrain 타일의 공간 검색과 키별 자료의 동기화는 공간색인을 설정한 `UCache`가 담당한다. `UDrawArg`는 타일 경계를 제공하고 해제된 타일을 검색 결과에서 제외한다.
+
 ### 1.3 주요 동작 방식
 
 단일 height 조회는 필요 시 근접 좌표 캐시를 먼저 확인한 뒤, 현재 앱의 최대 terrain level부터 부모 tile 방향으로 cache를 찾는다. 찾은 tile에서 유효한 height를 얻지 못하면 실제 tile level보다 한 단계 낮은 level부터 다시 탐색한다.
@@ -33,6 +35,17 @@
 `getLevelTileFromWorld`는 `U3dModelLayer.setTileFromEditedModel`에서 특정 level 이하의 tile 재탐색에 사용된다.
 
 ## 2. 요구사항과 품질 기준
+
+```spec
+terrain 타일이 실제 캐시에 등록되면 앱의 `_onTerrainTileRegistered(tile)`에 알린다. 앱은 고도 준비 이후 등록까지 생긴 편집 변경만 지역 갱신으로 보정한다. `addTile()`의 void 반환과 기존 타일 등록·LOAD 흐름은 유지하며 이 비동기 보정의 완료를 기다리지 않는다. 보정 Promise의 실패는 catch하여 기록한다.
+```
+
+### 2.0 편집 반영 연결
+
+```spec
+`_getTerrainTiles()`는 terrain 캐시 목록 복사본을 내부 갱신기에 제공한다. `_invalidateTerrainHeightCache(tileKey)`는 해당 타일에서 읽은 조회 캐시만 지운다. 기존 높이 조회는 현재 화면 geometry를 계속 읽는다.
+`_searchTerrainTiles(bounds)`는 terrain 캐시의 `search(bounds)`로 겹치는 후보만 검색한다. 전체 terrain 캐시 목록을 열거하는 대체 경로를 사용하지 않는다. 타일 등록·같은 키 교체·삭제·앱 종료에서 `UCache`가 공간 항목과 키별 자료의 수명을 함께 갱신하며, 검색 결과는 현재 캐시의 같은 객체이고 해제되지 않은 타일만 포함한다.
+```
 
 ### 2.1 기능 요구사항
 
@@ -57,8 +70,14 @@ meter height 조회는 유효한 render height에만 `UMathEngine.getRealScaleAt
 ```spec
 UDrawArg 클래스 정의
 
-    _cacheTiles: UCache = 새 UCache
+    _cacheTiles: UCache = spatialIndex.getBounds를 설정한 새 UCache
         업데이트되어 작업이 완료된 terrain quad tile 저장소
+        의존:
+            UCache — 키 조회와 선택적 공간 검색의 공동 저장소 생성; 생성자: {new UCache()}
+        동작:
+            spatialIndex.getBounds에 getTerrainTileBounds를 전달하여 타일의 경계 추출을 맡긴다.
+            경계 추출 결과가 null인 항목도 키별 자료에는 저장하고 공간 검색에서는 제외한다.
+            같은 타일 객체의 경계를 바꾼 경우 add()로 다시 등록해야 공간 검색 경계가 갱신된다.
 
     _quantizedHeightCache: Map<number, UDrawArgQuantizedHeightCacheItem> = 빈 Map
         근접 좌표 render height 재사용 저장소
@@ -84,11 +103,52 @@ UDrawArg 클래스 정의
         인터페이스:
             `UDrawArg`가 보관한 app, scene, camera, frustum과 cache 참조를 해제한다.
             부수 효과: terrain tile cache, model tile cache와 quantized height cache가 비워진다.
+        의존: UCache — terrain 공간색인과 종류별 키 저장소 비우기; 함수: {clear()}
 
         동작:
             앱 및 렌더링 관련 참조를 `undefined`로 바꾼다.
-            `_cacheTiles`와 `_cacheModelTiles`를 비운다.
+            `_cacheTiles`를 비워 terrain 키별 자료와 공간색인을 함께 정리하고 `_cacheModelTiles`를 비운다.
             `_quantizedHeightCache`를 비운다.
+
+    addTile(key: string, tile: U3dQuadTile | U3dQuadModelTile) -> void
+        의존:
+            UCache — 타입별 캐시 등록과 실제 반영 확인; 함수: {add(), get()}
+            UDEF — terrain·model 종류 판정; 상수: {TILE_TYPE}
+            U3dApp — 실제 등록 후 편집 상태 재확인; 함수: {_onTerrainTileRegistered()}
+            __GError__ — 비동기 편집 보정 실패 기록; 함수: {__GError__()}
+        동작:
+            terrain이면 공간색인을 설정한 캐시에 등록하여 키별 자료와 검색 경계를 함께 반영한다.
+            캐시가 실제로 같은 객체를 보관할 때만 앱의 등록 알림을 호출한다. 반환 Promise의 실패를 catch하여 기록하며 등록 자체나 LOAD는 이 Promise를 기다리지 않는다.
+            model이면 기존 model 캐시만 갱신한다. 지원하지 않는 종류는 생략한다.
+
+    removeTile(key: string, type: string = UDEF.TILE_TYPE.TERRAIN) -> void
+        의존:
+            UCache — 타입별 캐시 항목 제거; 함수: {remove()}
+        동작:
+            terrain이면 그 키의 높이 조회 캐시를 제거한 다음 terrain 캐시의 remove()로 키별 자료와 공간 항목을 함께 제거한다.
+            model이면 기존 model 캐시에서만 제거한다.
+
+    _searchTerrainTiles(bounds: UTerrainBounds) -> Array<U3dQuadTile>
+        인터페이스: bounds는 유한한 월드 EPSG:3857 XY 최소·최대이며 잘못된 범위는 RangeError이다. 결과 순서는 지정하지 않는다.
+        의존:
+            UCache — 현재 키별 자료와 일치하는 공간 후보 검색; 함수: {search()}
+            U3dQuadTile — 검색 결과의 수명 확인; 함수: {isDisposed()}
+        동작:
+            bounds를 terrain 캐시의 search()에 전달하여 현재 키별 자료와 일치하는 후보를 얻는다. 입력 경계 검증과 캐시가 비활성화되었을 때 빈 배열을 반환하는 처리는 UCache에 맡긴다.
+            해제된 후보를 제외한 독립 타일 배열을 반환한다.
+            전체 terrain 캐시 목록을 복사하거나 검색 결과를 타일 생성으로 보충하지 않는다.
+
+    _getTerrainTiles() -> Array<U3dQuadTile>
+        역할: 편집 갱신에 사용할 현재 terrain 캐시 목록을 제공한다.
+        의존: UCache — 현재 값 목록의 복사본 조회; 함수: {items()}
+        동작:
+            _cacheTiles가 있으면 items() 결과를 반환하고 없으면 빈 배열을 반환한다. 새 타일을 만들지 않는다.
+
+    _invalidateTerrainHeightCache(tileKey: string) -> void
+        역할: 변경된 타일에서 읽어 둔 근접 좌표 높이 조회 결과를 제거한다.
+        의존: defined — 타일 키 존재 판정; 함수: {defined()}
+        동작:
+            tileKey가 정의되지 않았으면 반환한다. _quantizedHeightCache에서 항목의 tileKey가 입력과 같은 항목만 제거한다. 타일 geometry나 다른 타일의 cache는 변경하지 않는다.
 
     getTileFromWorld(worldInX: number, worldInY: number, level: number) -> U3dQuadTile | undefined
         인터페이스:
@@ -284,6 +344,20 @@ _isValidHeight(height) -> boolean
     동작:
         height가 정의되어 있고 `UDEF.TERRAIN_NO_DATA`와 `UDEF.INVALID`가 아니면 true를 반환한다.
         그 외에는 false를 반환한다.
+
+getTerrainTileBounds(item: unknown) -> UCacheBounds | null
+    인터페이스:
+        캐시에 저장할 지형 타일에서 공간 검색에 등록할 월드 XY 경계를 반환한다.
+        해제된 타일이나 유효하지 않은 경계이면 null을 반환한다.
+    의존:
+        U3dQuadTile — 공간 검색 대상의 수명과 경계 확인; 함수: {isDisposed()}; 속성 읽기: {_minx, _miny, _maxx, _maxy}
+
+    동작:
+        item을 지형 타일로 취급한다.
+        타일이 해제되었으면 null을 반환한다.
+        _minx·_miny·_maxx·_maxy를 각각 minX·minY·maxX·maxY로 읽는다.
+        경계 값이 하나라도 유한하지 않거나 최소가 최대를 넘으면 null을 반환한다.
+        유효한 경계는 minX·minY·maxX·maxY 객체로 반환한다.
 
 getRenderHeightCacheOptions(options = {}) -> object
     인터페이스:

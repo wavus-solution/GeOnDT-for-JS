@@ -17,7 +17,8 @@ const server = createServer(async (request, response) => {
         }
         const pathname = decodeURIComponent(new URL(request.url, 'http://localhost').pathname);
         const relative = pathname === '/' ? 'index.html' : pathname.slice(1);
-        const isStatic = relative === 'license.js' || relative.startsWith('geondt/');
+        // Vite의 publicDir과 같은 주소에서 SDK와 선택적으로 배치한 발급 파일을 제공합니다.
+        const isStatic = relative === 'geondt.license.json' || relative === 'license.js' || relative.startsWith('geondt/');
         if (!isStatic && !['index.html', 'style.css'].includes(relative) && !relative.startsWith('src/')) {
             response.writeHead(404).end('파일을 찾을 수 없습니다.');
             return;

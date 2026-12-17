@@ -4,6 +4,7 @@ import {defined} from '@util/defined';
 import {defaultValue} from '@util/defaultValue';
 import {UMathEngine} from '@UMathEngine';
 import {UFileLoader} from '@union3d/core/loader/UFileLoader';
+import {ULocalFileResources} from '@union3d/core/loader/ULocalFileResources';
 import {U3dQueue} from '@union3d/core/U3dQueue';
 import {UDEF} from '@union3d/core/UDEF';
 import {UTextureLoader} from '@UTextureLoader';
@@ -1038,8 +1039,10 @@ class U3dModelU3FLayer extends U3dModelLayer {
             requests.delete(url);
             if (requests.size === 0 && state.modelRequests.get(key) === requests) state.modelRequests.delete(key);
         };
+        const fileController = this._useWorker && ULocalFileResources.isDirectory(url) ? new AbortController() : undefined;
         const request = {tile, group, completion, cancel: () => {
             if (!ownsRequest()) return;
+            fileController?.abort();
             // 취소한 호출자부터 종결합니다. 네트워크의 늦은 통지는 아래 소유권 검사에서 제외됩니다.
             if (this.getCache(tile) === group) this._cacheModeles.remove(url);
             release();
@@ -1052,10 +1055,14 @@ class U3dModelU3FLayer extends U3dModelLayer {
         const loadParsedObjects = async () => {
             if (this._useWorker) {
                 try {
+                    // 워커는 메인 스레드에 등록한 폴더 핸들을 볼 수 없으므로 타일 파일을 먼저 엽니다.
+                    const requestUrl = fileController ? await UFileLoader.resolveLocalUrlAsync(url, fileController.signal)
+                        : UFileLoader.resolveLocalUrl(url);
+                    if (!isCurrent()) throw false;
                     return await this._useTaskProcessor(U3dModelU3FLayer.g_TaskProcessor).scheduleTask(new UWorkerParameter({
                         type: 'U3fParserTask', subType: 'load',
                         data: {
-                            url, baseurl, info: this.getInfo(), index,
+                            url, requestUrl, baseurl, info: this.getInfo(), index,
                             useSplitModel: this._useSplitModel,
                             compressModel: this._compressModel,
                             makeU3FPackage: this._makeU3FPackage
@@ -1090,6 +1097,10 @@ class U3dModelU3FLayer extends U3dModelLayer {
             return parser.parse(data, this.getInfo(), option);
         };
 
+        // 개별 U3F의 병합 대기는 같은 타일의 다른 파일과 공유하지 않습니다.
+        const conversionTileInfo = this._makeU3FPackage === UDEF.PACKAGED_MODEL
+            ? tileInfo : Object.assign(new TileInfo(), tileInfo, {mergeInfos: []});
+
         /**
          * 메시 변환 전에 주소·인덱스를 반영하고 실제 변환 결과를 그대로 전달합니다.
          *
@@ -1106,7 +1117,7 @@ class U3dModelU3FLayer extends U3dModelLayer {
             objects[0].modelurl = url;
             objects[0].baseurl = baseurl;
             objects[0].index = index;
-            const conversion = convertObj2Mesh(this, objects, tile, drawArg, tileInfo, isCurrent);
+            const conversion = convertObj2Mesh(this, objects, tile, drawArg, conversionTileInfo, isCurrent);
             if (!defined(conversion)) throw undefined;
             return conversion;
         };
@@ -1123,7 +1134,12 @@ class U3dModelU3FLayer extends U3dModelLayer {
 
                 if (this._makeU3FPackage !== UDEF.PACKAGED_MODEL) {
                     // await해야 변환 실패도 아래의 캐시 정리 경로를 거칩니다.
-                    return await convertModel(objects);
+                    const result = await convertModel(objects);
+                    if (!isCurrent()) throw true;
+                    if (conversionTileInfo.mergeInfos?.length > 0) {
+                        await this.mergeModelMesh(conversionTileInfo.mergeInfos, tile, drawArg);
+                    }
+                    return result;
                 }
 
                 /** @type {Array<Array<U3FParsedObj>>} */
@@ -1230,7 +1246,10 @@ class U3dModelU3FLayer extends U3dModelLayer {
 
         const group = /** @type {any} */(self.getCacheByKey(key));
         if (defined(group)) {
+            const compositionIds = new Set([group.uuid]);
             if (group instanceof THREE.Group) {
+                // 병합 중에는 형상이 아직 없어도 루트가 먼저 등록되므로 객체 UUID로 소유권을 모읍니다.
+                group.traverse(object => compositionIds.add(object.uuid));
                 if (defined(group.children)) {
                     for (let k = 0; k < group.children.length; k++) {
                         const mesh = /** @type {ModelMesh} */(group.children[k]);
@@ -1263,9 +1282,7 @@ class U3dModelU3FLayer extends U3dModelLayer {
                     }
                     for (const refine of dividedRefines) {
                         const gid = refine.gid;
-                        const group_ = self._group.children.find(function (child) {
-                            return child.uuid === gid;
-                        })
+                        const group_ = self._group.getObjectByProperty('uuid', gid);
                         if (!group_)
                             continue;
                         const colorInfo = self.getEditedEventById(refine.childMeshId)
@@ -1294,13 +1311,14 @@ class U3dModelU3FLayer extends U3dModelLayer {
                 for (let key of keys) {
                     if (self._refineCache[UDEF.TILE_REFINE.ADD][key]) {
                         for (let i = 0; i < self._refineCache[UDEF.TILE_REFINE.ADD][key].length; i++) {
-                            if (self._refineCache[UDEF.TILE_REFINE.ADD][key][i].gid === group.uuid) {
+                            const gid = self._refineCache[UDEF.TILE_REFINE.ADD][key][i].gid;
+                            if (compositionIds.has(gid)) {
                                 self._refineCache[UDEF.TILE_REFINE.ADD][key].splice(i--, 1);
 
                                 if (VALIDATION_MODE) {
                                     VALIDATION_TARGET[key] = VALIDATION_TARGET[key] || [];
-                                    if (!VALIDATION_TARGET[key].includes(group.uuid))
-                                        VALIDATION_TARGET[key].push(group.uuid);
+                                    if (!VALIDATION_TARGET[key].includes(gid))
+                                        VALIDATION_TARGET[key].push(gid);
                                 }
                                 group._tileMaxKeys[key]--;
                                 if (group._tileMaxKeys === 0)
@@ -1313,9 +1331,7 @@ class U3dModelU3FLayer extends U3dModelLayer {
                     }
                 }
             }
-            if (self._composedCache[group.uuid]) {
-                delete self._composedCache[group.uuid];
-            }
+            for (const id of compositionIds) delete self._composedCache[id];
         }
 
         if (defined(self._u3fTiles[key]) && Array.isArray(self._u3fTiles[key])) {
@@ -1527,7 +1543,8 @@ class U3dModelU3FLayer extends U3dModelLayer {
     }
 
     /**
-     * 레이어 업데이트 함수
+     * 상세 텍스처를 선택하고 대기 중인 타일 갱신을 처리합니다.
+     * 앱의 갱신 중지 중에는 새 상세 요청을 보류하며 재개할 때 선택을 다시 수행합니다.
      *
      * @override
      *
@@ -1549,6 +1566,10 @@ class U3dModelU3FLayer extends U3dModelLayer {
             return;
 
         if (!self._isTextureUpdate) return;
+        if (drawArg.isStopUpdate?.()) {
+            self.setForceUpdate(true);
+            return;
+        }
         search: {
             if (self._checkUpdateTime.isUpdate() || self.getForceUpdate()) {
                 //+ 정적모델(setStopModel)일때, 일정거리영역밖에 것- 건물삭제
@@ -1611,6 +1632,8 @@ class U3dModelU3FLayer extends U3dModelLayer {
                 UDEF.createPromise(async function (resolve, reject) {
                     for (let i = 0; i < MAX_COUNT; i++) {
                         await Yield();
+                        // 프레임 밖으로 양보한 사이 중지되면 아직 꺼내지 않은 상세 요청을 남깁니다.
+                        if (drawArg.isStopUpdate?.()) {self.setForceUpdate(true); break;}
                         if (self._updateCount >= MAX_COUNT) {
                             break;
                         }
@@ -1644,6 +1667,7 @@ class U3dModelU3FLayer extends U3dModelLayer {
 
     /**
      * 절두체 기준 타일 상세 업데이트 함수
+     * 갱신 중지 중에는 새 텍스처 요청 대신 완료 콜백만 반환합니다.
      *
      * @override
      *
@@ -1658,6 +1682,11 @@ class U3dModelU3FLayer extends U3dModelLayer {
     updateDetailByFrustum(tile, opt, curTime, resolve) {
         const self = this;
         try {
+            if (tile?._drawArg?.isStopUpdate?.()) {
+                self.setForceUpdate(true);
+                if (defined(resolve)) resolve.call();
+                return undefined;
+            }
             if (!defined(tile) || self.isTileDisposed(tile, tile._drawArg)) {
                 if (defined(resolve)) resolve.call();
                 return undefined;
@@ -2207,9 +2236,7 @@ class U3dModelU3FLayer extends U3dModelLayer {
                 }
             }
             if (composedInfo.length > 0 && self._group.children.length > 0) {
-                const group = self._group.children.find(child => {
-                    return child.uuid === gid
-                })
+                const group = self._group.getObjectByProperty('uuid', gid);
                 if (group) {
                     groupList.push({
                         group: group,
@@ -2287,9 +2314,7 @@ class U3dModelU3FLayer extends U3dModelLayer {
             for (let i = 0; i < cache.length; i++) {
                 const refineRange = cache[i];
                 if (refineRange.isDivided) {
-                    const group_ = self._group.children.find(function (child) {
-                        return child.uuid === refineRange.gid;
-                    })
+                    const group_ = self._group.getObjectByProperty('uuid', refineRange.gid);
                     if (!group_) continue;
                     const childMesh = /** @type {ModelMesh} */(self.getModelById(refineRange.childMeshId, false));
                     if (childMesh) {

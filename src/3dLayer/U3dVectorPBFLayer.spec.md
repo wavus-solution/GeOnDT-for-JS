@@ -219,7 +219,7 @@ U3dVectorPBFLayer extends U2dVectorShaderLayer 클래스 정의
     override hide(refresh?: boolean) -> void
         의존:
             U2dVectorShaderLayer — 기존 숨김 처리; 함수: {hide()}
-        동작: 부모 숨김을 실행한 뒤 이 레이어의 표시 대기를 취소한다.
+        동작: 부모 숨김 후 이 레이어의 미완료 소스 요청·재시도·표시 대기를 취소한다. 완료된 소스와 타일 캐시는 보존하고, 바로 다시 표시하면 취소 정리가 끝난 타일부터 다시 준비한다.
 
     override show(show: boolean = true, refresh?: boolean) -> void
         의존:
@@ -234,7 +234,7 @@ U3dVectorPBFLayer extends U2dVectorShaderLayer 클래스 정의
         동작:
             메타데이터 미준비, 레이어 해제·숨김, manager·drawArg 부재이면 종료한다. 이전 준비를 취소하고 새 제어기를 저장한다.
             캐시에서 현재 가시 타일이며 mesh가 있는 타일을 골라 높은 레벨부터 정렬한다.
-            후보를 순서대로 처리한다. 취소되면 종료하며, 더 이상 유효하지 않거나 mesh·레벨·영역 조건을 벗어나거나 이미 소스 생성 중 또는 소스 상태가 있으면 건너뛴다.
+            후보를 순서대로 처리한다. 취소되면 종료하며, 더 이상 유효하지 않거나 mesh·레벨·영역 조건을 벗어나거나 이미 생성 중인 소스는 건너뛴다. 소스 상태가 없거나 이전 요청이 취소된 타일을 준비한다.
             부모 소스 생성을 기다린 뒤 취소·현재 타일을 재확인한다. 소스가 available 또는 confirmed-empty이면 이 소스의 합성 준비를 기다린다. controller.signal.aborted가 false이고 준비된 현재 가시 타일이면 표시한다.
             오류는 취소·해제 중이 아닐 때 경고한다. 종료 시 이 제어기가 여전히 현재 준비일 때만 참조를 비운다.
 
@@ -308,8 +308,8 @@ U3dVectorPBFLayer extends U2dVectorShaderLayer 클래스 정의
         동작:
             레이어 범위 밖 타일이면 빈 features로 완료하는 run과 빈 cancel을 반환한다.
             소스 타일을 결정한다.
-            소스 피처 캐시에 있으면 그 피처로 타일 피처를 만드는 run 과 빈 cancel 을 반환한다.
-            공유 요청을 얻어 대기 수를 늘리고, 한 번만 동작하는 대기 수 감소 함수(release)와 취소 표시 뒤 release 를 호출하는 cancel 을 준비한다.
+            큐가 run 을 실행할 때 소스 피처 캐시를 확인한다. 캐시가 있으면 Worker 요청 없이 타일 피처를 만든다.
+            캐시가 없으면 run 이 공유 요청을 얻어 대기 수를 늘린다. cancel 은 취소를 표시하고 이미 요청에 합류했을 때만 대기 수를 줄인다.
             run 은 요청 promise 를 기다린다. 실패하면 release 가 이미 호출됐거나 요청이 중단됐거나 오류 name 이 'AbortError' 이면 AbortError 를 만들어 던지고, 그 외 오류는 그대로 던지며, 어느 경우에도 release 를 호출한다.
             응답 뒤 취소·타일 처분·레이어 처분이면 AbortError 를 던지고, 그 외에는 응답 피처로 만든 타일 피처를 {features} 로 반환한다.
 
@@ -423,7 +423,7 @@ U3dVectorPBFLayer extends U2dVectorShaderLayer 클래스 정의
             Point·MultiPoint 는 #drawPoints 가 false 면 제외하고, 켜져 있으면 점마다 `Point` 타입과 `[x, y]` 좌표, 점 자체를 bbox 로 하는 피처 하나를 만든다.
             피처 필터가 있으면 현재 레이어를 this로 하여 (레이어명, 속성, MVT 타입 'Point'|'Polygon'|'LineString')으로 호출하고 false이면 건너뛴다. 우선순위 함수도 현재 레이어를 this로 사용한다.
             #featurePriority 가 있으면 같은 인수로 호출한 값을 Number 로 바꿔 유한수일 때만 lodPriority 로 기록한다. 유한수가 아니면 기록하지 않아 기본 우선순위(0)가 되게 한다.
-            Polygon 은 ring 별 부호 있는 면적이 양수인 ring 을 외곽으로 보고, 양수가 아닌 ring 은 직전 외곽 ring 의 홀로 본다. 앞선 외곽 ring 이 없는 홀은 대응 폴리곤을 알 수 없어 제외한다. 양수 ring 이 하나도 없는 피처는 규약 미준수 데이터로 보고 모든 ring 을 외곽으로 취급한다.
+            Polygon 은 첫 유효 ring 의 면적 부호를 외곽 방향의 기준으로 삼는다. 같은 방향의 ring 은 외곽, 반대 방향의 ring 은 직전 외곽의 홀로 묶어 반대 방향으로 저장된 MVT도 외곽과 홀을 보존한다. 방향 기준을 찾을 때 세 점 미만이거나 면적이 0인 ring 은 건너뛴다. 앞선 외곽이 없는 홀은 제외하며 원본 좌표 순서는 변경하지 않는다.
             Polygon 은 `외곽 ring + 소속 홀 ring` 을 coverage 하나로 묶고 coverage 마다 소스 피처를 하나씩 만든다. 하나의 MVT 피처에 외곽 Polygon 이 여러 개 들어 있을 때 이를 한 피처로 합치면 통합 bbox 로 overzoom 교차를 판정하게 되어 자식 타일과 무관한 Polygon 까지 전부 넘어가고, 기반 클래스가 모든 ring 에 같은 `lodGroupKey` 를 부여해 수백 개 ring 이 하나의 atomic 합성 그룹이 된다.
             ring 단위 분할과 홀 표식(`_isInner`), 외곽·홀의 합성 그룹(`lodGroupKey`) 부여는 기반 클래스의 WFS 폴리곤 경로(`splitPolygonFeatureByRing()`)가 담당한다. 이 레이어가 coverage 안의 ring 까지 직접 분할하면 외곽과 홀이 서로 다른 LOD 그룹·합성 순서를 갖게 되어 홀이 지워지지 않는다.
             폴리곤 정점마다 타일 경계 bit mask 를 구하고 ring 에서 자르기 변을 뺀 실제 경계 구간(strokeRuns)을 골라낸다. 자르기 변이 하나라도 있는 coverage 는 strokeSuppressed 를 true 로 두고 lodGroupKey 를 자기 id 로 정하며, 실제 경계 구간마다 같은 lodGroupKey 를 가진 LineString 피처(id `coverageId_o{순번}`)를 추가한다. 자르기 변이 없는 coverage 는 strokeSuppressed 없이 lodGroupKey 를 두지 않는다.
@@ -455,7 +455,7 @@ U3dVectorPBFLayer extends U2dVectorShaderLayer 클래스 정의
             제외된 레이어도 전체 형상 순번을 이동한다. 속성 필터·우선순위 뒤 일괄 형상이 있으면 해당 피처의 뷰만 복원하며, 형상의 worldCoordinates와 레이어 표식이 다르면 Error로 실패한다.
             월드 좌표가 준비된 피처는 평탄 배열에서 소스 피처를 만들고 다음 피처로 넘어간다.
             이전 로컬 응답의 Point 계열이면 점마다 3857로 변환한 Point 소스 피처를 추가하고 다음 피처로 넘어간다.
-            Polygon 이면 ring 면적 부호로 외곽 ring 존재 여부를 먼저 판정한다.
+            Polygon 이면 첫 유효 ring 의 면적 부호를 일반·평탄 좌표 경로의 공통 외곽 기준으로 사용한다.
             ends 로 나눈 각 파트를 순회하며 외곽·홀 여부를 정하고(앞선 외곽 없는 홀은 건너뜀) 좌표를 3857 로 변환하면서 파트 bbox 와 폴리곤 정점별 경계 mask 를 계산한다.
             라인이면 최소 점 수를 만족하는 파트마다 id·타입·좌표·속성·lodPriority·파트 bbox 를 가진 소스 피처를 목록에 추가한다.
             폴리곤이면 ring 의 자르기 변을 뺀 실제 경계 구간을 구하고, 외곽 ring 마다 coverage 를 새로 열고 홀 ring 은 직전 coverage 에 넣으면서 구간·자르기 변 여부·bbox 를 합친다.

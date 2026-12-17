@@ -1,6 +1,6 @@
 // 참조용 타입 선언입니다. 실행 시에는 dist/GeOnDT.modules.js에서 import하십시오.
 import * as three from "../../dist/types/three/build/three.module.js";
-import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, ShaderMaterial, Mesh, Quaternion, Frustum, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, Matrix4, EventDispatcher, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
+import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, Mesh, Quaternion, Frustum, EventDispatcher, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, ShaderMaterial, Matrix4, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
 import * as three_examples_jsm_lines_LineSegments2_js from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import { LineSegments2 } from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import GUI from "../../dist/types/three/examples/jsm/libs/lil-gui.module.min.js";
@@ -8,7 +8,8 @@ import * as three_examples_jsm_math_ConvexHull_js from "../../dist/types/three/e
 import * as three_examples_jsm_lines_LineSegmentsGeometry_js from "../../dist/types/three/examples/jsm/lines/LineSegmentsGeometry.js";
 import type { U3dLayer } from "../3dLayer/U3dLayer.js";
 import type { DispatchInputEvent, Listeners } from "../core/UEventDispatcher.js";
-import type { U3dDepthOffsetFunction, U3dGeometry, U3dGeometryCO, U3dGeometryStyleParam, UGeometryOutlineMesh } from "./U3dGeometry.js";
+import type { U3dDepthOffsetFunction, U3dGeometry, U3dGeometryCO, U3dGeometryStyleParam } from "./U3dGeometry.js";
+import type { U3dOutline, UGeometryOutlineTarget } from "./U3dOutline.js";
 import type { UMeta } from "../meta/UMeta.js";
 import type { U3dQuadTile } from "../quadtree/U3dQuadTile.js";
 import type { EventCallBack, GeoPositionVector3, KeyValue, WorldPositionVector3 } from "../types/global.js";
@@ -16,6 +17,7 @@ import type { EventCallBack, GeoPositionVector3, KeyValue, WorldPositionVector3 
 /** subExtends/subSuper의 실제 멤버 선택을 반영한 빌드 전용 선언입니다. */
 interface GeOnDTMixedInstance_U3dCircle {
 "outline": boolean;
+"_outlineController": U3dOutline;
 "name": any;
 "color": three.ColorRepresentation;
 "opacity": number;
@@ -52,6 +54,7 @@ readonly "type": string;
 "setGeometry"(geometry: three.BufferGeometry<three.NormalBufferAttributes, three.BufferGeometryEventMap>): void;
 "getPositions"(): GeoPositionVector3[];
 "addPosition"(x: number | three.Vector3, y?: number | undefined, z?: number | undefined): void;
+"_createOutline"(geometry: three.BufferGeometry<three.NormalBufferAttributes, three.BufferGeometryEventMap>, material: three.Material<three.MaterialEventMap> | undefined, targetMesh: UGeometryOutlineTarget): three.Mesh<three.BufferGeometry<three.NormalBufferAttributes, three.BufferGeometryEventMap>, three.Material<three.MaterialEventMap> | three.Material<three.MaterialEventMap>[], three.Object3DEventMap> | undefined;
 "setLineColor"(lineColor: three.ColorRepresentation): void;
 "getLineColor"(): three.ColorRepresentation;
 "setOutline"(outline: boolean): void;
@@ -75,6 +78,8 @@ readonly "type": string;
 "getLineOpacity"(): number;
 "setOutlineTension"(tension: number): void;
 "getOutlineTension"(): number;
+"_getOutlineWorldWidth"(): number;
+"_getOutlineRenderWidth"(): number;
 "addWorldPosition"(x: number, y: number, z: number): void;
 "setPosition"(x: number | three.Vector3, y?: number | undefined, z?: number | undefined): void;
 "setHeightOffset"(z?: number | undefined): void;
@@ -335,19 +340,19 @@ declare class U3dCircle extends U3dCircle_base {
      */
     _updateCircleGeometry(): void;
     /**
-     * 중심과 중복 끝점을 제외한 둘레 정점으로 별도 BufferGeometry를 구성합니다.
-     * 전용 ShaderMaterial을 가진 Mesh로 원판 평면의 띠를 그립니다.
+     * 원판 형상은 전용 평면 띠로 생성하고 교체된 그 밖의 형상은 기본 생성 방식을 따릅니다.
+     * 실제 렌더 본체의 첫 재질에 지정된 깊이 검사 설정을 사용합니다.
      *
      * @override
      *
-     * @param {import('three').BufferGeometry} geometry 원판 형상
-     * @param {boolean} depthTest 깊이 검사 여부
-     * @returns {UGeometryOutlineMesh} 원판 평면의 외곽선 메시
+     * @param {import('three').BufferGeometry} geometry 현재 본체 형상
+     * @param {import('three').Material | undefined} material 실제 렌더 본체의 첫 재질
+     * @param {UGeometryOutlineTarget} targetMesh 실제 렌더 본체
+     * @returns {import('three').Mesh | undefined} 형상에 맞는 외곽선. 본체 재질이 없으면 undefined
      *
-     * @protected
      * @ignore
      */
-    protected override _createCircleOutline(geometry: three.BufferGeometry, depthTest: boolean): UGeometryOutlineMesh;
+    override _createOutline(geometry: three.BufferGeometry, material: three.Material | undefined, targetMesh: UGeometryOutlineTarget): three.Mesh | undefined;
     /**
      * 꼭짓점 좌표를 위치에 반영 <br>
      *

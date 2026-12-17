@@ -1,0 +1,93 @@
+<template data-example-rail>
+    <button id="analy-bnt" class="rail-button" type="button" data-panel-target="route-option-panel" aria-controls="route-option-panel" aria-expanded="false">
+        <span class="rail-icon" aria-hidden="true">⌁</span><span>모의주행</span>
+    </button>
+</template>
+
+<aside id="route-option-panel" class="glass-panel example-panel route-panel" aria-labelledby="route-panel-title" aria-hidden="true">
+    <header class="panel-header">
+        <div>
+            <span class="eyebrow">ROUTE SIMULATION</span>
+            <h2 id="route-panel-title">경로 모의주행</h2>
+        </div>
+        <button class="panel-close" type="button" data-panel-close="route-option-panel" aria-label="모의주행 패널 닫기">×</button>
+    </header>
+
+    <div class="panel-content">
+        <p class="panel-description">경로를 만들고 원하는 시점으로 주행해 보세요.</p>
+
+        <section class="route-section" aria-labelledby="route-create-heading">
+            <h3 id="route-create-heading">경로 만들기</h3>
+            <div class="route-create-actions">
+                <button class="route-button btn-draw-line" type="button">
+                    <svg class="route-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5 4 4M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15z"/></svg>
+                    직접 그리기
+                </button>
+                <button class="route-button btn-load-line" type="button">
+                    <svg class="route-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V5h7l2 3h9v12H3zM3 11h18"/></svg>
+                    예제 불러오기
+                </button>
+            </div>
+            <p id="route-draw-hint" class="route-hint">지도를 클릭해 지점을 추가하고, 더블클릭해 마칩니다.</p>
+            <div class="route-utility-actions">
+                <div class="route-visibility" role="group" aria-label="경로 표시">
+                    <button class="route-button btn-show-line" type="button">보이기</button>
+                    <button class="route-button btn-hide-line" type="button">숨기기</button>
+                </div>
+                <button class="route-button route-delete btn-clear-line" type="button">
+                    <svg class="route-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg>
+                    지우기
+                </button>
+            </div>
+        </section>
+
+        <section class="route-section" aria-labelledby="route-style-heading">
+            <h3 id="route-style-heading">경로 스타일</h3>
+            <label class="route-field" for="route-color">
+                <span>색상</span>
+                <input id="route-color" class="line-style route-color" target="color" type="color" value="#def0ff">
+            </label>
+            <div class="route-slider-field">
+                <label for="route-opacity">불투명도</label>
+                <output id="route-opacity-value" class="route-value" for="route-opacity">100%</output>
+                <input id="route-opacity" class="line-style" target="opacity" type="range" min="0" max="1" value="1" step="0.1" data-route-output="route-opacity-value" data-route-percent>
+            </div>
+            <div class="route-slider-field">
+                <label for="route-width">두께</label>
+                <output id="route-width-value" class="route-value" for="route-width">5</output>
+                <input id="route-width" class="line-style" target="width" type="range" min="1" max="100" value="5" step="1" data-route-output="route-width-value">
+            </div>
+        </section>
+
+        <section class="route-section" aria-labelledby="route-drive-heading">
+            <h3 id="route-drive-heading">주행 설정</h3>
+            <label class="route-field" for="route-height">
+                <span>시점 높이</span>
+                <span class="route-number-field"><input id="route-height" class="input-height" type="number" min="0" max="200" value="2"></span>
+            </label>
+            <label class="route-field" for="route-angle">
+                <span>시점 각도</span>
+                <span class="route-number-field"><input id="route-angle" class="input-angle" type="number" min="0" max="90" value="5" step="5"><span>°</span></span>
+            </label>
+            <label class="route-field" for="route-speed">
+                <span>주행 속도</span>
+                <span class="route-number-field"><input id="route-speed" class="input-speed" type="number" value="50"><span>km/h</span></span>
+            </label>
+            <button class="route-button route-map-button btn-panmode" type="button">
+                <svg class="route-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16M15 5v16"/></svg>
+                지도 탐색으로 돌아가기
+            </button>
+        </section>
+    </div>
+
+    <footer class="route-playback" aria-label="주행 조작">
+        <button class="route-button route-button-primary btn-start" type="button">
+            <svg class="route-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 4 12 8-12 8z"/></svg>
+            주행 시작
+        </button>
+        <button class="route-button btn-stop" type="button">중지</button>
+        <button class="route-button btn-restart" type="button" aria-label="처음부터 다시 주행">
+            다시 시작
+        </button>
+    </footer>
+</aside>

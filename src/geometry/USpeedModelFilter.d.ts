@@ -1,6 +1,6 @@
 // 참조용 타입 선언입니다. 실행 시에는 dist/GeOnDT.modules.js에서 import하십시오.
 import * as three from "../../dist/types/three/build/three.module.js";
-import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, ShaderMaterial, Mesh, Quaternion, Frustum, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, Matrix4, EventDispatcher, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
+import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, Mesh, Quaternion, Frustum, EventDispatcher, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, ShaderMaterial, Matrix4, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
 import * as three_examples_jsm_lines_LineSegments2_js from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import { LineSegments2 } from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import GUI from "../../dist/types/three/examples/jsm/libs/lil-gui.module.min.js";
@@ -11,6 +11,7 @@ import type { U3dApp } from "../app/U3dApp.js";
 import type { UTaskProcessor } from "../core/UTaskProcessor.js";
 import type { U3dGeometry, U3dGeometryCO, U3dGeometryEMI } from "./U3dGeometry.js";
 import type { U3dPOI } from "./U3dPOI.js";
+import type { SpeedCursorIndicatorOptions, SpeedModelVolumeViewOptions, SpeedVolumeGrid, USpeedModelGridVolume, createSpeedModelVolumeView } from "./USpeedModelVolume.js";
 
 /**
  * ~extends import('@U3dGeometry') <br>
@@ -21,6 +22,11 @@ import type { U3dPOI } from "./U3dPOI.js";
  * @extends {U3dGeometry}
  */
 declare class USpeedModelFilter extends U3dGeometry {
+    /** 입체 결측부와 범례에 공통으로 사용하는 색상과 불투명도. */
+    static get VOLUME_FILL(): Readonly<{
+        color: "#ffffff";
+        opacity: 0.2;
+    }>;
     /**
      * 이 필터가 발생시키는 이벤트의 이름 모음입니다. <br>
      * 도형 공통 이벤트에 필터 전용 이벤트(`SEARCH`·`UPDATE`·`BEFORE_UPDATE`)를 더한 것입니다. <br>
@@ -143,6 +149,26 @@ declare class USpeedModelFilter extends U3dGeometry {
      */
     getFilter(): USpeedModelFilterMesh | undefined;
     /**
+     * 현재 단면의 범례와 지도 투영으로 정규 격자의 입체를 구성한다.
+     * 생성한 메시·텍스처는 표시를 종료할 때 호출자가 해제한다.
+     * @param {SpeedVolumeGrid} grid 표시할 속도 격자
+     * @param {import('three').Vector3} origin 수직 배율 적용 전 입체의 월드 원점
+     * @param {boolean} [absoluteVp=false] 절대 P파 속도의 불투명도 적용 여부
+     * @returns {import('@union3d/geometry/USpeedModelVolume').USpeedModelGridVolume} 단면과 입체 메시를 만드는 격자 표현
+     * @throws {Error} 지도에 단면 필터가 연결되기 전 호출한 경우
+     */
+    createGridVolume(grid: SpeedVolumeGrid, origin: three.Vector3, absoluteVp?: boolean): USpeedModelGridVolume;
+    /**
+     * 입체 생성·절단·조회와 Worker·GPU 자원 수명을 이 필터가 소유합니다.
+     * 기존 입체가 있으면 교체하며 필터를 제거할 때 함께 해제합니다.
+     * @param {SpeedVolumeGrid} grid 표시할 속도 격자
+     * @param {import('three').Vector3} origin 수직 배율 적용 전 입체의 월드 원점
+     * @param {SpeedModelVolumeViewOptions} options 입체 표시 옵션
+     * @returns {ReturnType<typeof createSpeedModelVolumeView>} 입체 제어·조회·해제 핸들
+     * @throws {Error} 지도에 필터가 연결되지 않았거나 표시 부모가 없는 경우
+     */
+    createVolumeView(grid: SpeedVolumeGrid, origin: three.Vector3, options: SpeedModelVolumeViewOptions): ReturnType<typeof createSpeedModelVolumeView>;
+    /**
      * 수직 스케일 비율을 설정합니다. <br>
      *
      * @param {number} ratio 스케일 비율 <br>
@@ -185,6 +211,13 @@ declare class USpeedModelFilter extends U3dGeometry {
      * @param {number} [z] 표시할 월드 좌표(EPSG:3857)의 Z 값입니다. x가 숫자일 때만 사용하며 생략하면 기존 계산 평면의 Z를 유지합니다. <br>
      */
     forceSetPosition(x: three.Vector3 | three.Vector3Like | number, y?: number, z?: number): void;
+    /**
+     * 밀도를 재계산하지 않고 단면 메시와 위치에 연동된 표시를 옮깁니다.
+     *
+     * @param {import('three').Vector3} position 수직 배율 적용 전의 월드 좌표
+     * @returns {void}
+     */
+    previewPosition(position: three.Vector3): void;
     /**
      * 카메라 추적을 설정하거나 해제합니다. <br>
      *
@@ -273,8 +306,22 @@ declare class USpeedModelFilter extends U3dGeometry {
      * 검색 커서를 표시하거나 숨깁니다. <br>
      *
      * @param {boolean} visible 표시 여부 <br>
+     * @param {boolean} [immediate=false] 숨길 때 잔광을 즉시 지울지 여부
      */
-    setVisibleSearchCursor(visible: boolean): void;
+    setVisibleSearchCursor(visible: boolean, immediate?: boolean): void;
+    /**
+     * 일반 단면과 현재 입체의 커서 표현을 같은 설정으로 변경한다.
+     * @param {SpeedCursorIndicatorOptions} options 효과 설정
+     * @returns {void}
+     */
+    setCursorIndicator(options: SpeedCursorIndicatorOptions): void;
+    /**
+     * 속도값을 다시 계산하지 않고 실제 조회점의 표면 발광만 갱신한다.
+     * @param {import('three').Vector3} worldPosition 실제 교차점
+     * @param {import('three').Vector2} uv 단면 UV
+     * @returns {void}
+     */
+    showCursorIndicator(worldPosition: three.Vector3, uv: three.Vector2): void;
     /**
      * 검색 커서 위치를 업데이트합니다. <br>
      *
@@ -381,6 +428,18 @@ declare class USpeedModelFilter extends U3dGeometry {
         data?: Array<{
             position: three.Vector3Like;
         }>;
+        /**
+         * 정규 격자에서 월드 좌표의 값을 조회하는 함수. 빈 셀은 undefined를 반환한다. <br>
+         */
+        sampleDensity?: (position: three.Vector3) => number | undefined;
+        /**
+         * 커서에 표시할 물리량 이름 <br>
+         */
+        valueName?: string;
+        /**
+         * 커서에 표시할 값의 단위 <br>
+         */
+        valueUnit?: string;
         /**
          * 업데이트 후 콜백 (필터 인스턴스와 갱신된 위치를 인자로 받음) <br>
          */

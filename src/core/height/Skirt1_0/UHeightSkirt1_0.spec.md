@@ -13,6 +13,13 @@ boundaryExecutors: WeakMap<U3dApp, UTerrainBoundaryExecutor> = 빈 WeakMap
     앱별 경계 실행기를 보관하며 앱의 수명을 연장하지 않는다.
 
 UHeightSkirt1_0 클래스 정의
+    static _setRenderHook(app: U3dApp, enabled: boolean) -> void
+        역할: 앱의 동적 스커트 렌더 전 훅을 등록하거나 해제한다.
+        의존: U3dApp — 렌더 전 콜백 연결; 함수: {removeRenderBefore(), setRenderBefore()}
+        동작:
+            enabled가 true이면 DynamicSkirt1_0 이름으로 이 앱의 동적 스커트를 계산하는 렌더 이전 콜백을 등록한다.
+            enabled가 false이면 같은 이름의 렌더 이전 콜백을 제거한다.
+
     static computeDynamicSkirt(app: U3dApp) -> void
         의존:
             U3dApp — 지형·고도 레이어와 품질; 함수: {getTerrainLayer(), getInstanceHeightLayers(), getImproveValue()}; 속성 읽기: {_frustum}

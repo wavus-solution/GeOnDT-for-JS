@@ -528,13 +528,13 @@ updateTerrainFeatureBaseRegistry(manager: UShaderTerrainDecalManager, feature: T
         buildTerrainFeatureBase — 입력 판정·자료 변환 또는 실행 수명에 사용; 함수: {buildTerrainFeatureBase()}
         buildTerrainFeatureBaseCacheKey — 입력 판정·자료 변환 또는 실행 수명에 사용; 함수: {buildTerrainFeatureBaseCacheKey()}
     동작:
-        featureId 또는 scoped 키가 거짓 값이면 undefined다. 계산한 base cache key와 보관된 base의 키가 같으면 같은 객체를 반환한다. 다르면 feature base를 생성하여 같은 scoped 키에 등록하고 반환한다.
+        featureId 또는 scoped 키가 거짓 값이면 undefined다. 보관된 base가 있을 때만 비교용 키를 계산하고 키가 같으면 같은 객체를 반환한다. 새 항목이면 생성 단계에서만 키를 계산한다. 없거나 달라진 base는 새로 만들어 같은 scoped 키에 등록하고 반환한다.
 
 isTerrainMaterialBindingCandidate(binding: TerrainMaterialBinding | undefined) -> boolean
     의존:
-        U3dLayer(ownerLayer) — 입력 판정·자료 변환 또는 실행 수명에 사용; 함수: {getOpacity(), getVisible()}
+        U3dLayer(ownerLayer) — 소유 레이어의 표시 여부 판정에 사용; 함수: {getVisible()}
     동작:
-        binding이 없으면 false다. 소유자 getVisible이 함수이면 정확히 true여야 하며, 소유자 getOpacity·_opacity·1 순으로 정한 숫자 불투명도와 material.opacity·1의 숫자값이 모두 0보다 커야 true다.
+        binding이 없으면 false다. 소유자 getVisible이 함수이면 정확히 true여야 하며, 그 밖에는 true다. 배경 영상의 알파가 0이어도 독립적인 벡터·측정 데칼을 합성할 호스트를 유지한다.
 
 compareTerrainMaterialBindingRenderOrder(left: TerrainMaterialBinding, right: TerrainMaterialBinding) -> number
     동작:
@@ -618,11 +618,11 @@ captureTerrainFeatureRevisions(manager: UShaderTerrainDecalManager, features: Ar
     의존:
         hashTerrainSignatureValue — 입력 판정·자료 변환 또는 실행 수명에 사용; 함수: {hashTerrainSignatureValue()}
     동작:
-        visible=false 또는 dynamic으로 등록되지 않은 source의 feature는 제외한다. revision 숫자값에 geometryRevision·propertyRevision이 정의됐으면 순서대로 hash 결합하고 circle이면 숫자 반경도 결합한다. source 키와 featureId의 JSON 쌍을 키로 새 Map에 저장한다. source별 승인 revision과 별개인 적용본 서명이다.
+        visible=false 또는 dynamic으로 등록되지 않은 source의 feature는 제외한다. revision 숫자값에 geometryRevision·propertyRevision이 정의됐으면 순서대로 hash 결합하고 circle이면 숫자 반경도 결합한다. source 키와 featureId의 JSON 쌍을 키로 새 Map에 저장한다. runtimeLod가 true이면 키 앞에 `lod:`를 붙여 단계마다 달라질 수 있는 도형을 구분한다. source별 승인 revision과 별개인 적용본 서명이다.
 
 isTerrainTileFeaturePresentationCompatible(manager: UShaderTerrainDecalManager, tileKey: string) -> boolean
     동작:
-        entry가 없으면 false다. 표시 중이며 activeBuffer를 가진 자식이 있으면 현재 entry를 기준으로 그 자식들을 비교한다. 아니면 표시 또는 handoff 중인 부모를 기준으로 전체 형제를 비교한다. 기준 activeBuffer나 교체 목록이 없거나 양쪽 동적 서명이 모두 없으면 true다. 교체 적용본의 featureRevisions를 합칠 때 같은 키의 버전 충돌이 있으면 false이고, 최종 키 수와 각 버전이 기준 적용본과 같아야 true다. 최신 편집 입력과 비교하지 않는다.
+        entry가 없으면 false다. 표시 중이며 activeBuffer를 가진 자식이 있으면 현재 entry를 기준으로 그 자식들을 비교한다. 아니면 표시 또는 handoff 중인 부모를 기준으로 전체 형제를 비교한다. 기준 activeBuffer나 교체 목록이 없거나 양쪽 동적 서명이 모두 없으면 true다. 교체 적용본의 featureRevisions를 합칠 때 같은 키의 버전 충돌이 있으면 false이고, 기본 도형은 목록이 일치해야 한다. 명시적으로 LOD에 참여한 도형만 한쪽에 없어도 되며, 양쪽에 있는 도형은 모두 서명이 일치해야 한다. 최신 편집 입력과 비교하지 않는다.
 
 registerTerrainSourceStability(manager: UShaderTerrainDecalManager, sourceKey: string, stability: unknown) -> boolean
     동작:

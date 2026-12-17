@@ -1,0 +1,120 @@
+<nav class="customLand-rail" data-example-rail aria-label="지표면 편집 도구">
+    <button id="analy-bnt" class="rail-button" type="button" data-legacy-toggle-state aria-pressed="false">
+        <span class="rail-icon" aria-hidden="true">▦</span><span>편집</span>
+    </button>
+</nav>
+
+<div class="box" aria-hidden="true"></div>
+
+<div id="analy-popup" class="legacy-floating-panel legacy-main-feature-panel legacy-migration-panel custom-land-panel"
+     role="region" aria-labelledby="custom-land-title" oncontextmenu="return false" style="display:none;">
+    <div class="div-popup">
+        <div class="div-popup-control land-panel-header">
+            <h2 id="custom-land-title">지표면 편집</h2>
+            <button class="label-popup-control popup-exit land-panel-close" type="button" aria-label="지표면 편집 패널 닫기">×</button>
+        </div>
+
+        <div class="land-tabs" role="tablist" aria-label="지표면 편집 메뉴">
+            <button class="land-tab" id="custom-land-edit-tab" type="button" role="tab"
+                    aria-selected="true" aria-controls="custom-land-edit-panel">편집 모드</button>
+            <button class="land-tab" id="custom-land-list-tab" type="button" role="tab" tabindex="-1"
+                    aria-selected="false" aria-controls="custom-land-list-panel">지형 목록</button>
+        </div>
+
+        <div class="div-popup-content land-workspace">
+            <section class="land-tab-panel land-tools" id="custom-land-edit-panel" role="tabpanel" aria-labelledby="custom-land-edit-tab">
+                <fieldset class="land-tools-section">
+                    <legend>도구 선택</legend>
+                    <div class="land-mode-list">
+                        <label class="land-mode">
+                            <input type="radio" name="mode" value="pan" checked>
+                            <strong>지도 이동</strong>
+                        </label>
+                        <label class="land-mode">
+                            <input type="radio" name="mode" value="edit">
+                            <strong>영역 편집</strong>
+                        </label>
+                        <label class="land-mode">
+                            <input type="radio" name="mode" value="dynamicEdit">
+                            <strong>동적 편집</strong>
+                        </label>
+                        <label class="land-mode">
+                            <input type="radio" name="mode" value="terrainRaise">
+                            <strong>지형 높이기</strong>
+                        </label>
+                        <label class="land-mode">
+                            <input type="radio" name="mode" value="terrainLower">
+                            <strong>지형 낮추기</strong>
+                        </label>
+                        <label class="land-mode">
+                            <input type="radio" name="mode" value="terrainSmooth">
+                            <strong>지형 다듬기</strong>
+                        </label>
+                        <label class="land-mode land-mode--measure">
+                            <input type="radio" class="basic" name="mode" value="Distance">
+                            <strong>거리 측정</strong>
+                        </label>
+                    </div>
+                    <div class="land-options land-dynamic-options">
+                        <label for="editSize">
+                            <span>편집 크기</span>
+                            <input type="number" name="editDynamic" class="input-axis-value" id="editSize" value="4" min="1" max="10" step="1">
+                        </label>
+                        <label for="editHeight">
+                            <span>편집 높이 (m)</span>
+                            <input type="number" name="editDynamic" class="input-axis-value" id="editHeight" value="30" min="1" max="40" step="2">
+                        </label>
+                    </div>
+                    <div class="land-options land-brush-options">
+                        <label for="terrain-brush-radius">
+                            <span>브러시 반경 (m)</span>
+                            <input id="terrain-brush-radius" class="input-axis-value" type="number" min="1" step="1" value="30">
+                        </label>
+                        <label for="terrain-brush-strength">
+                            <span>편집 속도 (m/s)</span>
+                            <input id="terrain-brush-strength" class="input-axis-value" type="number" min="0.1" step="0.5" value="30">
+                        </label>
+                        <label for="terrain-brush-smooth-strength">
+                            <span>다듬기 강도</span>
+                            <input id="terrain-brush-smooth-strength" class="input-axis-value" type="number" min="0.05" max="1" step="0.05" value="0.1">
+                        </label>
+                    </div>
+                    <p class="land-mode-hint" data-land-hint="edit">지도에 꼭짓점을 찍고 더블클릭하면 편집 영역이 확정됩니다.</p>
+                    <p class="land-mode-hint" data-land-hint="dynamic">지도에서 드래그하면 지정한 높이로 편집합니다.</p>
+                    <p class="land-mode-hint" data-land-hint="brush">지형 위에서 왼쪽 버튼을 누르세요. 버튼을 놓으면 확정되고 Esc로 현재 작업을 취소할 수 있습니다.</p>
+                </fieldset>
+            </section>
+
+            <section class="land-tab-panel land-list-section" id="custom-land-list-panel" role="tabpanel"
+                     aria-labelledby="custom-land-list-tab" hidden>
+                <div class="land-list-actions" role="group" aria-label="편집 저장과 불러오기">
+                    <button class="land-button btn-save-editLand" type="button">편집 저장</button>
+                    <button class="land-button land-state-drop btn-load-editLand" type="button">
+                        저장본 불러오기
+                        <small>클릭하거나 JSON 파일 놓기</small>
+                    </button>
+                    <input id="land-state-file" type="file" accept=".json,application/json" hidden>
+                </div>
+                <div class="remove-target-list land-edit-list">
+                    <p class="land-list-empty">아직 편집한 지형이 없습니다.</p>
+                </div>
+                <div class="land-import">
+                    <label for="land-dxf-file">DXF 불러오기</label>
+                    <input id="land-dxf-file" type="file" name="dxf" accept=".dxf">
+                </div>
+                <div class="land-danger-actions" role="group" aria-label="편집 지형과 측정 기록 초기화">
+                    <button class="land-button land-button--danger btn-remove-all" type="button">지형 전체 삭제</button>
+                    <button class="land-button land-button--danger land-reset" type="button">편집·측정 초기화</button>
+                </div>
+            </section>
+        </div>
+
+        <div class="land-footer">
+            <p id="terrain-brush-status" class="land-status" role="status"></p>
+            <div class="land-history-actions" role="group" aria-label="편집 이력">
+                <button class="land-button terrain-undo" type="button">실행 취소</button>
+                <button class="land-button terrain-redo" type="button">다시 실행</button>
+            </div>
+        </div>
+    </div>
+</div>

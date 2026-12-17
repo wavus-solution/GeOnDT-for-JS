@@ -1,0 +1,484 @@
+.example-app #analy-popup.complexShpUserTexture-panel {
+    width: 400px;
+    max-width: calc(100% - 108px);
+    font-size: 12px;
+}
+
+#analy-popup.complexShpUserTexture-panel .div-popup {
+    width: 100%;
+    height: auto;
+    max-height: min(76dvh, 760px);
+    border-radius: 14px;
+}
+
+#analy-popup.complexShpUserTexture-panel .building-panel-header {
+    flex: 0 0 auto;
+    gap: 16px;
+    padding: 16px 18px;
+    border-bottom: 1px solid var(--theme-line);
+}
+
+.complexShpUserTexture-panel .building-panel-header h2 {
+    margin: 4px 0 0;
+    font-size: 19px;
+    font-weight: 750;
+    letter-spacing: -.03em;
+}
+
+#analy-popup.complexShpUserTexture-panel .popup-exit {
+    min-width: 30px;
+    min-height: 30px;
+    padding: 0;
+    font-size: 22px;
+    font-weight: 400;
+    cursor: pointer;
+}
+
+#analy-popup.complexShpUserTexture-panel .building-workspace {
+    display: block;
+    padding: 16px;
+    overscroll-behavior: contain;
+}
+
+.complexShpUserTexture-edit-panel {
+    position: absolute;
+    top: 64px;
+    left: 16px;
+    z-index: 14;
+    width: min(320px, calc(100% - 32px));
+    max-height: calc(100dvh - 88px);
+    overflow: auto;
+    padding: 16px;
+    color: var(--theme-text);
+    border-radius: 14px;
+    overscroll-behavior: contain;
+    font-size: 12px;
+}
+
+.complexShpUserTexture-edit-panel[hidden] {
+    display: none;
+}
+
+.complexShpUserTexture-edit-panel .building-panel-header {
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--theme-line);
+}
+
+.complexShpUserTexture-panel .building-intro {
+    margin: 0 0 14px;
+    color: var(--theme-muted);
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.complexShpUserTexture-panel .building-column {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+}
+
+.complexShpUserTexture-panel .building-column + .building-column {
+    margin-top: 12px;
+}
+
+.complexShpUserTexture-panel .building-card {
+    min-width: 0;
+    padding: 14px;
+    background: rgba(232, 247, 252, .055);
+    border: 1px solid var(--theme-line);
+    border-radius: 10px;
+}
+
+.complexShpUserTexture-panel .building-section-heading,
+.complexShpUserTexture-panel .building-list-actions,
+.complexShpUserTexture-panel .building-selection-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.complexShpUserTexture-panel .building-section-heading {
+    margin-bottom: 12px;
+}
+
+.complexShpUserTexture-panel h3 {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 750;
+}
+
+.complexShpUserTexture-panel .building-tag {
+    padding: 3px 7px;
+    color: var(--theme-accent);
+    background: var(--theme-surface);
+    border-radius: 5px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .06em;
+}
+
+.complexShpUserTexture-panel .building-field {
+    display: block;
+    margin: 0 0 7px;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.complexShpUserTexture-panel .building-selection-controls,
+.complexShpUserTexture-panel .building-label-controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+}
+
+.complexShpUserTexture-panel .form-control {
+    width: 100%;
+    height: 34px;
+    font-size: 12px;
+}
+
+.complexShpUserTexture-panel .btn {
+    min-height: 32px;
+    padding: 6px 10px;
+    font-size: 11px;
+    line-height: 1.4;
+    white-space: normal;
+}
+
+.complexShpUserTexture-panel .btn.active {
+    background: var(--theme-selected-bg);
+    border-color: var(--theme-accent);
+}
+
+.complexShpUserTexture-panel .building-hint {
+    margin: 9px 0 0;
+    color: var(--theme-muted);
+    font-size: 11px;
+    line-height: 1.6;
+}
+
+.complexShpUserTexture-panel .building-selection-footer {
+    align-items: flex-start;
+    margin-top: 8px;
+}
+
+.complexShpUserTexture-panel .building-selection-footer .building-hint {
+    margin-top: 4px;
+}
+
+.complexShpUserTexture-panel .building-selection-footer .btn {
+    flex: 0 0 auto;
+}
+
+.complexShpUserTexture-panel .building-transform {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 5px;
+    margin-bottom: 18px;
+}
+
+.complexShpUserTexture-panel .building-transform .btn {
+    padding: 6px 3px;
+}
+
+.complexShpUserTexture-panel .building-appearance {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 6px;
+}
+
+.complexShpUserTexture-panel .building-appearance input {
+    display: block;
+    width: 100%;
+    height: 36px;
+    margin-top: 8px;
+}
+
+.complexShpUserTexture-panel input[type="color"] {
+    padding: 3px;
+    background: var(--theme-surface);
+    border: 1px solid var(--theme-line);
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.complexShpUserTexture-panel input[type="color"]::-webkit-color-swatch-wrapper {
+    padding: 0;
+}
+
+.complexShpUserTexture-panel input[type="color"]::-webkit-color-swatch {
+    border: 0;
+    border-radius: 3px;
+}
+
+.complexShpUserTexture-panel .building-range {
+    margin-left: 4px;
+    color: var(--theme-muted);
+    font-size: 10px;
+    font-weight: 400;
+}
+
+.complexShpUserTexture-panel .building-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.complexShpUserTexture-panel .building-appearance + .building-actions > .btn,
+.complexShpUserTexture-panel .building-export .building-actions > .btn {
+    flex: 1;
+}
+
+.complexShpUserTexture-panel .building-label-editor {
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid var(--theme-line);
+}
+
+.complexShpUserTexture-panel .building-list-actions {
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+}
+
+.complexShpUserTexture-panel .building-delete {
+    color: #ffdbda;
+    border-color: rgba(255, 202, 200, .35);
+}
+
+.complexShpUserTexture-panel .building-list {
+    min-height: 100px;
+    max-height: 190px;
+    overflow: auto;
+    background: rgba(15, 48, 67, .24);
+    border: 1px solid var(--theme-line);
+    border-radius: 7px;
+    overscroll-behavior: contain;
+    overflow-wrap: anywhere;
+}
+
+.complexShpUserTexture-panel .building-list pre {
+    display: grid;
+    min-height: 100px;
+    place-content: center;
+    margin: 0;
+    padding: 20px 14px;
+    color: var(--theme-muted);
+    background: transparent;
+    border: 0;
+    font: inherit;
+    line-height: 1.7;
+    text-align: center;
+    white-space: normal;
+}
+
+.complexShpUserTexture-panel .building-list .layer,
+.complexShpUserTexture-panel .building-list .select-item {
+    display: block;
+    padding: 10px;
+    border-bottom: 1px solid var(--theme-line);
+}
+
+.complexShpUserTexture-panel .building-list .layer:last-child,
+.complexShpUserTexture-panel .building-list .select-item:last-child {
+    border-bottom: 0;
+}
+
+.complexShpUserTexture-panel .layer-name-div {
+    margin-bottom: 8px;
+    color: var(--theme-accent);
+    cursor: pointer;
+    font-weight: 700;
+    line-height: 1.6;
+}
+
+.complexShpUserTexture-panel .layer-name-div:hover {
+    text-decoration: underline;
+}
+
+.complexShpUserTexture-panel .building-list .btn-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+}
+
+.complexShpUserTexture-panel .building-list .btn-group > .btn {
+    min-height: 28px;
+    margin: 0;
+    padding: 4px 7px;
+    border-radius: 5px;
+    font-size: 10px;
+}
+
+.complexShpUserTexture-panel .select-item {
+    line-height: 2;
+}
+
+.complexShpUserTexture-panel .select-item .badge {
+    margin: 3px 5px 3px 0;
+    padding: 3px 5px;
+    color: var(--theme-muted);
+    background: var(--theme-surface);
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 500;
+    white-space: normal;
+}
+
+.complexShpUserTexture-panel .building-export summary {
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.complexShpUserTexture-panel .building-export summary:focus-visible {
+    outline: 2px solid var(--theme-focus);
+    outline-offset: 4px;
+}
+
+.complexShpUserTexture-panel .building-checkbox {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 16px 0 12px;
+    font-size: 11px;
+    font-weight: 400;
+    cursor: pointer;
+}
+
+.complexShpUserTexture-panel .building-checkbox input {
+    margin: 0;
+}
+
+.complexShpUserTexture-panel .building-analysis .building-hint {
+    margin-top: 0;
+}
+
+.complexShpUserTexture-panel #sunAmount {
+    width: 100%;
+    margin-top: 12px;
+}
+
+.complexShpUserTexture-panel #sun-amount-timing {
+    display: block;
+    margin-top: 12px;
+    color: var(--theme-muted);
+    font-size: 11px;
+    line-height: 1.7;
+    font-variant-numeric: tabular-nums;
+    white-space: pre-line;
+}
+
+.complexShpUserTexture-panel #sun-amount-timing[hidden],
+.complexShpUserTexture-notice[hidden],
+.complexShpUserTexture-notice [hidden] {
+    display: none;
+}
+
+.complexShpUserTexture-panel #sunAmount:disabled {
+    cursor: progress;
+}
+
+.complexShpUserTexture-notice {
+    position: absolute;
+    top: 20px;
+    left: 50%;
+    z-index: 40;
+    width: min(360px, calc(100% - 32px));
+    padding: 14px 16px;
+    color: var(--theme-text);
+    background: var(--theme-panel-strong);
+    border-radius: 12px;
+    transform: translateX(-50%);
+    pointer-events: none;
+    font-size: 12px;
+}
+
+.complexShpUserTexture-notice .building-notice-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font-variant-numeric: tabular-nums;
+}
+
+.complexShpUserTexture-notice strong {
+    font-size: 13px;
+}
+
+.complexShpUserTexture-notice progress {
+    display: block;
+    width: 100%;
+    height: 6px;
+    margin: 12px 0 9px;
+    overflow: hidden;
+    appearance: none;
+    accent-color: var(--theme-accent-strong);
+    background: var(--theme-surface-hover);
+    border: 0;
+    border-radius: 999px;
+}
+
+.complexShpUserTexture-notice progress::-webkit-progress-bar {
+    background: var(--theme-surface-hover);
+}
+
+.complexShpUserTexture-notice progress::-webkit-progress-value {
+    background: var(--theme-accent-strong);
+    border-radius: 999px;
+}
+
+.complexShpUserTexture-notice progress::-moz-progress-bar {
+    background: var(--theme-accent-strong);
+    border-radius: 999px;
+}
+
+.complexShpUserTexture-notice p {
+    margin: 0;
+    color: var(--theme-muted);
+    font-size: 11px;
+    line-height: 1.6;
+}
+
+.complexShpUserTexture-notice[data-state="error"] {
+    border-color: #f0a9a9;
+}
+
+@media (min-width: 761px) {
+    .example-editor-open .complexShpUserTexture-edit-panel {
+        left: calc(var(--editor-pane-width, min(40vw, 600px)) + 16px);
+        max-width: calc(100% - var(--editor-pane-width, min(40vw, 600px)) - 32px);
+    }
+
+    .example-editor-open .complexShpUserTexture-notice {
+        left: calc((100% + var(--editor-pane-width, min(40vw, 600px))) / 2);
+        max-width: calc(100% - var(--editor-pane-width, min(40vw, 600px)) - 32px);
+    }
+}
+
+@media (max-width: 840px) {
+    .complexShpUserTexture-edit-panel {
+        top: auto;
+        bottom: 16px;
+        max-height: 42dvh;
+    }
+
+    #analy-popup.complexShpUserTexture-panel:has(~ #building-edit-panel:not([hidden])) .div-popup {
+        max-height: calc(58dvh - 88px);
+    }
+}
+
+@media (max-width: 760px) {
+    .example-app #analy-popup.complexShpUserTexture-panel {
+        top: 64px;
+        right: 72px;
+        max-width: calc(100% - 88px);
+    }
+
+    #analy-popup.complexShpUserTexture-panel .building-workspace {
+        padding: 12px;
+    }
+}

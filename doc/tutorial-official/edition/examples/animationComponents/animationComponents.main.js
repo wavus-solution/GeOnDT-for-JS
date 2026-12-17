@@ -54,7 +54,7 @@ export async function initialize(context) {
         // createMultipleComponentLayer의 listModel에 등록한 name을 addPosition의 object 값으로 다시 사용한다.
         const MODEL_INFO = {
             name: 'uam_01',    // GeOnDT에서 데이터를 구분할 수 있는 고유 이름 ( 사용자명 )
-            baseurl: 'https://3d-dev.geon.kr/data/component/DroneShow/UAM/',  // localhost 촬영에서도 CORS가 허용되는 3D 에셋 경로
+            baseurl: `${GeOnDT_Proxy_Prefix}/data/component/DroneShow/UAM/`,  // localhost 촬영에서도 CORS가 허용되는 3D 에셋 경로
             fileName: 'UAM_A_Anim_WA_001',        // 실제 3D 에셋 파일명
             ext: 'fbx',                           // 3D 에셋 파일 포맷
             rotation: {x: 90, y: 0, z: 0},        // 로컬 회전값

@@ -203,6 +203,7 @@
 <div class="popup-capture"></div>
 
 
+<script src="../common/proxy-prefix.js"></script>
 <script src="../common/jquery/jquery-3.7.1.min.js"></script>
 <script src="../common/jquery/jquery-ui.min.js"></script>
 <script src="../common/bootstrap/bootstrap.min.js"></script>
@@ -213,7 +214,7 @@
 <script src="../common/dateformat.js"></script>
 <script src="../common/license.js"></script>
 <script src="js/layerInfo.js"></script>
-<script id="GeOnDT" src="../dist/GeOnDT.min.js"></script>
+<script id="GeOnDT" src="../../dist/GeOnDT.min.js"></script>
 <script id="execute-event">
     var strings = document.location.href.split('/');
     $('.execute-popup').click(function() {
@@ -355,7 +356,8 @@
         var viewPointParamString  = '[{"position":{"x":126.93704311141911,"y":37.51846762133772,"z":60.99999999999997},"name":"시점1","color":"#ff654d","image":"image/marker.png","imageSize":30,"imageOffset":{"x":0,"y":-1},"label":"시점1","labelOffset":{"x":0,"y":-80}},{"position":{"x":126.93469850852723,"y":37.52050535818528,"z":7.999999999999972},"name":"시점2","color":"#ff654d","image":"image/marker.png","imageSize":30,"imageOffset":{"x":0,"y":-1},"label":"시점2","labelOffset":{"x":0,"y":-80}}]';
         var viewTargetParamString = '[{"position":{"x":126.9393248322411,"y":37.51840349584845,"z":145},"name":"조망점1","color":"#ffffff","image":"image/marker.png","imageSize":30,"imageOffset":{"x":0,"y":-1},"label":"조망점1","labelOffset":{"x":0,"y":-80}},{"position":{"x":126.93922601755983,"y":37.518253869492504,"z":93.26854111666202},"name":"조망점2","color":"#ffffff","image":"image/marker.png","imageSize":30,"imageOffset":{"x":0,"y":-1},"label":"조망점2","labelOffset":{"x":0,"y":-80}},{"position":{"x":126.93920805125413,"y":37.519913992733805,"z":66.51345971170977},"name":"조망점3","color":"#ffffff","image":"image/marker.png","imageSize":30,"imageOffset":{"x":0,"y":-1},"label":"조망점3","labelOffset":{"x":0,"y":-80}}]';
         //라이센스 인증
-        Union3D.ready(function () {
+        Union3D.ready(async function () {
+            const {resolveDataProxyOptions} = globalThis.GeOnDT_Proxy;
             //지도 기본 세팅///////////////////////////////////////
             var app    = new Union3D.U3dAPP({
                 containername: 'map'
@@ -429,7 +431,7 @@
                 let buldLayerConstruct = {};
                 Object.assign(buldLayerConstruct, {name: subLayerName});
                 Object.assign(buldLayerConstruct, {basename: subLayerName});
-                Object.assign(buldLayerConstruct, {baseurl: info.baseUrl});
+                Object.assign(buldLayerConstruct, resolveDataProxyOptions({baseurl: info.baseUrl}, window.location.origin));
                 Object.assign(buldLayerConstruct, {minlevel: metaData.minLevel});
                 Object.assign(buldLayerConstruct, {maxlevel: metaData.maxLevel});
                 Object.assign(buldLayerConstruct, {srs: metaData.srs});

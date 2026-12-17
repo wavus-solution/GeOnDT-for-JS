@@ -1,6 +1,6 @@
 // 참조용 타입 선언입니다. 실행 시에는 dist/GeOnDT.modules.js에서 import하십시오.
 import * as three from "../../dist/types/three/build/three.module.js";
-import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, ShaderMaterial, Mesh, Quaternion, Frustum, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, Matrix4, EventDispatcher, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
+import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, Mesh, Quaternion, Frustum, EventDispatcher, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, ShaderMaterial, Matrix4, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
 import * as three_examples_jsm_lines_LineSegments2_js from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import { LineSegments2 } from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import GUI from "../../dist/types/three/examples/jsm/libs/lil-gui.module.min.js";
@@ -319,6 +319,7 @@ declare class U3dImageLayer extends U3dLayer {
      * 이 메서드는 하위 이미지 레이어가 프로토콜별 전처리/후처리를 추가할 수 있도록 protected 성격의 `_`
      * 메서드로 제공합니다. 하위 구현은 `_activeTextureRequests`의 단일 소유자 규칙과 상태 객체의 `cancel()`
      * 종료 규칙을 유지해야 합니다.
+     * 유효한 요청 실패는 LOAD_ERROR로 알리며 개별 파일의 빈 타일과 취소·구세대 요청은 제외합니다.
      *
      * @param {import('@U3dQuadTile').U3dQuadTile} tile 텍스처를 적용할 타일
      * @param {import('@UDrawArg').UDrawArg} drawArg DrawArg

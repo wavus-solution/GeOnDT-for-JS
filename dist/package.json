@@ -1,0 +1,46 @@
+{
+  "name": "@geondt/geondt-for-js",
+  "description": "GeOnDT 웹 3D GIS SDK",
+  "type": "module",
+  "main": "./GeOnDT.modules.js",
+  "browser": {
+    "./GeOnDT.assets.js": "./GeOnDT.assets.browser.js"
+  },
+  "bin": {
+    "geondt-license": "./tools/convert-license.mjs"
+  },
+  "types": "./GeOnDT.modules.d.ts",
+  "exports": {
+    ".": {
+      "types": "./GeOnDT.modules.d.ts",
+      "import": "./GeOnDT.modules.js"
+    },
+    "./internal/asset-manifest": {
+      "development": {
+        "module": "./GeOnDT.assets.urls.js"
+      },
+      "production": {
+        "module": "./GeOnDT.assets.urls.js"
+      },
+      "default": "./GeOnDT.assets.imports.js"
+    },
+    "./*": "./*"
+  },
+  "files": [
+    "GeOnDT.modules.js",
+    "GeOnDT.modules.d.ts",
+    "GeOnDT.internal.js",
+    "GeOnDT.config.js",
+    "GeOnDT.assets*.js",
+    "GeOnDT.min.js",
+    "tools/",
+    "chunks/",
+    "extension/",
+    "resource/",
+    "types/",
+    "wasm/",
+    "worker/",
+    "*.txt"
+  ],
+  "version": "1.0.11"
+}

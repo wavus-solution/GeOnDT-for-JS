@@ -1,3 +1,4 @@
+import {ULocalFileResources} from '@union3d/core/loader/ULocalFileResources';
 import * as THREE from 'three';
 import {defined} from '@union3d/util/defined';
 import {UMesh} from '@union3d/core/mesh/UMesh';
@@ -391,6 +392,7 @@ class U3dModelI3FLayer extends U3dModelLayer {
     /**
      * 카메라 주변의 표시 타일을 갱신하고 삭제 정책에 따라 대기 자원을 해제합니다.
      * force는 갱신 간격 검사를 생략하지 않습니다.
+     * 앱의 갱신 중지 중에도 삭제 대기 자원은 정리하고 현재 표시 집합의 재선택만 보류합니다.
      *
      * @override
      *
@@ -415,6 +417,11 @@ class U3dModelI3FLayer extends U3dModelLayer {
 
         if (self._disposed || !self.initialized || !self._rootItem || !drawArg || !self._rBush)
             return;
+        if (drawArg.isStopUpdate?.()) {
+            // 삭제 대기열은 위에서 정리하고 현재 표시 집합의 재선택만 보류합니다.
+            self._change = true;
+            return;
+        }
 
 
         if (self._rootItem.Sphere) {
@@ -668,6 +675,7 @@ class U3dModelI3FLayer extends U3dModelLayer {
                 subType: 'load',
                 data: {
                     url,
+                    requestUrl: UFileLoader.resolveLocalUrl(url),
                     rect: self._info.rect,
                     rect3d: self._info.rect3d
                 }
@@ -922,7 +930,7 @@ class U3dModelI3FLayer extends U3dModelLayer {
             const rawFile = new XMLHttpRequest();
             rawFile.overrideMimeType("application/json");
 
-            rawFile.open("GET", url, true);
+            rawFile.open("GET", ULocalFileResources.resolve(url), true);
             rawFile.onload = function () {
                 if (this.status === 200) {
                     metaData = JSON.parse(this.responseText);
@@ -940,7 +948,7 @@ class U3dModelI3FLayer extends U3dModelLayer {
                 }
             };
 
-            rawFile.open("GET", url, true);
+            rawFile.open("GET", ULocalFileResources.resolve(url), true);
             rawFile.send();
         } catch (e) {
             U3dMessage.info(self._classtype,U3dMessage.CNT.LAYER.ERROR_LOAD_DATA,'6825452');

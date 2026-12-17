@@ -87,6 +87,36 @@ U3dQuadTilePresentationSummary 타입 정의
     retainedPresentationSafe: boolean — 기존 적용본의 표시 안전성
     handoffReady: boolean — 전체 준비와 부착이 모두 완료됐는지 여부
 
+disposeCallbacks: WeakMap<U3dQuadTile, Set<function(): void>> = 빈 WeakMap
+    레이어·메시 정리 후 공동 자원을 반환할 타일별 종료 콜백을 보관한다.
+
+isTileRemovalDeferred(layer: U3dLayer, tile: U3dQuadTile) -> boolean
+    의존:
+        U3dLayer — 현재 타일의 LOD 제거 보류 판정; 함수: {isTileSceneRemovalDeferred()}
+    동작:
+        layer의 isTileSceneRemovalDeferred가 함수이고 tile을 전달한 결과가 정확히 true일 때만 true를 반환한다. 그 외에는 false다.
+
+deleteMesh(mesh) -> void
+    역할: 타일 메시와 자식 메시의 지오메트리 소유분을 재귀적으로 반환한다.
+    의존:
+        defined — 메시·속성 존재 판정; 함수: {defined()}
+        UPlaneBufferGeometry — 공유분 반환; 함수: {dispose()}
+    동작:
+        mesh가 defined가 아니면 반환한다. material이 defined이면 참조만 undefined로 비운다.
+        geometry가 defined이면 dispose를 호출한 뒤 undefined로 비운다. children이 defined이면 각 자식에 같은 절차를 적용한다.
+
+getHeightByGrid(positionArray, rowWidth, x, y) -> number
+    동작:
+        스커트 한 칸을 포함하는 격자에서 ((y + 1) * rowWidth + x + 1) * 3 + 2 위치의 Z를 반환한다.
+
+clampHeightGridIndex(value, width) -> number
+    동작:
+        value를 0 이상 width - 1 이하로 제한한다.
+
+clampHeightMix(value) -> number
+    동작:
+        value를 0 이상 1 이하로 제한한다.
+
 U3dQuadTile extends U3dObject 클래스 정의
     의존: U3dObject — 타일의 기반 이벤트 객체; 상속: {U3dObject}
     isU3dQuadTile: boolean = true
@@ -130,6 +160,12 @@ U3dQuadTile extends U3dObject 클래스 정의
     _processed
     _worked
     _workState
+
+    _addDisposeCallback(callback: function(): void) -> void
+        역할: 레이어·메시 정리 후 한 번 실행할 자원 반환 함수를 등록한다.
+        계약: 해제를 시작한 타일에는 Error를 던지며 같은 함수는 Set에 한 번만 등록된다.
+        동작:
+            _disposed이면 Error를 던진다. disposeCallbacks의 Set이 없으면 생성한 뒤 callback을 추가한다.
 
     constructor(minx, maxx, miny, maxy, level, scene, drawArg, type, parent, startlevel, quadname, quadset)
         의존:
@@ -442,11 +478,13 @@ U3dQuadTile extends U3dObject 클래스 정의
     setVisible(visible: boolean, skipHandoff: boolean = false, allowRetainedPresentation: boolean = false, requireRetainedPresentationSafety: boolean = false) -> boolean
         의존:
             UDrawArg — 무표시 통과 레벨; 함수: {getPassLevel()}
+            U3dApp — 숨긴 타일의 표시 전 편집 높이 갱신; 함수: {_isTerrainTilePresentationReady()}
             U3dLayer — 가시 전환과 보류; 함수: {getVisible(), isTilePresentationParticipant(), isTileSceneRemovalDeferred(), addTileFromScene(), removeTileFromScene()}
             타일 확장 hook — 런타임 준비 검사; 함수: {isRenderable()}
             defined — null·undefined 판정; 함수: {defined()}
         동작:
-            실제 레벨이 pass level 미만이면 표시나 레이어 상태를 바꾸지 않고 true다. 전환 레이어를 먼저 모으고 현재 타일과 메시가 이미 정확히 true인지 기억한다.
+            실제 레벨이 pass level 미만이면 표시나 레이어 상태를 바꾸지 않고 true다. 숨긴 타일의 표시 요청에서 앱이 편집 높이 준비 대기를 알리면 표시나 레이어 상태를 바꾸지 않고 false다.
+            전환 레이어를 먼저 모으고 현재 타일과 메시가 이미 정확히 true인지 기억한다.
             숨기기 요청이고 skipHandoff가 정확히 true가 아니며 어느 레이어라도 제거 보류 hook에서 정확히 true를 반환하면 변경 없이 false다.
             visible 값을 타일 접근자와 메시 visible에 저장한다. 영상 레이어는 최소 레벨 도달 또는 명시적 표시 참여가 있고 getVisible이 truthy일 때 부착·제거한다. 기타 레이어는 getVisible이 truthy일 때 선택 hook을 호출하고 terrain 레이어도 반영한다.
             숨긴 뒤에도 skipHandoff가 정확히 true가 아닌 경우에만 제거 보류를 재검사한다. 이 검사에서 보류가 확인되면 타일·메시 visible을 true로 되돌리고 전환 레이어를 다시 부착한 뒤 false다. 성공한 숨김은 표시 대기를 해제하고 true다.
@@ -509,7 +547,7 @@ U3dQuadTile extends U3dObject 클래스 정의
             callback이 defined가 아니면 반환한다. 현재 타일을 this와 첫 인수로 callback.call을 실행한다.
             북서·북동·남서·남동 자식이 있으면 같은 callback으로 재귀 순회한다. callback의 반환값은 사용하지 않는다.
 
-    update(drawArg: UDrawArg = this._drawArg, frameState, force: boolean = false) -> false | void
+    update(drawArg: UDrawArg = this._drawArg, frameState: UFrameState, force: boolean = false) -> false | void
         의존:
             UDrawArg — 검색 계수 균형; 함수: {plusSearchTileCount(), minusSearchTileCount()}
             frameState — 타일 분화/해제 예약; 함수: {addUpdate(), addDispose()}
@@ -564,9 +602,9 @@ U3dQuadTile extends U3dObject 클래스 정의
             defined — null·undefined 판정; 함수: {defined()}
         동작:
             이미 _disposed이면 반환한다. 먼저 _disposed를 true로 설정하여 재진입 해제를 막는다. 자식을 먼저 해제하며 실패를 수집한다.
-            해제 알림을 보내고 전체 이벤트 등록을 비운 뒤 높이 로드를 false로 설정한다. 타일 등록 제거, 대기 작업 정리, 완료 작업 정리를 각각 보호하여 실패를 수집한다.
+            해제 알림, 전체 이벤트 등록 해제, 높이 로드 해제, 타일 등록 제거, 대기 작업 정리와 완료 작업 정리를 각각 보호하여 실패를 수집한다.
             _workState를 삭제하고 _postLoadSkirt가 defined인 경우에만 해당 참조를 undefined로 비운다. 자신의 handoff lease를 레이어 자원 폐기보다 먼저 해제하고 표시 대기를 해제한다.
-            앱의 레이어 자원을 폐기한 뒤 처리·작업 단계를 NONE으로, 부모를 undefined로 바꾼다. 강제 숨김과 메시 상세 해제를 각각 시도하고 초기화를 false로 설정한다.
+            앱의 레이어 자원을 폐기한 뒤 처리·작업 단계를 NONE으로, 부모를 undefined로 바꾼다. 강제 숨김과 메시 상세 해제를 각각 시도한다. disposeCallbacks의 타일 등록을 먼저 지운 뒤 등록된 종료 콜백을 순서대로 한 번씩 실행하며 실패해도 나머지를 실행한다. 이어 초기화를 false로 설정하며 실패를 수집한다.
             callback이 truthy인 Function이면 현재 타일을 전달하며 이 실패도 수집한다. 오류 하나는 원래 값을 던지고 여러 개이면 errors 배열을 붙인 Error를 던진다.
             개별 보호가 적용된 정리만 오류를 누적한다. 보호 밖의 알림 후 등록 해제나 상태 접근까지 무조건 완주한다고 보장하지 않는다.
 

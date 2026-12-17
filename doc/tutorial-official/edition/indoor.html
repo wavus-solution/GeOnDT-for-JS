@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <base href="../">
+    <script>
+// 공통 예제의 실제 기준 URL로 배포 모듈 주소를 해석하고 모듈을 읽기 전에 Import Map을 등록합니다.
+function installExampleImportMap() {
+    const entries = {"/extension/GESpreadObject/GESpreadObject.js":"../../dist/extension/GESpreadObject/GESpreadObject.min.js","/extension/sequence/sequence.js":"../../dist/extension/sequence/sequence.min.js","/extension/a3fTimeSeries/a3fTimeSeries.js":"../../dist/extension/a3fTimeSeries/a3fTimeSeries.min.js","./edition/examples/indoor/indoor.main.js":"./edition/examples/indoor/indoor.main.js?v=7242adedc17b","./edition/examples/indoor/indoor.ui.js":"./edition/examples/indoor/indoor.ui.js?v=187ba807d4f8"}, imports = {};
+    for (const [specifier, target] of Object.entries(entries)) imports[new URL(specifier, document.baseURI).href] = new URL(target, document.baseURI).href;
+    const map = document.createElement('script'); map.type = 'importmap'; map.textContent = JSON.stringify({imports});
+    document.currentScript.after(map);
+}
+installExampleImportMap();
+</script>
+    <title>실내(indoor) 모델 레이어</title>
+    <link rel="stylesheet" href="lib/bootstrap/bootstrap.min.css" type="text/css">
+    <link rel="stylesheet" href="lib/ol/ol.css" type="text/css">
+    <link rel="stylesheet" href="css/pastel-glass-map-theme.css" type="text/css">
+    <link rel="stylesheet" href="css/example-editor.css" type="text/css">
+    <link rel="stylesheet" href="edition/assets/monaco/monaco-editor.css?v=6630c4bcb79e" type="text/css">
+    <style id="example-viewer-style">
+
+    </style>
+</head>
+<body>
+<!-- 자동 생성 파일입니다. 원본 tutorial-official/examples\indoor\indoor.md을(를) 수정하세요. -->
+<main id="example-viewer" class="example-app">
+
+    <div id="map-wrapper"><div id="map"></div></div>
+
+    <!-- 지도 화면에서 예제 목록으로 돌아가는 유일한 통로입니다.
+         브라우저 뒤로가기만 두면 새 탭이나 공유받은 주소로 들어온 사람은 목록을 찾을 수 없습니다. -->
+    <a class="example-brand" href="edition/index.html" title="예제 목록" aria-label="예제 목록으로 이동"><img src="image/geondt-loading-color-logo.png" alt=""></a>
+    <h1 class="example-title">실내(indoor) 모델 레이어</h1>
+
+    <nav class="example-rail" aria-label="예제 도구">
+        <button class="rail-button" type="button" data-panel-target="example-explanation" aria-expanded="false">
+            <span class="rail-icon">?</span><span>도움말</span>
+        </button>
+        <div data-common-ui-rail></div>
+        <div id="viewer-example-rail" class="viewer-example-rail">
+
+        </div>
+    </nav>
+
+    <button class="editor-mode-toggle" type="button" data-open-editor aria-pressed="false">
+        <span class="code-toggle-icon">&lt;/&gt;</span><span data-editor-toggle-label>코드 편집</span>
+    </button>
+
+    <aside class="glass-panel explanation-panel" id="example-explanation" aria-hidden="true">
+        <header class="panel-header">
+            <div><span class="eyebrow">EXAMPLE GUIDE</span><h2>실내(indoor) 모델 레이어</h2></div>
+            <button class="panel-close" type="button" data-panel-close="example-explanation" aria-label="도움말 닫기">×</button>
+        </header>
+        <div class="panel-content markdown-document">
+<h1>실내(indoor) 모델 레이어</h1>
+<p>화면에 <strong>실내(indoor)모델을 출력</strong>하는 예제입니다.<br>1인칭 모드와 3인칭 모드를 지원하며, 1인칭 모드를 선택 시 보행 모드가 활성화됩니다.</p>
+<pre><code>내부 인테리어가 된 인도어(indoor) 모델 예제
+        1. [1인칭 모드]의 버튼을 클릭하면 해당 위치로 이동하며, 보행모드가 활성화 됩니다.
+        2. 보행모드에서는 &#39;방향키&#39; 또는 &#39;WASD&#39; 버튼으로 이동할 수 있습니다.
+        3. [3인칭 모드] 버튼을 클릭하면, 3인칭 조작이 가능한 모드로 전환됩니다.
+</code></pre>
+        </div>
+    </aside>
+
+
+
+    <div data-common-ui-panels></div>
+    <div data-common-ui-tools></div>
+    <div data-common-ui-status></div>
+
+    <div id="load" class="loading-indicator" hidden><img src="image/loading.svg" alt="불러오는 중"></div>
+
+    <aside id="example-api-help" class="example-api-help" role="tooltip" hidden>
+        <header class="example-api-help-header">
+            <strong data-api-help-title></strong>
+            <button type="button" data-api-help-close aria-label="API 도움말 닫기">×</button>
+        </header>
+        <p data-api-help-description></p>
+        <section data-api-help-dynamic-section>
+            <b>현재 설정</b>
+            <pre><code data-api-help-code></code></pre>
+        </section>
+        <section data-api-help-source-section hidden>
+            <b>실제 구현</b>
+            <small data-api-help-source-location></small>
+            <pre><code data-api-help-source-code></code></pre>
+            <button type="button" data-api-help-open-source>코드에서 보기</button>
+        </section>
+        <p data-api-help-source-error hidden></p>
+    </aside>
+</main>
+
+<section id="example-editor" class="editor-workspace" hidden aria-label="예제 코드 편집기">
+    <header class="editor-toolbar">
+        <strong class="editor-title">실내(indoor) 모델 레이어</strong>
+        <div class="editor-toolbar-actions">
+            <button class="editor-search-toggle" type="button" data-editor-action="search" aria-expanded="false" aria-controls="editor-search" title="모든 탭에서 검색 (Ctrl+Shift+F)" aria-label="모든 탭에서 검색">
+                <img src="image/search_white_24dp.svg" alt=""><span>검색</span>
+            </button>
+            <button type="button" data-editor-action="reset">초기화</button>
+            <button type="button" data-editor-action="console" aria-expanded="false">Console</button>
+            <button class="editor-close-button" type="button" data-editor-action="viewer" title="코드 편집 닫기" aria-label="코드 편집 닫기">
+                <span class="editor-close-icon" aria-hidden="true">×</span><span>닫기</span>
+            </button>
+        </div>
+    </header>
+    <div class="editor-layout" id="editor-layout">
+        <section class="editor-pane" id="editor-pane" aria-label="코드 편집">
+            <div class="editor-tabs" role="tablist" aria-label="코드 종류">
+                <button type="button" role="tab" data-code-tab="javascript" aria-selected="true">JavaScript</button>
+                <button type="button" role="tab" data-code-tab="html" aria-selected="false">HTML</button>
+                <button type="button" role="tab" data-code-tab="css" aria-selected="false">CSS</button>
+                <button class="editor-run-button" type="button" data-editor-action="run"><span>▶</span> 실행</button>
+            </div>
+            <div id="monaco-editor" class="monaco-host"></div>
+            <div class="editor-search" id="editor-search" hidden>
+                <div class="editor-search-bar">
+                    <img class="editor-search-bar-icon" src="image/search_white_24dp.svg" alt="">
+                    <input class="editor-search-input" id="editor-search-input" type="search" placeholder="모든 탭에서 검색" autocomplete="off" spellcheck="false" aria-label="모든 탭에서 검색">
+                    <button class="editor-search-option" type="button" data-search-option="matchCase" aria-pressed="false" title="대소문자 구분">Aa</button>
+                    <button class="editor-search-option" type="button" data-search-option="regex" aria-pressed="false" title="정규식 사용">.*</button>
+                    <button class="editor-search-close" type="button" data-search-close aria-label="검색 닫기">×</button>
+                </div>
+                <p class="editor-search-summary" id="editor-search-summary" aria-live="polite">검색어를 입력하세요.</p>
+                <div class="editor-search-results" id="editor-search-results" role="listbox" aria-label="검색 결과"></div>
+            </div>
+            <!--+ 실행 콘솔은 편집 패널 안에 둔다. 미리보기 안에 두면 실행 뒤 `position: fixed`인 미리보기가
+                 쌓임 맥락을 만들어 편집 패널에 가려지고, 실행 전과 위치도 달라진다. -->
+            <section id="preview-console" class="preview-console" aria-label="실행 콘솔" aria-hidden="true">
+                <header><strong>Console</strong><span class="console-count" id="preview-console-count">0</span><button class="console-clear" type="button" data-console-clear>Clear</button><button type="button" data-console-close aria-label="콘솔 닫기">×</button></header>
+                <div id="preview-console-output" class="preview-console-output" aria-live="polite"><p class="console-empty">실행 로그가 여기에 표시됩니다.</p></div>
+            </section>
+        </section>
+        <div class="editor-splitter" id="editor-splitter" role="separator" aria-label="편집기와 미리보기 너비 조절" aria-orientation="vertical" tabindex="0"></div>
+        <section class="preview-pane" aria-label="실행 미리보기">
+            <div id="preview-frame-container" class="preview-frame-container"></div>
+        </section>
+    </div>
+    <div class="editor-mobile-notice" id="editor-mobile-notice" hidden>
+        <strong>코드 편집은 데스크톱 환경에서 지원합니다.</strong>
+        <p>더 넓은 화면에서 Editor를 열거나 지도 Viewer로 돌아가세요.</p>
+        <button type="button" data-editor-action="viewer">지도로 보기</button>
+    </div>
+    <div class="editor-hint-stack">
+        <div class="editor-hint" id="editor-hint" role="status" hidden>
+            <p>실행 전에는 <b>× 닫기</b>와 가장자리 <b>◀</b> 버튼으로 지도로 돌아갑니다.<br>실행한 뒤에는 같은 버튼이 편집 패널만 접고, 실행한 화면은 그대로 남습니다. 접으면 왼쪽 가장자리 <b>▶</b>로 다시 펼칩니다.</p>
+        </div>
+        <div class="editor-hint editor-shortcut-hint" id="editor-shortcut-hint" role="status" hidden>
+            <dl>
+                <dt><kbd>Ctrl</kbd><kbd>F</kbd></dt>
+                <dd>현재 파일에서 찾기</dd>
+                <dt><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>F</kbd></dt>
+                <dd>열린 파일 전체에서 찾기</dd>
+                <dt><kbd>Ctrl</kbd><kbd>Space</kbd></dt>
+                <dd>자동완성 보기</dd>
+                <dt><kbd>Esc</kbd></dt>
+                <dd>찾기 닫기</dd>
+            </dl>
+            <p class="editor-shortcut-note">macOS에서는 <kbd>Ctrl</kbd> 대신 <kbd>Cmd</kbd>를 사용합니다.</p>
+        </div>
+    </div>
+    <div class="editor-panel-resizer" id="editor-panel-resizer" role="separator" aria-label="코드 편집 패널 너비 조절" aria-orientation="vertical" tabindex="0" title="드래그하거나 방향키로 너비 조절"></div>
+</section>
+
+<button class="editor-edge-toggle" type="button" data-editor-edge-toggle aria-pressed="false" title="코드 편집 열기" aria-label="코드 편집 열기">
+    <span class="editor-edge-icon" data-editor-edge-icon aria-hidden="true">▶</span>
+</button>
+
+<script id="example-source" type="application/json">{"format":"manifest","assetBaseUrl":"edition/examples/indoor/","runtime":{"home":{"longitude":126.9395,"latitude":37.52,"height":450,"duration":2,"pitch":60},"baseLayers":[],"terrain":{"enabled":false},"mapTools":["home","north","zoom-in","zoom-out"],"cameraStatus":true,"help":true,"loading":true},"imports":[],"dependencies":[],"commonUi":{"imageLayerPanel":true,"terrainLayerPanel":true},"helpHtml":"\u003ch1\u003e실내(indoor) 모델 레이어\u003c/h1\u003e\n\u003cp\u003e화면에 \u003cstrong\u003e실내(indoor)모델을 출력\u003c/strong\u003e하는 예제입니다.\u003cbr\u003e1인칭 모드와 3인칭 모드를 지원하며, 1인칭 모드를 선택 시 보행 모드가 활성화됩니다.\u003c/p\u003e\n\u003cpre\u003e\u003ccode\u003e내부 인테리어가 된 인도어(indoor) 모델 예제\n        1. [1인칭 모드]의 버튼을 클릭하면 해당 위치로 이동하며, 보행모드가 활성화 됩니다.\n        2. 보행모드에서는 \u0026#39;방향키\u0026#39; 또는 \u0026#39;WASD\u0026#39; 버튼으로 이동할 수 있습니다.\n        3. [3인칭 모드] 버튼을 클릭하면, 3인칭 조작이 가능한 모드로 전환됩니다.\n\u003c/code\u003e\u003c/pre\u003e","sourceTokens":{},"sources":[{"id":"main","label":"main.js","path":"./indoor.main.js","language":"javascript","editable":true,"url":"edition/examples/indoor/indoor.main.js?v=7242adedc17b","content":"/**\r\n * 자동 이관된 기존 예제 기능을 Common Runtime에서 실행합니다.\r\n * @param {Readonly\u003cRecord\u003cstring, unknown\u003e\u003e} context 공통 런타임 컨텍스트\r\n * @returns {Promise\u003cRecord\u003cstring, unknown\u003e\u003e} 예제 상태\r\n */\r\nexport async function initialize(context) {\r\n\r\n    //라이센스 인증\r\n            const __runLegacyReadyCallback = function () {\r\n                //지도 초기화\r\n                var appName = 'app1';\r\n                var indoorLayer = undefined;\r\n                let indoorModel;\r\n                // SEMA.3ds의 로컬 좌표를 사용해 모델 배치가 바뀌어도 같은 방을 가리킵니다.\r\n                const roomCenters = {\r\n                    Room1: {x: -19.98, y: -5.07},\r\n                    Room2: {x: 19.5, y: 1},\r\n                    Room3: {x: 19.98, y: -9.87}\r\n                };\r\n                const roomFloorZ = -5.277;\r\n    \r\n    \r\n                const serverURL = 'https://3d.geon.kr/';\r\n                const API_KEY = 'YKAFjxVvNJEA/S1xcEjprW49M6wQSAva3PC7u3KHJxrZ3ZaTVfN40QdiqzAYrFf5';\r\n    \r\n    \r\n                window.app = context.app;\r\n\r\n                // app 환경 설정\r\n                app.enableShadowMap(false);\r\n                app.setZoomSpeed(0.4);\r\n                app.setPanSpeed(0.4);\r\n                app.getMapControl().getFactor().interMoveSpeed = 10;\r\n\r\n                const {CONTROL_TYPE, CONTROL_CASE} = GeOnDT.constant;\r\n                // 앵커를 고정하는 팬 이동에는 panSpeed가 적용되지 않습니다.\r\n                app.getMapControl().setControlType(CONTROL_TYPE.NON_ANCHOR, CONTROL_CASE.PAN);\r\n                app.createloadingBar('load');\r\n               // app.setPanMode('map');\r\n                app.setIntensityLight(1.1);\r\n                //app.setHomePosition( 126.97377522339187,37.5641109799533, 85.85577755353984, 2, 60); //경도, 위도, 높이, 방위각, 고도각\r\n                app.updateHomePosition();\r\n                // 드론 레이어 생성\r\n                //   createSEMA('sema');\r\n\r\n                function setRoadUrl(name) {\r\n                    var promise = $.Deferred();\r\n                    getRegisteredComponent(name).then((result) =\u003e {\r\n                        const info = result.params.data;\r\n                        //  let joinList=[info.baseUrl,info.fileName];\r\n                        let metaPath = info.metaPath;\r\n                        let xmlUrl = dataServerUrl + metaPath;\r\n                        let indoorName = info.name;\r\n                        //  let roadImageURL = joinList.join('/');\r\n                        let baseUrl = info.baseUrl;\r\n    \r\n                        app._mapControl.minDistance = 0;\r\n                        var opt = {\r\n                            baseurl: baseUrl,\r\n                            name: indoorName,\r\n                            xmlurl: xmlUrl,\r\n                            // needdownmodelxml: true,\r\n                            // uselod: true,\r\n                            type: \"model\",\r\n                            ext: \"3ds\",\r\n                            drawline: false,\r\n                            backgroudlight: false,\r\n                            needtexture: true,\r\n                            needxml: true,\r\n                            needdownmodelxml: true,\r\n                            listmodel: [],\r\n                            scale: info.metaData.scale,\r\n                            rotation: info.metaData.rotation,\r\n                            location: info.metaData.location,\r\n                            boundingBox: info.metaData.boundingBox,\r\n    \r\n                            side: Union3D.UDEF.DoubleSide,\r\n                            containMetaData:false,\r\n                            useWalkMode: true // 보행모드 사용 여부\r\n                        };\r\n    \r\n                        promise.resolve(opt);\r\n                        console.log(opt);\r\n                    });\r\n                    return promise;\r\n                }\r\n    \r\n                //서버에 등록된 레이어의 정보를 가져옵니다.\r\n                function getRegisteredComponent(name) {\r\n                    return $.ajax({\r\n                        url: serverURL + 'v1/layer/' + name,\r\n                        beforeSend: function (xhr) {\r\n                            xhr.setRequestHeader('User-Authorization', API_KEY);\r\n                        }\r\n                    });\r\n                }\r\n    \r\n                var indoorName = 'sema' // 서버 등록시 작성한 name\r\n                var layer\r\n                setRoadUrl(indoorName).then((opt) =\u003e {\r\n                    var optlayer = {\r\n                        node: 1,\r\n                        name: 'layer1', //+ layer 이름\r\n                        baseurl: layerInfo.model.semaurl,  //+ indoor 데이터 경로의 기본 URL, *필수 입력\r\n                        fileName: layerInfo.model.semaname, //+ 저장된 파일의 이름\r\n                        ext: '3ds'\r\n                    };\r\n                    opt.listmodel.push(optlayer);\r\n                    layer = app.createTdsModelLayer(opt);\r\n    \r\n                    window.layerObject = layer;\r\n                    layer.ready.then(function (TDSLayer) {\r\n                        indoorModel = TDSLayer.getGroupMeshes()?.[0];\r\n                        app.endloadingBar(100);\r\n                        app.fitLayerExtent(indoorName);\r\n    \r\n                        app.showLayer(indoorName, true);\r\n    \r\n                    }).catch(error =\u003e {\r\n                        console.error('레이어 초기화 후 처리 중 오류가 발생했습니다.', error);\r\n                    });\r\n                });\r\n    \r\n                //+ 방 버튼을 누르면 방 중앙으로 이동해 보행 모드로 둘러봅니다.\r\n                function moveToRoom({x, y}) {\r\n                    if (!indoorModel) return;\r\n\r\n                    const position = indoorModel.localToWorld(indoorModel.position.clone().set(x, y, roomFloorZ));\r\n                    // 보행 컨트롤이 수용하는 월드 높이의 최솟값은 2입니다.\r\n                    position.z = Math.max(2, position.z + 2);\r\n                    position.rotateX = 0;\r\n                    const target = position.clone();\r\n                    target.y += 1;\r\n\r\n                    if (app.getMode() === 12) {\r\n                        app._walkControl.tween?.stop();\r\n                        app._walkControl.flyToPositionEx(position, target);\r\n                        return;\r\n                    }\r\n                    app.setWalkMode(position, target, position.z);\r\n                }\r\n\r\n                $('#exhibit1').on('click', () =\u003e moveToRoom(roomCenters.Room1));\r\n                $('#exhibit2').on('click', () =\u003e moveToRoom(roomCenters.Room2));\r\n                $('#exhibit3').on('click', () =\u003e moveToRoom(roomCenters.Room3));\r\n                //+ [3인칭 전환] 현재 보행 시점에서 지도 조작을 시작합니다.\r\n                $('#third').on('click', function () {\r\n                    if (app.getMode() === 12) {\r\n                        app._walkControl.tween?.stop();\r\n                        const camera = app.getCamera();\r\n                        const mapControl = app.getMapControl();\r\n                        const target = camera.getWorldDirection(camera.position.clone()).multiplyScalar(10).add(camera.position);\r\n\r\n                        // 지도 컨트롤을 활성화하면 저장된 시점을 복원합니다.\r\n                        mapControl.position0.copy(camera.position);\r\n                        mapControl.target0.copy(target);\r\n                    }\r\n                    app.setPanMode();\r\n                });\r\n    \r\n    \r\n            };\r\n\r\n    await __runLegacyReadyCallback();\r\n    return {app: context.app};\r\n}\r\n\r\n/**\r\n * 자동 이관 예제의 Lifecycle 정리 함수를 호출합니다.\r\n * @param {Readonly\u003cRecord\u003cstring, unknown\u003e\u003e} context 공통 런타임 컨텍스트\r\n * @param {Record\u003cstring, unknown\u003e} example 예제 상태\r\n */\r\nexport async function dispose(context, example) {\r\n    if (example \u0026\u0026 typeof example.dispose === 'function') example.dispose();\r\n}\r\n"},{"id":"ui","label":"ui.js","path":"./indoor.ui.js","language":"javascript","editable":true,"url":"edition/examples/indoor/indoor.ui.js?v=187ba807d4f8","content":"/**\r\n * 자동 이관된 기존 예제의 대표 패널 상태를 연결합니다.\r\n * @param {Readonly\u003cRecord\u003cstring, unknown\u003e\u003e} context 공통 런타임 컨텍스트\r\n * @param {Record\u003cstring, unknown\u003e} example 예제 상태\r\n * @returns {function(): void} UI 정리 함수\r\n */\r\nexport function initializeUI(context, example) {\r\n    const root = context.elements.root;\r\n    const rail = context.elements.rail || document;\r\n    const app = context.app;\r\n    const toggle = rail.querySelector('[data-legacy-toggle-state]');\r\n    const panel = root.querySelector('.legacy-main-feature-panel');\r\n    const legacyUiListeners = [];\r\n\r\n    const homePositon = {lat: 126.9395, lon : 37.52, height : 450, left : 2, down: 60}\r\n    \r\n        $(document).on('mouseover.geondtExampleUi', '.info-box', function (e) {\r\n            $('.ex-explanation').show();\r\n        });\r\n    \r\n        $(document).on('mouseout.geondtExampleUi', '.info-box', function (e) {\r\n            $('.ex-explanation').hide();\r\n        });\r\n    \r\n        $(document).on('click.geondtExampleUi', '#left-menu-bnt', function (e) {\r\n            $(this).toggleClass('active');\r\n            if ($(this).hasClass('active'))\r\n                openLeftMenu(true);\r\n            else\r\n                openLeftMenu(false);\r\n        });\r\n    \r\n        function openLeftMenu(isOpen) {\r\n            if (isOpen) {\r\n                $('#div-left-menu').css('width', '350px');\r\n                $('.left-menu-bnt-img').css('rotate', '180deg');\r\n                $('#analy-popup').show();\r\n            } else {\r\n                $('#div-left-menu').css('width', '0');\r\n                $('.left-menu-bnt-img').css('rotate', '0deg');\r\n                $('#analy-popup').hide();\r\n            }\r\n        }\r\n    \r\n        $(document).on('click.geondtExampleUi', '#analy-bnt', function (e) {\r\n            $(this).toggleClass('active');\r\n            if ($(this).hasClass('active'))\r\n                $('#analy-popup').show();\r\n            else\r\n                $('#analy-popup').hide();\r\n        });\r\n    \r\n        $(document).on('click.geondtExampleUi', '#compass-image-id', function (event) {\r\n            event.preventDefault();\r\n            if (app === undefined) return;\r\n            app.alignNorth();\r\n        });\r\n    \r\n        $(document).on('click.geondtExampleUi', '.sub-category-tile', function (event) {\r\n            if ($(this).hasClass('anlay')) return;\r\n    \r\n            event.preventDefault();\r\n            if (app === undefined) return;\r\n            let content = $(this).next();\r\n            let btn = $(this).children()[1].children;\r\n            $(this).toggleClass(\"active\")\r\n            if ($(this).hasClass(\"active\")) {\r\n                content.css(\"height\", \"100px\");\r\n                content.css(\"overflow\", \"auto\");\r\n                $(btn).children().css('rotate', '180deg');\r\n            } else {\r\n                content.css(\"height\", \"0\");\r\n                content.css(\"overflow\", \"hidden\");\r\n                $(btn).children().css('rotate', '0deg');\r\n            }\r\n        });\r\n    \r\n        $(document).on('click.geondtExampleUi', '#right-tbar-btn-zoomin', function (event) {\r\n            event.preventDefault();\r\n            if (app === undefined) return;\r\n            app.zoomIn();\r\n        });\r\n    \r\n        $(document).on('click.geondtExampleUi', '#right-tbar-btn-zoomout', function (event) {\r\n            event.preventDefault();\r\n            if (app === undefined) return;\r\n            app.zoomOut();\r\n        });\r\n        $(document).on('click.geondtExampleUi', \"#right-tbar-btn-flyto\", function () {\r\n            app.flyTo({x : homePositon.lat, y : homePositon.lon}, 2000);\r\n        });\r\n    \r\n        function updatePosData() {\r\n            if (app === undefined) return;\r\n    \r\n            const info = app.getCameraState();\r\n            const rad = info.azimuth;\r\n            app.setRotationOverviewMap(rad);\r\n            app.setGeoCenterToOverviewMap(info.center.x, info.center.y);\r\n    \r\n            //나침반 설정\r\n            const value = 'rotate(' + -rad + 'rad)';\r\n            $('#compass-image-id').css({transform: value});\r\n    \r\n            let deg = -rad * 180 / Math.PI;\r\n            if (deg \u003c 0) {\r\n                deg += 360;\r\n            }\r\n            const angle = '각도: ' + deg.toFixed(0) + '°';\r\n            $('#bottom-tbar-btn-angle').val(angle);\r\n    \r\n            const pos = '위경도: ' + parseFloat(info.center.y).toFixed(3) + '°, ' + parseFloat(info.center.x).toFixed(3) + '°';\r\n            $('#bottom-tbar-btn-pos').val(pos);\r\n    \r\n            const height = '높이: ' + parseFloat(info.camera.z).toFixed(1) + 'm';\r\n            $('#bottom-tbar-btn-height').val(height);\r\n        }\r\n    \r\n        $(function(){\r\n            $('#analy-popup').draggable();\r\n            $('.popup-exit').on('click.geondtExampleUi', function () {\r\n                if ($('#analy-bnt').hasClass('active')) {\r\n                    $('#analy-popup').hide();\r\n                    $('#analy-bnt').removeClass('active');\r\n                }\r\n                else {\r\n                    $('#analy-popup').show();\r\n                    $('#analy-bnt').addClass('active');\r\n                }\r\n    \r\n            });\r\n        });\r\n    \r\n        $(document).on('mouseover.geondtExampleUi', \".menu-btn\", function (e) {\r\n            e.preventDefault()\r\n            $(this).next().show();\r\n        });\r\n    \r\n        $(document).on('mouseout.geondtExampleUi', \".menu-btn\", function (e) {\r\n            e.preventDefault()\r\n            $(this).next().hide();\r\n        });\r\n\r\n    if (window.jQuery) {\r\n        legacyUiListeners.push(() =\u003e window.jQuery(document).off('.geondtExampleUi'));\r\n        legacyUiListeners.push(() =\u003e window.jQuery(root).find('*').addBack().off('.geondtExampleUi'));\r\n    }\r\n\r\n    if (toggle \u0026\u0026 panel) {\r\n        setLegacyPanelOpen(toggle, panel, panel.style.display !== 'none');\r\n\r\n    }\r\n\r\n    return function cleanupExampleUI() {\r\n        for (const removeListener of legacyUiListeners.reverse()) removeListener();\r\n    };\r\n}\r\n\r\n/**\r\n * 무거운 레거시 Main 초기화 전에 패널 이벤트를 연결합니다.\r\n * @param {Readonly\u003cRecord\u003cstring, unknown\u003e\u003e} context 공통 런타임 컨텍스트\r\n * @returns {function(): void} UI 정리 함수\r\n */\r\nexport function initializeUIBeforeMain(context) {\r\n    return initializeUI(context, {});\r\n}\r\n\r\n/**\r\n * 기존 대표 패널과 도구 버튼의 열림 상태를 맞춥니다.\r\n * @param {HTMLElement} toggle 패널 도구 버튼\r\n * @param {HTMLElement} panel 대표 기능 패널\r\n * @param {boolean} open 열림 여부\r\n */\r\nfunction setLegacyPanelOpen(toggle, panel, open) {\r\n    panel.style.display = open ? '' : 'none';\r\n    panel.setAttribute('aria-hidden', String(!open));\r\n    toggle.classList.toggle('active', open);\r\n    toggle.setAttribute('aria-pressed', String(open));\r\n}\r\n"},{"id":"html","label":"HTML","path":"./indoor.html","language":"html","editable":true,"url":"edition/examples/indoor/indoor.html?v=44e513e870bd","content":"\u003cnav class=\"indoor-rail\" data-example-rail aria-label=\"indoor 도구\"\u003e\r\n    \u003cbutton id=\"analy-bnt\" class=\"rail-button\" type=\"button\" data-legacy-toggle-state aria-pressed=\"false\"\u003e\r\n        \u003cspan class=\"rail-icon\"\u003e▦\u003c/span\u003e\u003cspan\u003e분석\u003c/span\u003e\r\n    \u003c/button\u003e\r\n\u003c/nav\u003e\r\n\r\n\u003cdiv id=\"analy-popup\" oncontextmenu=\"return false;\" class=\"legacy-floating-panel legacy-main-feature-panel legacy-migration-panel\" style=\"display:none;\"\u003e\r\n        \u003cdiv class=\"div-popup\"\u003e\r\n            \u003cdiv class=\"div-popup-control\"\u003e\r\n                \u003clabel class=\"label-popup-control btn btn-default btn-sm popup-exit\"\u003e닫기\u003c/label\u003e\r\n            \u003c/div\u003e\r\n            \u003cdiv class=\"div-popup-content\" style=\"margin-left:10px;\"\u003e\r\n                \u003clabel\u003e[1인칭 모드]\u003c/label\u003e\r\n                \u003cdiv class=\"form-group\"\u003e\r\n                    \u003cbutton class=\"btn btn-default walkmode\" id=\"exhibit1\"\u003eRoom1\u003c/button\u003e\r\n                    \u003cbutton class=\"btn btn-default walkmode\" id=\"exhibit2\"\u003eRoom2\u003c/button\u003e\r\n                    \u003cbutton class=\"btn btn-default walkmode\" id=\"exhibit3\"\u003eRoom3\u003c/button\u003e\r\n                \u003c/div\u003e\r\n\r\n                \u003clabel\u003e[3인칭 모드]\u003c/label\u003e\r\n                \u003cdiv class=\"form-group\"\u003e\r\n                    \u003cbutton class=\"btn btn-default\" id=\"third\"\u003e3인칭 전환\u003c/button\u003e\r\n                \u003c/div\u003e\r\n            \u003c/div\u003e\r\n        \u003c/div\u003e\r\n    \u003c/div\u003e\r\n"},{"id":"css","label":"CSS","path":"./indoor.css","language":"css","editable":true,"url":"edition/examples/indoor/indoor.css?v=993a499c7245","content":".ex-explanation {\r\n            width: 750px;\r\n        }\r\n\r\n        #analy-popup .div-popup {\r\n            width: 300px;\r\n            height: 200px;\r\n            top: 66vh;\r\n        }"}]}</script>
+<script id="example-metadata" type="application/json">{"title":"실내(indoor) 모델 레이어","url":"indoor.html","category":"model","categoryLabel":"모델 레이어","summary":"화면에 실내(indoor)모델을 출력하는 예제입니다. 1인칭 모드와 3인칭 모드를 지원하며, 1인칭 모드를 선택 시 보행 모드가 활성화됩니다. 내부 인테리어가 된 인도어(indoor) 모델 예제 1. [1인칭...","tags":[],"apis":["createloadingBar","createTdsModelLayer","endloadingBar","fitLayerExtent","getCameraState","getMode","setGeoCenterToOverviewMap","setIntensityLight","setPanMode","setRotationOverviewMap","setWalkMode","showLayer","U3dAPP","updateHomePosition"],"editor":true,"editorInitiallyOpen":true,"rootAlias":false,"apiHelp":false,"imageLayerPanel":true,"terrainLayerPanel":true,"featured":false,"thumbnail":"/dt-proxy/dt-data/thumbnails/edition/indoor.png","thumbnailMotion":"/dt-proxy/dt-data/thumbnails/edition/indoor.webm","legacy":false,"manifest":true,"sourceFile":"examples\\indoor\\indoor.md"}</script>
+<script>
+window.__EXAMPLE_BUILD_CONFIG__ = {
+    targetPrefix: 'edition/',
+    runnerUrl: 'edition/runner.html',
+    // GeOnDT 타입 선언 번들입니다. 값이 없으면 코드 편집기는 자동완성 없이 동작합니다.
+    monacoTypesUrl: 'edition/assets/monaco/geondt-types.json?v=e400f924a71e'
+};
+// 예제별 기본 열림 설정을 적용하며, editor 쿼리가 있으면 사용자의 선택을 우선합니다.
+// 패널 너비는 지도 Engine 생성 전에 확정되므로 초기 화면이 다시 배치되지 않습니다.
+// 좁은 화면에서는 편집기가 화면 전체를 덮으므로 기본 열기를 적용하지 않습니다.
+(function () {
+    var editorParameter = new URLSearchParams(window.location.search).get('editor');
+    var metadata = JSON.parse(document.getElementById('example-metadata').textContent);
+    window.__EXAMPLE_EDITOR_MODE__ = editorParameter === '1'
+        || (editorParameter !== '0' && metadata.editorInitiallyOpen !== false && window.innerWidth > 760);
+})();
+</script>
+<script src="../common/proxy-prefix.js"></script>
+<script src="../common/jquery/jquery-3.7.1.min.js"></script>
+<script src="../common/jquery/jquery-ui.min.js"></script>
+<script src="../common/jstree/jstree.min.js"></script>
+<script src="../common/bootstrap/bootstrap.min.js"></script>
+<script src="../common/zlib/zlib.min.js"></script>
+<script src="../common/chart/Chart.min.js"></script>
+<script src="../common/filesaver/FileSaver.min.js"></script>
+<script src="../common/prism/prism.js"></script>
+<script src="../common/dateformat.js"></script>
+<script src="../common/license.js"></script>
+<script src="js/layerInfo.js"></script>
+<script id="GeOnDT" src="../../dist/GeOnDT.min.js"></script>
+<script>
+// 예제 모듈보다 SDK가 먼저 실패해도 페이지의 초기화 코드가 같은 오류를 처리할 수 있게 합니다.
+if (document.querySelector('[data-viewer-startup]')) {
+    window.GeOnDT?.fail?.(() => {});
+}
+</script>
+<script src="js/example-theme.js"></script>
+<script type="module">
+    await import(/* @vite-ignore */ new URL("edition/assets/monaco/example-page.js?v=6630c4bcb79e", document.baseURI).href);
+</script>
+</body>
+</html>
+

@@ -1,6 +1,6 @@
 // 참조용 타입 선언입니다. 실행 시에는 dist/GeOnDT.modules.js에서 import하십시오.
 import * as three from "../../dist/types/three/build/three.module.js";
-import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, ShaderMaterial, Mesh, Quaternion, Frustum, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, Matrix4, EventDispatcher, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
+import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, Mesh, Quaternion, Frustum, EventDispatcher, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, ShaderMaterial, Matrix4, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
 import * as three_examples_jsm_lines_LineSegments2_js from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import { LineSegments2 } from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import GUI from "../../dist/types/three/examples/jsm/libs/lil-gui.module.min.js";
@@ -446,14 +446,14 @@ declare class UAnalyLandScape extends UAnaly {
     flyTo(viewPointKey: string | number, viewTargetKey: string | number, onUpdateCallack?: UAnalyLandScapeUpdateCallback): Promise<void> | undefined;
     /**
      * 등록한 조망시점과 조망점을 순회하며 카메라 이동을 연속 요청합니다. <br>
-     * 이동 완료 콜백 뒤에 지연하여 다음 이동을 요청하며 완료 Promise는 반환하지 않습니다.
+     * 이전 순회를 취소하고 시작하며, 이동 완료 콜백이 끝나도 같은 순회가 유효하면 2500ms 뒤 이어갑니다.
      *
      * @param {UAnalyLandScapeAnimateCO} [options={}] 이동 시작·갱신·종료·순회 완료 콜백
      */
     animate(options?: UAnalyLandScapeAnimateCO): void;
     /**
      * 현재 관측점 이동을 중단하고 반환한 이동 결과를 거절합니다. <br>
-     * 이미 예약한 다음 순회 타이머는 취소하지 않습니다.
+     * 이전 순회의 남은 완료 처리와 다음 이동 예약도 취소합니다.
      */
     stopAnimate(): void;
     /**
@@ -715,7 +715,7 @@ declare class UAnalyLandScape extends UAnaly {
          */
         onStart?: UAnalyLandScapeAnimationCallback;
         /**
-         * 각 이동 결과 이행 시 호출할 함수
+         * 유효한 순회의 이동 완료 시 호출할 함수. 반환 뒤에도 같은 순회가 유효하면 2500ms 후 순회를 이어갑니다.
          */
         onEnd?: UAnalyLandScapeAnimationCallback;
         /**
@@ -723,7 +723,7 @@ declare class UAnalyLandScape extends UAnaly {
          */
         onUpdate?: UAnalyLandScapeUpdateCallback;
         /**
-         * 관측점 순회를 끝냈을 때 호출할 함수
+         * 남은 이동이 없을 때 호출합니다. 대기 중인 예약을 취소하는 것만으로는 호출되지 않습니다.
          */
         onComplete?: UAnalyLandScapeAnimationCallback;
     };

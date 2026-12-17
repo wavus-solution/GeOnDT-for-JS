@@ -128,6 +128,7 @@ class UAnalyDistance extends UAnaly {
         this._dblClickId = app.on('dblclick', this.onDblClick.bind(this), false, UDEF.createUUID());
         this._bindMeasureInput(this.onClick.bind(this), this.drawStop.bind(this));
         document.addEventListener('mousemove', this.#boundMouseMove, false);
+        app._setDrawCursorActive?.(this, true, 'pencil');
     }
 
     /**
@@ -142,6 +143,7 @@ class UAnalyDistance extends UAnaly {
         }
         // 화면 구독은 모드 전환 뒤에도 유지하고 이 분석이 등록한 입력만 해제합니다.
         this._isActive = false;
+        this._app?._setDrawCursorActive?.(this, false);
         this._unbindMeasureInput();
         this.clearMeasureFeatureSelection();
         const app = /** @type {import('@U3dApp').U3dApp} */ (this._app);
@@ -220,7 +222,7 @@ class UAnalyDistance extends UAnaly {
      * 앱·실행 인자·측정 레이어가 없으면 아무 작업도 하지 않습니다. <br>
      * 기존 편집점을 비우거나 측정 유형을 바꾸지 않으므로 독립 경로는 측정을 완료한 뒤 추가하십시오.
      *
-     * @param {Array<GeoPosition | import('@UGPoint').UGPoint>} coordList 순서대로 연결할 위경도 좌표계(EPSG:4326)의 목록
+     * @param {Array<GeoPosition | import('@UGPoint').UGPoint>} coordList 순서대로 연결할 WGS84 위경도 좌표계(EPSG:4326)의 GeoPosition 또는 UGPoint 배열. x는 경도(도), y는 위도(도), z는 실제 높이(m)입니다.
      */
     drawDistance(coordList) {
         const app = /** @type {import('@U3dApp').U3dApp} */ (this._app);
@@ -273,6 +275,7 @@ class UAnalyDistance extends UAnaly {
         if (!this.#setMouseMove) {
             drawArg.addMeasurePoint(geo); // 가이드라인용 끝점 추가
             this.#setMouseMove = true;
+            if (this._isActive) this._app?._setDrawCursorActive?.(this, true, 'pencil');
         }
     }
 
@@ -330,6 +333,7 @@ class UAnalyDistance extends UAnaly {
         if (!layer || !this.#setMouseMove) return;
         const count = Math.max(0, layer.getMeasureVectors().length - 1);
         this.#setMouseMove = false;
+        this._app?._setDrawCursorActive?.(this, false);
         if (count < 2) {
             layer.clearDrawFeature();
             this._disposeMeasureLabels(this._currentMeasureLabels);

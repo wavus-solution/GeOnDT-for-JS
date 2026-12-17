@@ -15,7 +15,8 @@ const POST_COLOR_TRANSFORM = /* glsl */`
         float isBelowMaxMark = step(Y, 0.8);
         float darkAdjustment = (0.35 - Y) * 0.10 * (1.0 - isAboveContrastMark);
         vec3 adjustedRGB = differContrast * (contrast + darkAdjustment) + 0.35;
-        return mix(color, adjustedRGB, isBelowMaxMark) * brightness;
+        // sRGB 거듭제곱의 NaN을 막되 HDR 상한은 유지하고 음수 하한만 보정합니다.
+        return max(mix(color, adjustedRGB, isBelowMaxMark) * brightness, vec3(0.0));
     }
 `;
 

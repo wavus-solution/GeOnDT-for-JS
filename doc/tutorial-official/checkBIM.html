@@ -654,6 +654,7 @@
 </div>
 
 
+<script src="../common/proxy-prefix.js"></script>
 <script src="../common/jquery/jquery-3.7.1.min.js"></script>
 <script src="../common/jquery/jquery-ui.min.js"></script>
 <script src="../common/bootstrap/bootstrap.min.js"></script>
@@ -664,7 +665,7 @@
 <script src="../common/dateformat.js"></script>
 <script src="../common/license.js"></script>
 <script src="js/layerInfo.js"></script>
-<script id="GeOnDT" src="../dist/GeOnDT.min.js"></script>
+<script id="GeOnDT" src="../../dist/GeOnDT.min.js"></script>
 <script id="execute-event">
     $('.execute-popup').click(function () {
         var strings = document.location.href.split('/');
@@ -1300,7 +1301,7 @@
         if (layerInfo) {
             if (!layerList[layerName]) {
                 let split = layerInfo.metaPath.split('/');
-                let baseUrl = dataServerURL+'data';
+                let baseUrl = window.location.origin + `${GeOnDT_Proxy_Prefix}/data`;
                 for (let i = 0; i < split.length - 1; i++) {
                     baseUrl = baseUrl + '/' + split[i];
                 }
@@ -1358,7 +1359,7 @@
     });
 
     //BIM OBJ 레이어 선택 후 보기 버튼 클릭시
-    $("#tab-step2 .btn-show").on("click", function () {
+    $("#tab-step2 .btn-show").on("click", async function () {
         let layerName = $(".select-server-step2").val();
         let layerInfo = layerInfoList[layerName];
 
@@ -1381,7 +1382,17 @@
 
         if (layerInfo) {
             if (!layerList[layerName]) {
-                var url = dataServerURL+'data/' + layerInfo.metaPath;
+                const button = $(this);
+                button.text("진행중");
+                let url;
+                try {
+                    const {resolveDataProxyUrl} = globalThis.GeOnDT_Proxy;
+                    url = resolveDataProxyUrl(dataServerURL + 'data/' + layerInfo.metaPath, window.location.origin);
+                } catch (error) {
+                    button.text("보기");
+                    console.error('타일셋 주소를 준비하지 못했습니다.', error);
+                    return;
+                }
                 let opt = {
                     name: layerName,
                     baseurl: url,
@@ -1401,8 +1412,6 @@
                     //opt.setLevelGroup = true;
                     //     opt.fileName = layerInfo.metaData.fileName;
                 }
-
-                $("#tab-step2 .btn-show").text("진행중");
 
                 let layer = new Union3D.model.U3dModelTilesLayer(opt);
                 if (layer) {

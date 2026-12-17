@@ -435,6 +435,7 @@
 </div>
 
 
+<script src="../common/proxy-prefix.js"></script>
 <script src="../common/jquery/jquery-3.7.1.min.js"></script>
 <script src="../common/jquery/jquery-ui.min.js"></script>
 <script src="../common/bootstrap/bootstrap.min.js"></script>
@@ -445,8 +446,7 @@
 <script src="../common/dateformat.js"></script>
 <script src="../common/license.js"></script>
 <script src="js/layerInfo.js"></script>
-<script id="GeOnDT" src="../dist/GeOnDT.min.js"></script>
-<script src="../dist/extension/GESpreadObject/GESpreadObject.min.js" type="module"></script>
+<script id="GeOnDT" src="../../dist/GeOnDT.min.js"></script>
 <script id="execute-event">
     var strings = document.location.href.split('/');
     $('.execute-popup').click(function () {
@@ -585,8 +585,8 @@
 </script>
 <script>
     //라이센스 인증
-    GeOnDT.ready(function () {
-        GeOnDT.addon(GESpreadObject); //addon 설정
+    GeOnDT.ready(async function () {
+        await import('/extension/GESpreadObject/GESpreadObject.js');
         let dataUrl = dataServerUrl + '/poi_image/';
         const name = "GRID_PARTICLE_SAMPLE"; // grid particle name;
         let opt = {
@@ -692,7 +692,7 @@
 
         const tilesOpt = {
             name:'ulsanTilesV5_left',
-            baseurl: 'https://dt-data.mappick.co.kr/ServiceData/3dtiles/ulsan_tiles_v5/left/tileset.json',
+            baseurl: `${GeOnDT_Proxy_Prefix}/dt-data/3dtiles/ulsan_tiles_v5/left/tileset.json`,
             viewSizeOffset: 1,
             cacheSize: 1000
         }

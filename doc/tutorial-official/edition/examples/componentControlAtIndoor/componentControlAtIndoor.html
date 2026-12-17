@@ -1,5 +1,5 @@
 <nav class="componentControlAtIndoor-rail" data-example-rail aria-label="componentControlAtIndoor 도구">
-    <button id="analy-bnt" class="rail-button" type="button" data-legacy-toggle-state aria-pressed="false">
+    <button id="analy-bnt" class="rail-button" type="button" data-legacy-toggle-state aria-controls="analy-popup" aria-pressed="false">
         <span class="rail-icon">▦</span><span>분석</span>
     </button>
 </nav>
@@ -7,7 +7,7 @@
 <div id="analy-popup" oncontextmenu="return false;" class="legacy-floating-panel legacy-main-feature-panel legacy-migration-panel" style="display:none;">
         <div class="div-popup">
             <div class="div-popup-control">
-                <label class="label-popup-control btn btn-default btn-sm popup-exit">닫기</label>
+                <button class="label-popup-control btn btn-default btn-sm popup-exit" type="button">닫기</button>
             </div>
             <div class="div-popup-content">
                 <div class="panel panel-default">
@@ -66,50 +66,50 @@
                                 </label>
                                 <div class="btn btn-default btn-sm" id="createComponentS">단일 배치</div>
                                 <div class="btn btn-default btn-sm" id="createComponentL">라인 배치</div>
+                                <label class="indoor-visibility-switch">
+                                    <input type="checkbox" role="switch" aria-label="시설물 전체 표시" data-indoor-visibility="facility" checked>
+                                    <span class="indoor-visibility-track" aria-hidden="true"></span>
+                                    <span class="indoor-visibility-shown" aria-hidden="true">표시 중</span>
+                                    <span class="indoor-visibility-hidden" aria-hidden="true">숨김</span>
+                                </label>
                             </div>
                         </div>
 
                         <div class="indoor-tabpanel" id="indoor-tabpanel-adapter" role="tabpanel" aria-labelledby="indoor-tab-adapter" data-tab-panel="adapter" hidden>
                             <div class="form-group" style="margin-bottom:6px;">
                                 <div class="btn btn-default btn-sm" id="addAdapter">추가</div>
-                                <div class="btn btn-default btn-sm" id="showAdapter">Show</div>
-                                <div class="btn btn-default btn-sm" id="hideAdapter">Hide</div>
-                            </div>
-                            <div class="form-group" style="margin-top:4px;">
-                                <div class="input-group input-group-sm">
-                                    <select id="adapter-select" class="form-control">
-                                        <option value="">어댑터가 없습니다</option>
-                                    </select>
-                                    <span class="input-group-btn">
-                                        <button id="adapter-apply" class="btn btn-default" type="button">선택</button>
-                                    </span>
-                                </div>
+                                <label class="indoor-visibility-switch">
+                                    <input type="checkbox" role="switch" aria-label="어댑터 전체 표시" data-indoor-visibility="adapter" checked>
+                                    <span class="indoor-visibility-track" aria-hidden="true"></span>
+                                    <span class="indoor-visibility-shown" aria-hidden="true">표시 중</span>
+                                    <span class="indoor-visibility-hidden" aria-hidden="true">숨김</span>
+                                </label>
                             </div>
                         </div>
 
                         <div class="indoor-tabpanel" id="indoor-tabpanel-heat" role="tabpanel" aria-labelledby="indoor-tab-heat" data-tab-panel="heat" hidden>
                             <div class="form-group" style="margin-bottom:6px;">
-                                <div class="btn btn-default btn-sm" id="add-heat">추가</div>
-                                <div class="btn btn-default btn-sm" id="set-heat-target">대상 설정</div>
+                                <button type="button" class="btn btn-default btn-sm" id="add-heat" aria-describedby="heat-connection-status">추가</button>
+                                <button type="button" class="btn btn-default btn-sm" id="set-heat-target" aria-describedby="heat-connection-status" disabled>대상 선택</button>
+                                <label class="indoor-visibility-switch">
+                                    <input type="checkbox" role="switch" aria-label="열원 전체 표시" data-indoor-visibility="heat" checked>
+                                    <span class="indoor-visibility-track" aria-hidden="true"></span>
+                                    <span class="indoor-visibility-shown" aria-hidden="true">표시 중</span>
+                                    <span class="indoor-visibility-hidden" aria-hidden="true">숨김</span>
+                                </label>
                             </div>
-                            <div class="form-group" style="margin-top:4px;">
-                                <div class="input-group input-group-sm">
-                                    <select id="heat-select" class="form-control">
-                                        <option value=""> 선택 없음</option>
-                                    </select>
-                                    <span class="input-group-btn">
-                                        <button id="heat-active" class="btn btn-default" type="button">ON</button>
-                                        <button id="heat-deactive" class="btn btn-default" type="button">OFF</button>
-                                    </span>
-                                </div>
-                            </div>
+                            <p id="heat-connection-status" role="status" aria-atomic="true">전체 계층 구조에서 열원을 선택하거나 새 열원을 추가하세요.</p>
                         </div>
 
                         <div class="indoor-tabpanel" id="indoor-tabpanel-pipe" role="tabpanel" aria-labelledby="indoor-tab-pipe" data-tab-panel="pipe" hidden>
                             <div class="form-group" style="margin-bottom:6px;">
                                 <div class="btn btn-default btn-sm" id="addPipe">추가</div>
-                                <div class="btn btn-default btn-sm" id="showPipe">Show</div>
-                                <div class="btn btn-default btn-sm" id="hidePipe">Hide</div>
+                                <label class="indoor-visibility-switch">
+                                    <input type="checkbox" role="switch" aria-label="전선 전체 표시" data-indoor-visibility="pipe" checked>
+                                    <span class="indoor-visibility-track" aria-hidden="true"></span>
+                                    <span class="indoor-visibility-shown" aria-hidden="true">표시 중</span>
+                                    <span class="indoor-visibility-hidden" aria-hidden="true">숨김</span>
+                                </label>
                                 <div class="btn btn-danger btn-sm" id="removePipe">전체 제거</div>
                             </div>
                         </div>
@@ -175,6 +175,9 @@
             마우스 클릭 : 파이프 추가 <br>
             더블클릭 or Esc키 : 추가 종료
         </span>
+        <span class="map-notice-text" id="adapterInfo" style="display: none;">
+            지도에서 어댑터를 놓을 위치를 클릭하세요.
+        </span>
     </div>
 
 <div id="selectbox-mode-toast" class="selectbox-mode-toast legacy-selection-toast"></div>
@@ -201,243 +204,241 @@
                 <li role="presentation" class="active"><a href="#detail-info-tab" aria-controls="detail-info-tab"
                                                           role="tab" data-toggle="tab">상세정보</a></li>
                 <li role="presentation"><a href="#hierarchy-edit-tab" aria-controls="hierarchy-edit-tab" role="tab"
-                                           data-toggle="tab">계층 편집</a></li>
+                                           data-toggle="tab">계층 구조</a></li>
                 <li role="presentation"><a href="#style-tab" aria-controls="style-tab" role="tab"
                                            data-toggle="tab">스타일</a></li>
             </ul>
             
-            <div class="tab-content" style="padding-top: 15px;">
+            <div class="tab-content">
                 <div role="tabpanel" class="tab-pane active" id="detail-info-tab">
-                    <div class="panel panel-default">
-                        
-                        
-                        
-                        <div class="panel-body">
-                            <div class="form-group">
-                                <label>위치</label>
-                                <div class="input-group">
-                                    <span class="input-group-addon">X</span><input type="text" class="form-control"
-                                                                                   id="detail-pos-x">
-                                    <span class="input-group-addon">Y</span><input type="text" class="form-control"
-                                                                                   id="detail-pos-y">
-                                    <span class="input-group-addon">Z</span><input type="text" class="form-control"
-                                                                                   id="detail-pos-z">
-                                </div>
-                            </div>
-                            <div class="form-group" style="margin-top: 10px;">
-                                <label>회전 (Degree)</label>
-                                <div class="input-group">
-                                    <span class="input-group-addon">X</span><input type="text" class="form-control"
-                                                                                   id="detail-rot-x">
-                                    <span class="input-group-addon">Y</span><input type="text" class="form-control"
-                                                                                   id="detail-rot-y">
-                                    <span class="input-group-addon">Z</span><input type="text" class="form-control"
-                                                                                   id="detail-rot-z">
-                                </div>
-                            </div>
-                            <div class="form-group" style="margin-top: 10px;">
-                                <label>크기</label>
-                                <div class="input-group">
-                                    <span class="input-group-addon">X</span><input type="text" class="form-control"
-                                                                                   id="detail-sca-x">
-                                    <span class="input-group-addon">Y</span><input type="text" class="form-control"
-                                                                                   id="detail-sca-y">
-                                    <span class="input-group-addon">Z</span><input type="text" class="form-control"
-                                                                                   id="detail-sca-z">
-                                </div>
-                            </div>
-                            <div class="form-group" style="margin-top: 10px;">
-                                <label for="detail-properties">Properties</label>
-                                <textarea class="form-control" id="detail-properties" rows="4"></textarea>
-                                <button type="button" class="btn btn-primary btn-sm" id="update-properties">변경
-                                </button>
-                            </div>
+                    <section class="object-info-card" aria-labelledby="object-transform-title">
+                        <h3 class="object-info-card-title" id="object-transform-title">변환 정보</h3>
+                        <table class="object-transform-table" aria-labelledby="object-transform-title">
+                            <thead>
+                                <tr>
+                                    <td></td>
+                                    <th scope="col">X</th>
+                                    <th scope="col">Y</th>
+                                    <th scope="col">Z</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <th scope="row">위치</th>
+                                    <td><input type="text" class="form-control" id="detail-pos-x" aria-label="위치 X" readonly></td>
+                                    <td><input type="text" class="form-control" id="detail-pos-y" aria-label="위치 Y" readonly></td>
+                                    <td><input type="text" class="form-control" id="detail-pos-z" aria-label="위치 Z" readonly></td>
+                                </tr>
+                                <tr>
+                                    <th scope="row">회전(°)</th>
+                                    <td><input type="text" class="form-control" id="detail-rot-x" aria-label="회전 X (도)" readonly></td>
+                                    <td><input type="text" class="form-control" id="detail-rot-y" aria-label="회전 Y (도)" readonly></td>
+                                    <td><input type="text" class="form-control" id="detail-rot-z" aria-label="회전 Z (도)" readonly></td>
+                                </tr>
+                                <tr>
+                                    <th scope="row">크기</th>
+                                    <td><input type="text" class="form-control" id="detail-sca-x" aria-label="크기 X" readonly></td>
+                                    <td><input type="text" class="form-control" id="detail-sca-y" aria-label="크기 Y" readonly></td>
+                                    <td><input type="text" class="form-control" id="detail-sca-z" aria-label="크기 Z" readonly></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </section>
+                    <section class="object-info-card" aria-labelledby="object-properties-title">
+                        <h3 class="object-info-card-title" id="object-properties-title">객체 속성 (JSON)</h3>
+                        <textarea class="form-control" id="detail-properties" aria-labelledby="object-properties-title"
+                                  rows="4" spellcheck="false"></textarea>
+                        <div class="object-info-actions">
+                            <button type="button" class="btn btn-primary btn-sm" id="update-properties">속성 적용</button>
                         </div>
-                    </div>
+                    </section>
                 </div>
-                <div role="tabpanel" class="tab-pane" id="hierarchy-edit-tab" style="padding-top: 15px;">
-                    <div class="panel panel-default">
-                        <div class="panel-body" style="padding: 5px 10px">
-                            <div class="panel-body" style="height: fit-content;">
-                                <p><strong>부모:</strong> <span id="current-parent">없음</span>
-                                    <button type="button" id="remove-parent-btn" class="btn btn-danger btn-xs">
-                                        관계
-                                        해제
-                                    </button>
-                                </p>
-                                <div>
-                                    <p><strong>자식 목록:</strong></p>
-                                    <ul id="children-list" class="list-group"
-                                        style="max-height: 80px; overflow-y: auto; border: 1px solid #ddd;">
-                                        
-                                    </ul>
-                                </div>
-                            </div>
-                            <div class="btn-group" style="margin: 10px;">
-                                <button type="button" class="btn btn-info btn-sm" id="set-parent-btn">부모 설정</button>
-                                <button type="button" class="btn btn-info btn-sm" id="add-child-btn">자식 설정</button>
-                            </div>
+                <div role="tabpanel" class="tab-pane" id="hierarchy-edit-tab">
+                    <section class="object-info-card" aria-labelledby="hierarchy-relations-title">
+                        <h3 class="object-info-card-title" id="hierarchy-relations-title">부모·자식 관계</h3>
+                        <dl class="hierarchy-fields">
+                            <dt>부모</dt>
+                            <dd class="hierarchy-parent">
+                                <span class="hierarchy-empty" id="current-parent">없음</span>
+                                <button type="button" id="remove-parent-btn" class="btn btn-danger btn-xs">관계 해제</button>
+                            </dd>
+                            <dt>자식</dt>
+                            <dd>
+                                <span class="hierarchy-empty" id="children-empty">없음</span>
+                                <ul id="children-list" class="list-group" hidden></ul>
+                            </dd>
+                        </dl>
+                        <div class="hierarchy-actions">
+                            <button type="button" class="btn btn-info btn-sm" id="set-parent-btn">부모 설정</button>
+                            <button type="button" class="btn btn-info btn-sm" id="add-child-btn">자식 설정</button>
                             <button type="button" class="btn btn-primary btn-sm" id="set-hierarchy-detail">
                                 계층 정보 수정
                             </button>
                         </div>
-                    </div>
+                    </section>
+                    <section class="object-info-card" id="heat-targets" aria-labelledby="heat-targets-title" hidden>
+                        <h3 class="object-info-card-title" id="heat-targets-title" tabindex="-1">연결된 대상</h3>
+                        <p class="hierarchy-empty" id="heat-targets-empty">연결된 대상이 없습니다.</p>
+                        <table class="hierarchy-target-table" aria-labelledby="heat-targets-title" hidden>
+                            <thead>
+                                <tr>
+                                    <th scope="col">객체 이름</th>
+                                    <th scope="col">모델 / 종류</th>
+                                    <th scope="col">관리</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </section>
                 </div>
                 <div role="tabpanel" class="tab-pane" id="style-tab">
-                    <div class="panel panel-default">
-                        <div class="panel-body">
-                            
-                            <div id="temperature" class="form-group" style="margin-bottom:12px; display: none">
-                                <div>
-                                    <label for="style-color">온도</label>
-                                    <div class="input-group" style="display:flex;">
-                                        <input type="range" id="heat-range" min="0" max="100" class="form-control" style="padding:0;height:28px;">
-                                        <input type="number" id="heat" class="form-control input-sm" min="0" max="100"
-                                               style="width: 50px; margin: 0 11px;" readonly>
-                                    </div>
-                                </div>
-                                <div>
-                                    <label for="style-color">범위</label>
-                                    <div class="input-group" style="display:flex;">
-                                       <input type="range" id="buffer-range" min="0" max="10" step="0.1" class="form-control" style="padding:0;height:28px;">
-                                       <input type="number" id="buffer" class="form-control input-sm" style="width: 50px; margin: 0 11px;" readonly>
-                                    </div>
-                                </div>
-                            </div>
-                            
-                            <div class="form-group" style="margin-bottom:12px;">
+                    <section class="object-info-card" aria-labelledby="object-appearance-title">
+                        <h3 class="object-info-card-title" id="object-appearance-title">표시 설정</h3>
+                        <div class="object-style-fields">
+                            <div class="object-style-row">
                                 <label for="style-color">색상</label>
-                                <div style="display: flex; gap:10px; align-items:center;">
+                                <div class="object-style-color">
                                     <input type="color" id="style-color" value="#4da3ff">
-                                    <input type="text" id="style-color-hex" class="form-control input-sm"
-                                           style="width:110px" value="#4da3ff" maxlength="7" readonly>
+                                    <input type="text" class="form-control input-sm" id="style-color-hex"
+                                           aria-label="색상 코드" value="#4da3ff" maxlength="7" readonly>
                                 </div>
                             </div>
-                            
-                            <div class="form-group">
-                                <label for="opacity-range">투명도</label>
-                                <div class="input-group" style="display:flex;">
-                                    <input type="range" id="opacity-range" min="0" max="1" step="0.01" value="1"
-                                           class="form-control" style="padding:0;height:28px;">
-                                    <input type="number" id="opacity" class="form-control input-sm" min="0" max="1"
-                                           step="0.01" value="1.00" style="width: 50px; margin: 0 11px;" readonly>
+                            <div class="object-style-row">
+                                <label for="opacity-range">불투명도</label>
+                                <div class="object-style-range">
+                                    <input type="range" id="opacity-range" min="0" max="1" step="0.01" value="1">
+                                    <input type="number" class="form-control input-sm" id="opacity"
+                                           aria-label="현재 불투명도" min="0" max="1" step="0.01" value="1.00" readonly>
                                 </div>
                             </div>
-                            
-                            <div class="form-group">
-                                <label for="max-dist">LOD 거리</label>
-                                <div class="input-group" style="display:flex;">
-                                    <input type="number" id="max-dist" class="form-control input-sm" min="0"
-                                           style="width: 50px; margin: 0 11px;">
-                                </div>
-                            </div>
-
-                            <div class="form-group" style="margin-top: 10px;">
-                                <label for="max-dist">Outline 효과
-                                    <input type="checkbox" id="barrier-enabled" style="margin-left: 7px; vertical-align: text-bottom;">
-                                </label>
-                                <fieldset id="outline-effect-fieldset"
-                                          style="margin-top: 10px; padding: 10px; border: 1px solid rgba(75,148,213,0.25); border-radius: 8px; background: rgba(0,0,0,0.18); display:none;">
-                                    <div id="outline-effect-body">
-                                        <div class="form-group" style="margin-top: 2px;">
-                                            <div class="input-group" style="display:flex; gap:8px; align-items:center;">
-                                                <select id="barrier-mode" class="form-control input-sm" style="width: 120px;">
-                                                    <option value="1">BASIC</option>
-                                                    <option value="2">BOUNCE</option>
-                                                    <option value="3">FLOW</option>
-                                                    <option value="4">BLOOM</option>
-                                                </select>
-                                                <button class="btn btn-default btn-sm" id="barrier-apply" type="button">적용</button>
-                                                <button class="btn btn-danger btn-sm" id="barrier-clear" type="button">해제</button>
-                                            </div>
-                                        </div>
-
-                                        <div class="form-group" style="margin-top: 8px;">
-                                            <label for="barrier-color">색상</label>
-                                            <div style="display:flex; gap:10px; align-items:center;">
-                                                <input type="color" id="barrier-color" value="#ff9100">
-                                                <input type="text" id="barrier-color-hex" class="form-control input-sm"
-                                                       style="width:110px" value="#ff9100" maxlength="7" readonly>
-                                            </div>
-                                            <label for="barrier-width">선 두께</label>
-                                            <div class="input-group" style="display:flex;">
-                                                <input type="number" id="barrier-width" class="form-control input-sm"
-                                                       min="0" max="20" step="0.1" value="1" style="width: 80px;">
-                                            </div>
-                                            <label for="barrier-renderOrder">renderOrder</label>
-                                            <div class="input-group" style="display:flex; gap:8px; align-items:center;">
-                                                <select id="barrier-renderOrder" class="form-control input-sm" style="width: 150px;">
-                                                    <option value="3">3(PASS 3)</option>
-                                                    <option value="2">2(PASS 2)</option>
-                                                    <option value="1">1(PASS 1)</option>
-                                                </select>
-                                            </div>
-
-                                        </div>
-
-                                        <div class="form-group barrier-opt-flow" style="margin-top: 8px; display:none;">
-                                            <label for="barrier-dash-color">점선 색상</label>
-                                            <div style="display:flex; gap:10px; align-items:center;">
-                                                <input type="color" id="barrier-dash-color" value="#00ffcc">
-                                                <input type="text" id="barrier-dash-color-hex" class="form-control input-sm"
-                                                       style="width:110px" value="#00ffcc" maxlength="7" readonly>
-                                            </div>
-                                        </div>
-
-                                        <div class="form-group barrier-opt-bounce" style="margin-top: 8px; display:none;">
-                                            <label for="barrier-bounce-speed">bounceSpeed</label>
-                                            <div class="input-group" style="display:flex;">
-                                                <input type="number" id="barrier-bounce-speed" class="form-control input-sm"
-                                                       min="0" max="10" step="0.1" value="1" style="width: 80px;">
-                                            </div>
-                                        </div>
-
-                                        <div class="form-group barrier-opt-flow" style="margin-top: 8px; display:none;">
-                                            <label for="barrier-flow-speed">flowSpeed</label>
-                                            <div class="input-group" style="display:flex;">
-                                                <input type="number" id="barrier-flow-speed" class="form-control input-sm"
-                                                       min="-10" max="10" step="0.1" value="1" style="width: 80px;">
-                                            </div>
-                                        </div>
-
-                                        <div class="form-group barrier-opt-flow" style="margin-top: 8px; display:none;">
-                                            <label for="barrier-dash-density">dashDensity</label>
-                                            <div class="input-group" style="display:flex;">
-                                                <input type="number" id="barrier-dash-density" class="form-control input-sm"
-                                                       min="1" max="100" step="1" value="20" style="width: 80px;">
-                                            </div>
-                                        </div>
-
-                                        <div class="form-group barrier-opt-flow" style="margin-top: 8px; display:none;">
-                                            <label for="barrier-dash-ratio">dashRatio</label>
-                                            <div class="input-group" style="display:flex;">
-                                                <input type="number" id="barrier-dash-ratio" class="form-control input-sm"
-                                                       min="0" max="1" step="0.01" value="0.5" style="width: 80px;">
-                                            </div>
-                                        </div>
-
-                                        <div class="form-group barrier-opt-flow" style="margin-top: 8px; display:none;">
-                                            <label for="barrier-time-offset">timeOffset</label>
-                                            <div class="input-group" style="display:flex;">
-                                                <input type="number" id="barrier-time-offset" class="form-control input-sm"
-                                                       min="-10" max="10" step="0.1" value="0" style="width: 80px;">
-                                            </div>
-                                        </div>
-
-                                        <div class="form-group barrier-opt-bloom"
-                                             style="margin-top: 8px; display:none;">
-                                            <label for="barrier-glow-intensity">glowIntensity</label>
-                                            <div class="input-group" style="display:flex;">
-                                                <input type="number" id="barrier-glow-intensity"
-                                                       class="form-control input-sm"
-                                                       min="0" max="5" step="0.1" value="1" style="width: 80px;">
-                                            </div>
-                                        </div>
-                                    </div>
-                                </fieldset>
+                            <div class="object-style-row" id="style-lod-distance" hidden>
+                                <label for="max-dist">LOD 거리 (m)</label>
+                                <input type="number" class="form-control input-sm" id="max-dist" min="0">
                             </div>
                         </div>
-                    </div>
+                    </section>
+
+                    <section class="object-info-card" id="temperature" aria-labelledby="object-heat-title" hidden>
+                        <h3 class="object-info-card-title" id="object-heat-title">열원 설정</h3>
+                        <div class="object-style-fields">
+                            <div class="object-style-row">
+                                <label for="heat-range">온도</label>
+                                <div class="object-style-range">
+                                    <input type="range" id="heat-range" min="0" max="100">
+                                    <input type="number" class="form-control input-sm" id="heat"
+                                           aria-label="현재 온도" min="0" max="100" step="any" inputmode="decimal">
+                                </div>
+                            </div>
+                            <div class="object-style-row">
+                                <label for="buffer-range">범위</label>
+                                <div class="object-style-range">
+                                    <input type="range" id="buffer-range" min="0" max="10" step="0.1">
+                                    <input type="number" class="form-control input-sm" id="buffer" aria-label="현재 범위" readonly>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="object-info-card" aria-labelledby="object-outline-title">
+                        <div class="object-info-card-header">
+                            <h3 class="object-info-card-title" id="object-outline-title">외곽선</h3>
+                            <label class="object-style-toggle" for="barrier-enabled">
+                                <input type="checkbox" id="barrier-enabled" aria-label="외곽선 사용"
+                                       aria-controls="outline-effect-fieldset">
+                                사용
+                            </label>
+                        </div>
+                        <fieldset id="outline-effect-fieldset" aria-labelledby="object-outline-title" style="display: none;">
+                            <div class="object-style-fields">
+                                <div class="object-style-row">
+                                    <label for="barrier-mode">효과 방식</label>
+                                    <select id="barrier-mode" class="form-control input-sm">
+                                        <option value="1">기본</option>
+                                        <option value="2">바운스</option>
+                                        <option value="3">흐름</option>
+                                        <option value="4">발광</option>
+                                    </select>
+                                </div>
+                                <div class="object-style-row">
+                                    <label for="barrier-color">색상</label>
+                                    <div class="object-style-color">
+                                        <input type="color" id="barrier-color" value="#ff9100">
+                                        <input type="text" class="form-control input-sm" id="barrier-color-hex"
+                                               aria-label="외곽선 색상 코드" value="#ff9100" maxlength="7" readonly>
+                                    </div>
+                                </div>
+                                <div class="object-style-row">
+                                    <label for="barrier-width">선 두께</label>
+                                    <input type="number" class="form-control input-sm" id="barrier-width"
+                                           min="0" max="20" step="0.1" value="1">
+                                </div>
+                                <div class="object-style-row">
+                                    <label for="barrier-renderOrder">외곽선 그룹</label>
+                                    <select id="barrier-renderOrder" class="form-control input-sm"
+                                            aria-describedby="outline-group-help">
+                                        <option value="1">그룹 1</option>
+                                        <option value="2">그룹 2</option>
+                                        <option value="3" selected>그룹 3</option>
+                                    </select>
+                                    <p class="object-style-help" id="outline-group-help">같은 그룹에서는 겹치는 부분의 외곽선이 생략됩니다.</p>
+                                </div>
+                            </div>
+
+                            <div class="object-style-mode-options barrier-opt-bounce" style="display: none;">
+                                <div class="object-style-row">
+                                    <label for="barrier-bounce-speed">바운스 속도</label>
+                                    <input type="number" class="form-control input-sm" id="barrier-bounce-speed"
+                                           min="0" max="10" step="0.1" value="1">
+                                </div>
+                            </div>
+
+                            <div class="object-style-mode-options barrier-opt-flow" style="display: none;">
+                                <div class="object-style-fields">
+                                    <div class="object-style-row">
+                                        <label for="barrier-dash-color">점선 색상</label>
+                                        <div class="object-style-color">
+                                            <input type="color" id="barrier-dash-color" value="#00ffcc">
+                                            <input type="text" class="form-control input-sm" id="barrier-dash-color-hex"
+                                                   aria-label="점선 색상 코드" value="#00ffcc" maxlength="7" readonly>
+                                        </div>
+                                    </div>
+                                    <div class="object-style-row">
+                                        <label for="barrier-flow-speed">흐름 속도</label>
+                                        <input type="number" class="form-control input-sm" id="barrier-flow-speed"
+                                               min="-10" max="10" step="0.1" value="1">
+                                    </div>
+                                    <div class="object-style-row">
+                                        <label for="barrier-dash-density">점선 밀도</label>
+                                        <input type="number" class="form-control input-sm" id="barrier-dash-density"
+                                               min="1" max="100" step="1" value="20">
+                                    </div>
+                                    <div class="object-style-row">
+                                        <label for="barrier-dash-ratio">점선 비율</label>
+                                        <input type="number" class="form-control input-sm" id="barrier-dash-ratio"
+                                               min="0" max="1" step="0.01" value="0.5">
+                                    </div>
+                                    <div class="object-style-row">
+                                        <label for="barrier-time-offset">시간 오프셋</label>
+                                        <input type="number" class="form-control input-sm" id="barrier-time-offset"
+                                               min="-10" max="10" step="0.1" value="0">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="object-style-mode-options barrier-opt-bloom" style="display: none;">
+                                <div class="object-style-row">
+                                    <label for="barrier-glow-intensity">발광 강도</label>
+                                    <input type="number" class="form-control input-sm" id="barrier-glow-intensity"
+                                           min="0" max="5" step="0.1" value="1">
+                                </div>
+                            </div>
+
+                            <div class="object-info-actions">
+                                <button class="btn btn-default btn-sm" id="barrier-clear" type="button">해제</button>
+                                <button class="btn btn-primary btn-sm" id="barrier-apply" type="button">외곽선 적용</button>
+                            </div>
+                        </fieldset>
+                    </section>
                 </div>
             </div>
         </div>

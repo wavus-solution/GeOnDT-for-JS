@@ -101,7 +101,7 @@ U3dCustomModel extends UEventDispatcher 클래스 정의
             UGroup — 메시 재질 순회; 함수: {traverse()}
         동작:
             입력이 없으면 반환하고 설정을 병합한다. opacity는 Number 변환을 거치며 1이 아니면 투명 재질로 판단한다. [확인 Q-001]
-            모든 메시의 단일·배열 재질에 색상, matalness, roughness, 투명도와 opacity를 적용한다. 투명해질 때만 depthTest=false로 바꾼다. [확인 Q-002]
+            모든 메시의 단일·배열 재질에 색상, matalness, roughness, 투명도와 opacity를 적용하고 각 재질의 depthTest와 depthWrite 설정을 유지한다. [확인 Q-002]
     setColor(color: THREE.ColorRepresentation) -> void
         의존:
             THREE — 색상 생성; 생성자: {new Color()}
@@ -113,7 +113,10 @@ U3dCustomModel extends UEventDispatcher 클래스 정의
             defined — 입력 확인; 함수: {defined()}
             UGroup — 메시 순회; 함수: {traverse()}
             UDrawArg — 화면 갱신; 함수: {setUpdateDate()}
-        동작: 입력이 없으면 반환한다. 모든 메시의 재질에 opacity, opacity<1인 transparent, 그 반대인 depthTest를 넣고 갱신한다. 스타일에도 opacity와 transparent를 저장한다.
+        동작:
+            입력이 없으면 반환한다.
+            모든 메시의 단일·배열 재질에 opacity와 opacity<1을 따른 transparent를 적용하고 각 재질의 depthTest와 depthWrite 설정을 유지한다.
+            메시마다 화면 갱신을 요청하고 스타일에도 opacity와 transparent를 저장한다.
 
     setPosition(position: WorldPosition) -> void
         의존:

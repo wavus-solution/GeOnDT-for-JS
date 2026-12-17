@@ -271,7 +271,7 @@ class UAnalyDepth extends UAnaly {
 
     /**
      * 진행 중 측정을 종료하고 입력 연결과 미리보기 자원을 해제합니다. <br>
-     * 완료된 결과와 격자 스프라이트는 유지합니다.
+     * 완료된 결과와 격자 스프라이트, 다른 기능이 등록한 앱 이벤트는 유지합니다.
      *
      * @override
      */
@@ -288,11 +288,9 @@ class UAnalyDepth extends UAnaly {
         }
         app.setBoundingTree(false);
 
-        app.unkey('click', this._clickId ?? undefined);
-        app.unkey('dblclick', this._dblClickId ?? undefined);
-        app.off('mousemove', this._onChange);
-        app.off('click');
-        app.off('change');
+        if(this._clickId) app.unkey('click', this._clickId);
+        if(this._dblClickId) app.unkey('dblclick', this._dblClickId);
+        if(this._onChange) app.off('mousemove', this._onChange);
 
         if (this._helperSphere) {
             this._poiGroup.remove(this._helperSphere);
@@ -314,7 +312,8 @@ class UAnalyDepth extends UAnaly {
 
     /**
      * 측정 결과·표시 객체·라벨 추적 목록을 비웁니다. <br>
-     * 진행 중 측정의 종료 이벤트를 처리한 뒤 삭제 알림을 보냅니다.
+     * 진행 중 측정의 종료 이벤트를 처리한 뒤 삭제 알림을 보냅니다. <br>
+     * 다른 기능이 등록한 앱 이벤트는 유지합니다.
      *
      * @override
      */
@@ -353,7 +352,7 @@ class UAnalyDepth extends UAnaly {
         this.#clearLabelList();
 
         app.setUpdateDate();
-        app.off('mousemove', this._onChange);
+        if (this._onChange) app.off('mousemove', this._onChange);
 
         this.dispatchEvent({type: 'click'});
     }
@@ -594,6 +593,7 @@ class UAnalyDepth extends UAnaly {
             poi.name = 'measure';
             if (i === 0) {
                 const group = new UGroup();
+                group.name = 'measure';
                 this._currentPoi = group;
                 group.add(poi);
                 this._poiGroup.add(/** @type {import('three').Object3D} */(/** @type {unknown} */(this._currentPoi)));
@@ -1006,7 +1006,7 @@ class UAnalyDepth extends UAnaly {
         if (this._currentPoi) {
             data = this._distanceObject[this._currentPoi.id];
         }
-        app.off('mousemove', this._onChange);
+        if (this._onChange) app.off('mousemove', this._onChange);
         this.dispatchEvent({type: 'dblclick', data: data});
         this.dispatchEvent({type: 'end', data: data});
         this._currentPoi = undefined;

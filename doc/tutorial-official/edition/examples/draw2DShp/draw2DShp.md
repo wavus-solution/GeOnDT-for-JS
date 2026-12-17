@@ -18,6 +18,7 @@ apis:
   - "setHomePosition"
   - "updateHomePosition"
 runtime:
+  app: {methodheight: '1_0'}
   home: {longitude: 127.0, latitude: 37.5, height: 1800, duration: 2, pitch: 45}
   baseLayers: [satellite]
   terrain: {enabled: false}

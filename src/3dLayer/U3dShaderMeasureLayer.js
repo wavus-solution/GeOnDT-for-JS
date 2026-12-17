@@ -925,7 +925,8 @@ class U3dShaderMeasureLayer extends U3dLayer {
             self._shaderMaterialManager = new UShaderMaterialManager(opt);
             self._shaderTemplateCache = self._shaderMaterialManager.getTemplateCache();
         }
-
+        // 합성 그룹과 셰이더 관리자가 모두 준비되어야 표시와 도형 추가를 시작할 수 있다.
+        self._resolveReady();
     };
 
     /**
@@ -949,20 +950,20 @@ class U3dShaderMeasureLayer extends U3dLayer {
         if (!changed && !refresh) return;
 
         if (!nextVisible) {
-            const clearTileKeys = new Set([
-                ...self._visibleTileKeys,
-                ...Object.keys(self._drawFeatureIds || {}),
-            ]);
-            for (const tileKey of clearTileKeys) {
-                clearMeasureTerrainMaterialPayloadSources.call(self, tileKey, {
+            // 도형이 걸치는 모든 축척의 타일을 갱신하면 미등록 타일까지 새로 생성된다.
+            // 재표시용 연결은 유지하고, 등록된 타일 중 이 레이어의 source를 지운 키만 갱신한다.
+            const manager = self._terrainDecalManager;
+            const clearTileKeys = [];
+            for (const tileKey of manager?.TERRAIN_TILE_REGISTRY.keys() ?? []) {
+                if (!self._visibleTileKeys.has(tileKey) && !self._drawFeatureIds[tileKey]) continue;
+                if (clearMeasureTerrainMaterialPayloadSources.call(self, tileKey, {
                     changeType: 'visibility',
                     deferFlush: true,
-                });
+                })) clearTileKeys.push(tileKey);
             }
-            if (clearTileKeys.size > 0) {
-                self._terrainDecalManager?.flushTileUpdates?.([...clearTileKeys], {
-                    changeType: 'visibility',
-                });
+            // 빈 목록은 전체 갱신을 뜻하므로 요청하지 않는다.
+            if (manager && clearTileKeys.length > 0) {
+                manager.flushTileUpdates(clearTileKeys, {changeType: 'visibility'});
             }
             self._visibleTileKeys = new Set();
             return;

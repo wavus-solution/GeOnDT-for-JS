@@ -1,0 +1,353 @@
+<section class="lv-workbench" data-lv-workbench aria-label="로컬 파일 3D 뷰어">
+    <header class="lv-commandbar" data-lv-shell>
+        <div class="lv-shell-brand" data-lv-shell-brand></div>
+        <div class="lv-toolbar glass-panel" role="group" aria-label="파일 열기와 데이터 목록">
+            <div class="lv-import-actions">
+                <button class="lv-button lv-primary" type="button" data-lv-open-files data-api-help="viewer.import" aria-label="파일 열기" title="파일 열기">
+                    <svg class="lv-import-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M11.5 2.5H5a1.5 1.5 0 0 0-1.5 1.5v12A1.5 1.5 0 0 0 5 17.5h10a1.5 1.5 0 0 0 1.5-1.5V7.5Z"/><path d="M11.5 2.5v5h5M7 11h6M7 14h6"/></svg>
+                    <span>파일 열기</span>
+                </button>
+                <button class="lv-button" type="button" data-lv-open-directory data-api-help="viewer.import" aria-label="폴더 열기" title="폴더 열기">
+                    <svg class="lv-import-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 8V5A1.5 1.5 0 0 1 4 3.5h4l2 2h6A1.5 1.5 0 0 1 17.5 7v1M2.5 8H18l-2 8.5H4Z"/></svg>
+                    <span>폴더 열기</span>
+                </button>
+                <input type="file" data-lv-file-input multiple hidden aria-label="열 파일 선택">
+            </div>
+            <div class="lv-data-actions">
+                <label class="lv-sample-label" for="lv-sample">목록</label>
+                <select class="lv-select lv-sample" id="lv-sample" data-lv-sample aria-label="데이터 목록">
+                    <option value="">데이터 선택</option>
+                    <optgroup label="기본 샘플"><option value="obj">OBJ 모델</option><option value="gltf">glTF 모델</option><option value="geojson">GeoJSON 도형</option><option value="height">고도 데이터</option></optgroup>
+                </select>
+                <button class="lv-button" type="button" data-lv-load-sample disabled>보기</button>
+                <button class="lv-button lv-quiet" type="button" data-lv-clear data-api-help="viewer.dispose" disabled>전체 삭제</button>
+            </div>
+        </div>
+        <div class="lv-shell-actions" data-lv-shell-actions role="group" aria-label="화면 도구">
+            <button class="lv-button lv-panel-toggle" type="button" data-lv-toggle-panel="files" aria-label="파일 목록" aria-controls="lv-files-panel" aria-expanded="true">
+                <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="4" width="15" height="12" rx="2"/><path d="M7.5 4v12"/><rect class="lv-panel-toggle-pane" x="3.5" y="5" width="3.5" height="10" rx=".75"/></svg>
+                <span>파일 목록</span>
+            </button>
+            <button class="lv-button lv-panel-toggle" type="button" data-lv-toggle-panel="guide" aria-label="데이터 정보" aria-controls="lv-guide-panel" aria-expanded="true">
+                <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="4" width="15" height="12" rx="2"/><path d="M12.5 4v12"/><rect class="lv-panel-toggle-pane" x="13" y="5" width="3.5" height="10" rx=".75"/></svg>
+                <span>데이터 정보</span>
+            </button>
+            <button class="lv-button lv-object-select" type="button" data-lv-object-select aria-label="객체 선택" aria-pressed="true" aria-controls="lv-picked-object" title="객체를 선택할 수 있는 모델을 먼저 여세요." disabled>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 3.6 18 11l-5.4 1.2 2.5 5.5-2.4 1.1-2.5-5.5-3.9 3.7z"/></svg>
+                <span>객체 선택</span>
+            </button>
+            <div class="lv-map-actions" data-lv-map-actions></div>
+            <details class="lv-more-tools" data-lv-more>
+                <summary class="lv-button" data-lv-more-summary>
+                    <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="3" cy="8" r="1.2"/><circle cx="8" cy="8" r="1.2"/><circle cx="13" cy="8" r="1.2"/></svg>
+                    <span>더보기</span>
+                </summary>
+                <div class="lv-more-panel glass-panel" data-lv-more-panel>
+                    <label class="lv-shading-control" for="lv-shading">
+                        <span>보기 방식</span>
+                        <select class="lv-select" id="lv-shading" data-lv-shading><option value="realistic">원본</option><option value="solid">단색</option><option value="normals">법선</option><option value="wireframe">와이어프레임</option></select>
+                    </label>
+                </div>
+            </details>
+        </div>
+    </header>
+
+    <div class="lv-error" data-lv-error role="alert" hidden>
+        <svg class="lv-error-icon" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="M10 5.75v5.5M10 13.75v.5"/></svg>
+        <p data-lv-error-content tabindex="0"></p>
+        <button class="lv-button lv-error-close" type="button" data-lv-dismiss-error aria-label="오류 안내 닫기" title="오류 안내 닫기"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button>
+    </div>
+
+    <dialog class="lv-model-choice" data-lv-model-dialog aria-labelledby="lv-model-choice-heading" aria-describedby="lv-model-choice-description">
+        <header class="lv-model-choice-header">
+            <span class="lv-model-choice-count" data-lv-model-choice-count></span>
+            <h2 id="lv-model-choice-heading">열 모델 선택</h2>
+            <p id="lv-model-choice-description">같이 연 이미지는 필요한 모델에서 사용합니다. 이미지만 따로 열려면 파일 목록에서 선택하세요.</p>
+        </header>
+        <ul class="lv-model-choice-list" data-lv-model-choices aria-label="불러올 모델"></ul>
+        <footer class="lv-model-choice-footer"><button class="lv-button" type="button" data-lv-model-cancel>취소</button></footer>
+    </dialog>
+
+    <dialog class="lv-model-choice lv-output-dialog" data-lv-output-dialog aria-labelledby="lv-output-heading" aria-describedby="lv-output-step lv-output-source">
+        <form class="lv-output-form" data-lv-output-form>
+            <header class="lv-model-choice-header">
+                <span class="lv-model-choice-count" id="lv-output-step" data-lv-output-step hidden></span>
+                <h2 id="lv-output-heading" data-lv-output-heading>불러오기 설정</h2>
+                <p id="lv-output-source" data-lv-output-source></p>
+            </header>
+            <div class="lv-output-body">
+                <dl class="lv-properties" data-lv-pbf-metadata aria-label="원본 PBF 메타데이터" hidden></dl>
+                <label class="lv-field" for="lv-output-type">생성 방식<select class="lv-select" id="lv-output-type" data-lv-output-type></select></label>
+                <label class="lv-field" for="lv-output-crs" data-lv-output-crs-field hidden>원본 좌표계
+                    <input class="lv-input" id="lv-output-crs" data-lv-output-crs type="text" list="lv-crs-options" placeholder="EPSG:5186 또는 LOCAL" autocomplete="off" spellcheck="false">
+                </label>
+                <div data-lv-output-shape-fields hidden>
+                    <label class="lv-field" for="lv-output-height">모델 높이 필드 (선택)<input class="lv-input" id="lv-output-height" data-lv-output-height type="text" autocomplete="off" spellcheck="false"></label>
+                    <label class="lv-field" for="lv-output-floor">모델 층수 필드 (선택)<input class="lv-input" id="lv-output-floor" data-lv-output-floor type="text" autocomplete="off" spellcheck="false"></label>
+                </div>
+                <div data-lv-pbf-settings hidden>
+                    <label class="lv-field" for="lv-pbf-display-mode">표시 방식
+                        <select class="lv-select" id="lv-pbf-display-mode" data-lv-pbf-display-mode>
+                            <option value="light">경량 미리보기</option><option value="original">원본 표시</option>
+                        </select>
+                    </label>
+                    <p class="lv-note" data-lv-pbf-display-note></p>
+                    <p class="lv-note">PBF 레이어는 타일 캐시를 공유합니다. 한도에 가까워지면 화면 밖 타일부터 정리합니다.</p>
+                    <div class="lv-pbf-levels">
+                        <label class="lv-field" for="lv-pbf-min-level">최소 표시 레벨<input class="lv-input" id="lv-pbf-min-level" data-lv-pbf-min-level type="number" step="1"></label>
+                        <label class="lv-field" for="lv-pbf-max-level">최대 표시 레벨<input class="lv-input" id="lv-pbf-max-level" data-lv-pbf-max-level type="number" step="1"></label>
+                    </div>
+                </div>
+                <p class="lv-output-error" role="alert" data-lv-output-error tabindex="-1" hidden></p>
+            </div>
+            <footer class="lv-model-choice-footer">
+                <button class="lv-button" type="button" data-lv-output-cancel>취소</button>
+                <button class="lv-button lv-primary" type="submit" data-lv-output-create>미리보기 만들기</button>
+            </footer>
+        </form>
+    </dialog>
+
+    <nav class="lv-mobile-tabs glass-panel" data-lv-mobile-tabs aria-label="작업 영역 선택" hidden>
+        <button class="lv-button" type="button" data-lv-mobile="files" aria-controls="lv-files-panel" aria-pressed="true">파일</button>
+        <button class="lv-button" type="button" data-lv-mobile="map" aria-controls="map" aria-pressed="false">3D 화면</button>
+        <button class="lv-button" type="button" data-lv-mobile="guide" aria-controls="lv-guide-panel" aria-pressed="false">데이터 정보</button>
+    </nav>
+
+    <section class="lv-stage" data-lv-stage aria-label="3D 모델 화면">
+        <p class="lv-model-indicator glass-panel" data-lv-model-indicator hidden>
+            <strong data-lv-model-pin></strong> <span data-lv-model-attribute></span>
+            <span data-lv-model-vertex></span>
+        </p>
+        <section class="lv-elevation glass-panel" data-lv-elevation aria-label="지형 표고" hidden>
+            <div><strong>지점 표고</strong><output data-lv-elevation-value aria-live="off">지형을 가리키거나 탭하세요</output></div>
+            <div class="lv-elevation-detail">
+                <div class="lv-elevation-summary"><span data-lv-elevation-range></span><span data-lv-elevation-tiles></span></div>
+                <div class="lv-height-loading" data-lv-height-loading hidden>
+                    <span data-lv-height-status role="status"></span>
+                    <button class="lv-button" type="button" data-lv-height-cancel aria-label="상세 고도 타일 로딩 취소">취소</button>
+                    <progress data-lv-height-progress aria-label="상세 고도 타일 표시 진행" hidden></progress>
+                </div>
+            </div>
+        </section>
+        <div class="lv-axis-widget" data-lv-axis-widget role="group" aria-label="모델 보기 방향"><svg viewBox="0 0 112 112" aria-hidden="true" data-lv-axis-lines></svg></div>
+        <div class="lv-empty-stage" data-lv-empty-stage>
+            <div class="lv-empty-card">
+                <svg class="lv-stage-upload" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m-4 4 4-4 4 4M5 16v4h14v-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+                <h2>파일을 여기에 놓으세요</h2>
+                <p>GeOnDT for JS에서 파일을 열 수 있는지 확인합니다. 모델과 보조 파일을 함께 선택하세요.</p>
+                <div class="lv-viewer-intro" data-lv-viewer-intro hidden><p data-lv-sdk-version></p></div>
+                <button class="lv-button lv-primary" type="button" data-lv-open-files data-api-help="viewer.import">파일 열기</button>
+            </div>
+        </div>
+        <div class="lv-drop-overlay" data-lv-drop-overlay hidden><div><svg class="lv-stage-upload" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m-4 4 4-4 4 4M5 16v4h14v-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg><strong>파일을 여기에 놓으세요</strong><span>폴더 구조와 보조 파일을 함께 읽습니다.</span></div></div>
+    </section>
+
+    <div class="lv-bottom-controls">
+        <div class="lv-status lv-feedback-status glass-panel" data-lv-status-bar>
+            <p data-lv-status role="status" aria-live="polite">파일을 열거나 화면 위에 끌어 놓으세요.</p>
+            <progress data-lv-progress aria-label="파일 처리 진행" hidden></progress>
+            <button class="lv-button" type="button" data-lv-cancel hidden>취소</button>
+        </div>
+        <div class="lv-view-controls">
+            <button class="lv-button lv-auto-rotate" type="button" data-lv-auto-rotate data-api-help="viewer.camera" aria-pressed="false" hidden><span>자동 회전</span><span class="lv-switch-track" aria-hidden="true"></span><span data-lv-auto-rotate-state>OFF</span></button>
+            <div class="lv-tile-updates" data-lv-tile-updates role="group" aria-label="뷰어 전체 타일 갱신" hidden>
+                <button class="lv-button" type="button" data-lv-tile-pause aria-pressed="false" aria-label="업데이트 정지: 뷰어 전체 타일 갱신 일시정지" aria-describedby="lv-tile-state">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path data-lv-tile-icon d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg><span data-lv-tile-label>업데이트 정지</span>
+                </button>
+                <p class="lv-visually-hidden" id="lv-tile-state" data-lv-tile-state role="status">뷰어 전체 타일에 적용합니다.</p>
+            </div>
+        </div>
+    </div>
+
+    <details class="lv-mouse-guide" data-lv-mouse-guide>
+        <summary aria-label="마우스 조작 안내 펼치기 또는 접기">
+            <svg viewBox="0 0 24 28" aria-hidden="true"><rect x="5" y="2" width="14" height="24" rx="7"/><path d="M12 2v9M5 11h14"/></svg>
+            <span>마우스 조작</span>
+            <svg class="lv-mouse-guide-chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>
+        </summary>
+        <ul aria-label="마우스 조작 방법">
+            <li><svg viewBox="0 0 24 28" aria-hidden="true"><rect x="5" y="2" width="14" height="24" rx="7"/><path d="M12 2v9M5 11h14"/><path class="lv-mouse-button" d="M11 4a5 5 0 0 0-4 5h4Z"/></svg><span>왼쪽 버튼<strong>클릭 선택 / 드래그 이동</strong></span></li>
+            <li><svg viewBox="0 0 24 28" aria-hidden="true"><rect x="5" y="2" width="14" height="24" rx="7"/><path d="M12 2v9M5 11h14"/><rect class="lv-mouse-button" x="10.5" y="4" width="3" height="6" rx="1.5"/></svg><span>휠<strong data-lv-wheel-action>확대·축소</strong></span></li>
+            <li><svg viewBox="0 0 24 28" aria-hidden="true"><rect x="5" y="2" width="14" height="24" rx="7"/><path d="M12 2v9M5 11h14"/><path class="lv-mouse-button" d="M13 4a5 5 0 0 1 4 5h-4Z"/></svg><span>오른쪽 버튼<strong>드래그 회전</strong></span></li>
+        </ul>
+        <div class="lv-mouse-settings">
+            <label for="lv-camera-preset">카메라 프리셋</label>
+            <select class="lv-select" id="lv-camera-preset" data-lv-camera-preset>
+                <option value="map">지도</option>
+                <option value="indoor">실내</option>
+                <option value="firstPerson">1인칭</option>
+            </select>
+            <label for="lv-wheel-zoom-speed">휠 줌 감도</label>
+            <div class="lv-mouse-wheel">
+                <input id="lv-wheel-zoom-speed" type="range" min="0.1" max="20" step="0.1" value="1" data-lv-wheel-zoom-speed>
+                <output for="lv-wheel-zoom-speed" data-lv-wheel-zoom-value aria-hidden="true">1</output>
+            </div>
+        </div>
+    </details>
+
+    <aside class="lv-panel lv-files-panel glass-panel" id="lv-files-panel" aria-labelledby="lv-files-heading">
+        <header class="lv-panel-header"><h2 id="lv-files-heading">파일</h2><span class="lv-count" data-lv-file-count>0개</span><button class="lv-button lv-quiet" type="button" data-lv-close-panel aria-label="파일 목록 닫기" hidden>닫기</button></header>
+        <div class="lv-panel-body">
+            <a class="lv-button lv-official-guide" href="https://3d.geon.kr/doc/dataGuide/index.html" target="_blank" rel="noopener noreferrer" data-lv-official-guide>지원 형식 · 공식 가이드</a>
+            <a class="lv-button lv-official-guide" href="edition/data-viewer.html" data-lv-open-data-viewer hidden>Data Viewer에서 내 파일 열기</a>
+            <details class="lv-source-list" data-lv-local-format-help>
+                <summary><span>로컬 파일 준비와 포맷별 주의사항</span><svg class="lv-disclosure-chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></summary>
+                <p class="lv-note"><strong>glTF · GLB</strong><br><code>.gltf</code> 또는 <code>.glb</code>가 참조하는 <code>.bin</code>과 이미지를 원래 상대 경로와 파일 이름으로 함께 엽니다. <code>.bin</code>만 선택했다면 이를 참조하는 모델을 함께 엽니다. 필요한 <code>.bin</code>이 없으면 모델을 열 수 없습니다. 로컬 이미지가 빠지면 진단을 표시하고 기본 재질로 미리 봅니다. 필수 확장이 지원되지 않으면 진단에 나온 확장을 빼고 모델을 다시 내보냅니다. 지원되지 않는 선택 확장은 건너뜁니다.</p>
+                <p class="lv-note"><strong>OBJ</strong><br><code>mtllib</code>에 적힌 MTL과 MTL이 참조하는 텍스처를 원래 상대 경로에 둡니다. MTL만 선택했다면 해당 OBJ도 함께 엽니다. MTL이 빠지면 경고를 표시하고 기본 재질을 사용합니다.</p>
+                <p class="lv-note"><strong>FBX · DAE</strong><br>FBX 버전 오류가 나면 진단의 <code>FileVersion</code>을 확인하고 호환되는 버전으로 다시 내보냅니다. DAE는 참조 이미지와 상대 경로를 유지한 채 함께 엽니다. COLLADA 1.4.1 기본 메시의 미리보기를 확인했습니다.</p>
+                <p class="lv-note"><strong>SHP</strong><br><code>.shp</code>와 같은 이름의 <code>.prj</code>를 같은 폴더에서 함께 엽니다. <code>.prj</code>가 없으면 원본 좌표계를 선택합니다. 속성을 보려면 같은 이름의 <code>.dbf</code>도 열고, <code>.shx</code>는 생략할 수 있습니다. <code>PointZ</code>는 현재 좌표 검증에 실패하므로 2D 점으로 변환해 엽니다.</p>
+                <p class="lv-note"><strong>GeoJSON</strong><br>UTF-8 <code>.geojson</code> 또는 <code>.json</code>으로 저장합니다. Geometry, Feature, FeatureCollection을 열 수 있고, 좌표계 정보가 없으면 EPSG:4326을 사용합니다. 3D 모델 생성은 LineString·Polygon·MultiPolygon에 제공됩니다. 모델은 바깥 링을 사용하고 MultiPolygon에서는 첫 폴리곤만 생성합니다. 내부 링이나 모든 폴리곤을 보려면 2D 벡터로 표시합니다.</p>
+                <p class="lv-note"><strong>TopoJSON · WKT</strong><br>TopoJSON에서 좌표계를 읽을 수 없으면 원본 좌표계를 선택합니다. <code>.wkt</code> 파일도 원본 좌표계를 선택합니다. <code>SRID=4326;</code>처럼 등록된 EPSG 코드가 앞에 있으면 해당 좌표계를 사용합니다.</p>
+                <p class="lv-note"><strong>KML · KMZ</strong><br><code>.kml</code>과 <code>.kmz</code> 파일을 직접 열 수 있습니다.</p>
+                <p class="lv-note"><strong>3D Tiles</strong><br><code>tileset.json</code>과 참조 타일을 원래 상대 경로대로 둔 폴더를 엽니다. 오류가 나면 루트의 <code>boundingVolume</code>과 진단에 표시된 참조 경로를 확인합니다. <code>contents</code>로 여러 콘텐츠를 지정한 타일과 <code>implicitTiling</code>은 로컬 미리보기에서 지원하지 않습니다.</p>
+                <p class="lv-note"><strong>PBF · MVT</strong><br><code>metadata.json</code>을 숫자로 된 줌 폴더들과 같은 위치에 두고, <code>z/x/y</code> 구조를 포함한 상위 폴더를 엽니다. 타일 위치는 EPSG:3857 격자의 줌·열·행 경로로 판단합니다. 메타데이터의 <code>format</code>에는 타일 확장자에 맞춰 <code>pbf</code> 또는 <code>mvt</code>를 지정합니다. <code>minzoom</code>·<code>maxzoom</code>을 적을 때는 실제 타일 레벨에 맞춥니다. 타일의 행 방향이 TMS라면 <code>metadata.json</code>에 <code>"scheme": "tms"</code>를 지정합니다.</p>
+                <p class="lv-note"><strong>TMS · UMF</strong><br><code>tilemapresource.xml</code>과 원래의 타일 폴더를 함께 엽니다. UMF 버전을 XML에 명시할 때는 <code>TileFormat</code>의 <code>umf-version-major</code>와 <code>umf-version-minor</code>를 함께 지정합니다. 지원 버전은 1.0과 2.0입니다.</p>
+                <p class="lv-note"><strong>U3G · U3F</strong><br>U3F 건물 타일을 여는 데 쓰는 U3G 메타데이터의 지원 버전은 1.0~1.6입니다.</p>
+            </details>
+            <section aria-label="불러온 파일">
+                <p class="lv-note" data-lv-items-empty>선택한 파일이 없습니다. 샘플로 먼저 확인할 수도 있습니다.</p>
+                <details class="lv-source-list" data-lv-source-list hidden>
+                    <summary><span>파일 분석 결과 <span data-lv-source-count>0</span></span><svg class="lv-disclosure-chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></summary>
+                    <p class="lv-note">파일마다 판정, 원인과 조치를 확인할 수 있습니다.</p>
+                    <ul class="lv-list" data-lv-items aria-label="분석한 파일"></ul>
+                </details>
+                <form class="lv-create-form" data-lv-create-form data-api-help="viewer.create" hidden>
+                    <h3>불러오기 설정</h3>
+                    <p class="lv-note" data-lv-item-summary></p>
+                    <label class="lv-field" for="lv-type">생성 방식<select class="lv-select" id="lv-type" data-lv-type></select></label>
+                    <label class="lv-field" for="lv-crs" data-lv-crs-field>원본 좌표계
+                        <input class="lv-input" id="lv-crs" data-lv-crs type="text" list="lv-crs-options" placeholder="EPSG:5186 또는 LOCAL" autocomplete="off" spellcheck="false">
+                        <datalist id="lv-crs-options"><option value="EPSG:4326">경도·위도</option><option value="EPSG:3857">웹 메르카토르</option><option value="EPSG:5179">통합 좌표</option><option value="EPSG:5186">중부원점</option><option value="LOCAL">로컬 좌표</option></datalist>
+                    </label>
+                    <div data-lv-shape-fields hidden>
+                        <label class="lv-field" for="lv-field-height">모델 높이 필드 (선택)<input class="lv-input" id="lv-field-height" data-lv-field-height type="text" autocomplete="off" spellcheck="false"></label>
+                        <label class="lv-field" for="lv-field-floor">모델 층수 필드 (선택)<input class="lv-input" id="lv-field-floor" data-lv-field-floor type="text" autocomplete="off" spellcheck="false"></label>
+                    </div>
+                    <ul class="lv-warnings" data-lv-item-warnings></ul>
+                    <button class="lv-button" type="button" data-lv-retry-preview hidden>미리보기 다시 만들기</button>
+                </form>
+            </section>
+            <section class="lv-records-section" aria-labelledby="lv-records-heading">
+                <div class="lv-section-heading"><h3 id="lv-records-heading">미리보기 <span data-lv-record-count>0</span></h3>
+                    <button class="lv-button lv-quiet" type="button" data-lv-fit-all data-api-help="viewer.display" disabled>전체 보기</button></div>
+                <p class="lv-note" data-lv-records-empty>아직 생성한 레이어가 없습니다.</p>
+                <ul class="lv-list" data-lv-records aria-label="생성한 레이어"></ul>
+            </section>
+            <p class="lv-session-note">파일은 현재 화면에서만 사용합니다. 새로고침하면 생성한 레이어가 해제됩니다.</p>
+        </div>
+    </aside>
+
+    <aside class="lv-panel lv-guide-panel glass-panel" id="lv-guide-panel" aria-labelledby="lv-guide-heading">
+        <header class="lv-panel-header"><h2 id="lv-guide-heading">데이터 정보</h2><span class="lv-count" data-lv-inspection-label></span><button class="lv-button lv-quiet" type="button" data-lv-close-panel aria-label="데이터 정보 닫기" hidden>닫기</button></header>
+        <div class="lv-tabs lv-info-tabs" role="tablist" aria-label="데이터 확인 항목">
+            <button type="button" role="tab" id="lv-info-details" data-lv-info-tab="details" aria-selected="true" aria-controls="lv-info-details-panel" data-api-help="viewer.inspection">정보</button>
+            <button type="button" role="tab" id="lv-info-geometry" data-lv-info-tab="geometry" aria-selected="false" aria-controls="lv-info-geometry-panel" tabindex="-1" data-api-help="viewer.geometry">Geometry</button>
+            <button type="button" role="tab" id="lv-info-materials" data-lv-info-tab="materials" aria-selected="false" aria-controls="lv-info-materials-panel" tabindex="-1" data-api-help="viewer.materials">Material</button>
+            <button type="button" role="tab" id="lv-info-animation" data-lv-info-tab="animation" aria-selected="false" aria-controls="lv-info-animation-panel" tabindex="-1" data-api-help="viewer.animation" hidden>애니메이션</button>
+        </div>
+        <div class="lv-panel-body">
+            <section id="lv-info-details-panel" role="tabpanel" aria-labelledby="lv-info-details">
+                <button class="lv-button" type="button" data-lv-return-inspection hidden>데이터 정보로 돌아가기</button>
+                <p class="lv-note" data-lv-inspection-status role="status">생성한 레이어를 선택하면 실제 데이터 정보를 표시합니다.</p>
+                <section class="lv-picked-object" id="lv-picked-object" data-lv-picked-object aria-labelledby="lv-picked-heading" hidden>
+                    <h3 id="lv-picked-heading">선택한 객체</h3>
+                    <p class="lv-picked-name" data-lv-picked-name role="status"></p>
+                    <dl class="lv-properties" data-lv-picked-info></dl>
+                </section>
+                <section data-lv-stats-section hidden aria-labelledby="lv-stats-heading">
+                    <div class="lv-section-heading"><h3 id="lv-stats-heading">로드된 형상</h3></div>
+                    <dl class="lv-properties lv-stats" data-lv-stats></dl>
+                    <p class="lv-note" data-lv-height-preview hidden></p>
+                    <div data-lv-height-controls hidden>
+                        <label class="lv-field" for="lv-height-scale">표시용 높이 배율
+                            <input class="lv-input" id="lv-height-scale" data-lv-height-scale type="number" min="1" max="100" step="0.5" value="1">
+                        </label>
+                        <button class="lv-button" type="button" data-lv-height-scale-reset>원본 배율 1×</button>
+                        <p class="lv-note">화면의 높이만 1~100배로 강조합니다. Geometry의 원본 정점과 표고 값·지점 표고 조회는 유지됩니다. 확대하면 현재 영역의 상세 타일을 불러옵니다.</p>
+                    </div>
+                    <p class="lv-note">현재 불러온 형상의 통계입니다. 타일 데이터는 현재 로드된 범위에 따라 달라집니다. 크기는 함께 표시한 좌표 단위를 기준으로 합니다.</p>
+                </section>
+            <section class="lv-guide-section" data-lv-mesh-section aria-label="장면 구조" hidden>
+                <div class="lv-section-heading lv-scene-heading">
+                    <h3>장면 구조 <small class="lv-tree-total" data-lv-mesh-count></small></h3>
+                    <div class="lv-scene-actions">
+                        <button class="lv-button" type="button" data-lv-show-all-meshes data-api-help="viewer.meshes" disabled>모두 표시</button>
+                        <button class="lv-button" type="button" data-lv-show-all-mesh-bounds disabled>경계 상자 모두 켜기</button>
+                    </div>
+                </div>
+                <p class="lv-note" data-lv-mesh-empty>선택한 데이터에 확인할 메시가 없습니다.</p>
+                <div class="lv-tree-navigation" data-lv-tree-navigation hidden>
+                    <nav class="lv-tree-route" aria-label="현재 그룹의 상위 경로">
+                        <button type="button" data-lv-tree-home data-lv-tree-navigate="">장면 처음</button>
+                        <button type="button" data-lv-tree-path-toggle aria-label="전체 경로" title="전체 경로" aria-expanded="false" aria-controls="lv-tree-ancestors" hidden>…</button>
+                        <button type="button" data-lv-tree-parent data-lv-tree-navigate="" hidden></button>
+                    </nav>
+                    <nav id="lv-tree-ancestors" class="lv-tree-path" data-lv-tree-breadcrumb aria-label="전체 경로" hidden></nav>
+                    <div class="lv-tree-location"><strong data-lv-tree-heading>전체</strong><span data-lv-tree-child-count></span></div>
+                </div>
+                <div class="lv-tree-viewport" role="region" aria-label="현재 그룹의 하위 항목">
+                    <ul class="lv-mesh-tree" data-lv-meshes aria-label="현재 그룹의 하위 항목"></ul>
+                </div>
+                <section class="lv-node-details" data-lv-node-details hidden aria-label="선택 항목 설정">
+                    <h4 data-lv-selected-node-name></h4><p class="lv-note" data-lv-selected-node-type></p>
+                    <details class="lv-node-path"><summary>전체 경로</summary><p data-lv-selected-node-path></p></details>
+                    <div class="lv-row-actions" data-lv-selected-node-actions></div>
+                    <div class="lv-mesh-settings" data-lv-mesh-settings hidden>
+                        <p class="lv-note">선택한 메시만 변경합니다.</p>
+                        <label class="lv-check" data-api-help="viewer.meshes"><input type="checkbox" data-lv-wireframe>와이어프레임</label>
+                        <label class="lv-field" for="lv-opacity">이 메시의 불투명도 <output data-lv-opacity-value>100%</output><input id="lv-opacity" data-lv-opacity type="range" min="0" max="1" step="0.01" value="1" data-api-help="viewer.materials"></label>
+                    </div>
+                </section>
+            </section>
+                <section class="lv-guide-section" data-lv-files-section hidden aria-labelledby="lv-source-files-heading">
+                    <div class="lv-section-heading"><h3 id="lv-source-files-heading">연결 파일</h3><span class="lv-count" data-lv-source-size></span></div>
+                    <ul class="lv-source-files" data-lv-source-files></ul>
+                </section>
+            </section>
+            <section id="lv-info-geometry-panel" role="tabpanel" aria-labelledby="lv-info-geometry" hidden>
+                <h3>형상 속성</h3><p class="lv-note" data-lv-geometry-empty>화면에서 모델을 클릭하거나 메시를 선택하세요.</p>
+                <div data-lv-geometry-content hidden>
+                    <label class="lv-field" for="lv-geometry-mesh">메시<select class="lv-select" id="lv-geometry-mesh" data-lv-geometry-mesh></select></label>
+                    <button type="button" class="lv-button" data-lv-highlight-geometry>선택 객체 강조</button>
+                    <label class="lv-field" for="lv-geometry-attribute">Attribute<select class="lv-select" id="lv-geometry-attribute" data-lv-geometry-attribute></select></label>
+                    <dl class="lv-properties" data-lv-geometry-properties></dl>
+                    <p class="lv-note">모델을 클릭하면 해당 메시의 정점과 속성 행을 고정합니다. 배열 행을 가리키면 정점을 미리 볼 수 있습니다.</p>
+                    <p class="lv-note" data-lv-geometry-instances hidden>모델을 클릭하면 클릭한 인스턴스에, 배열에서 선택하면 첫 번째 인스턴스에 표시합니다.</p>
+                    <details class="lv-geometry-array" open><summary>배열 목록 <span data-lv-geometry-count></span></summary>
+                    <div class="lv-geometry-jump"><label for="lv-geometry-jump">행 번호</label><input class="lv-input" type="number" id="lv-geometry-jump" data-lv-geometry-jump min="0" step="1" value="0"><button class="lv-button" type="button" data-lv-geometry-go>이동</button></div>
+                    <label class="lv-field" for="lv-geometry-slider">범위 탐색<input id="lv-geometry-slider" data-lv-geometry-slider type="range" min="0" max="0" step="1" value="0"></label>
+                    <div class="lv-geometry-pagination"><button type="button" class="lv-button" data-lv-geometry-page="-1">이전</button><span data-lv-geometry-range></span><button type="button" class="lv-button" data-lv-geometry-page="1">다음</button></div>
+                    <div class="lv-geometry-table-wrap"><table class="lv-geometry-table"><caption class="lv-visually-hidden">형상 속성의 실제 값</caption><thead><tr><th scope="col">행</th><th scope="col">값</th></tr></thead><tbody data-lv-geometry-rows></tbody></table></div>
+                    </details>
+                </div>
+                <button type="button" class="lv-button" data-lv-clear-probe disabled>위치 표시 해제</button>
+                <p class="lv-note" data-lv-geometry-probe role="status"></p>
+            </section>
+            <section id="lv-info-materials-panel" role="tabpanel" aria-labelledby="lv-info-materials" hidden>
+                <h3>재질과 텍스처</h3><p class="lv-note" data-lv-material-empty>선택한 데이터에서 확인할 재질이 없습니다.</p>
+                <label class="lv-field" for="lv-material" data-lv-material-field hidden>재질 선택<select class="lv-select" id="lv-material" data-lv-material data-api-help="viewer.materials"></select></label>
+                <div data-lv-material-controls hidden><label class="lv-check"><input type="checkbox" data-lv-material-visible checked>이 재질 표시</label><button type="button" class="lv-button" data-lv-highlight-material>선택 객체 강조</button><p class="lv-note" data-lv-material-usage></p></div>
+                <dl class="lv-properties" data-lv-material-properties></dl>
+                <p class="lv-note">같은 텍스처를 쓰는 메시에도 대응 위치를 표시합니다.</p>
+                <div class="lv-texture-list" data-lv-textures></div>
+                <button type="button" class="lv-button" data-lv-clear-texture-probe disabled>위치 표시 해제</button>
+                <p class="lv-note" data-lv-texture-probe role="status"></p>
+            </section>
+            <section id="lv-info-animation-panel" role="tabpanel" aria-labelledby="lv-info-animation" hidden>
+                <h3>애니메이션 재생</h3><p class="lv-note" data-lv-animation-note>파일에 재생 가능한 애니메이션이 있는지 확인합니다.</p>
+                <fieldset class="lv-animation-controls" data-lv-animation-controls disabled>
+                    <legend class="lv-visually-hidden">애니메이션 조작</legend>
+                    <label class="lv-field" for="lv-animation-clip">클립<select class="lv-select" id="lv-animation-clip" data-lv-animation-clip></select></label>
+                    <div class="lv-animation-actions" role="group" aria-label="애니메이션 재생" data-api-help="viewer.animation">
+                        <button class="lv-button" type="button" data-lv-animation-action="animationPlay">재생</button>
+                        <button class="lv-button" type="button" data-lv-animation-action="animationPause">일시정지</button>
+                        <button class="lv-button" type="button" data-lv-animation-action="animationStop">정지</button>
+                    </div>
+                    <label class="lv-field" for="lv-animation-time">재생 위치 <output data-lv-animation-time-label>0.00 / 0.00초</output><input id="lv-animation-time" data-lv-animation-time type="range" min="0" max="0" step="0.01" value="0"></label>
+                    <label class="lv-field" for="lv-animation-speed">재생 속도<select class="lv-select" id="lv-animation-speed" data-lv-animation-speed><option value="0.25">0.25배</option><option value="0.5">0.5배</option><option value="1" selected>1배</option><option value="1.5">1.5배</option><option value="2">2배</option></select></label>
+                    <label class="lv-check"><input type="checkbox" data-lv-animation-loop checked>반복 재생</label>
+                </fieldset>
+            </section>
+        </div>
+    </aside>
+</section>

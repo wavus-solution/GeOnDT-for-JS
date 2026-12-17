@@ -74,7 +74,7 @@ const EXCEPT_DRONE_NAMES = ['U3dPipe', 'U3dLine', 'Path', 'PathGeometry'];
 // animationComponents 예제에서 사용하는 드론 모델과 동일한 설정이다.
 const VERTICAL_DRONE_MODEL = {
     name: 'uam_01',
-    baseurl: 'https://dt-data.mappick.co.kr/ServiceData/component/DroneShow/UAM/',
+    baseurl: `${GeOnDT_Proxy_Prefix}/dt-data/component/DroneShow/UAM/`,
     fileName: 'UAM_A_Anim_WA_001',
     ext: 'fbx',
     rotation: {x: 90, y: 0, z: 0},

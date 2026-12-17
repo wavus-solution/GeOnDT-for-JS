@@ -1,6 +1,6 @@
 // 참조용 타입 선언입니다. 실행 시에는 dist/GeOnDT.modules.js에서 import하십시오.
 import * as three from "../../dist/types/three/build/three.module.js";
-import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, ShaderMaterial, Mesh, Quaternion, Frustum, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, Matrix4, EventDispatcher, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
+import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, Mesh, Quaternion, Frustum, EventDispatcher, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, ShaderMaterial, Matrix4, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
 import * as three_examples_jsm_lines_LineSegments2_js from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import { LineSegments2 } from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import GUI from "../../dist/types/three/examples/jsm/libs/lil-gui.module.min.js";
@@ -33,9 +33,11 @@ declare class UAnalySlopeAspect extends UAnaly {
     static NX: number;
     static NY: number;
     /**
+     * 경사도·경사향 분석과 화살표 표시에 사용할 옵션을 초기화합니다.
+     *
      * @param {UAnalySlopeAspectCO} [options={}]
-     * @throws {TypeError} 표면 샘플링 방식, 대상 레이어 목록 또는 화살표 형상 옵션 타입이 올바르지 않은 경우
-     * @throws {RangeError} 화살표 형상 옵션이 0 이하인 경우
+     * @throws {TypeError} 표면 샘플링 방식, 대상 레이어 목록, 화살표 형상 또는 표시 레벨 옵션 타입이 올바르지 않은 경우
+     * @throws {RangeError} 화살표 형상 옵션이 0 이하이거나 minLevel이 maxLevel보다 큰 경우
      */
     constructor(options?: UAnalySlopeAspectCO);
     /** @type {string | null | undefined} */ _clickId: string | null | undefined;
@@ -102,6 +104,18 @@ declare class UAnalySlopeAspect extends UAnaly {
     /** @type {number} */ arrowHeadLength: number;
     /** @type {number} */ arrowTailLength: number;
     /** @type {number} */ arrowTailWidth: number;
+    /**
+     * 화살표를 표시할 최소 지도 줌 레벨입니다. 기본값은 12이며, -Infinity이면 하한 제한이 없습니다.
+     *
+     * @type {number}
+     */
+    minLevel: number;
+    /**
+     * 화살표를 표시할 최대 지도 줌 레벨입니다. 기본값 Infinity는 상한 제한이 없음을 뜻합니다.
+     *
+     * @type {number}
+     */
+    maxLevel: number;
     name: any;
     /**
      * @param {number} [opacity=1]
@@ -109,21 +123,27 @@ declare class UAnalySlopeAspect extends UAnaly {
     setOpacity(opacity?: number): void;
     /**
      * 현재 결과 셀의 스타일을 다시 평가하고 화살표의 위치·가시성·색상·투명도를 갱신합니다.
+     * 지도 줌이 minLevel~maxLevel 범위를 벗어나면 화살표를 숨기고 셀 스타일 콜백 호출을 건너뜁니다.
      */
     onAfterRender(): void;
     /**
-     * 분석 옵션을 반환하는 함수.
+     * 화살표 표시 레벨을 포함한 현재 분석 옵션을 반환합니다.
+     *
      * @override
+     *
      * @returns {SlopeAspectOption} 분석 옵션
      */
     override getAnalysisOption(): SlopeAspectOption;
     /**
-     * 분석 옵션을 설정하는 함수.
-     * 화살표 형상 옵션이 변경되면 전체 화살표 지오메트리를 다시 만들어 표출 중인 결과에 즉시 반영한다.
+     * 분석 옵션을 설정합니다.
+     * 화살표 형상, 깊이 검사와 표시 레벨의 변경은 재분석 없이 표출 중인 결과에 반영합니다.
+     * 표시 레벨 범위의 양 끝값은 포함하며, 생략한 옵션은 현재 값을 유지합니다.
+     *
      * @override
+     *
      * @param {Partial<UAnalySlopeAspectCO>} [options={}]
-     * @throws {TypeError} 표면 샘플링 방식, 대상 레이어 목록 또는 화살표 형상 옵션 타입이 올바르지 않은 경우
-     * @throws {RangeError} 화살표 형상 옵션이 0 이하인 경우
+     * @throws {TypeError} 표면 샘플링 방식, 대상 레이어 목록, 화살표 형상 또는 표시 레벨 옵션 타입이 올바르지 않은 경우
+     * @throws {RangeError} 화살표 형상 옵션이 0 이하이거나 minLevel이 maxLevel보다 큰 경우
      */
     override setAnalysisOption(options?: Partial<UAnalySlopeAspectCO>): void;
     /**
@@ -213,6 +233,14 @@ declare class UAnalySlopeAspect extends UAnaly {
          * 화살표가 다른 객체에 가려지도록 깊이 버퍼를 사용할지 여부
          */
         depthTest?: boolean;
+        /**
+         * 화살표를 표시할 최소 지도 줌 레벨. app.getZoom() 값과 비교하며 경계값을 포함합니다. -Infinity이면 하한 제한이 없습니다.
+         */
+        minLevel?: number;
+        /**
+         * 화살표를 표시할 최대 지도 줌 레벨. 경계값을 포함하며 Infinity이면 상한 제한이 없습니다. minLevel 이상이어야 합니다.
+         */
+        maxLevel?: number;
         /**
          * 경사향, 경사도 또는 조합 범례 적용 모드
          */
@@ -358,6 +386,14 @@ declare class UAnalySlopeAspect extends UAnaly {
          * 경사향 격자 depth 사용 여부
          */
         depthTest: boolean;
+        /**
+         * 화살표를 표시할 최소 지도 줌 레벨. -Infinity이면 하한 제한 없음
+         */
+        minLevel: number;
+        /**
+         * 화살표를 표시할 최대 지도 줌 레벨. Infinity이면 상한 제한 없음
+         */
+        maxLevel: number;
         /**
          * 표면 높이 샘플링 방식
          */

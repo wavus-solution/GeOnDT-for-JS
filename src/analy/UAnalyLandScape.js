@@ -290,6 +290,8 @@ class UAnalyLandScape extends UAnaly {
     viewBoxHeight;
     /** @type {import('@union3d/core/UGroup').UGroup} */ _pointGroup;
     /** @type {number} */ _tweenFps;
+    /** @type {number} */ #tourRevision = 0;
+    /** @type {ReturnType<typeof setTimeout> | undefined} */ #nextMoveTimer;
     /** @type {import('@union3d/core/UTween').UTween | undefined} */ _tween;
     /** @type {import('@U3dApp').U3dAppTweenHandle | undefined} */ _currentTween;
     /** @type {DeferredPromise<void> | undefined}  */ _currentTweenPromise;
@@ -549,11 +551,12 @@ class UAnalyLandScape extends UAnaly {
     /**
      * 가시영역·관측점·건물 선택과 클릭 등록을 정리합니다. <br>
      * 내부·외부 선택기 모두 인스턴스·설정·참조와 사용자 이벤트를 유지합니다.
-     * 이동·회전 애니메이션과 다음 순회를 예약한 타이머는 중단하지 않습니다.
+     * 이전 순회의 완료 처리와 다음 이동 예약을 취소하되 진행 중인 이동·회전은 유지합니다.
      *
      * @override
      */
     clear() {
+        this.#cancelTour();
         this.#clearClick();
         this.removeLines();
         this.removeAllViewPoints();
@@ -1161,20 +1164,35 @@ class UAnalyLandScape extends UAnaly {
 
     /**
      * 등록한 조망시점과 조망점을 순회하며 카메라 이동을 연속 요청합니다. <br>
-     * 이동 완료 콜백 뒤에 지연하여 다음 이동을 요청하며 완료 Promise는 반환하지 않습니다.
+     * 이전 순회를 취소하고 시작하며, 이동 완료 콜백이 끝나도 같은 순회가 유효하면 2500ms 뒤 이어갑니다.
      *
      * @param {UAnalyLandScapeAnimateCO} [options={}] 이동 시작·갱신·종료·순회 완료 콜백
      */
     animate(options) {
+        this.#cancelTour();
         options = options || {};
         this.#animate_(options);
     }
 
     /**
+     * 이전 순회의 완료 처리와 예약을 무효화합니다. 이동 자체의 중단은 호출자가 결정합니다.
+     */
+    #cancelTour() {
+        // flyend 이후 Promise의 완료 처리 전이나 onEnd 실행 중에는 아직 취소할 타이머가 없습니다.
+        // 타이머 유무와 관계없이 순회 번호를 바꿔 이 구간의 이전 요청도 구별합니다.
+        this.#tourRevision++;
+        if (this.#nextMoveTimer !== undefined) {
+            clearTimeout(this.#nextMoveTimer);
+            this.#nextMoveTimer = undefined;
+        }
+    }
+
+    /**
      * 현재 관측점 이동을 중단하고 반환한 이동 결과를 거절합니다. <br>
-     * 이미 예약한 다음 순회 타이머는 취소하지 않습니다.
+     * 이전 순회의 남은 완료 처리와 다음 이동 예약도 취소합니다.
      */
     stopAnimate() {
+        this.#cancelTour();
         if (defined(this._currentTween)) {
             this._currentTween.stop?.();
         }
@@ -1381,18 +1399,21 @@ class UAnalyLandScape extends UAnaly {
     }
 
     /**
-     * @param {UAnalyLandScapeAnimateCO} options
+     * 현재 순회의 관측점 한 쌍으로 이동하고 유효한 순회만 이어갑니다.
+     *
+     * @param {UAnalyLandScapeAnimateCO} options 이동 단계별 콜백
      *
      * @ignore
      */
     #animate_(options) {
-        let p = this.nextViewTarget(options.onUpdate);
-        if (!defined(p)) {
+        const revision = this.#tourRevision;
+        let movement = this.nextViewTarget(options.onUpdate);
+        if (!defined(movement)) {
             //조망점 순회 완료시 조망시점 초기화하여 재순회
             this._viewTargetIdx = 0;
-            p = this.nextViewPoint(options.onUpdate);
+            movement = this.nextViewPoint(options.onUpdate);
         }
-        if (!defined(p)) {
+        if (!defined(movement)) {
             this._viewPointIdx = 0;
             this._viewTargetIdx = -1;
             if (options.onComplete !== undefined && typeof options.onComplete === 'function') {
@@ -1403,11 +1424,16 @@ class UAnalyLandScape extends UAnaly {
         if (options.onStart !== undefined && typeof options.onStart === 'function') {
             options.onStart.call(this, this.getCurrentViewPoint(), this.getCurrentViewTarget());
         }
-        p.then(() => {
-            if (options.onEnd !== undefined && typeof options.onEnd === 'function') {
+        movement.then(() => {
+            if (revision !== this.#tourRevision) return;
+            if (typeof options.onEnd === 'function') {
                 options.onEnd.call(this, this.getCurrentViewPoint(), this.getCurrentViewTarget());
+                // 사용자 콜백에서도 순회를 중단하거나 새로 시작할 수 있습니다.
+                if (revision !== this.#tourRevision) return;
             }
-            setTimeout(() => {
+            this.#nextMoveTimer = setTimeout(() => {
+                if (revision !== this.#tourRevision) return;
+                this.#nextMoveTimer = undefined;
                 this.#animate_(options);
             }, 2500);
         }).catch(error => {

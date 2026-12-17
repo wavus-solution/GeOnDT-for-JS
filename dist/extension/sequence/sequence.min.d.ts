@@ -1,6 +1,6 @@
-import { UTimelineView } from '../../types/extensions/Cz-zFqUa.js';
+import { UTimelineView } from '../../types/extensions/D4IBE5_A.js';
 import { Mesh, BufferGeometry, NormalBufferAttributes, BufferGeometryEventMap, Material, MaterialEventMap, Object3DEventMap, Object3D, Camera, BufferAttribute, InterleavedBufferAttribute, Vector3Tuple, Matrix4, Vector3, Box3 } from "../../types/three/build/three.module.js";
-import { UTimelineAxisVo, UTimelineStateVo } from '../../types/extensions/BSwjxfuO.js';
+import { UTimelineAxisVo, UTimelineStateVo } from '../../types/extensions/zPpP5OYU.js';
 
 /**
  * 범용 2.0 정의를 독립 복사한 뒤 형식·자료·시간·좌표·그룹·키프레임·중복 쓰기·등록 기능 순서로 검증하여 사본을 반환합니다.
@@ -17566,6 +17566,564 @@ type USequenceGeOnDTSession = {
     notifying: boolean;
 };
 
+type USequenceConstructionPlanExecutorCO = USequenceConstructionPlanExecutorCO$1;
+type USequenceConstructionConfigVoCO = USequenceConstructionConfigVoCO$1;
+
+type USequencePlayerCO = USequencePlayerCO$1;
+type USequenceRuntimeManagerCO = USequenceRuntimeManagerCO$1;
+type USequenceRuntimeRequestVoCO = USequenceRuntimeRequestVoCO$2;
+type USequencePlayerStateVoCO = USequencePlayerStateVoCO$1;
+type USequenceIssueVoCO = USequenceIssueVoCO$1;
+type USequencePlayerPhase = USequencePlayerPhase$2;
+type USequenceFeatureFactory = USequenceFeatureFactory$1;
+type USequenceFeatureClaimVoCO = USequenceFeatureClaimVoCO$1;
+type USequenceFeatureFramePlan = USequenceFeatureFramePlan$1;
+
+/**
+ * SQ-008 Runtime의 프레임 실행을 구동하며 evaluator/형상/Clock/준비 timeout·빌린 포트 수명을 직접 소유하지 않습니다.
+ */
+declare class USequencePlaybackExecutor {
+    /**
+     * USequencePlaybackExecutor 클래스 생성자입니다. <br>
+     * 범위/옵션을 복사하고 구동 권한을 고정합니다.
+     *
+     * @param {import('./sequencePlaybackRuntime.js').USequencePlaybackExecutorCO} opt timeline/onTime 필수, options 기본{}, 시간/스케줄/진단 포트 기본null
+     */
+    constructor(opt: USequencePlaybackExecutorCO);
+    /**
+     * @type {import('../vo/sequenceDefinitionVos.js').USequenceTimelineVo}
+     */ _timeline: USequenceTimelineVo;
+    /**
+     * @type {import('../vo/sequenceDefinitionVos.js').USequencePlaybackOptionsVo}
+     */ _options: USequencePlaybackOptionsVo;
+    /**
+     * @type {import('../core/sequenceData.js').USequenceTimeSourcePort | null}
+     */ _timeSource: USequenceTimeSourcePort$1 | null;
+    /**
+     * @type {import('../core/sequenceData.js').USequenceSchedulerPort | null}
+     */ _scheduler: USequenceSchedulerPort$1 | null;
+    /** @type {(time:number)=>void} */ _onTime: (time: number) => void;
+    /**
+     * @type {import('../core/sequenceData.js').USequencePlaybackErrorReporter | null}
+     */ _reportError: USequencePlaybackErrorReporter | null;
+    /** @type {number} */ _currentTime: number;
+    /** @type {boolean} */ _playing: boolean;
+    /**
+     * @type {import('../core/sequenceData.js').USequencePlaybackAnchor | null}
+     */ _anchor: USequencePlaybackAnchor | null;
+    /** @type {number|null} */ _lastNow: number | null;
+    /** @type {number|null} */ _lastApplied: number | null;
+    /**
+     * @type {import('../core/sequenceData.js').USequencePlaybackSubscription | null}
+     */ _subscription: USequencePlaybackSubscription | null;
+    /** @type {Map<object,USequencePlaybackListener>} */ _listeners: Map<object, USequencePlaybackListener>;
+    /**
+     * @type {import('../vo/sequenceDefinitionVos.js').USequencePlaybackStatus}
+     */ _status: USequencePlaybackStatus;
+    /** @type {number} */ _revision: number;
+    /** @type {boolean} */ _working: boolean;
+    /**
+     * 마지막 확정 상태만 반환합니다. <br>
+     * callback 중 읽기와 disposed 조회도 허용하며 시간/장면/예약을 갱신하지 않습니다.
+     *
+     * @returns {import('../vo/sequenceDefinitionVos.js').USequencePlaybackSnapshotVo} 독립 사본
+     */
+    getState(): USequencePlaybackSnapshotVo;
+    /**
+     * 초기 통지 없이 자기 구독만 등록하고 수신자마다 독립 상태를 전달합니다.
+     *
+     * @param {import('./sequencePlaybackRuntime.js').USequencePlaybackListener} listener 빌린 동기 수신자, Promise/변경 재진입 금지
+     * @returns {import('../core/sequenceData.js').USequenceSchedulerUnsubscribe} 해제
+     */
+    subscribe(listener: USequencePlaybackListener): USequenceSchedulerUnsubscribe;
+    /**
+     * 현재 시각에서 재생 의도를 켜고 필요한 자기 구독만 연결합니다. <br>
+     * 끝에서 자동 rewind하지 않습니다.
+     */
+    play(): void;
+    /**
+     * 자동 경과를 호출 시점까지 정산하고 재생 의도/자기 구독을 멈춥니다. <br>
+     * 해제 실패도 반복 호출로 재시도합니다.
+     */
+    pause(): void;
+    /**
+     * 범위로 clamp한 명시 프레임을 재적용하고 성공하면 anchor를 다시 잡습니다. <br>
+     * error 복구는 paused로 확정합니다.
+     *
+     * @param {number} time 시각, 유한 절대 시퀀스 상대 초, 범위 밖 clamp
+     */
+    seek(time: number): void;
+    /**
+     * 수동 구동의 절대 상대 초를 적용하며 배속/loop를 중복 계산하지 않습니다. <br>
+     * 자동 구동에서는 실행 전 거부합니다.
+     *
+     * @param {number} time 시각, 유한 절대 시퀀스 상대 초, 범위 밖 clamp
+     */
+    update(time: number): void;
+    /**
+     * 기존 배속의 경과를 먼저 정산하고 새 배속의 anchor를 잡습니다. <br>
+     * 0은 재생 의도를 유지하며 예약만 멈춥니다.
+     *
+     * @param {number} value 유한 무차원 배속, 음수/0 허용
+     */
+    setMultiplier(value: number): void;
+    /**
+     * 기존 반복 정책의 경과를 정산한 뒤 새 정책을 고정하며 현재 시각을 점프시키지 않습니다.
+     *
+     * @param {boolean} value 새 반복 여부
+     */
+    setLoop(value: boolean): void;
+    /**
+     * 명령/늦은 tick을 먼저 차단하고 자기 구독·통지만 정리합니다. <br>
+     * 실패한 해제는 반복 dispose로 재시도하며 빌린 포트를 종료하지 않습니다.
+     */
+    dispose(): void;
+    /**
+     * 수명/성공 기준을 우회하는 직접 대입을 거부합니다.
+     *
+     * @param {import('../vo/sequenceDefinitionVos.js').USequenceTimelineVo} value 거부할 대입 값
+     */
+    set timeline(value: USequenceTimelineVo);
+    /**
+     * 독립 범위 VO 사본을 반환합니다. <br>
+     * 소유권 이전 없음.
+     *
+     * @returns {import('../vo/sequenceDefinitionVos.js').USequenceTimelineVo} 값/사본
+     */
+    get timeline(): USequenceTimelineVo;
+    /**
+     * 수명/성공 기준을 우회하는 직접 대입을 거부합니다.
+     *
+     * @param {import('../vo/sequenceDefinitionVos.js').USequencePlaybackOptionsVo} value 거부할 대입 값
+     */
+    set options(value: USequencePlaybackOptionsVo);
+    /**
+     * 현재 옵션 사본을 반환합니다. <br>
+     * 소유권 이전 없음.
+     *
+     * @returns {import('../vo/sequenceDefinitionVos.js').USequencePlaybackOptionsVo} 값/사본
+     */
+    get options(): USequencePlaybackOptionsVo;
+    /**
+     * 수명/성공 기준을 우회하는 직접 대입을 거부합니다.
+     *
+     * @param {import('../core/sequenceData.js').USequenceTimeSourcePort | null} value 거부할 대입 값
+     */
+    set timeSource(value: USequenceTimeSourcePort$1 | null);
+    /**
+     * 빌린 단조 시간 포트을 반환합니다. <br>
+     * 소유권 이전 없음.
+     *
+     * @returns {import('../core/sequenceData.js').USequenceTimeSourcePort | null} 값/사본
+     */
+    get timeSource(): USequenceTimeSourcePort$1 | null;
+    /**
+     * 수명/성공 기준을 우회하는 직접 대입을 거부합니다.
+     *
+     * @param {import('../core/sequenceData.js').USequenceSchedulerPort | null} value 거부할 대입 값
+     */
+    set scheduler(value: USequenceSchedulerPort$1 | null);
+    /**
+     * 빌린 자동 구동 포트을 반환합니다. <br>
+     * 소유권 이전 없음.
+     *
+     * @returns {import('../core/sequenceData.js').USequenceSchedulerPort | null} 값/사본
+     */
+    get scheduler(): USequenceSchedulerPort$1 | null;
+    /**
+     * 수명/성공 기준을 우회하는 직접 대입을 거부합니다.
+     *
+     * @param {function(number):void} value 거부할 대입 값
+     */
+    set onTime(value: (arg0: number) => void);
+    /**
+     * 빌린 프레임 실행 함수을 반환합니다. <br>
+     * 소유권 이전 없음.
+     *
+     * @returns {function(number):void} 값/사본
+     */
+    get onTime(): (arg0: number) => void;
+    /**
+     * 수명/성공 기준을 우회하는 직접 대입을 거부합니다.
+     *
+     * @param {import('../core/sequenceData.js').USequencePlaybackErrorReporter | null} value 거부할 대입 값
+     */
+    set reportError(value: USequencePlaybackErrorReporter | null);
+    /**
+     * 빌린 오류 수신 함수을 반환합니다. <br>
+     * 소유권 이전 없음.
+     *
+     * @returns {import('../core/sequenceData.js').USequencePlaybackErrorReporter | null} 값/사본
+     */
+    get reportError(): USequencePlaybackErrorReporter | null;
+    /**
+     * 수명/성공 기준을 우회하는 직접 대입을 거부합니다.
+     *
+     * @param {number} value 거부할 대입 값
+     */
+    set currentTime(value: number);
+    /**
+     * 마지막 성공 상대 초을 반환합니다. <br>
+     * 소유권 이전 없음.
+     *
+     * @returns {number} 값/사본
+     */
+    get currentTime(): number;
+    /**
+     * 수명/성공 기준을 우회하는 직접 대입을 거부합니다.
+     *
+     * @param {boolean} value 거부할 대입 값
+     */
+    set playing(value: boolean);
+    /**
+     * 현재 재생 의도을 반환합니다. <br>
+     * 소유권 이전 없음.
+     *
+     * @returns {boolean} 값/사본
+     */
+    get playing(): boolean;
+    /**
+     * 수명/성공 기준을 우회하는 직접 대입을 거부합니다.
+     *
+     * @param {import('../core/sequenceData.js').USequencePlaybackAnchor | null} value 거부할 대입 값
+     */
+    set anchor(value: USequencePlaybackAnchor | null);
+    /**
+     * 단조/시퀀스 기준 숫자 사본을 반환합니다. <br>
+     * 소유권 이전 없음.
+     *
+     * @returns {import('../core/sequenceData.js').USequencePlaybackAnchor | null} 값/사본
+     */
+    get anchor(): USequencePlaybackAnchor | null;
+    /**
+     * 수명/성공 기준을 우회하는 직접 대입을 거부합니다.
+     *
+     * @param {number | null} value 거부할 대입 값
+     */
+    set lastNow(value: number | null);
+    /**
+     * 마지막 성공 공급 초을 반환합니다. <br>
+     * 소유권 이전 없음.
+     *
+     * @returns {number | null} 값/사본
+     */
+    get lastNow(): number | null;
+    /**
+     * 수명/성공 기준을 우회하는 직접 대입을 거부합니다.
+     *
+     * @param {number | null} value 거부할 대입 값
+     */
+    set lastApplied(value: number | null);
+    /**
+     * 마지막 onTime 성공 상대 초을 반환합니다. <br>
+     * 소유권 이전 없음.
+     *
+     * @returns {number | null} 값/사본
+     */
+    get lastApplied(): number | null;
+    /**
+     * 수명/성공 기준을 우회하는 직접 대입을 거부합니다.
+     *
+     * @param {{ active: boolean; subscribing: boolean; hasUnsubscribe: boolean; } | null} value 거부할 대입 값
+     */
+    set subscription(value: {
+        active: boolean;
+        subscribing: boolean;
+        hasUnsubscribe: boolean;
+    } | null);
+    /**
+     * 해제 함수 없는 자기 구독 진단 사본을 반환합니다. <br>
+     * 소유권 이전 없음.
+     *
+     * @returns {{ active: boolean; subscribing: boolean; hasUnsubscribe: boolean; } | null} 값/사본
+     */
+    get subscription(): {
+        active: boolean;
+        subscribing: boolean;
+        hasUnsubscribe: boolean;
+    } | null;
+    /**
+     * 수명/성공 기준을 우회하는 직접 대입을 거부합니다.
+     *
+     * @param {Map<any, import('./sequencePlaybackRuntime.js').USequencePlaybackListener>} value 거부할 대입 값
+     */
+    set listeners(value: Map<any, USequencePlaybackListener>);
+    /**
+     * 상태 구독 목록 사본을 반환합니다. <br>
+     * 소유권 이전 없음.
+     *
+     * @returns {Map<object, import('./sequencePlaybackRuntime.js').USequencePlaybackListener>} 값/사본
+     */
+    get listeners(): Map<object, USequencePlaybackListener>;
+    /**
+     * 수명/성공 기준을 우회하는 직접 대입을 거부합니다.
+     *
+     * @param {import('../vo/sequenceDefinitionVos.js').USequencePlaybackStatus} value 거부할 대입 값
+     */
+    set status(value: USequencePlaybackStatus);
+    /**
+     * 확정된 실행 상태을 반환합니다. <br>
+     * 소유권 이전 없음.
+     *
+     * @returns {import('../vo/sequenceDefinitionVos.js').USequencePlaybackStatus} 값/사본
+     */
+    get status(): USequencePlaybackStatus;
+    /**
+     * 수명/성공 기준을 우회하는 직접 대입을 거부합니다.
+     *
+     * @param {number} value 거부할 대입 값
+     */
+    set revision(value: number);
+    /**
+     * 관측 상태 버전을 반환합니다. <br>
+     * 소유권 이전 없음.
+     *
+     * @returns {number} 값/사본
+     */
+    get revision(): number;
+    /**
+     * 수명/성공 기준을 우회하는 직접 대입을 거부합니다.
+     *
+     * @param {boolean} value 거부할 대입 값
+     */
+    set working(value: boolean);
+    /**
+     * 현재 명령/통지 실행 여부을 반환합니다. <br>
+     * 소유권 이전 없음.
+     *
+     * @returns {boolean} 값/사본
+     */
+    get working(): boolean;
+    #private;
+}
+/**
+ * @typedef {function(import('../vo/sequenceDefinitionVos.js').USequencePlaybackSnapshotVo):void} USequencePlaybackListener
+ * @typedef {{ timeline: import('../vo/sequenceDefinitionVos.js').USequenceTimelineVoCO | import('../vo/sequenceDefinitionVos.js').USequenceTimelineVo; onTime: function(number):void; } & Partial<{ options: import('../vo/sequenceDefinitionVos.js').USequencePlaybackOptionsVoCO | import('../vo/sequenceDefinitionVos.js').USequencePlaybackOptionsVo; timeSource: import('../core/sequenceData.js').USequenceTimeSourcePort | null; scheduler: import('../core/sequenceData.js').USequenceSchedulerPort | null; reportError: import('../core/sequenceData.js').USequencePlaybackErrorReporter | null; }>} USequencePlaybackExecutorCO
+ */
+/**
+ * 범용 자동 재생에서 사용하며 시퀀스 시각/배속을 계산하거나 빌린 RAF 소유자를 종료하지 않습니다.
+ */
+declare class USequenceRafScheduler {
+    /**
+     * USequenceRafScheduler 클래스 생성자입니다. <br>
+     * 명시 request/cancel 한 쌍 또는 global RAF를 bind합니다.
+     *
+     * @param {import('./sequencePlaybackRuntime.js').USequenceRafSchedulerCO} [opt={}] 기본{}, RAF 두 함수 기본null, reportError 기본null
+     */
+    constructor(opt?: USequenceRafSchedulerCO);
+    /** @type {(callback:()=>void)=>unknown} */ _requestAnimationFrame: (callback: () => void) => unknown;
+    /** @type {(handle:unknown)=>void} */ _cancelAnimationFrame: (handle: unknown) => void;
+    /**
+     * @type {import('../core/sequenceData.js').USequencePlaybackErrorReporter | null}
+     */ _reportError: USequencePlaybackErrorReporter | null;
+    /**
+     * @type {Map<object, import('../core/sequenceData.js').USequenceSchedulerCallback>}
+     */ _subscriptions: Map<object, USequenceSchedulerCallback>;
+    /**
+     * @type {import('../core/sequenceData.js').USequenceRafRequest | null}
+     */ _request: USequenceRafRequest | null;
+    /** @type {number} */ _generation: number;
+    /** @type {boolean} */ _disposed: boolean;
+    /** @type {boolean} */ _working: boolean;
+    /**
+     * 자기 구독을 등록하고 첫 수신자일 때만 예약합니다. <br>
+     * 취소 실패가 남은 예약 위에 새 구독을 겹치지 않습니다.
+     *
+     * @param {import('../core/sequenceData.js').USequenceSchedulerCallback} callback 빌린 동기 무인자 수신자
+     * @returns {import('../core/sequenceData.js').USequenceSchedulerUnsubscribe} 해제
+     */
+    subscribe(callback: USequenceSchedulerCallback): USequenceSchedulerUnsubscribe;
+    /**
+     * 새 구독/늦은 callback을 차단하고 자기 예약 취소를 시도합니다. <br>
+     * 실패한 handle은 반복 dispose로 재시도합니다.
+     */
+    dispose(): void;
+    /**
+     * 자기 예약/수명 레코드의 직접 대입을 거부합니다.
+     *
+     * @param {function(function():void):unknown} value 거부할 대입 값
+     */
+    set requestAnimationFrame(value: (arg0: () => void) => unknown);
+    /**
+     * 빌린 RAF 예약 함수을 반환하고 소유권은 이전하지 않습니다.
+     *
+     * @returns {function(function():void):unknown} 값/사본
+     */
+    get requestAnimationFrame(): (arg0: () => void) => unknown;
+    /**
+     * 자기 예약/수명 레코드의 직접 대입을 거부합니다.
+     *
+     * @param {function(unknown):void} value 거부할 대입 값
+     */
+    set cancelAnimationFrame(value: (arg0: unknown) => void);
+    /**
+     * 빌린 RAF 취소 함수을 반환하고 소유권은 이전하지 않습니다.
+     *
+     * @returns {function(unknown):void} 값/사본
+     */
+    get cancelAnimationFrame(): (arg0: unknown) => void;
+    /**
+     * 자기 예약/수명 레코드의 직접 대입을 거부합니다.
+     *
+     * @param {import('../core/sequenceData.js').USequencePlaybackErrorReporter | null} value 거부할 대입 값
+     */
+    set reportError(value: USequencePlaybackErrorReporter | null);
+    /**
+     * 빌린 오류 수신 함수을 반환하고 소유권은 이전하지 않습니다.
+     *
+     * @returns {import('../core/sequenceData.js').USequencePlaybackErrorReporter | null} 값/사본
+     */
+    get reportError(): USequencePlaybackErrorReporter | null;
+    /**
+     * 자기 예약/수명 레코드의 직접 대입을 거부합니다.
+     *
+     * @param {Map<any, import('../core/sequenceData.js').USequenceSchedulerCallback>} value 거부할 대입 값
+     */
+    set subscriptions(value: Map<any, USequenceSchedulerCallback>);
+    /**
+     * 자기 구독 목록 사본을 반환하고 소유권은 이전하지 않습니다.
+     *
+     * @returns {Map<object, import('../core/sequenceData.js').USequenceSchedulerCallback>} 값/사본
+     */
+    get subscriptions(): Map<object, USequenceSchedulerCallback>;
+    /**
+     * 자기 예약/수명 레코드의 직접 대입을 거부합니다.
+     *
+     * @param {{ assigned: boolean; active: boolean; generation: number; } | null} value 거부할 대입 값
+     */
+    set request(value: {
+        assigned: boolean;
+        active: boolean;
+        generation: number;
+    } | null);
+    /**
+     * native handle 없는 예약 진단 사본을 반환하고 소유권은 이전하지 않습니다.
+     *
+     * @returns {{ assigned: boolean; active: boolean; generation: number; } | null} 값/사본
+     */
+    get request(): {
+        assigned: boolean;
+        active: boolean;
+        generation: number;
+    } | null;
+    /**
+     * 자기 예약/수명 레코드의 직접 대입을 거부합니다.
+     *
+     * @param {number} value 거부할 대입 값
+     */
+    set generation(value: number);
+    /**
+     * 자기 예약 세대을 반환하고 소유권은 이전하지 않습니다.
+     *
+     * @returns {number} 값/사본
+     */
+    get generation(): number;
+    /**
+     * 자기 예약/수명 레코드의 직접 대입을 거부합니다.
+     *
+     * @param {boolean} value 거부할 대입 값
+     */
+    set disposed(value: boolean);
+    /**
+     * 종료 상태을 반환하고 소유권은 이전하지 않습니다.
+     *
+     * @returns {boolean} 값/사본
+     */
+    get disposed(): boolean;
+    /**
+     * 자기 예약/수명 레코드의 직접 대입을 거부합니다.
+     *
+     * @param {boolean} value 거부할 대입 값
+     */
+    set working(value: boolean);
+    /**
+     * 통지 실행 상태을 반환하고 소유권은 이전하지 않습니다.
+     *
+     * @returns {boolean} 값/사본
+     */
+    get working(): boolean;
+    #private;
+}
+/**
+ * @typedef {Partial<{ requestAnimationFrame: null | function(function():void):unknown; cancelAnimationFrame: null | function(unknown):void; reportError: import('../core/sequenceData.js').USequencePlaybackErrorReporter | null; }>} USequenceRafSchedulerCO
+ */
+/**
+ * 자동 재생의 시간 공급 포트에서 사용하며 import/생성 때 reader·Clock·RAF를 실행하지 않습니다.
+ */
+declare class USequenceMonotonicTimeSource {
+    /**
+     * USequenceMonotonicTimeSource 클래스 생성자입니다. <br>
+     * 빌린 밀리초 함수를 고정하고 미지정일 때만 performance.now를 bind합니다.
+     *
+     * @param {import('./sequencePlaybackRuntime.js').USequenceMonotonicTimeSourceCO} [opt={}] 기본{}, reader 기본null, null 설정 불가, 소유권 이전/시간 읽기 없음
+     */
+    constructor(opt?: USequenceMonotonicTimeSourceCO);
+    /** @type {()=>number} */ _readMilliseconds: () => number;
+    /** @type {number|null} */ _lastSeconds: number | null;
+    /** @type {boolean} */ _working: boolean;
+    /**
+     * reader를 한 번 읽어 초로 변환하고 성공한 단조 샘플만 기록합니다. <br>
+     * 동일 값과 임의 원점을 허용합니다.
+     *
+     * @returns {number} 공급 초
+     */
+    nowSeconds(): number;
+    /**
+     * 단조 기준을 우회하는 reader 직접 교체를 거부합니다.
+     *
+     * @param {function():number} value 거부할 대입 값
+     */
+    set readMilliseconds(value: () => number);
+    /**
+     * 고정한 reader 참조를 반환하며 소유권을 이전하지 않습니다.
+     *
+     * @returns {function():number} 빌린 함수
+     */
+    get readMilliseconds(): () => number;
+    /**
+     * 시간 기준의 직접 대입을 거부합니다.
+     *
+     * @param {number | null} value 거부할 대입 값
+     */
+    set lastSeconds(value: number | null);
+    /**
+     * 마지막 성공 공급 초 또는 초기null을 반환합니다.
+     *
+     * @returns {number | null} 마지막 초
+     */
+    get lastSeconds(): number | null;
+    /**
+     * 재진입 상태의 직접 대입을 거부합니다.
+     *
+     * @param {boolean} value 거부할 대입 값
+     */
+    set working(value: boolean);
+    /**
+     * 현재 reader 실행 여부를 반환합니다.
+     *
+     * @returns {boolean} 실행 상태
+     */
+    get working(): boolean;
+}
+type USequencePlaybackListener = (arg0: USequencePlaybackSnapshotVo) => void;
+type USequencePlaybackExecutorCO = {
+    timeline: USequenceTimelineVoCO | USequenceTimelineVo;
+    onTime: (arg0: number) => void;
+} & Partial<{
+    options: USequencePlaybackOptionsVoCO | USequencePlaybackOptionsVo;
+    timeSource: USequenceTimeSourcePort$1 | null;
+    scheduler: USequenceSchedulerPort$1 | null;
+    reportError: USequencePlaybackErrorReporter | null;
+}>;
+type USequenceRafSchedulerCO = Partial<{
+    requestAnimationFrame: null | ((arg0: () => void) => unknown);
+    cancelAnimationFrame: null | ((arg0: unknown) => void);
+    reportError: USequencePlaybackErrorReporter | null;
+}>;
+type USequenceMonotonicTimeSourceCO = {
+    readMilliseconds?: (() => number) | null;
+};
+
 /**
  * 속성 조건·수동 GUID 지정·분류 결과를 한 패널에서 편집합니다.
  */
@@ -19302,564 +19860,6 @@ type USequencePropertyPanelCO = {
     onOpen?: (() => void) | null | undefined;
 };
 
-type USequenceConstructionPlanExecutorCO = USequenceConstructionPlanExecutorCO$1;
-type USequenceConstructionConfigVoCO = USequenceConstructionConfigVoCO$1;
-
-type USequencePlayerCO = USequencePlayerCO$1;
-type USequenceRuntimeManagerCO = USequenceRuntimeManagerCO$1;
-type USequenceRuntimeRequestVoCO = USequenceRuntimeRequestVoCO$2;
-type USequencePlayerStateVoCO = USequencePlayerStateVoCO$1;
-type USequenceIssueVoCO = USequenceIssueVoCO$1;
-type USequencePlayerPhase = USequencePlayerPhase$2;
-type USequenceFeatureFactory = USequenceFeatureFactory$1;
-type USequenceFeatureClaimVoCO = USequenceFeatureClaimVoCO$1;
-type USequenceFeatureFramePlan = USequenceFeatureFramePlan$1;
-
-/**
- * SQ-008 Runtime의 프레임 실행을 구동하며 evaluator/형상/Clock/준비 timeout·빌린 포트 수명을 직접 소유하지 않습니다.
- */
-declare class USequencePlaybackExecutor {
-    /**
-     * USequencePlaybackExecutor 클래스 생성자입니다. <br>
-     * 범위/옵션을 복사하고 구동 권한을 고정합니다.
-     *
-     * @param {import('./sequencePlaybackRuntime.js').USequencePlaybackExecutorCO} opt timeline/onTime 필수, options 기본{}, 시간/스케줄/진단 포트 기본null
-     */
-    constructor(opt: USequencePlaybackExecutorCO);
-    /**
-     * @type {import('../vo/sequenceDefinitionVos.js').USequenceTimelineVo}
-     */ _timeline: USequenceTimelineVo;
-    /**
-     * @type {import('../vo/sequenceDefinitionVos.js').USequencePlaybackOptionsVo}
-     */ _options: USequencePlaybackOptionsVo;
-    /**
-     * @type {import('../core/sequenceData.js').USequenceTimeSourcePort | null}
-     */ _timeSource: USequenceTimeSourcePort$1 | null;
-    /**
-     * @type {import('../core/sequenceData.js').USequenceSchedulerPort | null}
-     */ _scheduler: USequenceSchedulerPort$1 | null;
-    /** @type {(time:number)=>void} */ _onTime: (time: number) => void;
-    /**
-     * @type {import('../core/sequenceData.js').USequencePlaybackErrorReporter | null}
-     */ _reportError: USequencePlaybackErrorReporter | null;
-    /** @type {number} */ _currentTime: number;
-    /** @type {boolean} */ _playing: boolean;
-    /**
-     * @type {import('../core/sequenceData.js').USequencePlaybackAnchor | null}
-     */ _anchor: USequencePlaybackAnchor | null;
-    /** @type {number|null} */ _lastNow: number | null;
-    /** @type {number|null} */ _lastApplied: number | null;
-    /**
-     * @type {import('../core/sequenceData.js').USequencePlaybackSubscription | null}
-     */ _subscription: USequencePlaybackSubscription | null;
-    /** @type {Map<object,USequencePlaybackListener>} */ _listeners: Map<object, USequencePlaybackListener>;
-    /**
-     * @type {import('../vo/sequenceDefinitionVos.js').USequencePlaybackStatus}
-     */ _status: USequencePlaybackStatus;
-    /** @type {number} */ _revision: number;
-    /** @type {boolean} */ _working: boolean;
-    /**
-     * 마지막 확정 상태만 반환합니다. <br>
-     * callback 중 읽기와 disposed 조회도 허용하며 시간/장면/예약을 갱신하지 않습니다.
-     *
-     * @returns {import('../vo/sequenceDefinitionVos.js').USequencePlaybackSnapshotVo} 독립 사본
-     */
-    getState(): USequencePlaybackSnapshotVo;
-    /**
-     * 초기 통지 없이 자기 구독만 등록하고 수신자마다 독립 상태를 전달합니다.
-     *
-     * @param {import('./sequencePlaybackRuntime.js').USequencePlaybackListener} listener 빌린 동기 수신자, Promise/변경 재진입 금지
-     * @returns {import('../core/sequenceData.js').USequenceSchedulerUnsubscribe} 해제
-     */
-    subscribe(listener: USequencePlaybackListener): USequenceSchedulerUnsubscribe;
-    /**
-     * 현재 시각에서 재생 의도를 켜고 필요한 자기 구독만 연결합니다. <br>
-     * 끝에서 자동 rewind하지 않습니다.
-     */
-    play(): void;
-    /**
-     * 자동 경과를 호출 시점까지 정산하고 재생 의도/자기 구독을 멈춥니다. <br>
-     * 해제 실패도 반복 호출로 재시도합니다.
-     */
-    pause(): void;
-    /**
-     * 범위로 clamp한 명시 프레임을 재적용하고 성공하면 anchor를 다시 잡습니다. <br>
-     * error 복구는 paused로 확정합니다.
-     *
-     * @param {number} time 시각, 유한 절대 시퀀스 상대 초, 범위 밖 clamp
-     */
-    seek(time: number): void;
-    /**
-     * 수동 구동의 절대 상대 초를 적용하며 배속/loop를 중복 계산하지 않습니다. <br>
-     * 자동 구동에서는 실행 전 거부합니다.
-     *
-     * @param {number} time 시각, 유한 절대 시퀀스 상대 초, 범위 밖 clamp
-     */
-    update(time: number): void;
-    /**
-     * 기존 배속의 경과를 먼저 정산하고 새 배속의 anchor를 잡습니다. <br>
-     * 0은 재생 의도를 유지하며 예약만 멈춥니다.
-     *
-     * @param {number} value 유한 무차원 배속, 음수/0 허용
-     */
-    setMultiplier(value: number): void;
-    /**
-     * 기존 반복 정책의 경과를 정산한 뒤 새 정책을 고정하며 현재 시각을 점프시키지 않습니다.
-     *
-     * @param {boolean} value 새 반복 여부
-     */
-    setLoop(value: boolean): void;
-    /**
-     * 명령/늦은 tick을 먼저 차단하고 자기 구독·통지만 정리합니다. <br>
-     * 실패한 해제는 반복 dispose로 재시도하며 빌린 포트를 종료하지 않습니다.
-     */
-    dispose(): void;
-    /**
-     * 수명/성공 기준을 우회하는 직접 대입을 거부합니다.
-     *
-     * @param {import('../vo/sequenceDefinitionVos.js').USequenceTimelineVo} value 거부할 대입 값
-     */
-    set timeline(value: USequenceTimelineVo);
-    /**
-     * 독립 범위 VO 사본을 반환합니다. <br>
-     * 소유권 이전 없음.
-     *
-     * @returns {import('../vo/sequenceDefinitionVos.js').USequenceTimelineVo} 값/사본
-     */
-    get timeline(): USequenceTimelineVo;
-    /**
-     * 수명/성공 기준을 우회하는 직접 대입을 거부합니다.
-     *
-     * @param {import('../vo/sequenceDefinitionVos.js').USequencePlaybackOptionsVo} value 거부할 대입 값
-     */
-    set options(value: USequencePlaybackOptionsVo);
-    /**
-     * 현재 옵션 사본을 반환합니다. <br>
-     * 소유권 이전 없음.
-     *
-     * @returns {import('../vo/sequenceDefinitionVos.js').USequencePlaybackOptionsVo} 값/사본
-     */
-    get options(): USequencePlaybackOptionsVo;
-    /**
-     * 수명/성공 기준을 우회하는 직접 대입을 거부합니다.
-     *
-     * @param {import('../core/sequenceData.js').USequenceTimeSourcePort | null} value 거부할 대입 값
-     */
-    set timeSource(value: USequenceTimeSourcePort$1 | null);
-    /**
-     * 빌린 단조 시간 포트을 반환합니다. <br>
-     * 소유권 이전 없음.
-     *
-     * @returns {import('../core/sequenceData.js').USequenceTimeSourcePort | null} 값/사본
-     */
-    get timeSource(): USequenceTimeSourcePort$1 | null;
-    /**
-     * 수명/성공 기준을 우회하는 직접 대입을 거부합니다.
-     *
-     * @param {import('../core/sequenceData.js').USequenceSchedulerPort | null} value 거부할 대입 값
-     */
-    set scheduler(value: USequenceSchedulerPort$1 | null);
-    /**
-     * 빌린 자동 구동 포트을 반환합니다. <br>
-     * 소유권 이전 없음.
-     *
-     * @returns {import('../core/sequenceData.js').USequenceSchedulerPort | null} 값/사본
-     */
-    get scheduler(): USequenceSchedulerPort$1 | null;
-    /**
-     * 수명/성공 기준을 우회하는 직접 대입을 거부합니다.
-     *
-     * @param {function(number):void} value 거부할 대입 값
-     */
-    set onTime(value: (arg0: number) => void);
-    /**
-     * 빌린 프레임 실행 함수을 반환합니다. <br>
-     * 소유권 이전 없음.
-     *
-     * @returns {function(number):void} 값/사본
-     */
-    get onTime(): (arg0: number) => void;
-    /**
-     * 수명/성공 기준을 우회하는 직접 대입을 거부합니다.
-     *
-     * @param {import('../core/sequenceData.js').USequencePlaybackErrorReporter | null} value 거부할 대입 값
-     */
-    set reportError(value: USequencePlaybackErrorReporter | null);
-    /**
-     * 빌린 오류 수신 함수을 반환합니다. <br>
-     * 소유권 이전 없음.
-     *
-     * @returns {import('../core/sequenceData.js').USequencePlaybackErrorReporter | null} 값/사본
-     */
-    get reportError(): USequencePlaybackErrorReporter | null;
-    /**
-     * 수명/성공 기준을 우회하는 직접 대입을 거부합니다.
-     *
-     * @param {number} value 거부할 대입 값
-     */
-    set currentTime(value: number);
-    /**
-     * 마지막 성공 상대 초을 반환합니다. <br>
-     * 소유권 이전 없음.
-     *
-     * @returns {number} 값/사본
-     */
-    get currentTime(): number;
-    /**
-     * 수명/성공 기준을 우회하는 직접 대입을 거부합니다.
-     *
-     * @param {boolean} value 거부할 대입 값
-     */
-    set playing(value: boolean);
-    /**
-     * 현재 재생 의도을 반환합니다. <br>
-     * 소유권 이전 없음.
-     *
-     * @returns {boolean} 값/사본
-     */
-    get playing(): boolean;
-    /**
-     * 수명/성공 기준을 우회하는 직접 대입을 거부합니다.
-     *
-     * @param {import('../core/sequenceData.js').USequencePlaybackAnchor | null} value 거부할 대입 값
-     */
-    set anchor(value: USequencePlaybackAnchor | null);
-    /**
-     * 단조/시퀀스 기준 숫자 사본을 반환합니다. <br>
-     * 소유권 이전 없음.
-     *
-     * @returns {import('../core/sequenceData.js').USequencePlaybackAnchor | null} 값/사본
-     */
-    get anchor(): USequencePlaybackAnchor | null;
-    /**
-     * 수명/성공 기준을 우회하는 직접 대입을 거부합니다.
-     *
-     * @param {number | null} value 거부할 대입 값
-     */
-    set lastNow(value: number | null);
-    /**
-     * 마지막 성공 공급 초을 반환합니다. <br>
-     * 소유권 이전 없음.
-     *
-     * @returns {number | null} 값/사본
-     */
-    get lastNow(): number | null;
-    /**
-     * 수명/성공 기준을 우회하는 직접 대입을 거부합니다.
-     *
-     * @param {number | null} value 거부할 대입 값
-     */
-    set lastApplied(value: number | null);
-    /**
-     * 마지막 onTime 성공 상대 초을 반환합니다. <br>
-     * 소유권 이전 없음.
-     *
-     * @returns {number | null} 값/사본
-     */
-    get lastApplied(): number | null;
-    /**
-     * 수명/성공 기준을 우회하는 직접 대입을 거부합니다.
-     *
-     * @param {{ active: boolean; subscribing: boolean; hasUnsubscribe: boolean; } | null} value 거부할 대입 값
-     */
-    set subscription(value: {
-        active: boolean;
-        subscribing: boolean;
-        hasUnsubscribe: boolean;
-    } | null);
-    /**
-     * 해제 함수 없는 자기 구독 진단 사본을 반환합니다. <br>
-     * 소유권 이전 없음.
-     *
-     * @returns {{ active: boolean; subscribing: boolean; hasUnsubscribe: boolean; } | null} 값/사본
-     */
-    get subscription(): {
-        active: boolean;
-        subscribing: boolean;
-        hasUnsubscribe: boolean;
-    } | null;
-    /**
-     * 수명/성공 기준을 우회하는 직접 대입을 거부합니다.
-     *
-     * @param {Map<any, import('./sequencePlaybackRuntime.js').USequencePlaybackListener>} value 거부할 대입 값
-     */
-    set listeners(value: Map<any, USequencePlaybackListener>);
-    /**
-     * 상태 구독 목록 사본을 반환합니다. <br>
-     * 소유권 이전 없음.
-     *
-     * @returns {Map<object, import('./sequencePlaybackRuntime.js').USequencePlaybackListener>} 값/사본
-     */
-    get listeners(): Map<object, USequencePlaybackListener>;
-    /**
-     * 수명/성공 기준을 우회하는 직접 대입을 거부합니다.
-     *
-     * @param {import('../vo/sequenceDefinitionVos.js').USequencePlaybackStatus} value 거부할 대입 값
-     */
-    set status(value: USequencePlaybackStatus);
-    /**
-     * 확정된 실행 상태을 반환합니다. <br>
-     * 소유권 이전 없음.
-     *
-     * @returns {import('../vo/sequenceDefinitionVos.js').USequencePlaybackStatus} 값/사본
-     */
-    get status(): USequencePlaybackStatus;
-    /**
-     * 수명/성공 기준을 우회하는 직접 대입을 거부합니다.
-     *
-     * @param {number} value 거부할 대입 값
-     */
-    set revision(value: number);
-    /**
-     * 관측 상태 버전을 반환합니다. <br>
-     * 소유권 이전 없음.
-     *
-     * @returns {number} 값/사본
-     */
-    get revision(): number;
-    /**
-     * 수명/성공 기준을 우회하는 직접 대입을 거부합니다.
-     *
-     * @param {boolean} value 거부할 대입 값
-     */
-    set working(value: boolean);
-    /**
-     * 현재 명령/통지 실행 여부을 반환합니다. <br>
-     * 소유권 이전 없음.
-     *
-     * @returns {boolean} 값/사본
-     */
-    get working(): boolean;
-    #private;
-}
-/**
- * @typedef {function(import('../vo/sequenceDefinitionVos.js').USequencePlaybackSnapshotVo):void} USequencePlaybackListener
- * @typedef {{ timeline: import('../vo/sequenceDefinitionVos.js').USequenceTimelineVoCO | import('../vo/sequenceDefinitionVos.js').USequenceTimelineVo; onTime: function(number):void; } & Partial<{ options: import('../vo/sequenceDefinitionVos.js').USequencePlaybackOptionsVoCO | import('../vo/sequenceDefinitionVos.js').USequencePlaybackOptionsVo; timeSource: import('../core/sequenceData.js').USequenceTimeSourcePort | null; scheduler: import('../core/sequenceData.js').USequenceSchedulerPort | null; reportError: import('../core/sequenceData.js').USequencePlaybackErrorReporter | null; }>} USequencePlaybackExecutorCO
- */
-/**
- * 범용 자동 재생에서 사용하며 시퀀스 시각/배속을 계산하거나 빌린 RAF 소유자를 종료하지 않습니다.
- */
-declare class USequenceRafScheduler {
-    /**
-     * USequenceRafScheduler 클래스 생성자입니다. <br>
-     * 명시 request/cancel 한 쌍 또는 global RAF를 bind합니다.
-     *
-     * @param {import('./sequencePlaybackRuntime.js').USequenceRafSchedulerCO} [opt={}] 기본{}, RAF 두 함수 기본null, reportError 기본null
-     */
-    constructor(opt?: USequenceRafSchedulerCO);
-    /** @type {(callback:()=>void)=>unknown} */ _requestAnimationFrame: (callback: () => void) => unknown;
-    /** @type {(handle:unknown)=>void} */ _cancelAnimationFrame: (handle: unknown) => void;
-    /**
-     * @type {import('../core/sequenceData.js').USequencePlaybackErrorReporter | null}
-     */ _reportError: USequencePlaybackErrorReporter | null;
-    /**
-     * @type {Map<object, import('../core/sequenceData.js').USequenceSchedulerCallback>}
-     */ _subscriptions: Map<object, USequenceSchedulerCallback>;
-    /**
-     * @type {import('../core/sequenceData.js').USequenceRafRequest | null}
-     */ _request: USequenceRafRequest | null;
-    /** @type {number} */ _generation: number;
-    /** @type {boolean} */ _disposed: boolean;
-    /** @type {boolean} */ _working: boolean;
-    /**
-     * 자기 구독을 등록하고 첫 수신자일 때만 예약합니다. <br>
-     * 취소 실패가 남은 예약 위에 새 구독을 겹치지 않습니다.
-     *
-     * @param {import('../core/sequenceData.js').USequenceSchedulerCallback} callback 빌린 동기 무인자 수신자
-     * @returns {import('../core/sequenceData.js').USequenceSchedulerUnsubscribe} 해제
-     */
-    subscribe(callback: USequenceSchedulerCallback): USequenceSchedulerUnsubscribe;
-    /**
-     * 새 구독/늦은 callback을 차단하고 자기 예약 취소를 시도합니다. <br>
-     * 실패한 handle은 반복 dispose로 재시도합니다.
-     */
-    dispose(): void;
-    /**
-     * 자기 예약/수명 레코드의 직접 대입을 거부합니다.
-     *
-     * @param {function(function():void):unknown} value 거부할 대입 값
-     */
-    set requestAnimationFrame(value: (arg0: () => void) => unknown);
-    /**
-     * 빌린 RAF 예약 함수을 반환하고 소유권은 이전하지 않습니다.
-     *
-     * @returns {function(function():void):unknown} 값/사본
-     */
-    get requestAnimationFrame(): (arg0: () => void) => unknown;
-    /**
-     * 자기 예약/수명 레코드의 직접 대입을 거부합니다.
-     *
-     * @param {function(unknown):void} value 거부할 대입 값
-     */
-    set cancelAnimationFrame(value: (arg0: unknown) => void);
-    /**
-     * 빌린 RAF 취소 함수을 반환하고 소유권은 이전하지 않습니다.
-     *
-     * @returns {function(unknown):void} 값/사본
-     */
-    get cancelAnimationFrame(): (arg0: unknown) => void;
-    /**
-     * 자기 예약/수명 레코드의 직접 대입을 거부합니다.
-     *
-     * @param {import('../core/sequenceData.js').USequencePlaybackErrorReporter | null} value 거부할 대입 값
-     */
-    set reportError(value: USequencePlaybackErrorReporter | null);
-    /**
-     * 빌린 오류 수신 함수을 반환하고 소유권은 이전하지 않습니다.
-     *
-     * @returns {import('../core/sequenceData.js').USequencePlaybackErrorReporter | null} 값/사본
-     */
-    get reportError(): USequencePlaybackErrorReporter | null;
-    /**
-     * 자기 예약/수명 레코드의 직접 대입을 거부합니다.
-     *
-     * @param {Map<any, import('../core/sequenceData.js').USequenceSchedulerCallback>} value 거부할 대입 값
-     */
-    set subscriptions(value: Map<any, USequenceSchedulerCallback>);
-    /**
-     * 자기 구독 목록 사본을 반환하고 소유권은 이전하지 않습니다.
-     *
-     * @returns {Map<object, import('../core/sequenceData.js').USequenceSchedulerCallback>} 값/사본
-     */
-    get subscriptions(): Map<object, USequenceSchedulerCallback>;
-    /**
-     * 자기 예약/수명 레코드의 직접 대입을 거부합니다.
-     *
-     * @param {{ assigned: boolean; active: boolean; generation: number; } | null} value 거부할 대입 값
-     */
-    set request(value: {
-        assigned: boolean;
-        active: boolean;
-        generation: number;
-    } | null);
-    /**
-     * native handle 없는 예약 진단 사본을 반환하고 소유권은 이전하지 않습니다.
-     *
-     * @returns {{ assigned: boolean; active: boolean; generation: number; } | null} 값/사본
-     */
-    get request(): {
-        assigned: boolean;
-        active: boolean;
-        generation: number;
-    } | null;
-    /**
-     * 자기 예약/수명 레코드의 직접 대입을 거부합니다.
-     *
-     * @param {number} value 거부할 대입 값
-     */
-    set generation(value: number);
-    /**
-     * 자기 예약 세대을 반환하고 소유권은 이전하지 않습니다.
-     *
-     * @returns {number} 값/사본
-     */
-    get generation(): number;
-    /**
-     * 자기 예약/수명 레코드의 직접 대입을 거부합니다.
-     *
-     * @param {boolean} value 거부할 대입 값
-     */
-    set disposed(value: boolean);
-    /**
-     * 종료 상태을 반환하고 소유권은 이전하지 않습니다.
-     *
-     * @returns {boolean} 값/사본
-     */
-    get disposed(): boolean;
-    /**
-     * 자기 예약/수명 레코드의 직접 대입을 거부합니다.
-     *
-     * @param {boolean} value 거부할 대입 값
-     */
-    set working(value: boolean);
-    /**
-     * 통지 실행 상태을 반환하고 소유권은 이전하지 않습니다.
-     *
-     * @returns {boolean} 값/사본
-     */
-    get working(): boolean;
-    #private;
-}
-/**
- * @typedef {Partial<{ requestAnimationFrame: null | function(function():void):unknown; cancelAnimationFrame: null | function(unknown):void; reportError: import('../core/sequenceData.js').USequencePlaybackErrorReporter | null; }>} USequenceRafSchedulerCO
- */
-/**
- * 자동 재생의 시간 공급 포트에서 사용하며 import/생성 때 reader·Clock·RAF를 실행하지 않습니다.
- */
-declare class USequenceMonotonicTimeSource {
-    /**
-     * USequenceMonotonicTimeSource 클래스 생성자입니다. <br>
-     * 빌린 밀리초 함수를 고정하고 미지정일 때만 performance.now를 bind합니다.
-     *
-     * @param {import('./sequencePlaybackRuntime.js').USequenceMonotonicTimeSourceCO} [opt={}] 기본{}, reader 기본null, null 설정 불가, 소유권 이전/시간 읽기 없음
-     */
-    constructor(opt?: USequenceMonotonicTimeSourceCO);
-    /** @type {()=>number} */ _readMilliseconds: () => number;
-    /** @type {number|null} */ _lastSeconds: number | null;
-    /** @type {boolean} */ _working: boolean;
-    /**
-     * reader를 한 번 읽어 초로 변환하고 성공한 단조 샘플만 기록합니다. <br>
-     * 동일 값과 임의 원점을 허용합니다.
-     *
-     * @returns {number} 공급 초
-     */
-    nowSeconds(): number;
-    /**
-     * 단조 기준을 우회하는 reader 직접 교체를 거부합니다.
-     *
-     * @param {function():number} value 거부할 대입 값
-     */
-    set readMilliseconds(value: () => number);
-    /**
-     * 고정한 reader 참조를 반환하며 소유권을 이전하지 않습니다.
-     *
-     * @returns {function():number} 빌린 함수
-     */
-    get readMilliseconds(): () => number;
-    /**
-     * 시간 기준의 직접 대입을 거부합니다.
-     *
-     * @param {number | null} value 거부할 대입 값
-     */
-    set lastSeconds(value: number | null);
-    /**
-     * 마지막 성공 공급 초 또는 초기null을 반환합니다.
-     *
-     * @returns {number | null} 마지막 초
-     */
-    get lastSeconds(): number | null;
-    /**
-     * 재진입 상태의 직접 대입을 거부합니다.
-     *
-     * @param {boolean} value 거부할 대입 값
-     */
-    set working(value: boolean);
-    /**
-     * 현재 reader 실행 여부를 반환합니다.
-     *
-     * @returns {boolean} 실행 상태
-     */
-    get working(): boolean;
-}
-type USequencePlaybackListener = (arg0: USequencePlaybackSnapshotVo) => void;
-type USequencePlaybackExecutorCO = {
-    timeline: USequenceTimelineVoCO | USequenceTimelineVo;
-    onTime: (arg0: number) => void;
-} & Partial<{
-    options: USequencePlaybackOptionsVoCO | USequencePlaybackOptionsVo;
-    timeSource: USequenceTimeSourcePort$1 | null;
-    scheduler: USequenceSchedulerPort$1 | null;
-    reportError: USequencePlaybackErrorReporter | null;
-}>;
-type USequenceRafSchedulerCO = Partial<{
-    requestAnimationFrame: null | ((arg0: () => void) => unknown);
-    cancelAnimationFrame: null | ((arg0: unknown) => void);
-    reportError: USequencePlaybackErrorReporter | null;
-}>;
-type USequenceMonotonicTimeSourceCO = {
-    readMilliseconds?: (() => number) | null;
-};
-
 export { USequenceAdapterCapabilitiesVo, USequenceAssemblyExecutor, USequenceAssetVo, USequenceBookmarkVo, USequenceBoundsExecutor, USequenceChannelCompileExecutor, USequenceChannelVo, USequenceCompiledChannelsVo, USequenceConstructionConfigVo, USequenceConstructionPlanExecutor, USequenceContentVo, USequenceCoordinateVo, USequenceDefinitionValidationExecutor, USequenceDefinitionVo, USequenceDocumentReadResultVo, USequenceDocumentReader, USequenceDocumentVo, USequenceDocumentWriter, USequenceExplodeExecutor, USequenceExplodeLayoutExecutor, USequenceExplodeLayoutVo, USequenceFeatureClaimVo, USequenceFeatureVo, USequenceFrameEvaluationExecutor, USequenceFrameStateVo, USequenceFrameVo, USequenceGeOnDTCoordinateConverter, USequenceGeOnDTTilesAdapter, USequenceGroupClassificationExecutor, USequenceGroupClassificationVo, USequenceGroupEditExecutor, USequenceGroupEditVo, USequenceGroupEditor, USequenceGroupReferenceIssueVo, USequenceGroupStateVo, USequenceGroupVo, USequenceIssueVo, USequenceKeyframeVo, USequenceLegacyConversionExecutor, USequenceLoader, USequenceMeshBindingManager, USequenceMeshBindingVo, USequenceMeshPoseVo, USequenceMeshTransformExecutor, USequenceMeshTransformVo, USequenceMeshVisibilityVo, USequenceMonotonicTimeSource, USequenceMovementBoundsVo, USequenceObjectAssignmentVo, USequenceObjectFocusExecutor, USequenceObjectListConfigVo, USequenceObjectListItemVo, USequenceObjectListPanel, USequenceObjectPropertyVo, USequenceOffsetBoundsVo, USequenceOpacityPanel, USequenceOpacityStateVo, USequencePageHandler, USequencePhaseVo, USequencePlaybackDocumentVo, USequencePlaybackExecutor, USequencePlaybackHandler, USequencePlaybackOptionsVo, USequencePlaybackSnapshotVo, USequencePlaybackStateVo, USequencePlayer, USequencePlayerStateVo, USequencePlayerUiHandler, USequenceProgressionExecutor, USequenceProgressionVo, USequencePropertyFieldVo, USequencePropertyLoader, USequencePropertyPanel, USequencePropertyQueryExecutor, USequencePropertyRuleVo, USequencePropertyStatsVo, USequencePropertyValueVo, USequenceRafScheduler, USequenceReadinessVo, USequenceRuntimeManager, USequenceRuntimeRequestVo, USequenceScheduleEditExecutor, USequenceScheduleEditVo, USequenceScheduleEditor, USequenceSelectionHandler, USequenceSerializer, USequenceSessionManager, USequenceSourceVo, USequenceStateExecutor, USequenceTargetChannelBindingVo, USequenceTargetGeometryVo, USequenceTargetGroupVo, USequenceTargetManifestVo, USequenceTargetStateVo, USequenceTargetVo, USequenceThreeAdapter, USequenceThreeTransformExecutor, USequenceTileLifecycleHandler, USequenceTilesAdapter, USequenceTimeline, USequenceTimelineAdapter, USequenceTimelineVo, USequenceTrackVo, USequenceValidationExecutor, USequenceVo, UTilesPropertySelectionHandler, UTimelineView, readSequenceNowSeconds, resolveGeOnDTMeshTarget, validateLegacySequenceData, validateSequenceAdapterCapabilities, validateSequenceAdapterRequirements, validateSequenceAssetAdapterPort, validateSequenceCoordinatePort, validateSequenceFeaturePort, validateSequenceReadiness, validateSequenceResourceResolverPort, validateSequenceSchedulerPort, validateSequenceTargetGeometry, validateSequenceTargetManifest, validateSequenceTimeSourcePort };
 export type { USequenceAbortSignalPort$1 as USequenceAbortSignalPort, USequenceAdapterCapabilitiesVoCO, USequenceAdapterCapabilityName, USequenceAdapterPrepareContext$1 as USequenceAdapterPrepareContext, USequenceApplyPlan, USequenceAssemblyExecutorCO, USequenceAssetAdapterPort$1 as USequenceAssetAdapterPort, USequenceAssetVoCO, USequenceBaseVisibleResolver, USequenceBookmarkVoCO, USequenceBoundsExecutorCO, USequenceChannelCompileOptions, USequenceChannelVoCO, USequenceCompiledChannelsVoCO, USequenceConstructionConfigVoCO, USequenceConstructionPlanExecutorCO, USequenceContentVoCO, USequenceControlledProperty, USequenceCoordinatePort$1 as USequenceCoordinatePort, USequenceCoordinateVoCO, USequenceDefinitionValidationOptions, USequenceDefinitionVoCO, USequenceDocumentChildSchema, USequenceDocumentLoadOptions, USequenceDocumentReadResultVoCO, USequenceDocumentReadSnapshot, USequenceDocumentReaderCO, USequenceDocumentSchema, USequenceDocumentVoCO, USequenceDocumentWriteOptions, USequenceExplodeExecutorCO, USequenceExplodeLayoutVoCO, USequenceFeatureClaimVoCO, USequenceFeatureDefinitionValidator, USequenceFeatureFactory, USequenceFeatureFramePlan, USequenceFeaturePort, USequenceFeaturePrepareContext, USequenceFeatureVoCO, USequenceFrameEvaluationExecutorCO, USequenceFramePortInput, USequenceFrameStateVoCO, USequenceFrameVoCO, USequenceGeOnDTAppPort, USequenceGeOnDTBinding, USequenceGeOnDTBounds, USequenceGeOnDTCoordinateConverterCO, USequenceGeOnDTCoordinatePort, USequenceGeOnDTEvent, USequenceGeOnDTFragmentPort, USequenceGeOnDTHook, USequenceGeOnDTLayerPort, USequenceGeOnDTListener, USequenceGeOnDTMathPort, USequenceGeOnDTPlan, USequenceGeOnDTResolver, USequenceGeOnDTSession, USequenceGeOnDTSessionInfo, USequenceGeOnDTTilesAdapterCO, USequenceGroupApplyCallback, USequenceGroupAssignmentEntry, USequenceGroupClassificationExecutorCO, USequenceGroupClassificationOptions, USequenceGroupClassificationPlan, USequenceGroupClassificationVoCO, USequenceGroupEditExecutorCO, USequenceGroupEditVoCO, USequenceGroupEditorCO, USequenceGroupReferenceIssueVoCO, USequenceGroupRulePlan, USequenceGroupStateVoCO, USequenceGroupVoCO, USequenceIssueVoCO, USequenceKeyframeVoCO, USequenceLegacyConversionOptions, USequenceLoaderCO, USequenceMeshBindingManagerCO, USequenceMeshBindingVoCO, USequenceMeshPoseVoCO, USequenceMeshTransformExecutorCO, USequenceMeshTransformVoCO, USequenceMeshVisibilityVoCO, USequenceMovementBoundsVoCO, USequenceObjectAssignmentVoCO, USequenceObjectFocusExecutorCO, USequenceObjectListConfigVoCO, USequenceObjectListItemVoCO, USequenceObjectListPanelCO, USequenceObjectPropertyVoCO, USequenceOffsetBoundsVoCO, USequenceOpacityPanelCO, USequenceOpacityStateVoCO, USequencePageHandlerCO, USequenceParseOptions, USequencePhaseVoCO, USequencePlaybackDocumentVoCO, USequencePlaybackErrorCallback, USequencePlaybackHandlerCO, USequencePlaybackListener$1 as USequencePlaybackListener, USequencePlaybackMode, USequencePlaybackOptionsVoCO, USequencePlaybackSnapshotVoCO, USequencePlaybackStateVoCO, USequencePlaybackStatus, USequencePlayerCO, USequencePlayerPhase, USequencePlayerStateVoCO, USequencePlayerUiHandlerCO, USequencePortAsset, USequencePortCapabilities, USequencePortCoordinate, USequencePortDefinition, USequencePortFeature, USequencePortGeometry, USequencePortManifest, USequencePortReadiness, USequencePortTarget, USequencePortUnsubscribe, USequenceProgressionVoCO, USequencePropertyFieldOptions, USequencePropertyFieldVoCO, USequencePropertyIndexEntry, USequencePropertyLoadOptions, USequencePropertyLoaderCO, USequencePropertyPanelCO, USequencePropertyQueryExecutorCO, USequencePropertyRuleVoCO, USequencePropertyScopeOptions, USequencePropertyStatsVoCO, USequencePropertyValueVoCO, USequenceReadinessPolicy, USequenceReadinessVoCO, USequenceRenderPort, USequenceResolvedAssetHandle, USequenceResourceResolverPort$1 as USequenceResourceResolverPort, USequenceRuntimeManagerCO, USequenceRuntimeRequestVoCO, USequenceScheduleApplyCallback, USequenceScheduleEditExecutorCO, USequenceScheduleEditVoCO, USequenceScheduleEditorCO, USequenceScheduleRemovePhaseOptions, USequenceScheduleReplacement, USequenceSelectionCallback, USequenceSelectionHandlerCO, USequenceSelectorPort, USequenceSerializeOptions, USequenceSerializerCO, USequenceSessionAppPort, USequenceSessionListener, USequenceSessionManagerCO, USequenceSessionResources, USequenceSourceVoCO, USequenceStateExecutorCO, USequenceTargetChangeListener, USequenceTargetChannelBindingVoCO, USequenceTargetGeometryVoCO, USequenceTargetGroupVoCO, USequenceTargetManifestVoCO, USequenceTargetStatePortInput, USequenceTargetStateVoCO, USequenceTargetVoCO, USequenceThreeAdapterCO, USequenceThreeSessionInfo, USequenceTileLifecycleErrorCallback, USequenceTileLifecycleHandlerCO, USequenceTilesAdapterCO, USequenceTilesPort, USequenceTimelineAdapterCO, USequenceTimelineCO, USequenceTimelineHandlerPort, USequenceTimelineNativeState, USequenceTimelineSubscription, USequenceTimelineVoCO, USequenceTrackVoCO, USequenceUiApplyOptions, USequenceUiComponent, USequenceUiControls, USequenceUiDocumentPort, USequenceUiPlayerPort, USequenceUiTextOptions, USequenceUiTimeline, USequenceValidationTrackEntry, USequenceVoCO, USequenceWorldMathPort, UTilesPropertySelectionHandlerCO };
 
@@ -19911,6 +19911,6 @@ export type { USequenceUiCleanup };
 export type { USequenceUiConfig };
 export type { USequenceUiOperation };
 export type { USequenceUiProperty };
-export type {UTimelineAxisVo, UTimelineCapabilitiesVo, UTimelineStateVo} from "../../types/extensions/BSwjxfuO.js";
-export type * from "../../types/extensions/BSwjxfuO.js";
-export type * from "../../types/extensions/Cz-zFqUa.js";
+export type {UTimelineAxisVo, UTimelineStateVo} from "../../types/extensions/zPpP5OYU.js";
+export type * from "../../types/extensions/zPpP5OYU.js";
+export type * from "../../types/extensions/D4IBE5_A.js";

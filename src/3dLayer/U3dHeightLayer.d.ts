@@ -1,35 +1,48 @@
 // 참조용 타입 선언입니다. 실행 시에는 dist/GeOnDT.modules.js에서 import하십시오.
 import * as three from "../../dist/types/three/build/three.module.js";
-import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, ShaderMaterial, Mesh, Quaternion, Frustum, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, Matrix4, EventDispatcher, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
+import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, Mesh, Quaternion, Frustum, EventDispatcher, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, ShaderMaterial, Matrix4, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
 import * as three_examples_jsm_lines_LineSegments2_js from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import { LineSegments2 } from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import GUI from "../../dist/types/three/examples/jsm/libs/lil-gui.module.min.js";
 import * as three_examples_jsm_math_ConvexHull_js from "../../dist/types/three/examples/jsm/math/ConvexHull.js";
 import * as three_examples_jsm_lines_LineSegmentsGeometry_js from "../../dist/types/three/examples/jsm/lines/LineSegmentsGeometry.js";
 import type { U3dLayer, U3dLayerCO } from "./U3dLayer.js";
+import type { CustomLand } from "../analy/CustomLand.js";
 import type { UCache } from "../core/UCache.js";
+import type { UHeightSurfaceSamples, UTerrainBounds, UTerrainEditRecord, UTerrainRectanglesRegion } from "../core/height/UTerrainEditor.js";
+import type { UTerrainNormalSource } from "../core/height/UTerrainNormalUpdater.js";
 import type { UPlaneBufferGeometry } from "../geometry/UPlaneBufferGeometry.js";
 import type { U3dQuadTile } from "../quadtree/U3dQuadTile.js";
 
 /**
  * ~extends import('@U3dLayer').U3dLayer <br>
  *
- * 타일 고도 적용과 부모 타일 대체 처리를 제공하는 기반 레이어입니다.
+ * 타일 고도 적용과 부모 타일 대체 처리를 제공하는 기반 레이어입니다. <br>
+ * 표본 복원·병합과 커스텀 편집 후 공간 경계를 확정하여 하위 고도 레이어의 타일 메시에 연결합니다. <br>
+ * 같은 실제 타일의 격자를 공동 사용하고 최종 격자 반환은 타일의 종료 정리에 맡깁니다.
  *
  * @group 3dLayer
  * @extends {U3dLayer}
  */
 declare class U3dHeightLayer extends U3dLayer {
     /**
-     *  @type {import('@union3d/geometry/UPlaneBufferGeometry').UPlaneBufferGeometry | undefined}
+     * 고도 레이어의 정적 지형 지오메트리 참조를 보관하는 슬롯입니다. <br>
+     * 초기값은 undefined이며 현재 고도 레이어 구현에서는 이 값을 읽거나 사용하지 않습니다.
      *
-     *  @ignore
+     * @name U3dHeightLayer.g_taskProcessor
+     * @static
+     *
+     * @type {import('@union3d/geometry/UPlaneBufferGeometry').UPlaneBufferGeometry | undefined}
      */
     static g_taskProcessor: UPlaneBufferGeometry | undefined;
     /**
-     * @type {Map<string, import('@union3d/geometry/UPlaneBufferGeometry').UPlaneBufferGeometry>}
+     * 원래 타일 키별로 공유 지형 지오메트리(terrain geometry)를 보관하는 Map입니다. <br>
+     * Map과 지오메트리는 같은 참조로 공유하며 항목 제거만으로 지오메트리를 처분하지 않습니다.
      *
-     *  @ignore
+     * @name U3dHeightLayer.terrains
+     * @static
+     *
+     * @type {Map<string, import('@union3d/geometry/UPlaneBufferGeometry').UPlaneBufferGeometry>}
      */
     static terrains: Map<string, UPlaneBufferGeometry>;
     /**
@@ -40,26 +53,48 @@ declare class U3dHeightLayer extends U3dLayer {
      */
     static getTerrains(key: string): undefined | UPlaneBufferGeometry;
     /**
-     * 해당 처리 경로에만 공유 지형 geometry를 등록합니다.
+     * 기존 정적 키 조회용 격자를 등록합니다. 타일 경로에서 처음 조회할 때까지 자원 수명은 호출자가 관리합니다.
      *
      * @param {string} key 원래 타일 키 문자열입니다.
      * @param {import('@union3d/geometry/UPlaneBufferGeometry').UPlaneBufferGeometry} value 캐시에서 공유할 지오메트리
      */
     static setTerrains(key: string, value: UPlaneBufferGeometry): void;
     /**
-     * 해당 처리 경로의 geometry 참조만 제거합니다. <br>
-     * 실제 해제는 호출자가 담당합니다.
+     * 기존 정적 키 조회용 참조만 제거합니다. <br>
+     * 타일에 귀속된 공동 격자의 최종 반환 예약은 유지합니다.
      *
      * @param {string} key 원래 타일 키 문자열입니다.
      */
     static deleteTerrains(key: string): void;
     /**
-     * 해당 처리 경로에 원래 타일 키가 등록되어 있는지 확인합니다.
+     * 기존 정적 조회 저장소에 원래 타일 키가 등록되어 있는지 확인합니다.
      *
      * @param {string} key 원래 타일 키 문자열입니다.
      * @returns {boolean}
      */
     static hasTerrains(key: string): boolean;
+    /**
+     * 같은 실제 타일을 사용하는 고도 레이어들의 공동 격자를 조회합니다.
+     * 소유자가 없는 기존 정적 등록은 이 타일에 한 번 귀속합니다.
+     *
+     * @param {import('@U3dQuadTile').U3dQuadTile} tile 조회할 실제 타일입니다.
+     * @returns {import('@union3d/geometry/UPlaneBufferGeometry').UPlaneBufferGeometry | undefined} 타일의 공동 격자이며 없으면 undefined입니다.
+     *
+     * @ignore
+     */
+    static _getTerrainForTile(tile: U3dQuadTile): UPlaneBufferGeometry | undefined;
+    /**
+     * 공동 격자를 실제 타일에 귀속하고 타일의 최종 자원 정리에서 한 번 반환합니다.
+     * 정적 키 조회는 호환용으로 유지하며 같은 키의 다른 타일 등록을 해제하지 않습니다.
+     *
+     * @param {import('@U3dQuadTile').U3dQuadTile} tile 격자의 수명을 소유할 타일입니다. 해제된 타일은 허용하지 않습니다.
+     * @param {import('@union3d/geometry/UPlaneBufferGeometry').UPlaneBufferGeometry} geometry 타일에 소유권을 이전할 격자입니다. 다른 타일 소유 격자는 허용하지 않습니다.
+     *
+     * @throws {Error} 타일이 해제되었거나 기존 소유권과 충돌하면 발생합니다.
+     *
+     * @ignore
+     */
+    static _setTerrainForTile(tile: U3dQuadTile, geometry: UPlaneBufferGeometry): void;
     /**
      * 고도 레이어의 식별자, 부모 타일 대체 레벨과 헤더 캐시를 초기화합니다.
      *
@@ -152,6 +187,7 @@ declare class U3dHeightLayer extends U3dLayer {
      * 현재 지도 컨트롤러가 지형 충돌을 사용 중이면 모든 타일 배율을 반영한 뒤 현재 카메라 위치의 충돌 높이도 다시 계산합니다.
      *
      * @param {number | null | undefined} [scale=1.0] 지형 타일 메시의 Z축에 설정할 배율, 생략하거나 undefined·null이면 1.0이며 0.1 미만은 0.1로 보정됨
+     *
      * @throws {TypeError} scale이 문자열일 때 발생합니다.
      */
     setHeightScale(scale?: number | null | undefined): void;
@@ -188,9 +224,18 @@ declare class U3dHeightLayer extends U3dLayer {
      *
      * @param {U3dHeightUserTileInfoOption} _tile 고도를 다시 적용할 타일을 지정하는 정보
      * @param {string} [skey] 보관된 고도를 찾을 키, 생략하면 _tile의 x·y·level로 만든 키
-     * @returns {boolean} 고도를 다시 적용했으면 true, 필요한 자료를 찾지 못했으면 false
+     * @returns {boolean} 원본 고도를 동기로 다시 적용했으면 true, 자료가 없거나 공통 편집 표면의 갱신을 예약했으면 false
      */
     updateHeightByUser(_tile: U3dHeightUserTileInfoOption, skey?: string): boolean;
+    /**
+     * 직전 편집까지 반영한 타일에 새 평탄 사각 편집만 추가합니다. <br>
+     * 원본·격자·적용 순서가 달라졌으면 변경 없이 false를 반환하여 원본 복원을 요청합니다.
+     *
+     * @param {U3dHeightUserTileInfoOption} info 다시 적용할 타일 정보
+     * @param {import('@union3d/analy/CustomLand').CustomLand} customLand 마지막 순서로 추가한 편집
+     * @returns {boolean} 증분 반영 완료 여부
+     */
+    _tryApplyFlatEditAddition(info: U3dHeightUserTileInfoOption, customLand: CustomLand): boolean;
     /**
      * 타일 키로 등록된 공유 지형 지오메트리를 타일 메시에 연결하고 고도 적용이 끝난 상태로 표시합니다. <br>
      * 연결하는 메시에는 현재 지형 높이 배율을 함께 적용합니다. <br>
@@ -208,6 +253,32 @@ declare class U3dHeightLayer extends U3dLayer {
      */
     updateGeometryWidthBoxList(geometry: UPlaneBufferGeometry, tile: U3dQuadTile): void;
     /**
+     * 준비된 편집 표면을 공유 타일 격자에 기록합니다. 비동기 준비는 앱에서 먼저 끝냅니다.
+     * 물리 높이는 정점의 월드 Y에서 렌더 좌표로 환산하며 기존 UV와 인덱스를 유지합니다.
+     * 편집된 경계는 같은 XY의 스커트에도 높이와 선택 표시를 적용합니다.
+     *
+     * @param {import('@U3dQuadTile').U3dQuadTile} tile 출력 타일
+     * @param {Array<number>} indices 조회점에 대응하는 정점 인덱스
+     * @param {UHeightSurfaceSamples} samples 준비된 물리 높이와 선택 표시
+     * @param {Array<UTerrainEditRecord>} records 타일 주변 공간 검색으로 고른 현재 편집 기록
+     * @param {function(UTerrainRectanglesRegion, UTerrainBounds):ReadonlyArray<UTerrainBounds>} [getRectangleCandidates] 타일 범위의 사각형 후보 조회
+     * @param {Float32Array} [localHeights] indices 순서로 준비한 표시 격자의 Z 좌표
+     * @returns {boolean} 높이·선택·법선 또는 공유 상태가 달라져 메시를 다시 연결해야 하는지 여부
+     * @ignore
+     */
+    _applyTerrainSurface(tile: U3dQuadTile, indices: Array<number>, samples: UHeightSurfaceSamples, records: Array<UTerrainEditRecord>, getRectangleCandidates?: (arg0: UTerrainRectanglesRegion, arg1: UTerrainBounds) => ReadonlyArray<UTerrainBounds>, localHeights?: Float32Array): boolean;
+    /**
+     * 새 사각형에 들어오는 정점만 이미 표시 중인 고도 격자에 즉시 덮어씁니다.
+     * 적용 순서가 가장 뒤인 새 높이 지정 편집을 호출자가 전달합니다.
+     *
+     * @param {import('@U3dQuadTile').U3dQuadTile} tile 출력 타일
+     * @param {ReadonlyArray<UTerrainBounds>} rectangles 이번에 추가하는 사각형
+     * @param {UTerrainEditRecord} record 편집 식별자와 목표 높이의 출처
+     * @returns {boolean} 처리했으면 true, 기준 표면 경로가 필요하면 false
+     * @ignore
+     */
+    _applyTerrainRectanglePreview(tile: U3dQuadTile, rectangles: ReadonlyArray<UTerrainBounds>, record: UTerrainEditRecord): boolean;
+    /**
      * 하위 클래스가 타일 고도를 만들기 전에 공통 선행 조건을 검사합니다. <br>
      * 검사만 수행하며 고도를 직접 만들지는 않습니다. <br>
      * 조건을 만족하지 못하면 필요한 경우 타일 작업 상태를 초기화하고 opt.work에 실패 사유를 전달합니다.
@@ -220,18 +291,29 @@ declare class U3dHeightLayer extends U3dLayer {
      */
     override createHeight(tile: U3dQuadTile, opt?: U3dHeightWorkOption): boolean | Promise<boolean>;
     /**
-     * 두 고도 버퍼 간 차이가 임계값 초과 시 앞 버퍼 값으로 교체하는 함수
+     * 두 DEM 고도 값의 차이가 2500을 초과하면 앞 값을 선택하고 경고를 출력합니다. <br>
+     * 디버그 모드에서는 뒤 값의 위치를 표시하는 POI도 앱에 추가합니다.
      *
-     * @param {number} frontBuf 앞 버퍼 고도 값
-     * @param {number} backBuf 뒤 버퍼 고도 값
-     * @param {import('@U3dQuadTile').U3dQuadTile} tile 대상 타일
-     * @param {number} x x 인덱스
-     * @param {number} y y 인덱스
-     * @returns {number} 교체된 버퍼 값
+     * @param {number} frontBuf 비교 기준인 앞 고도 값
+     * @param {number} backBuf 차이가 2500 이하일 때 사용할 뒤 고도 값
+     * @param {import('@U3dQuadTile').U3dQuadTile} tile 경고의 타일 식별자와 디버그 표시 위치를 제공하는 타일
+     * @param {number} x 디버그 표시 위치를 계산할 가로 표본 인덱스(0 기반)
+     * @param {number} y 디버그 표시 위치를 계산할 세로 표본 인덱스(0 기반)
+     * @returns {number} 두 값의 절대 차이가 2500을 초과하면 frontBuf, 그 외에는 backBuf
+     */
+    checkDEMBufValidation(frontBuf: number, backBuf: number, tile: U3dQuadTile, x: number, y: number): number;
+    /**
+     * 고도 원본과 함께 제공된 표면 방향이 있으면 하위 레이어가 연결합니다.
+     * 기본 레이어와 파생 고도는 원본 방향 없이 기존 법선 계산 정책을 따릅니다.
+     *
+     * @param {ArrayLike<number>} ioBuf 실제 적용한 표본 배열
+     * @param {U3dHeightTileHeader | undefined} header 고도 복원에 사용한 정보
+     * @returns {UTerrainNormalSource | undefined} 현재 고도와 일치하는 방향 조회기 또는 undefined
      *
      * @ignore
      */
-    checkDEMBufValidation(frontBuf: number, backBuf: number, tile: U3dQuadTile, x: number, y: number): number;
+    _getSurfaceNormalSource(ioBuf: ArrayLike<number>, header: U3dHeightTileHeader | undefined): UTerrainNormalSource | undefined;
+    #private;
 }
 
 /**
@@ -389,4 +471,91 @@ declare class U3dHeightLayer extends U3dLayer {
         merged: boolean;
     };
 
-export type { U3dHeightLayer, U3dHeightLayerCO, U3dHeightLayerCO_Content, U3dHeightSampleResult, U3dHeightSampleState, U3dHeightTileHeader, U3dHeightUserTileInfoOption, U3dHeightWorkOption };
+/**
+     * 전체 재적용 또는 증분 추가를 마친 공유 격자의 비교 상태입니다. <br>
+     * 레이어가 격자를 약한 키로 보관하며 격자 해제 또는 다음 반영 시 교체합니다.
+     */
+    type U3dHeightEditAppliedState = {
+        /**
+         * 상태를 반영한 타일
+         */
+        tile: U3dQuadTile;
+        /**
+         * 반영한 편집 등록 상태 식별자
+         */
+        revision: object;
+        /**
+         * 원본 고도 표본 참조
+         */
+        samples: ArrayLike<number>;
+        /**
+         * 원본 고도 헤더 참조
+         */
+        header: U3dHeightTileHeader | undefined;
+        /**
+         * 반영한 정점 속성
+         */
+        position: three.BufferAttribute;
+        /**
+         * 반영한 정점 배열 참조
+         */
+        positions: ArrayLike<number>;
+        /**
+         * 반영 완료 시점의 정점 변경 번호
+         */
+        positionVersion: number;
+        /**
+         * 스커트 설정
+         */
+        skirt: boolean | undefined;
+        /**
+         * 원본 표본 가로 크기
+         */
+        width: number | undefined;
+        /**
+         * 원본 표본 세로 크기
+         */
+        height: number | undefined;
+        /**
+         * 원본 표본의 기본 배율
+         */
+        dataScale: number | undefined;
+        /**
+         * 원본 표본의 기본 오프셋
+         */
+        dataOffset: number | undefined;
+        /**
+         * 스커트 기본 고도
+         */
+        defaultHeight: number | undefined;
+        /**
+         * 타일 X축 축척
+         */
+        scaleX: number;
+        /**
+         * 타일 Y축 축척
+         */
+        scaleY: number;
+        /**
+         * 격자 X축 오프셋
+         */
+        offsetX: number;
+        /**
+         * 격자 Y축 오프셋
+         */
+        offsetY: number;
+        /**
+         * 반영한 헤더 배율
+         */
+        headerScale: number | undefined;
+        /**
+         * 반영한 헤더 오프셋
+         */
+        headerOffset: number | undefined;
+        /**
+         * 반영한 헤더의 자료 없음 값
+         */
+        headerNoData: number | undefined;
+    };
+
+export type { U3dHeightEditAppliedState, U3dHeightLayer, U3dHeightLayerCO, U3dHeightLayerCO_Content, U3dHeightSampleResult, U3dHeightSampleState, U3dHeightTileHeader, U3dHeightUserTileInfoOption, U3dHeightWorkOption };

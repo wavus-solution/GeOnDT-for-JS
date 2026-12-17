@@ -1,6 +1,6 @@
 // 참조용 타입 선언입니다. 실행 시에는 dist/GeOnDT.modules.js에서 import하십시오.
 import * as three from "../../dist/types/three/build/three.module.js";
-import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, ShaderMaterial, Mesh, Quaternion, Frustum, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, Matrix4, EventDispatcher, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
+import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, Mesh, Quaternion, Frustum, EventDispatcher, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, ShaderMaterial, Matrix4, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
 import * as three_examples_jsm_lines_LineSegments2_js from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import { LineSegments2 } from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import GUI from "../../dist/types/three/examples/jsm/libs/lil-gui.module.min.js";
@@ -12,6 +12,7 @@ import type { DispatchInputEvent, Listeners } from "../core/UEventDispatcher.js"
 import type { UBufferGeometry } from "../core/geometry/UBufferGeometry.js";
 import type { U3dMouseEvent } from "../event/U3dMouseEvent.js";
 import type { U3dDepthOffsetFunction, U3dGeometry, U3dGeometryCO, U3dGeometryStyleParam, U3dOutlineCO } from "./U3dGeometry.js";
+import type { U3dOutline, UGeometryOutlineTarget } from "./U3dOutline.js";
 import type { U3dSphere } from "./U3dSphere.js";
 import type { UExtrudeGeometry } from "./UExtrudeGeometry.js";
 import type { UMeta } from "../meta/UMeta.js";
@@ -22,6 +23,7 @@ import type { EventCallBack, GeoPositionVector3, KeyValue, WorldPositionVector3 
 /** subExtends/subSuper의 실제 멤버 선택을 반영한 빌드 전용 선언입니다. */
 interface GeOnDTMixedInstance_U3dPathGeometry {
 "outline": boolean;
+"_outlineController": U3dOutline;
 "name": any;
 "color": three.ColorRepresentation;
 "opacity": number;
@@ -58,6 +60,7 @@ readonly "type": string;
 "setGeometry"(geometry: three.BufferGeometry<three.NormalBufferAttributes, three.BufferGeometryEventMap>): void;
 "getPositions"(): GeoPositionVector3[];
 "addPosition"(x: number | three.Vector3, y?: number | undefined, z?: number | undefined): void;
+"_createOutline"(geometry: three.BufferGeometry<three.NormalBufferAttributes, three.BufferGeometryEventMap>, material: three.Material<three.MaterialEventMap> | undefined, targetMesh: UGeometryOutlineTarget): three.Mesh<three.BufferGeometry<three.NormalBufferAttributes, three.BufferGeometryEventMap>, three.Material<three.MaterialEventMap> | three.Material<three.MaterialEventMap>[], three.Object3DEventMap> | undefined;
 "setLineColor"(lineColor: three.ColorRepresentation): void;
 "getLineColor"(): three.ColorRepresentation;
 "setOutline"(outline: boolean): void;
@@ -81,6 +84,8 @@ readonly "type": string;
 "getLineOpacity"(): number;
 "setOutlineTension"(tension: number): void;
 "getOutlineTension"(): number;
+"_getOutlineWorldWidth"(): number;
+"_getOutlineRenderWidth"(): number;
 "addWorldPosition"(x: number, y: number, z: number): void;
 "setPosition"(x: number | three.Vector3, y?: number | undefined, z?: number | undefined): void;
 "setHeightOffset"(z?: number | undefined): void;
@@ -680,6 +685,16 @@ declare class U3dPathGeometry extends U3dPathGeometry_base {
     override setOutlineType(type: "meter" | "pixel"): void;
     /** @override @param {number} width 외곽선 두께 */
     override setLineWidth(width: number): void;
+    /**
+     * 엔진 내부 외곽선 생성에 사용할 경로 월드 좌표계의 두께를 반환합니다.
+     *
+     * @override
+     *
+     * @returns {number} 경로 월드 좌표에 맞춘 미터 두께
+     *
+     * @ignore
+     */
+    override _getOutlineWorldWidth(): number;
     /**
      * 경로 속성을 일괄 변경합니다. <br>
      * 지정하지 않은 항목은 현재 값을 유지합니다. <br>

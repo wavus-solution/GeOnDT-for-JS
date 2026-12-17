@@ -149,10 +149,11 @@ dependencies: []
 
 - Cylinder·Box·Circle·Sphere·Pipe·UserGeometry·Loft·경로·단층 도형은 선택 도형 설정의 `외곽선 여부`로 테두리를 켜고 끕니다. Point와 Line은 별도 외곽선을 만들지 않습니다.
 - 외곽선을 지원하는 9종 모두 기본으로 외곽선이 켜져 있고 두께를 조절할 수 있습니다. 초기 공전 도형의 박스·구·원·파이프에도 외곽선이 켜져 있습니다.
+- 외곽선 두께·투명도와 코너 둥글기는 슬라이더로 조절하며 현재 값을 함께 표시합니다. 드래그하는 동안 선택 도형에 바로 반영됩니다. 두께 슬라이더는 미터 단위에서 0.01~5m를 0.01m씩, 픽셀 단위에서 1~60px를 1px씩 조절합니다.
 - 공식 옵션은 `outline`·`outlineType`·`lineColor`·`lineWidth`·`lineOpacity`입니다. 표시 여부는 `setOutline`·`getOutline`, 단위는 `setOutlineType`·`getOutlineType`, 스타일은 `setLineColor`·`getLineColor`, `setLineWidth`·`getLineWidth`, `setLineOpacity`·`getLineOpacity`로 변경·조회합니다.
 - 예전 `useline`·`useLine`·`edge`와 `outlineWidth`·`outlineOpacity`는 호환 처리하면서 공식 이름으로 변경하라는 콘솔 경고를 표시합니다. JSON 저장 결과에는 공식 이름만 담깁니다.
-- 예제의 기본 외곽선은 `outlineType: 'meter'`, `lineWidth: 0.3`으로 0.3m입니다. 줌 아웃하거나 카메라를 멀리 이동하면 도형과 함께 가늘어집니다. `외곽선 단위`를 픽셀로 바꾸거나 `setParam({outlineType: 'pixel', lineWidth: 2})`를 호출하면 화면에서 2px 두께를 유지합니다. 단위만 바꾸면 기존 두께 숫자는 유지되며 자동 환산하지 않습니다.
-- 박스·사용자 도형·Loft를 선택하면 `스타일 → 외곽선`의 `코너 둥글기` 슬라이더로 `outlineTension`을 0~1 사이에서 조절합니다. 0은 각진 연결, 1은 둥근 연결이며 드래그 중 바로 반영됩니다. JSON 설정과도 값을 동기화합니다.
+- 예제의 기본 외곽선은 `outlineType: 'meter'`, `lineWidth: 0.3`으로 0.3m입니다. 줌 아웃하거나 카메라를 멀리 이동하면 도형과 함께 가늘어집니다. `외곽선 단위`를 픽셀로 바꾸거나 `setParam({outlineType: 'pixel', lineWidth: 2})`를 호출하면 화면에서 2px 두께를 유지합니다. 단위만 바꾸면 기존 두께 숫자를 자동 환산하지 않으며, 예제 UI에서 단위를 전환할 때 선택한 단위의 슬라이더 범위와 간격에 맞게 값을 보정합니다.
+- 박스·사용자 도형·Loft의 `스타일 → 외곽선 → 코너 둥글기`에서 `outlineTension`을 0~1로 조절합니다. 0은 각진 연결, 1은 기존 둥근 연결이며 중간 값으로 둥글기를 조절합니다. `setOutlineTension(0.5)` 또는 `setParam({outlineTension: 0.5})`도 사용할 수 있습니다. 미터·픽셀 모두 반영하고 직선 구간의 선폭·본체 형상은 유지합니다. 부분 원호·저분할 원통의 고정 모서리도 같은 기준을 사용하며, 매끄러운 원둘레·움직이는 접선과 원판·구·파이프의 곡면 실루엣은 유지합니다.
 - `외곽선 투명도`는 본체와 독립된 `lineOpacity`이며 기본값은 1입니다. `setLineOpacity`·`getLineOpacity`로 변경·조회하고 본체 `opacity`를 바꾸거나 외곽선을 다시 켜도 값을 유지합니다.
 
 - 메인 `vector` 레이어와 초기 공전 도형용 `subVectorLayer`를 만들어 지도에 추가합니다.

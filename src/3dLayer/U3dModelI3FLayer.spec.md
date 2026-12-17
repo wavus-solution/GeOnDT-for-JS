@@ -214,6 +214,7 @@ U3dModelI3FLayer extends U3dModelLayer 클래스 정의
             UDrawArg — 카메라와 루트 가시성; 함수: {getCameraPosition(), intersectsSphere()}
             UCheckTime — 갱신 간격; 함수: {isUpdate(), updateTime()}
         동작:
+            앱의 갱신 중지 중에도 삭제 대기 자원 정리는 유지하고, 새 선택·현재 타일 교체는 보류하며 _change=true로 같은 위치의 재개 선택을 남긴다.
             typeDeleteMesh가 default이면 선택된 전역 또는 인스턴스 삭제 배열이 비어 있지 않을 때 끝 항목 하나를 꺼내 해제한다.
             _disposed가 truthy이거나 initialized·_rootItem·drawArg·_rBush 중 falsy가 있으면 종료한다.
             루트 Sphere가 truthy이고 this._drawArg의 구 교차 결과가 false이면 현재 #processItems를 모두 삭제 처리한 뒤 배열 길이를 0으로 만들고 _change=true로 정하여 종료한다. 화면 안으로 복귀하면 위치가 같아도 다음 시간 검사에서 다시 검색할 수 있다.

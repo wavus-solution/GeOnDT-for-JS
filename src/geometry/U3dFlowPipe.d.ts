@@ -1,6 +1,6 @@
 // 참조용 타입 선언입니다. 실행 시에는 dist/GeOnDT.modules.js에서 import하십시오.
 import * as three from "../../dist/types/three/build/three.module.js";
-import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, ShaderMaterial, Mesh, Quaternion, Frustum, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, Matrix4, EventDispatcher, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
+import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, Mesh, Quaternion, Frustum, EventDispatcher, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, ShaderMaterial, Matrix4, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
 import * as three_examples_jsm_lines_LineSegments2_js from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import { LineSegments2 } from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import GUI from "../../dist/types/three/examples/jsm/libs/lil-gui.module.min.js";
@@ -12,6 +12,7 @@ import type { UFlowAnimation } from "../analy/UFlowAnimation.js";
 import type { UDrawArg } from "../core/UDrawArg.js";
 import type { DispatchInputEvent, Listeners } from "../core/UEventDispatcher.js";
 import type { U3dDepthOffsetFunction } from "./U3dGeometry.js";
+import type { U3dOutline, UGeometryOutlineTarget } from "./U3dOutline.js";
 import type { U3dPipe, U3dPipeCO, U3dPipeEMI, U3dPipeParam } from "./U3dPipe.js";
 import type { UMeta } from "../meta/UMeta.js";
 import type { U3dQuadTile } from "../quadtree/U3dQuadTile.js";
@@ -30,10 +31,12 @@ interface GeOnDTMixedInstance_U3dFlowPipe {
 "material": any;
 "updateVertex"(rebuild?: boolean | undefined): void;
 "geometry": three.BufferGeometry<three.NormalBufferAttributes, three.BufferGeometryEventMap>;
+"_createOutline"(geometry: three.BufferGeometry<three.NormalBufferAttributes, three.BufferGeometryEventMap>, material: three.Material<three.MaterialEventMap> | undefined, targetMesh: UGeometryOutlineTarget): three.Mesh<three.BufferGeometry<three.NormalBufferAttributes, three.BufferGeometryEventMap>, three.Material<three.MaterialEventMap> | three.Material<three.MaterialEventMap>[], three.Object3DEventMap> | undefined;
 "setMaterial"(): void;
 "setParam"(param?: U3dPipeCO | undefined): void;
 "getParam"(): U3dPipeParam;
 "outline": boolean;
+"_outlineController": U3dOutline;
 "name": any;
 "color": three.ColorRepresentation;
 "opacity": number;
@@ -91,6 +94,8 @@ readonly "type": string;
 "getLineOpacity"(): number;
 "setOutlineTension"(tension: number): void;
 "getOutlineTension"(): number;
+"_getOutlineWorldWidth"(): number;
+"_getOutlineRenderWidth"(): number;
 "addWorldPosition"(x: number, y: number, z: number): void;
 "setPosition"(x: number | three.Vector3, y?: number | undefined, z?: number | undefined): void;
 "setHeightOffset"(z?: number | undefined): void;
@@ -579,6 +584,14 @@ declare class U3dFlowPipe extends U3dFlowPipe_base {
         type: string;
     }): void;
     /**
+     * 레이어가 바뀌면 이전 앱에 등록한 미리보기 렌더 요청을 해제합니다.
+     *
+     * @param {import('@U3dLayer').U3dLayer | undefined} layer 이 도형을 등록한 레이어 <br>
+     * @override
+     * @ignore
+     */
+    override setLayer(layer: U3dLayer | undefined): void;
+    /**
      * 흐름 파이프의 현재 속성을 한 객체에 담아 돌려줍니다. <br>
      * 도형 공통 속성과 파이프 속성(`U3dPipe.getParam`)에 흐름 설정(타입·속도·스타일)과 경로 좌표를 더해 담습니다. <br>
      * 각 항목의 의미는 {@link U3dFlowPipeParam}에 있습니다. <br>
@@ -624,6 +637,18 @@ declare class U3dFlowPipe extends U3dFlowPipe_base {
      * @param {number} [opacity] 파이프 몸통의 불투명도 (0~1). 0으로 두면 몸통이 감춰져 흐르는 부분만 보입니다 <br>
      */
     setBaseColor(color: three.ColorRepresentation, opacity?: number): void;
+    /**
+     * 기존 파이프의 흐름 표현, 속도, 스타일을 갱신합니다. <br>
+     * 생략한 값은 유지하며 경로, 몸통 색·불투명도, 재생기의 경과 시간은 그대로 사용합니다. <br>
+     * 속도는 양수, 띠 및 둘레 반복 수는 1 이상의 정수입니다. 불투명도와 부드러움은 0~1 범위입니다. <br>
+     * 띠 길이와 화살표 너비는 양수, 띠 간격은 0 이상으로 지정합니다. <br>
+     *
+     * @param {Pick<U3dFlowPipeCO, 'flowType' | 'flowSpeed' | 'flowStyle'>} [options={}] 적용할 흐름 설정 <br>
+     * @throws {TypeError} 설정값의 타입이 잘못된 경우 <br>
+     * @throws {RangeError} 지원하지 않는 표현 방식이나 범위 밖의 숫자 값인 경우 <br>
+     * @throws {Error} 사용할 수 있는 흐름 재질이 없는 경우 <br>
+     */
+    setFlowOptions(options?: Pick<U3dFlowPipeCO, "flowType" | "flowSpeed" | "flowStyle">): void;
     /**
      * 흐름을 보여주는 방식을 다른 타입으로 바꿉니다. <br>
      * 타입마다 셰이더가 달라 재질을 새로 만들며, 색·투명도·띠 크기 같은 현재 값은 새 재질로 그대로 옮겨집니다. <br>
@@ -783,7 +808,7 @@ declare class U3dFlowPipe extends U3dFlowPipe_base {
     /**
      * 띄워 둔 미리보기 파이프를 감춥니다. <br>
      * 경로를 그리다가 좌표를 확정하거나 그리기를 그만둘 때 사용합니다. <br>
-     * 미리보기 좌표를 비우고 감추기만 하며 객체는 남겨 두므로 다음 `previewPipe` 호출에서 다시 사용됩니다. <br>
+     * WORK 요청을 중단하고 미리보기 좌표를 비워 숨깁니다. 미리보기 객체는 다음 `previewPipe` 호출에서 다시 사용합니다. <br>
      */
     endPreviewPipe(): void;
     /**
@@ -792,6 +817,7 @@ declare class U3dFlowPipe extends U3dFlowPipe_base {
      * 경로에 좌표가 하나도 없으면 이을 구간이 없어 미리보기가 그려지지 않습니다. <br>
      *
      * 이 도형이 레이어에 올라간 뒤부터 동작합니다. <br>
+     * 미리보기 구간이 표시되는 동안에는 렌더 프레임마다 WORK 상태를 20프레임씩 갱신합니다. <br>
      * 미리보기를 지울 때는 `endPreviewPipe`를 사용합니다. <br>
      *
      * @param {number} x 미리보기가 끝날 지점의 월드 좌표(EPSG:3857) X 값 <br>
@@ -854,10 +880,11 @@ declare class U3dFlowPipe extends U3dFlowPipe_base {
      * @param {FlowUniforms} uniforms
      * @param {number} timeSec
      * @param {number} progress
+     * @param {boolean} [ended=false] 이번 회차의 종료 위치 도달 여부
      *
      * @ignore
      */
-    checkSectionHit(uniforms: FlowUniforms, timeSec: number, progress: number): void;
+    checkSectionHit(uniforms: FlowUniforms, timeSec: number, progress: number, ended?: boolean): void;
     /**
      * 지정한 지점이 파이프 경로의 어디쯤인지를 0~1 비율로 알려줍니다. <br>
      * 파이프를 클릭한 자리가 전체의 몇 %인지 계산하거나, 그 값을 구간 강조의 시작·끝으로 넘길 때 사용합니다. <br>
@@ -879,6 +906,7 @@ declare class U3dFlowPipe extends U3dFlowPipe_base {
      * @ignore
      */
     removeInvalidPoints(minDistance?: number): Array<three.Vector3>;
+    #private;
 }
 
 /**
@@ -908,11 +936,11 @@ declare class U3dFlowPipe extends U3dFlowPipe_base {
          */
         bandGap: number;
         /**
-         * 띠의 머리와 꼬리를 흐리게 번지도록 하는 정도. 값이 클수록 띠 사이 간격과 애니메이션 한 주기가 함께 길어집니다 <br>
+         * `COLOR_BAND`의 띠 가장자리 또는 `COLOR_FILL`의 채움 경계를 부드럽게 만드는 정도 (0~1). 채움에서는 경계가 끝점을 모두 채우는 데 필요한 시간에 반영합니다 <br>
          */
         softness: number;
         /**
-         * `COLOR_BAND`/`ARROW`에서 띠 개수를 진행에 따라 늘릴지 여부. 켜면 흐름이 앞으로 갈수록 띠가 계속 이어져 나옵니다 <br>
+         * `COLOR_BAND`/`ARROW`에서 진행에 따라 띠를 이어 표시할지 여부. 켜면 첫 띠가 파이프 끝을 모두 지나갔을 때 한 회차를 마칩니다 <br>
          */
         autoNum: boolean;
         /**
@@ -957,11 +985,11 @@ declare class U3dFlowPipe extends U3dFlowPipe_base {
          */
         bandGap?: number;
         /**
-         * 띠의 머리와 꼬리를 흐리게 번지도록 하는 정도 <br>
+         * `COLOR_BAND`의 띠 가장자리 또는 `COLOR_FILL`의 채움 경계를 부드럽게 만드는 정도 (0~1) <br>
          */
         softness?: number;
         /**
-         * `COLOR_BAND`/`ARROW`에서 띠 개수를 진행에 따라 늘릴지 여부 <br>
+         * `COLOR_BAND`/`ARROW`에서 첫 띠가 끝을 모두 지날 때까지 띠를 이어 표시할지 여부 <br>
          */
         autoNum?: boolean;
         /**

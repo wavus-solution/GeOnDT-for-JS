@@ -1,0 +1,61 @@
+<nav data-example-rail aria-label="이미지 레이어 도구">
+    <button class="rail-button" type="button" data-panel-target="image-layers-panel" aria-controls="image-layers-panel" aria-expanded="false">
+        <span class="rail-icon" aria-hidden="true">▧</span><span>배경지도</span>
+    </button>
+</nav>
+
+<aside class="glass-panel example-panel common-layer-panel" id="image-layers-panel" aria-hidden="true">
+    <header class="panel-header">
+        <div><span class="eyebrow">IMAGE LAYERS</span><h2>배경지도</h2></div>
+        <button class="panel-close" type="button" data-panel-close="image-layers-panel" aria-label="배경지도 닫기">×</button>
+    </header>
+    <div class="panel-content">
+        <p class="common-layer-description">여러 이미지를 동시에 표시할 수 있습니다. 렌더 순서가 클수록 위에 표시됩니다.</p>
+        <p class="common-layer-description" data-image-layer-error role="alert" hidden></p>
+        <label class="common-layer-option image-layer-order-option">
+            <input type="checkbox" data-image-layer="satellite" checked disabled>
+            <span><strong>VWorld Satellite</strong><small>위성 영상 배경지도</small></span>
+            <b data-image-layer-state>준비 중</b>
+        </label>
+        <label class="image-layer-render-order">
+            렌더 순서
+            <input type="number" step="any" data-image-layer-order="satellite" aria-label="VWorld Satellite 렌더 순서" disabled>
+        </label>
+        <label class="common-layer-option image-layer-order-option">
+            <input type="checkbox" data-image-layer="base" disabled>
+            <span><strong>VWorld Base</strong><small>도로·행정 배경지도</small></span>
+            <b data-image-layer-state>준비 중</b>
+        </label>
+        <label class="image-layer-render-order">
+            렌더 순서
+            <input type="number" step="any" data-image-layer-order="base" aria-label="VWorld Base 렌더 순서" disabled>
+        </label>
+        <label class="common-layer-option image-layer-order-option">
+            <input type="checkbox" data-image-layer="hybrid" disabled>
+            <span><strong>VWorld Hybrid</strong><small>위성 영상과 라벨 결합</small></span>
+            <b data-image-layer-state>준비 중</b>
+        </label>
+        <label class="image-layer-render-order">
+            렌더 순서
+            <input type="number" step="any" data-image-layer-order="hybrid" aria-label="VWorld Hybrid 렌더 순서" disabled>
+        </label>
+        <label class="common-layer-option image-layer-order-option">
+            <input type="checkbox" data-image-layer="osm" disabled>
+            <span><strong>OpenStreetMap</strong><small>공개 도로·시설 배경지도</small></span>
+            <b data-image-layer-state>준비 중</b>
+        </label>
+        <label class="image-layer-render-order">
+            렌더 순서
+            <input type="number" step="any" data-image-layer-order="osm" aria-label="OpenStreetMap 렌더 순서" disabled>
+        </label>
+        <label class="common-layer-option image-layer-order-option">
+            <input type="checkbox" data-image-layer="google" disabled>
+            <span><strong>Google</strong><small>Google 영상 배경지도</small></span>
+            <b data-image-layer-state>준비 중</b>
+        </label>
+        <label class="image-layer-render-order">
+            렌더 순서
+            <input type="number" step="any" data-image-layer-order="google" aria-label="Google 렌더 순서" disabled>
+        </label>
+    </div>
+</aside>

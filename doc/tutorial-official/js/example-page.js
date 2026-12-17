@@ -38,6 +38,8 @@ const EDITOR_HINT_DURATION_MS = 8_000;
 /** 안내가 사라지는 전환 시간(ms)입니다. */
 const EDITOR_HINT_FADE_MS = 250;
 
+const viewerStartup = document.querySelector('[data-viewer-startup]');
+
 /**
  * GeOnDT 초기화 완료를 기다립니다.
  * @returns {Promise<void>} 초기화 완료
@@ -48,7 +50,7 @@ function waitForGeOnDT() {
             reject(new Error('GeOnDT Runtime을 찾을 수 없습니다.'));
             return;
         }
-        GeOnDT.ready(resolve);
+        GeOnDT.ready(resolve, viewerStartup ? reject : undefined);
     });
 }
 
@@ -157,11 +159,12 @@ async function runManifestExample(source) {
             runtime,
             apiHelp
         });
+        // Manifest가 지정한 예제 모듈 URL은 실행 시점에 결정되므로 브라우저에서 직접 불러온다.
         const [mainModule, uiModule, setupModule, apiModule] = await Promise.all([
-            import(mainUrl),
-            uiUrl ? import(uiUrl) : undefined,
-            setupUrl ? import(setupUrl) : undefined,
-            apiUrl ? import(apiUrl) : undefined
+            import(/* @vite-ignore */ mainUrl),
+            uiUrl ? import(/* @vite-ignore */ uiUrl) : undefined,
+            setupUrl ? import(/* @vite-ignore */ setupUrl) : undefined,
+            apiUrl ? import(/* @vite-ignore */ apiUrl) : undefined
         ]);
         const lifecycle = await initializeExampleLifecycle(mainModule, uiModule, context, {setupModule, apiModule});
         cleanupLifecycle = () => lifecycle.cleanup();
@@ -173,6 +176,7 @@ async function runManifestExample(source) {
         updatePanelDragContainment();
         window.addEventListener('resize', updatePanelDragContainment);
         runtime.hideLoading();
+        if (viewerStartup) viewerStartup.hidden = true;
         cleanupManifestExample = cleanupOwnedResources;
         window.addEventListener('pagehide', () => cleanupManifestExample?.(), {once: true});
     } catch (error) {
@@ -230,12 +234,7 @@ async function openExampleEditorWorkspace() {
     setEditorWorkspaceOpen(true);
     if (!editorInitializationPromise) {
         const config = window.__EXAMPLE_BUILD_CONFIG__;
-        const monacoModuleUrl = new URL(config.monacoModuleUrl, document.baseURI).href;
-        const editorModuleUrl = new URL('js/example-editor.js', document.baseURI).href;
-        editorInitializationPromise = Promise.all([
-            import(monacoModuleUrl),
-            import(editorModuleUrl)
-        ]).then(([, editorModule]) => {
+        editorInitializationPromise = import('./example-editor.js').then(editorModule => {
             editorModule.initializeExampleEditor({
                 source: window.__EXAMPLE_SOURCE__,
                 metadata: window.__EXAMPLE_METADATA__,
@@ -375,8 +374,7 @@ function openInitialExamplePanel() {
 /**
  * Legacy 이관 예제의 대표 기능 버튼을 눌러 초기 화면에서 패널을 열어 둡니다.
  *
- * 이 버튼들의 패널 상태는 이관된 예제 코드가 직접 관리하므로 Runtime이 직접 열 수 없고,
- * 이벤트 연결이 끝난 Lifecycle 이후에 실제 클릭으로만 열 수 있습니다.
+ * 예제마다 레일 버튼에 연결한 부가 동작이 있을 수 있으므로 Lifecycle 이후에 버튼의 클릭 경로를 사용합니다.
  */
 function openInitialLegacyPanel() {
     const button = document.getElementById('viewer-example-rail')?.querySelector('[data-legacy-toggle-state]');
@@ -504,4 +502,13 @@ initializeExamplePage().catch(error => {
     console.error('예제 페이지 초기화 오류:', error);
     const loading = document.getElementById('load');
     if (loading) loading.hidden = true;
+    if (viewerStartup) {
+        const status = viewerStartup.querySelector('[data-viewer-startup-status]');
+        status.setAttribute('role', 'alert');
+        status.textContent = '3D 뷰어를 시작하지 못했습니다.';
+        viewerStartup.querySelector('img').hidden = true;
+        const retry = viewerStartup.querySelector('[data-viewer-startup-retry]');
+        retry.hidden = false;
+        retry.addEventListener('click', () => window.location.reload(), {once: true});
+    }
 });

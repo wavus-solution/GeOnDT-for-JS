@@ -392,8 +392,9 @@ async function createU3fModelLayers(app) {
 
     const groupLayer = app.createGroupLayer({maxlevel: 19, minlevel: 17, name: U3F_GROUP_LAYER_NAME});
     const results = await Promise.allSettled(activeInfos.map(async info => {
+        const {resolveDataProxyOptions} = globalThis.GeOnDT_Proxy;
         /* 레이어 목록 중 발행중인 레이어만 요청한다. */
-        const layer = app.create3DFModelLayer({
+        const layer = app.create3DFModelLayer(resolveDataProxyOptions({
             name: info.name,
             basename: info.fileName || info.name,
             baseurl: info.baseUrl,
@@ -403,7 +404,7 @@ async function createU3fModelLayers(app) {
             compressmodel: true,
             isShareMaterial: false,
             makeU3FPackage: 1
-        });
+        }, window.location.origin));
         if (layer) {
             await layer.ready;
             groupLayer.addLayer(layer);

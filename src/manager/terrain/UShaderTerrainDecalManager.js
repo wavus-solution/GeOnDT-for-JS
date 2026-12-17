@@ -409,6 +409,7 @@ function isTerrainPayloadStateMissResult(result) {
  * @property {import('@util/LRUCache').LRUCache} gpuStateCache 분리된 GPU buffer 상태 cache입니다.
  * @property {number} frameBudgetMs 프레임당 presentation 시간 예산(ms)입니다.
  */
+
 /**
  * 안정성 계수와 통계처럼 동작에 영향을 주지 않는 계측 상태입니다.
  *
@@ -451,152 +452,367 @@ class UShaderTerrainDecalManager {
     // 기존 TERRAIN_* 이름입니다. 프로토타입 접근자라 인스턴스 속성 목록에는 나타나지 않으며 그룹 필드로 위임만 합니다.
     // manager 내부 코드는 그룹 필드를 직접 사용하고, 새 코드에서 이 이름을 쓰지 않습니다.
     /** @returns {Map<string, TerrainTileEntry>} `tiles.registry` 입니다. */
-    get TERRAIN_TILE_REGISTRY() { return this.tiles.registry; }
+    get TERRAIN_TILE_REGISTRY() {
+        return this.tiles.registry;
+    }
+
     /** @param {Map<string, TerrainTileEntry>} value 새 값입니다. */
-    set TERRAIN_TILE_REGISTRY(value) { this.tiles.registry = value; }
+    set TERRAIN_TILE_REGISTRY(value) {
+        this.tiles.registry = value;
+    }
+
     /** @returns {number} `tiles.generationSequence` 입니다. */
-    get TERRAIN_TILE_GENERATION_SEQUENCE() { return this.tiles.generationSequence; }
+    get TERRAIN_TILE_GENERATION_SEQUENCE() {
+        return this.tiles.generationSequence;
+    }
+
     /** @param {number} value 새 값입니다. */
-    set TERRAIN_TILE_GENERATION_SEQUENCE(value) { this.tiles.generationSequence = value; }
+    set TERRAIN_TILE_GENERATION_SEQUENCE(value) {
+        this.tiles.generationSequence = value;
+    }
+
     /** @returns {Map<string, TerrainFeature>} `tiles.featureRegistry` 입니다. */
-    get TERRAIN_FEATURE_REGISTRY() { return this.tiles.featureRegistry; }
+    get TERRAIN_FEATURE_REGISTRY() {
+        return this.tiles.featureRegistry;
+    }
+
     /** @param {Map<string, TerrainFeature>} value 새 값입니다. */
-    set TERRAIN_FEATURE_REGISTRY(value) { this.tiles.featureRegistry = value; }
+    set TERRAIN_FEATURE_REGISTRY(value) {
+        this.tiles.featureRegistry = value;
+    }
+
     /** @returns {Map<string, TerrainFeature>} `tiles.featureBaseRegistry` 입니다. */
-    get TERRAIN_FEATURE_BASE_REGISTRY() { return this.tiles.featureBaseRegistry; }
+    get TERRAIN_FEATURE_BASE_REGISTRY() {
+        return this.tiles.featureBaseRegistry;
+    }
+
     /** @param {Map<string, TerrainFeature>} value 새 값입니다. */
-    set TERRAIN_FEATURE_BASE_REGISTRY(value) { this.tiles.featureBaseRegistry = value; }
+    set TERRAIN_FEATURE_BASE_REGISTRY(value) {
+        this.tiles.featureBaseRegistry = value;
+    }
+
     /** @returns {Map<string, Map<string, Map<string, TerrainFeature>>>} `tiles.tileFeatureMap` 입니다. */
-    get TERRAIN_TILE_FEATURE_MAP() { return this.tiles.tileFeatureMap; }
+    get TERRAIN_TILE_FEATURE_MAP() {
+        return this.tiles.tileFeatureMap;
+    }
+
     /** @param {Map<string, Map<string, Map<string, TerrainFeature>>>} value 새 값입니다. */
-    set TERRAIN_TILE_FEATURE_MAP(value) { this.tiles.tileFeatureMap = value; }
+    set TERRAIN_TILE_FEATURE_MAP(value) {
+        this.tiles.tileFeatureMap = value;
+    }
+
     /** @returns {Map<string, Set<string>>} `tiles.featureTileMap` 입니다. */
-    get TERRAIN_FEATURE_TILE_MAP() { return this.tiles.featureTileMap; }
+    get TERRAIN_FEATURE_TILE_MAP() {
+        return this.tiles.featureTileMap;
+    }
+
     /** @param {Map<string, Set<string>>} value 새 값입니다. */
-    set TERRAIN_FEATURE_TILE_MAP(value) { this.tiles.featureTileMap = value; }
+    set TERRAIN_FEATURE_TILE_MAP(value) {
+        this.tiles.featureTileMap = value;
+    }
+
     /** @returns {import('@union3d/manager/terrain/UTerrainDecalCompositionOrderRegistry').UTerrainDecalCompositionOrderRegistry} `tiles.compositionOrderRegistry` 입니다. */
-    get TERRAIN_COMPOSITION_ORDER_REGISTRY() { return this.tiles.compositionOrderRegistry; }
+    get TERRAIN_COMPOSITION_ORDER_REGISTRY() {
+        return this.tiles.compositionOrderRegistry;
+    }
+
     /** @param {import('@union3d/manager/terrain/UTerrainDecalCompositionOrderRegistry').UTerrainDecalCompositionOrderRegistry} value 새 값입니다. */
-    set TERRAIN_COMPOSITION_ORDER_REGISTRY(value) { this.tiles.compositionOrderRegistry = value; }
+    set TERRAIN_COMPOSITION_ORDER_REGISTRY(value) {
+        this.tiles.compositionOrderRegistry = value;
+    }
+
     /** @returns {Map<string, TerrainDecalCompositionStability>} `tiles.sourceStability` 입니다. */
-    get TERRAIN_SOURCE_STABILITY() { return this.tiles.sourceStability; }
+    get TERRAIN_SOURCE_STABILITY() {
+        return this.tiles.sourceStability;
+    }
+
     /** @param {Map<string, TerrainDecalCompositionStability>} value 새 값입니다. */
-    set TERRAIN_SOURCE_STABILITY(value) { this.tiles.sourceStability = value; }
+    set TERRAIN_SOURCE_STABILITY(value) {
+        this.tiles.sourceStability = value;
+    }
+
     /** @returns {Set<string>} `tiles.meshOriginWaitingTiles` 입니다. */
-    get TERRAIN_MESH_ORIGIN_WAITING_TILES() { return this.tiles.meshOriginWaitingTiles; }
+    get TERRAIN_MESH_ORIGIN_WAITING_TILES() {
+        return this.tiles.meshOriginWaitingTiles;
+    }
+
     /** @param {Set<string>} value 새 값입니다. */
-    set TERRAIN_MESH_ORIGIN_WAITING_TILES(value) { this.tiles.meshOriginWaitingTiles = value; }
+    set TERRAIN_MESH_ORIGIN_WAITING_TILES(value) {
+        this.tiles.meshOriginWaitingTiles = value;
+    }
+
     /** @returns {Set<string> | undefined} `tiles.progressTileKeys` 입니다. */
-    get TERRAIN_PROGRESS_TILE_KEYS() { return this.tiles.progressTileKeys; }
+    get TERRAIN_PROGRESS_TILE_KEYS() {
+        return this.tiles.progressTileKeys;
+    }
+
     /** @param {Set<string> | undefined} value 새 값입니다. */
-    set TERRAIN_PROGRESS_TILE_KEYS(value) { this.tiles.progressTileKeys = value; }
+    set TERRAIN_PROGRESS_TILE_KEYS(value) {
+        this.tiles.progressTileKeys = value;
+    }
+
     /**
      * @returns {Map<string, TerrainManagerOption>} `flush.queue` 입니다.
      *          대기 집합과 옵션 cache를 합쳤으므로 Set이 아니라 Map이며, 값이 그 tile의 flush 옵션입니다.
      */
-    get TERRAIN_TILE_FLUSH_QUEUE() { return this.flush.queue; }
+    get TERRAIN_TILE_FLUSH_QUEUE() {
+        return this.flush.queue;
+    }
+
     /** @param {Map<string, TerrainManagerOption>} value 새 값입니다. */
-    set TERRAIN_TILE_FLUSH_QUEUE(value) { this.flush.queue = value; }
+    set TERRAIN_TILE_FLUSH_QUEUE(value) {
+        this.flush.queue = value;
+    }
+
     /** @returns {boolean} `flush.scheduled` 입니다. */
-    get TERRAIN_TILE_FLUSH_SCHEDULED() { return this.flush.scheduled; }
+    get TERRAIN_TILE_FLUSH_SCHEDULED() {
+        return this.flush.scheduled;
+    }
+
     /** @param {boolean} value 새 값입니다. */
-    set TERRAIN_TILE_FLUSH_SCHEDULED(value) { this.flush.scheduled = value; }
+    set TERRAIN_TILE_FLUSH_SCHEDULED(value) {
+        this.flush.scheduled = value;
+    }
+
     /** @returns {import('@union3d/manager/terrain/UTerrainPayload').UTerrainPayloadBuilder} `flush.payloadBuilder` 입니다. */
-    get TERRAIN_PAYLOAD_BUILDER() { return this.flush.payloadBuilder; }
+    get TERRAIN_PAYLOAD_BUILDER() {
+        return this.flush.payloadBuilder;
+    }
+
     /** @param {import('@union3d/manager/terrain/UTerrainPayload').UTerrainPayloadBuilder} value 새 값입니다. */
-    set TERRAIN_PAYLOAD_BUILDER(value) { this.flush.payloadBuilder = value; }
+    set TERRAIN_PAYLOAD_BUILDER(value) {
+        this.flush.payloadBuilder = value;
+    }
+
     /** @returns {import('@union3d/core/UTaskProcessor').UTaskProcessor | undefined} `worker.taskProcessor` 입니다. */
-    get TERRAIN_DECAL_TASK_PROCESSOR() { return this.worker.taskProcessor; }
+    get TERRAIN_DECAL_TASK_PROCESSOR() {
+        return this.worker.taskProcessor;
+    }
+
     /** @param {import('@union3d/core/UTaskProcessor').UTaskProcessor | undefined} value 새 값입니다. */
-    set TERRAIN_DECAL_TASK_PROCESSOR(value) { this.worker.taskProcessor = value; }
+    set TERRAIN_DECAL_TASK_PROCESSOR(value) {
+        this.worker.taskProcessor = value;
+    }
+
     /** @returns {import('@union3d/manager/terrain/UTerrainWorkerScheduler').UTerrainWorkerScheduler | undefined} `worker.scheduler` 입니다. */
-    get TERRAIN_WORKER_SCHEDULER() { return this.worker.scheduler; }
+    get TERRAIN_WORKER_SCHEDULER() {
+        return this.worker.scheduler;
+    }
+
     /** @param {import('@union3d/manager/terrain/UTerrainWorkerScheduler').UTerrainWorkerScheduler | undefined} value 새 값입니다. */
-    set TERRAIN_WORKER_SCHEDULER(value) { this.worker.scheduler = value; }
+    set TERRAIN_WORKER_SCHEDULER(value) {
+        this.worker.scheduler = value;
+    }
+
     /** @returns {import('@union3d/manager/terrain/UTerrainFrameScheduler').UTerrainFrameScheduler} `worker.resultScheduler` 입니다. */
-    get TERRAIN_WORKER_RESULT_SCHEDULER() { return this.worker.resultScheduler; }
+    get TERRAIN_WORKER_RESULT_SCHEDULER() {
+        return this.worker.resultScheduler;
+    }
+
     /** @param {import('@union3d/manager/terrain/UTerrainFrameScheduler').UTerrainFrameScheduler} value 새 값입니다. */
-    set TERRAIN_WORKER_RESULT_SCHEDULER(value) { this.worker.resultScheduler = value; }
+    set TERRAIN_WORKER_RESULT_SCHEDULER(value) {
+        this.worker.resultScheduler = value;
+    }
+
     /** @returns {import('@util/LRUCache').LRUCache} `worker.resultCache` 입니다. */
-    get TERRAIN_WORKER_RESULT_CACHE() { return this.worker.resultCache; }
+    get TERRAIN_WORKER_RESULT_CACHE() {
+        return this.worker.resultCache;
+    }
+
     /** @param {import('@util/LRUCache').LRUCache} value 새 값입니다. */
-    set TERRAIN_WORKER_RESULT_CACHE(value) { this.worker.resultCache = value; }
+    set TERRAIN_WORKER_RESULT_CACHE(value) {
+        this.worker.resultCache = value;
+    }
+
     /** @returns {Map<string, TerrainPendingWorkerJob>} `worker.pendingJobs` 입니다. */
-    get TERRAIN_PENDING_WORKER_JOBS() { return this.worker.pendingJobs; }
+    get TERRAIN_PENDING_WORKER_JOBS() {
+        return this.worker.pendingJobs;
+    }
+
     /** @param {Map<string, TerrainPendingWorkerJob>} value 새 값입니다. */
-    set TERRAIN_PENDING_WORKER_JOBS(value) { this.worker.pendingJobs = value; }
+    set TERRAIN_PENDING_WORKER_JOBS(value) {
+        this.worker.pendingJobs = value;
+    }
+
     /** @returns {TerrainDecalComposer | undefined} `composeScheduler.composer` 입니다. */
-    get TERRAIN_COMPOSITE_COMPOSER() { return this.composeScheduler.composer; }
+    get TERRAIN_COMPOSITE_COMPOSER() {
+        return this.composeScheduler.composer;
+    }
+
     /** @param {TerrainDecalComposer | undefined} value 새 값입니다. */
-    set TERRAIN_COMPOSITE_COMPOSER(value) { this.composeScheduler.composer = value; }
+    set TERRAIN_COMPOSITE_COMPOSER(value) {
+        this.composeScheduler.composer = value;
+    }
+
     /** @returns {Map<string, TerrainCompositeJob>} `composeScheduler.pendingJobs` 입니다. */
-    get TERRAIN_PENDING_COMPOSITE_JOBS() { return this.composeScheduler.pendingJobs; }
+    get TERRAIN_PENDING_COMPOSITE_JOBS() {
+        return this.composeScheduler.pendingJobs;
+    }
+
     /** @param {Map<string, TerrainCompositeJob>} value 새 값입니다. */
-    set TERRAIN_PENDING_COMPOSITE_JOBS(value) { this.composeScheduler.pendingJobs = value; }
+    set TERRAIN_PENDING_COMPOSITE_JOBS(value) {
+        this.composeScheduler.pendingJobs = value;
+    }
+
     /** @returns {Set<TerrainCompositeJob>} `composeScheduler.inflightJobs` 입니다. */
-    get TERRAIN_COMPOSITE_INFLIGHT_JOBS() { return this.composeScheduler.inflightJobs; }
+    get TERRAIN_COMPOSITE_INFLIGHT_JOBS() {
+        return this.composeScheduler.inflightJobs;
+    }
+
     /** @param {Set<TerrainCompositeJob>} value 새 값입니다. */
-    set TERRAIN_COMPOSITE_INFLIGHT_JOBS(value) { this.composeScheduler.inflightJobs = value; }
+    set TERRAIN_COMPOSITE_INFLIGHT_JOBS(value) {
+        this.composeScheduler.inflightJobs = value;
+    }
+
     /** @returns {number} `composeScheduler.jobTokenSequence` 입니다. */
-    get TERRAIN_COMPOSITE_JOB_TOKEN_SEQUENCE() { return this.composeScheduler.jobTokenSequence; }
+    get TERRAIN_COMPOSITE_JOB_TOKEN_SEQUENCE() {
+        return this.composeScheduler.jobTokenSequence;
+    }
+
     /** @param {number} value 새 값입니다. */
-    set TERRAIN_COMPOSITE_JOB_TOKEN_SEQUENCE(value) { this.composeScheduler.jobTokenSequence = value; }
+    set TERRAIN_COMPOSITE_JOB_TOKEN_SEQUENCE(value) {
+        this.composeScheduler.jobTokenSequence = value;
+    }
+
     /** @returns {boolean} `composeScheduler.disposePending` 입니다. */
-    get TERRAIN_COMPOSITE_DISPOSE_PENDING() { return this.composeScheduler.disposePending; }
+    get TERRAIN_COMPOSITE_DISPOSE_PENDING() {
+        return this.composeScheduler.disposePending;
+    }
+
     /** @param {boolean} value 새 값입니다. */
-    set TERRAIN_COMPOSITE_DISPOSE_PENDING(value) { this.composeScheduler.disposePending = value; }
+    set TERRAIN_COMPOSITE_DISPOSE_PENDING(value) {
+        this.composeScheduler.disposePending = value;
+    }
+
     /** @returns {number} `composeScheduler.maxDrawCallsPerFrame` 입니다. */
-    get TERRAIN_COMPOSITE_MAX_DRAW_CALLS_PER_FRAME() { return this.composeScheduler.maxDrawCallsPerFrame; }
+    get TERRAIN_COMPOSITE_MAX_DRAW_CALLS_PER_FRAME() {
+        return this.composeScheduler.maxDrawCallsPerFrame;
+    }
+
     /** @param {number} value 새 값입니다. */
-    set TERRAIN_COMPOSITE_MAX_DRAW_CALLS_PER_FRAME(value) { this.composeScheduler.maxDrawCallsPerFrame = value; }
+    set TERRAIN_COMPOSITE_MAX_DRAW_CALLS_PER_FRAME(value) {
+        this.composeScheduler.maxDrawCallsPerFrame = value;
+    }
+
     /** @returns {number} `composeScheduler.frameBudgetMs` 입니다. */
-    get TERRAIN_COMPOSITE_FRAME_BUDGET_MS() { return this.composeScheduler.frameBudgetMs; }
+    get TERRAIN_COMPOSITE_FRAME_BUDGET_MS() {
+        return this.composeScheduler.frameBudgetMs;
+    }
+
     /** @param {number} value 새 값입니다. */
-    set TERRAIN_COMPOSITE_FRAME_BUDGET_MS(value) { this.composeScheduler.frameBudgetMs = value; }
+    set TERRAIN_COMPOSITE_FRAME_BUDGET_MS(value) {
+        this.composeScheduler.frameBudgetMs = value;
+    }
+
     /** @returns {number} `composeScheduler.maxWeightedPixelsPerFrame` 입니다. `Infinity`이면 픽셀 예산을 쓰지 않습니다. */
-    get TERRAIN_COMPOSITE_MAX_WEIGHTED_PIXELS_PER_FRAME() { return this.composeScheduler.maxWeightedPixelsPerFrame; }
+    get TERRAIN_COMPOSITE_MAX_WEIGHTED_PIXELS_PER_FRAME() {
+        return this.composeScheduler.maxWeightedPixelsPerFrame;
+    }
+
     /** @param {number} value 새 값이며 `Infinity`이면 픽셀 예산을 끕니다. */
-    set TERRAIN_COMPOSITE_MAX_WEIGHTED_PIXELS_PER_FRAME(value) { this.composeScheduler.maxWeightedPixelsPerFrame = value; }
+    set TERRAIN_COMPOSITE_MAX_WEIGHTED_PIXELS_PER_FRAME(value) {
+        this.composeScheduler.maxWeightedPixelsPerFrame = value;
+    }
+
     /** @returns {Map<string, TerrainPresentEntry>} `present.queue` 입니다. */
-    get TERRAIN_PRESENT_QUEUE() { return this.present.queue; }
+    get TERRAIN_PRESENT_QUEUE() {
+        return this.present.queue;
+    }
+
     /** @param {Map<string, TerrainPresentEntry>} value 새 값입니다. */
-    set TERRAIN_PRESENT_QUEUE(value) { this.present.queue = value; }
+    set TERRAIN_PRESENT_QUEUE(value) {
+        this.present.queue = value;
+    }
+
     /** @returns {Map<string, TerrainPresentEntry>} `present.clearQueue` 입니다. */
-    get TERRAIN_PRESENT_CLEAR_QUEUE() { return this.present.clearQueue; }
+    get TERRAIN_PRESENT_CLEAR_QUEUE() {
+        return this.present.clearQueue;
+    }
+
     /** @param {Map<string, TerrainPresentEntry>} value 새 값입니다. */
-    set TERRAIN_PRESENT_CLEAR_QUEUE(value) { this.present.clearQueue = value; }
+    set TERRAIN_PRESENT_CLEAR_QUEUE(value) {
+        this.present.clearQueue = value;
+    }
+
     /** @returns {Map<string, TerrainAtomicPresentationGroup>} `present.atomicGroups` 입니다. */
-    get TERRAIN_ATOMIC_PRESENTATION_GROUPS() { return this.present.atomicGroups; }
+    get TERRAIN_ATOMIC_PRESENTATION_GROUPS() {
+        return this.present.atomicGroups;
+    }
+
     /** @param {Map<string, TerrainAtomicPresentationGroup>} value 새 값입니다. */
-    set TERRAIN_ATOMIC_PRESENTATION_GROUPS(value) { this.present.atomicGroups = value; }
+    set TERRAIN_ATOMIC_PRESENTATION_GROUPS(value) {
+        this.present.atomicGroups = value;
+    }
+
     /** @returns {Map<string, Set<TerrainSwapWaiter>>} `present.swapReadyPromises` 입니다. */
-    get TERRAIN_SWAP_READY_PROMISES() { return this.present.swapReadyPromises; }
+    get TERRAIN_SWAP_READY_PROMISES() {
+        return this.present.swapReadyPromises;
+    }
+
     /** @param {Map<string, Set<TerrainSwapWaiter>>} value 새 값입니다. */
-    set TERRAIN_SWAP_READY_PROMISES(value) { this.present.swapReadyPromises = value; }
+    set TERRAIN_SWAP_READY_PROMISES(value) {
+        this.present.swapReadyPromises = value;
+    }
+
     /** @returns {import('@util/LRUCache').LRUCache} `present.gpuStateCache` 입니다. */
-    get TERRAIN_GPU_STATE_CACHE() { return this.present.gpuStateCache; }
+    get TERRAIN_GPU_STATE_CACHE() {
+        return this.present.gpuStateCache;
+    }
+
     /** @param {import('@util/LRUCache').LRUCache} value 새 값입니다. */
-    set TERRAIN_GPU_STATE_CACHE(value) { this.present.gpuStateCache = value; }
+    set TERRAIN_GPU_STATE_CACHE(value) {
+        this.present.gpuStateCache = value;
+    }
+
     /** @returns {number} `present.frameBudgetMs` 입니다. */
-    get TERRAIN_PRESENT_FRAME_BUDGET_MS() { return this.present.frameBudgetMs; }
+    get TERRAIN_PRESENT_FRAME_BUDGET_MS() {
+        return this.present.frameBudgetMs;
+    }
+
     /** @param {number} value 새 값입니다. */
-    set TERRAIN_PRESENT_FRAME_BUDGET_MS(value) { this.present.frameBudgetMs = value; }
+    set TERRAIN_PRESENT_FRAME_BUDGET_MS(value) {
+        this.present.frameBudgetMs = value;
+    }
+
     /** @returns {Map<string, import('@union3d/shader/UTerrainMaterial').UTerrainMaterial>} `shaderPrewarm.templateCache` 입니다. */
-    get TERRAIN_SHADER_TEMPLATE_CACHE() { return this.shaderPrewarm.templateCache; }
+    get TERRAIN_SHADER_TEMPLATE_CACHE() {
+        return this.shaderPrewarm.templateCache;
+    }
+
     /** @param {Map<string, import('@union3d/shader/UTerrainMaterial').UTerrainMaterial>} value 새 값입니다. */
-    set TERRAIN_SHADER_TEMPLATE_CACHE(value) { this.shaderPrewarm.templateCache = value; }
+    set TERRAIN_SHADER_TEMPLATE_CACHE(value) {
+        this.shaderPrewarm.templateCache = value;
+    }
+
     /** @returns {number} `shaderPrewarm.warmupPendingCount` 입니다. */
-    get TERRAIN_SHADER_WARMUP_PENDING_COUNT() { return this.shaderPrewarm.warmupPendingCount; }
+    get TERRAIN_SHADER_WARMUP_PENDING_COUNT() {
+        return this.shaderPrewarm.warmupPendingCount;
+    }
+
     /** @param {number} value 새 값입니다. */
-    set TERRAIN_SHADER_WARMUP_PENDING_COUNT(value) { this.shaderPrewarm.warmupPendingCount = value; }
+    set TERRAIN_SHADER_WARMUP_PENDING_COUNT(value) {
+        this.shaderPrewarm.warmupPendingCount = value;
+    }
+
     /** @returns {Record<string, number>} `diagnostics.stabilityCounters` 입니다. */
-    get TERRAIN_STABILITY_COUNTERS() { return this.diagnostics.stabilityCounters; }
+    get TERRAIN_STABILITY_COUNTERS() {
+        return this.diagnostics.stabilityCounters;
+    }
+
     /** @param {Record<string, number>} value 새 값입니다. */
-    set TERRAIN_STABILITY_COUNTERS(value) { this.diagnostics.stabilityCounters = value; }
+    set TERRAIN_STABILITY_COUNTERS(value) {
+        this.diagnostics.stabilityCounters = value;
+    }
+
     /** @returns {Record<string, number>} `diagnostics.presentationStatistics` 입니다. */
-    get TERRAIN_PRESENTATION_STATISTICS() { return this.diagnostics.presentationStatistics; }
+    get TERRAIN_PRESENTATION_STATISTICS() {
+        return this.diagnostics.presentationStatistics;
+    }
+
     /** @param {Record<string, number>} value 새 값입니다. */
-    set TERRAIN_PRESENTATION_STATISTICS(value) { this.diagnostics.presentationStatistics = value; }
+    set TERRAIN_PRESENTATION_STATISTICS(value) {
+        this.diagnostics.presentationStatistics = value;
+    }
 
 
     /** @type {import('@U3dApp').U3dApp | undefined} */
@@ -696,7 +912,7 @@ class UShaderTerrainDecalManager {
             /** @type {unknown} */ (this._app?.getRenderer?.())
         );
         return typeof renderer?.render === 'function'
-            && typeof renderer?.setRenderTarget === 'function'
+        && typeof renderer?.setRenderTarget === 'function'
             ? renderer
             : undefined;
     }
@@ -839,7 +1055,7 @@ class UShaderTerrainDecalManager {
         const composed = stepTerrainCompositeJobs(this);
         const applied = this.flushTerrainPresentationResults();
 
-        const dynamicRequested = this.flushDynamicRadiusUpdates();
+        const dynamicRequested = this.#refreshDynamicRadiusLayers(true);
         let progressEnsured = false;
         const progressStartedAt = performance.now();
         const progressTileKeys = this.tiles.progressTileKeys;
@@ -1599,34 +1815,48 @@ class UShaderTerrainDecalManager {
      * @returns {boolean} 하나 이상의 layer가 변경되었으면 `true`입니다.
      */
     flushDynamicRadiusUpdates() {
+        return this.#refreshDynamicRadiusLayers(false);
+    }
+
+    /**
+     * 렌더 직전에는 이전 표시를 마친 레이어 중 가장 오래 기다린 순으로 하나만 변경한다.
+     * 직접 요청한 갱신은 기존처럼 주기가 지난 레이어를 모두 처리한다.
+     * @param {boolean} single 렌더 직전의 주기 검사인지 여부
+     */
+    #refreshDynamicRadiusLayers(single) {
         const entries = this.tiles.dynamicRadiusLayers;
         if (entries.size === 0) return false;
-
+        const now = Date.now();
         let changed = false;
-
-        for (const entry of entries.values()) {
-            const layer = entry.layer;
-            const app = layer?._app;
-            const camera = app?._camera;
-            if (!layer || !app || !camera) continue;
-
-            const now = Date.now();
-            const updateInterval = 250;
-
-            if (now - entry.lastUpdateTime < updateInterval) continue;
-
+        let oldest;
+        const idle = single && this._app?.isIdleDraw?.();
+        // 유휴 화면에서는 값이 그대로인 레이어 때문에 새 프레임을 요청하지 않는다.
+        const candidates = idle
+            ? Array.from(entries.values()).sort((a, b) => a.lastUpdateTime - b.lastUpdateTime)
+            : entries.values();
+        for (const entry of candidates) {
+            if (!entry.layer?._app?._camera || now - entry.lastUpdateTime < 250) continue;
+            if (single) {
+                // 이전 표시 완료 Promise에서 여러 레이어의 후속 변경이 한꺼번에 실행되는 것을 막는다.
+                if (this._hasTerrainFeatureUpdateInFlight(entry.layer)) continue;
+                if (!idle) {
+                    if (!oldest || entry.lastUpdateTime < oldest.lastUpdateTime) oldest = entry;
+                    continue;
+                }
+                if (changed) {
+                    this._app?.drawWork?.(1);
+                    break;
+                }
+            }
             entry.lastUpdateTime = now;
-
-            // 고정 카메라에서도 지형 로드·높이 배율이 바뀔 수 있으며, 실제 변화가 없으면 레이어가 합성을 생략합니다.
-            const updated = layer.refreshTerrainDynamicCircleRadius?.({
+            if (entry.layer.refreshTerrainDynamicCircleRadius?.({
                 radius: entry.radius,
-                deferFlush: false,
-            });
-
-            if (updated) changed = true;
+                deferFlush: false
+            })) changed = true;
         }
-
-        return changed;
+        if (!oldest) return changed;
+        oldest.lastUpdateTime = now;
+        return !!oldest.layer.refreshTerrainDynamicCircleRadius?.({radius: oldest.radius, deferFlush: false});
     }
 
     /**
@@ -1727,7 +1957,7 @@ class UShaderTerrainDecalManager {
         } else if (tileEntry.dirty === true
             || tileEntry.activeBuffer
             || tileEntry.inactiveBuffer
-) {
+        ) {
             // empty revision이 대기 중이면 이전 buffer apply보다 clear present를 우선합니다.
             queueTerrainTilePresent(this, tileKey, 'clear');
         } else if (typeof material.clearTerrainDecalState === 'function') {
@@ -1851,7 +2081,7 @@ class UShaderTerrainDecalManager {
         const tileEntry = this.tiles.registry.get(tileKey);
         if (!tileEntry) return false;
         const targetMaterial = material ?? tileEntry.material;
-        if(!targetMaterial) return false;
+        if (!targetMaterial) return false;
         const targetBinding = tileEntry.materialBindings?.get?.(targetMaterial);
         if (!TerrainTileState.unregisterTerrainMaterialBinding(tileEntry, targetMaterial)) return false;
         tileEntry.desiredVisible = tileEntry.visible === true;
@@ -2244,7 +2474,7 @@ class UShaderTerrainDecalManager {
             reason: opt.reason ?? 'child-texture-ready',
         });
         tryFinalizeTerrainTileDispose(this, tileKey, opt);
-        if(tileEntry?.parentTileKey) this.tryFinalizeTerrainMeshDispose(tileEntry?.parentTileKey);
+        if (tileEntry?.parentTileKey) this.tryFinalizeTerrainMeshDispose(tileEntry?.parentTileKey);
         this.tryFinalizeTerrainMeshDispose(tileKey);
         // Texture 준비는 host 구간을 확정하는 신호이므로 대기 중인 합성을 이번 변화로 깨웁니다.
         this.#invalidateTerrainCompositeHostVariants(tileKey);
@@ -2284,7 +2514,7 @@ class UShaderTerrainDecalManager {
             tryFinalizeTerrainTileDispose(this, tileKey, {
                 reason: opt.reason ?? 'self-source-ready',
             });
-            if(tileEntry?.parentTileKey) this.tryFinalizeTerrainMeshDispose(tileEntry?.parentTileKey);
+            if (tileEntry?.parentTileKey) this.tryFinalizeTerrainMeshDispose(tileEntry?.parentTileKey);
             this.tryFinalizeTerrainMeshDispose(tileKey);
             notifyTerrainTileSwapReady(this, tileKey);
             notifyTerrainTileSwapReady(this, tileEntry.parentTileKey);
@@ -2597,11 +2827,24 @@ class UShaderTerrainDecalManager {
      *
      * @ignore
      */
-    _registerTerrainFeatureOwner(owner,callbacks,sources) {
-        const current=this.#featureOwners.get(owner);
-        if(current && current._disposed!==true){current.callbacks=callbacks;return;}
-        this.#featureOwners.set(owner,{sources:sources ?? new Map(),callbacks,updates:new Map(),sourceUpdates:new Set(),
-            promise:undefined,scheduled:false,retryCount:0,_disposed:false,cleanups:new Set()});
+    _registerTerrainFeatureOwner(owner, callbacks, sources) {
+        const current = this.#featureOwners.get(owner);
+        if (current && current._disposed !== true) {
+            current.callbacks = callbacks;
+            return;
+        }
+        this.#featureOwners.set(owner, {
+            sources: sources ?? new Map(),
+            callbacks,
+            updates: new Map(),
+            sourceUpdates: new Set(),
+            promise: undefined,
+            scheduled: false,
+            retryCount: 0,
+            _disposed: false,
+            cleanups: new Set(),
+            drainingCleanups: false
+        });
     }
 
     /**
@@ -2612,7 +2855,9 @@ class UShaderTerrainDecalManager {
      *
      * @ignore
      */
-    _getTerrainSourceEntries(owner) { return this.#featureOwners.get(owner)?.sources; }
+    _getTerrainSourceEntries(owner) {
+        return this.#featureOwners.get(owner)?.sources;
+    }
 
     /**
      * 원본별 문맥에는 소유자 단위로 공유하는 편집 창구만 연결합니다.
@@ -2623,10 +2868,10 @@ class UShaderTerrainDecalManager {
      *
      * @ignore
      */
-    _getTerrainSourceContext(owner,context) {
-        const callbacks=this.#featureOwners.get(owner)?.callbacks;
-        context.setStyle=callbacks?.setStyle;
-        context.loadSourceGeometry=callbacks?.loadSourceGeometry;
+    _getTerrainSourceContext(owner, context) {
+        const callbacks = this.#featureOwners.get(owner)?.callbacks;
+        context.setStyle = callbacks?.setStyle;
+        context.loadSourceGeometry = callbacks?.loadSourceGeometry;
         return context;
     }
 
@@ -2638,7 +2883,9 @@ class UShaderTerrainDecalManager {
      *
      * @ignore
      */
-    _hasTerrainFeatureUpdateInFlight(owner) {return !!this.#featureOwners.get(owner)?.promise;}
+    _hasTerrainFeatureUpdateInFlight(owner) {
+        return !!this.#featureOwners.get(owner)?.promise;
+    }
 
     /**
      * 기존 원본 구독을 해제한 뒤 새 구독 하나만 등록합니다.
@@ -2650,14 +2897,14 @@ class UShaderTerrainDecalManager {
      *
      * @ignore
      */
-    _observeTerrainSource(owner,entry,source,listener) {
-        this._unobserveTerrainSource(owner,entry);
-        const record=this.#featureOwners.get(owner);
-        if(!record || record._disposed)return;
-        source.on('change',listener);
-        entry.changeListener=()=>{
-            const observable=/** @type {OLFeature & {un:function(string,function):void}} */ (source);
-            observable.un('change',listener);
+    _observeTerrainSource(owner, entry, source, listener) {
+        this._unobserveTerrainSource(owner, entry);
+        const record = this.#featureOwners.get(owner);
+        if (!record || record._disposed) return;
+        source.on('change', listener);
+        entry.changeListener = () => {
+            const observable =/** @type {OLFeature & {un:function(string,function):void}} */ (source);
+            observable.un('change', listener);
         };
     }
 
@@ -2669,14 +2916,15 @@ class UShaderTerrainDecalManager {
      *
      * @ignore
      */
-    _unobserveTerrainSource(owner,entry) {
-        const unsubscribe=entry.changeListener;
-        entry.changeListener=undefined;
+    _unobserveTerrainSource(owner, entry) {
+        const unsubscribe = entry.changeListener;
+        entry.changeListener = undefined;
         unsubscribe?.();
     }
 
     /**
      * 등록에서 분리한 원본 자원을 기존 결과 큐로 나누어 회수합니다.
+     * 대기 중인 타일이 있으면 한 건만 회수하고, 큐가 비면 한 작업의 시간 예산 안에서 최대 32건을 처리합니다.
      *
      * @param {object} owner 자원 해제를 책임지는 등록 소유자입니다.
      * @param {string} key 대기 작업의 고유 진단 식별자입니다.
@@ -2685,26 +2933,45 @@ class UShaderTerrainDecalManager {
      *
      * @ignore
      */
-    _deferTerrainSourceCleanup(owner,key,cleanup) {
-        const record=this.#featureOwners.get(owner);
-        const scheduler=this.worker.resultScheduler;
-        if(!record || record._disposed || typeof scheduler?.enqueue!=='function'){cleanup();return;}
-        const priority=resolveTerrainTaskPriority({visibleDirty:true});
+    _deferTerrainSourceCleanup(owner, key, cleanup) {
+        const record = this.#featureOwners.get(owner);
+        const scheduler = this.worker.resultScheduler;
+        if (!record || record._disposed || typeof scheduler?.enqueue !== 'function') {
+            cleanup();
+            return;
+        }
         record.cleanups.add(cleanup);
-        if(record.cleanups.size>1)return;
-        const drain=()=>{
-            const next=record.cleanups.values().next().value;
-            if(!next)return;
-            record.cleanups.delete(next);
-            const errors=[];
-            try{next();}catch(error){errors.push(error);}
-            try{
-                if(record.cleanups.size>0 && !scheduler.enqueue(key,drain,priority))this._flushTerrainSourceCleanups(owner);
-            }catch(error){errors.push(error);}
-            if(errors.length===1)throw errors[0];
-            if(errors.length>1)throw Object.assign(new Error('terrain 원본 자원 회수 중 오류가 발생했습니다.'),{errors});
+        if (record.cleanups.size > 1 || record.drainingCleanups) return;
+        // 재예약 시 먼저 도착한 자식 타일 결과에 양보합니다.
+        const priority = resolveTerrainTaskPriority({invisibleDirty: true});
+        const drain = () => {
+            if (!record.cleanups.size) return;
+            const errors = [];
+            const startedAt = performance.now();
+            const budgetMs = scheduler.frameBudgetMs / scheduler.maxTasksPerSlice;
+            // 다른 결과가 없을 때만 한 작업의 시간 몫 안에서 묶습니다. 낮은 시계 정밀도에도 상한을 둡니다.
+            let remaining = Math.min(record.cleanups.size, 32);
+            record.drainingCleanups = true;
+            try {
+                for (const next of record.cleanups) {
+                    record.cleanups.delete(next);
+                    next();
+                    if (--remaining === 0 || scheduler.queue?.length !== 0 || performance.now() - startedAt >= budgetMs) break;
+                }
+            } catch (error) {
+                errors.push(error);
+            } finally {
+                record.drainingCleanups = false;
+            }
+            try {
+                if (record.cleanups.size > 0 && !scheduler.enqueue(key, drain, priority)) this._flushTerrainSourceCleanups(owner);
+            } catch (error) {
+                errors.push(error);
+            }
+            if (errors.length === 1) throw errors[0];
+            if (errors.length > 1) throw Object.assign(new Error('terrain 원본 자원 회수 중 오류가 발생했습니다.'), {errors});
         };
-        if(!scheduler.enqueue(key,drain,priority))this._flushTerrainSourceCleanups(owner);
+        if (!scheduler.enqueue(key, drain, priority)) this._flushTerrainSourceCleanups(owner);
     }
 
     /**
@@ -2716,15 +2983,19 @@ class UShaderTerrainDecalManager {
      * @ignore
      */
     _flushTerrainSourceCleanups(owner) {
-        const cleanups=this.#featureOwners.get(owner)?.cleanups;
-        if(!cleanups)return;
-        const errors=[];
-        for(const cleanup of cleanups){
+        const cleanups = this.#featureOwners.get(owner)?.cleanups;
+        if (!cleanups) return;
+        const errors = [];
+        for (const cleanup of cleanups) {
             cleanups.delete(cleanup);
-            try{cleanup();}catch(error){errors.push(error);}
+            try {
+                cleanup();
+            } catch (error) {
+                errors.push(error);
+            }
         }
-        if(errors.length===1)throw errors[0];
-        if(errors.length>1)throw Object.assign(new Error('terrain 원본 자원 회수 중 오류가 발생했습니다.'),{errors});
+        if (errors.length === 1) throw errors[0];
+        if (errors.length > 1) throw Object.assign(new Error('terrain 원본 자원 회수 중 오류가 발생했습니다.'), {errors});
     }
 
     /**
@@ -2736,14 +3007,14 @@ class UShaderTerrainDecalManager {
      *
      * @ignore
      */
-    _queueTerrainFeatureUpdate(owner,key,update) {
-        const record=this.#featureOwners.get(owner);
-        if(!record || record._disposed)return;
-        const next=typeof update==='function'?update(record.updates.get(key)):update;
-        if(next===undefined)return;
-        if(!record.promise)record.retryCount=0;
-        record.updates.set(key,next);
-        this.#scheduleTerrainFeatureUpdates(owner,record);
+    _queueTerrainFeatureUpdate(owner, key, update) {
+        const record = this.#featureOwners.get(owner);
+        if (!record || record._disposed) return;
+        const next = typeof update === 'function' ? update(record.updates.get(key)) : update;
+        if (next === undefined) return;
+        if (!record.promise) record.retryCount = 0;
+        record.updates.set(key, next);
+        this.#scheduleTerrainFeatureUpdates(owner, record);
     }
 
     /**
@@ -2754,12 +3025,12 @@ class UShaderTerrainDecalManager {
      *
      * @ignore
      */
-    _queueTerrainSourceUpdate(owner,source) {
-        const record=this.#featureOwners.get(owner);
-        if(!record || record._disposed)return;
-        if(!record.promise)record.retryCount=0;
+    _queueTerrainSourceUpdate(owner, source) {
+        const record = this.#featureOwners.get(owner);
+        if (!record || record._disposed) return;
+        if (!record.promise) record.retryCount = 0;
         record.sourceUpdates.add(source);
-        this.#scheduleTerrainFeatureUpdates(owner,record);
+        this.#scheduleTerrainFeatureUpdates(owner, record);
     }
 
     /**
@@ -2771,7 +3042,9 @@ class UShaderTerrainDecalManager {
      *
      * @ignore
      */
-    _hasTerrainSourceUpdate(owner,source) {return this.#featureOwners.get(owner)?.sourceUpdates.has(source)===true;}
+    _hasTerrainSourceUpdate(owner, source) {
+        return this.#featureOwners.get(owner)?.sourceUpdates.has(source) === true;
+    }
 
     /**
      * 삭제된 원본의 대기 변경을 제거합니다.
@@ -2782,10 +3055,10 @@ class UShaderTerrainDecalManager {
      *
      * @ignore
      */
-    _deleteTerrainFeatureUpdate(owner,key,source) {
-        const record=this.#featureOwners.get(owner);
+    _deleteTerrainFeatureUpdate(owner, key, source) {
+        const record = this.#featureOwners.get(owner);
         record?.updates.delete(key);
-        if(source)record?.sourceUpdates.delete(source);
+        if (source) record?.sourceUpdates.delete(source);
     }
 
     /**
@@ -2797,15 +3070,15 @@ class UShaderTerrainDecalManager {
      * @ignore
      */
     _commitTerrainFeatureUpdates(owner) {
-        const record=this.#featureOwners.get(owner);
-        if(!record || record._disposed)return Promise.resolve([]);
-        if(!record.promise)return this.#flushTerrainFeatureUpdates(owner,record);
-        const hasPending=record.updates.size>0 || record.sourceUpdates.size>0;
-        return record.promise.then(results=>this.#featureOwners.get(owner)===record
-            ?(hasPending?this.#flushTerrainFeatureUpdates(owner,record):results):[],error=>{
-                if(this.#featureOwners.get(owner)!==record)return [];
-                throw error;
-            });
+        const record = this.#featureOwners.get(owner);
+        if (!record || record._disposed) return Promise.resolve([]);
+        if (!record.promise) return this.#flushTerrainFeatureUpdates(owner, record);
+        const hasPending = record.updates.size > 0 || record.sourceUpdates.size > 0;
+        return record.promise.then(results => this.#featureOwners.get(owner) === record
+            ? (hasPending ? this.#flushTerrainFeatureUpdates(owner, record) : results) : [], error => {
+            if (this.#featureOwners.get(owner) !== record) return [];
+            throw error;
+        });
     }
 
     /**
@@ -2817,59 +3090,75 @@ class UShaderTerrainDecalManager {
      *
      * @ignore
      */
-    #flushTerrainFeatureUpdates(owner,record) {
-        if(record.promise)return record.promise.then(results=>this.#featureOwners.get(owner)===record?results:[],error=>{
-            if(this.#featureOwners.get(owner)!==record)return [];
+    #flushTerrainFeatureUpdates(owner, record) {
+        if (record.promise) return record.promise.then(results => this.#featureOwners.get(owner) === record ? results : [], error => {
+            if (this.#featureOwners.get(owner) !== record) return [];
             throw error;
         });
-        if(record.updates.size===0 && record.sourceUpdates.size===0)return Promise.resolve([]);
+        if (record.updates.size === 0 && record.sourceUpdates.size === 0) return Promise.resolve([]);
         /** @type {function(Array<boolean>|PromiseLike<Array<boolean>>):void} */
-        let resolve=()=>{};
-        /** @type {(reason:unknown)=>void} */
-        let reject=()=>{};
-        /** @type {Promise<Array<boolean>>} */
-        const promise=new Promise((yes,no)=>{resolve=yes;reject=no;});
-        record.promise=promise;
-        /** @type {Array<[string|object,object]>} */
-        let updates=[];
-        const sources=[...record.sourceUpdates];
-        // 동기화 실패 직후 고정해 callback 내부 변경과 이후 외부 편집을 구분합니다.
-        let syncingUpdates=sources.length>0?record.updates:undefined;
-        /** @param {boolean} failed 현재 묶음의 실패 여부 */
-        const finish=(failed)=>{
-            if(this.#featureOwners.get(owner)!==record)return;
-            record.promise=undefined;
-            const hasNewUpdates=record.sourceUpdates.size>0 || (syncingUpdates
-                ? [...record.updates].some(([key,update])=>syncingUpdates?.get(key)!==update) : record.updates.size>0);
-            if(failed){
-                for(const [key,update] of updates)if(!record.updates.has(key))record.updates.set(key,update);
-                for(const source of sources)record.sourceUpdates.add(source);
-                if(record.retryCount >= (record.callbacks.retryLimit ?? 0) && !hasNewUpdates)return;
-                record.retryCount++;
-            }else record.retryCount=0;
-            if(record.updates.size>0 || record.sourceUpdates.size>0)this.#scheduleTerrainFeatureUpdates(owner,record);
+        let resolve = () => {
         };
-        void promise.then(results=>finish(results.some(value=>value===false)),error=>{
-            if(this.#featureOwners.get(owner)!==record)return;
-            try{record.callbacks.onError?.(error);}finally{finish(true);}
+        /** @type {(reason:unknown)=>void} */
+        let reject = () => {
+        };
+        /** @type {Promise<Array<boolean>>} */
+        const promise = new Promise((yes, no) => {
+            resolve = yes;
+            reject = no;
         });
-        try{
+        record.promise = promise;
+        /** @type {Array<[string|object,object]>} */
+        let updates = [];
+        const sources = [...record.sourceUpdates];
+        // 동기화 실패 직후 고정해 callback 내부 변경과 이후 외부 편집을 구분합니다.
+        let syncingUpdates = sources.length > 0 ? record.updates : undefined;
+        /** @param {boolean} failed 현재 묶음의 실패 여부 */
+        const finish = (failed) => {
+            if (this.#featureOwners.get(owner) !== record) return;
+            record.promise = undefined;
+            const hasNewUpdates = record.sourceUpdates.size > 0 || (syncingUpdates
+                ? [...record.updates].some(([key, update]) => syncingUpdates?.get(key) !== update) : record.updates.size > 0);
+            if (failed) {
+                for (const [key, update] of updates) if (!record.updates.has(key)) record.updates.set(key, update);
+                for (const source of sources) record.sourceUpdates.add(source);
+                if (record.retryCount >= (record.callbacks.retryLimit ?? 0) && !hasNewUpdates) return;
+                record.retryCount++;
+            } else record.retryCount = 0;
+            if (record.updates.size > 0 || record.sourceUpdates.size > 0) this.#scheduleTerrainFeatureUpdates(owner, record);
+        };
+        void promise.then(results => finish(results.some(value => value === false)), error => {
+            if (this.#featureOwners.get(owner) !== record) return;
+            try {
+                record.callbacks.onError?.(error);
+            } finally {
+                finish(true);
+            }
+        });
+        try {
             record.sourceUpdates.clear();
-            for(const source of sources){
-                if(this.#featureOwners.get(owner)!==record){resolve([]);return promise;}
+            for (const source of sources) {
+                if (this.#featureOwners.get(owner) !== record) {
+                    resolve([]);
+                    return promise;
+                }
                 record.callbacks.syncSource?.(source);
             }
-            updates=[...record.updates];
-            syncingUpdates=undefined;
+            updates = [...record.updates];
+            syncingUpdates = undefined;
             record.updates.clear();
-            if(this.#featureOwners.get(owner)!==record)resolve([]);
-            else resolve(record.callbacks.commitUpdates(updates.map(([,update])=>update)));
-        }catch(error){
-            if(syncingUpdates)syncingUpdates=new Map(record.updates);
+            if (this.#featureOwners.get(owner) !== record) resolve([]);
+            else {
+                const startedAt = performance.now();
+                resolve(record.callbacks.commitUpdates(updates.map(([, update]) => update)));
+                this.worker.scheduler?._recordPreparationTime?.(performance.now() - startedAt);
+            }
+        } catch (error) {
+            if (syncingUpdates) syncingUpdates = new Map(record.updates);
             reject(error);
         }
-        return promise.then(results=>this.#featureOwners.get(owner)===record?results:[],error=>{
-            if(this.#featureOwners.get(owner)!==record)return [];
+        return promise.then(results => this.#featureOwners.get(owner) === record ? results : [], error => {
+            if (this.#featureOwners.get(owner) !== record) return [];
             throw error;
         });
     }
@@ -2882,8 +3171,15 @@ class UShaderTerrainDecalManager {
      * @ignore
      */
     _cancelTerrainFeatureUpdates(owner) {
-        const record=this.#featureOwners.get(owner);
-        if(record && !record._disposed)this.#featureOwners.set(owner,{...record,updates:new Map(),sourceUpdates:new Set(),promise:undefined,scheduled:false,retryCount:0});
+        const record = this.#featureOwners.get(owner);
+        if (record && !record._disposed) this.#featureOwners.set(owner, {
+            ...record,
+            updates: new Map(),
+            sourceUpdates: new Set(),
+            promise: undefined,
+            scheduled: false,
+            retryCount: 0
+        });
     }
 
     /**
@@ -2894,20 +3190,33 @@ class UShaderTerrainDecalManager {
      * @ignore
      */
     _releaseTerrainFeatureOwner(owner) {
-        const record=this.#featureOwners.get(owner);
-        if(!record || record._disposed)return;
-        record._disposed=true;
-        record.updates.clear();record.sourceUpdates.clear();
-        const errors=[];
-        try{this._flushTerrainSourceCleanups(owner);}catch(error){errors.push(error);}
-        for(const entry of [...record.sources.values()]){
-            try{this._unobserveTerrainSource(owner,entry);}catch(error){errors.push(error);}
-            try{record.callbacks.disposeSource?.(entry.feature);}catch(error){errors.push(error);}
+        const record = this.#featureOwners.get(owner);
+        if (!record || record._disposed) return;
+        record._disposed = true;
+        record.updates.clear();
+        record.sourceUpdates.clear();
+        const errors = [];
+        try {
+            this._flushTerrainSourceCleanups(owner);
+        } catch (error) {
+            errors.push(error);
+        }
+        for (const entry of [...record.sources.values()]) {
+            try {
+                this._unobserveTerrainSource(owner, entry);
+            } catch (error) {
+                errors.push(error);
+            }
+            try {
+                record.callbacks.disposeSource?.(entry.feature);
+            } catch (error) {
+                errors.push(error);
+            }
         }
         record.sources.clear();
-        if(this.#featureOwners.get(owner)===record)this.#featureOwners.delete(owner);
-        if(errors.length===1)throw errors[0];
-        if(errors.length>1)throw Object.assign(new Error('terrain 원본 등록 해제 중 오류가 발생했습니다.'),{errors});
+        if (this.#featureOwners.get(owner) === record) this.#featureOwners.delete(owner);
+        if (errors.length === 1) throw errors[0];
+        if (errors.length > 1) throw Object.assign(new Error('terrain 원본 등록 해제 중 오류가 발생했습니다.'), {errors});
     }
 
     /**
@@ -2918,16 +3227,17 @@ class UShaderTerrainDecalManager {
      *
      * @ignore
      */
-    #scheduleTerrainFeatureUpdates(owner,record) {
-        if(record._disposed || record.promise || record.scheduled)return;
-        record.scheduled=true;
-        void Promise.resolve().then(()=>{
-            if(this.#featureOwners.get(owner)!==record)return;
-            record.scheduled=false;
-            if(record.promise)return;
+    #scheduleTerrainFeatureUpdates(owner, record) {
+        if (record._disposed || record.promise || record.scheduled) return;
+        record.scheduled = true;
+        void Promise.resolve().then(() => {
+            if (this.#featureOwners.get(owner) !== record) return;
+            record.scheduled = false;
+            if (record.promise) return;
             record.callbacks.wake?.();
             return this._commitTerrainFeatureUpdates(owner);
-        }).catch(()=>{});
+        }).catch(() => {
+        });
     }
 
     /**
@@ -2940,24 +3250,24 @@ class UShaderTerrainDecalManager {
      *
      * @ignore
      */
-    _collectTerrainFeatureTiles(owner,opt) {
-        const id=opt.feature.getId();
-        if(id===undefined || id===null || id==='')return new Set();
-        const keys=opt.entry?.tileKeys ?? new Set();
-        const callbacks=this.#featureOwners.get(owner)?.callbacks;
-        const tiles=opt.candidateTile?[opt.candidateTile]:opt.candidateTiles ?? callbacks?.getCandidateTiles?.();
-        if(!tiles)return keys;
-        for(const tile of tiles){
-            if(!tile || tile._disposed || !tile._key)continue;
-            if(tile._rlevel<opt.minLevel && !(tile.visible===true && tile._mesh?.visible!==false
-                && opt.isFallbackTile(tile)))continue;
-            if(!Number.isFinite(tile._minx) || !Number.isFinite(tile._miny)
-                || !Number.isFinite(tile._maxx) || !Number.isFinite(tile._maxy))continue;
-            if(!opt.containsTile(tile))continue;
-            callbacks?.bindTile?.(id,tile);
+    _collectTerrainFeatureTiles(owner, opt) {
+        const id = opt.feature.getId();
+        if (id === undefined || id === null || id === '') return new Set();
+        const keys = opt.entry?.tileKeys ?? new Set();
+        const callbacks = this.#featureOwners.get(owner)?.callbacks;
+        const tiles = opt.candidateTile ? [opt.candidateTile] : opt.candidateTiles ?? callbacks?.getCandidateTiles?.();
+        if (!tiles) return keys;
+        for (const tile of tiles) {
+            if (!tile || tile._disposed || !tile._key) continue;
+            if (tile._rlevel < opt.minLevel && !(tile.visible === true && tile._mesh?.visible !== false
+                && opt.isFallbackTile(tile))) continue;
+            if (!Number.isFinite(tile._minx) || !Number.isFinite(tile._miny)
+                || !Number.isFinite(tile._maxx) || !Number.isFinite(tile._maxy)) continue;
+            if (!opt.containsTile(tile)) continue;
+            callbacks?.bindTile?.(id, tile);
             keys.add(tile._key);
         }
-        if(opt.entry)opt.entry.tileKeys=keys;
+        if (opt.entry) opt.entry.tileKeys = keys;
         return keys;
     }
 
@@ -2971,7 +3281,9 @@ class UShaderTerrainDecalManager {
      *
      * @ignore
      */
-    _getTerrainLayerTilePresentation(tile,opt,query='all') {return INTERNAL.getTerrainLayerTilePresentation(TerrainTileState,this,tile,opt,query);}
+    _getTerrainLayerTilePresentation(tile, opt, query = 'all') {
+        return INTERNAL.getTerrainLayerTilePresentation(TerrainTileState, this, tile, opt, query);
+    }
 
     /**
      * 타일 전환이 원본 레이어의 준비 정책을 역호출하지 않고 같은 관리자 판정을 사용합니다.
@@ -2983,19 +3295,32 @@ class UShaderTerrainDecalManager {
      *
      * @ignore
      */
-    _getTerrainOwnerTilePresentation(owner,tile,sourceKeys) {
-        const facts=owner ? this.#featureOwners.get(owner)?.callbacks.getTileFacts?.(tile) : undefined;
-        if(facts)return this._getTerrainLayerTilePresentation(tile,facts);
-        const key=tile?._key;
-        const entry=key?this.tiles.registry.get(key):undefined;
-        const binding=Array.from(entry?.materialBindings?.values() ?? []).find(value=>value.ownerLayer===owner);
-        const ready=!!key && this.isTerrainTileSwapReady(key,{sourceKeys,acceptInFlightRevision:true,
-            ...(binding?{ownerLayer:binding.ownerLayer,material:binding.material,mesh:binding.mesh}:{})});
-        const attached=!!tile && tile._disposed!==true && tile.visible===true && entry?.visible===true
-            && (binding?binding.visible===true:!owner || !!tile._mesh && entry?.mesh===tile._mesh);
-        return {participates:true,sceneProvider:true,sourceKeys,confirmedEmpty:false,ready,visible:ready&&attached,
-            attached,retainedSafe:ready&&attached,deferredRemoval:false,
-            sourceOnly:false,commitAllowed:false,runtimeParticipation:false};
+    _getTerrainOwnerTilePresentation(owner, tile, sourceKeys) {
+        const facts = owner ? this.#featureOwners.get(owner)?.callbacks.getTileFacts?.(tile) : undefined;
+        if (facts) return this._getTerrainLayerTilePresentation(tile, facts);
+        const key = tile?._key;
+        const entry = key ? this.tiles.registry.get(key) : undefined;
+        const binding = Array.from(entry?.materialBindings?.values() ?? []).find(value => value.ownerLayer === owner);
+        const ready = !!key && this.isTerrainTileSwapReady(key, {
+            sourceKeys, acceptInFlightRevision: true,
+            ...(binding ? {ownerLayer: binding.ownerLayer, material: binding.material, mesh: binding.mesh} : {})
+        });
+        const attached = !!tile && tile._disposed !== true && tile.visible === true && entry?.visible === true
+            && (binding ? binding.visible === true : !owner || !!tile._mesh && entry?.mesh === tile._mesh);
+        return {
+            participates: true,
+            sceneProvider: true,
+            sourceKeys,
+            confirmedEmpty: false,
+            ready,
+            visible: ready && attached,
+            attached,
+            retainedSafe: ready && attached,
+            deferredRemoval: false,
+            sourceOnly: false,
+            commitAllowed: false,
+            runtimeParticipation: false
+        };
     }
 
     /**
@@ -3007,32 +3332,36 @@ class UShaderTerrainDecalManager {
      *
      * @ignore
      */
-    _isTerrainTileSourceInputCurrent(tileKey,opt={}) {
-        const entry=this.tiles.registry.get(tileKey);
-        const sourceKey=normalizeTerrainSourceKey(opt.sourceKey ?? 'default');
-        const state=entry?.sourceStates.get(sourceKey);
-        if(!entry || !state || entry.cancelled===true || TerrainTileState.hasTerrainTileFailedCurrentRevision(entry))return false;
-        if(opt.sourceRequestToken && state.requestToken!==opt.sourceRequestToken)return false;
-        if(!Number.isFinite(opt.sourceRevision) || state.dataRevision!==Number(opt.sourceRevision))return false;
-        const snapshot=state.syncSnapshot;
-        if(!snapshot){
+    _isTerrainTileSourceInputCurrent(tileKey, opt = {}) {
+        const entry = this.tiles.registry.get(tileKey);
+        const sourceKey = normalizeTerrainSourceKey(opt.sourceKey ?? 'default');
+        const state = entry?.sourceStates.get(sourceKey);
+        if (!entry || !state || entry.cancelled === true || TerrainTileState.hasTerrainTileFailedCurrentRevision(entry)) return false;
+        if (opt.sourceRequestToken && state.requestToken !== opt.sourceRequestToken) return false;
+        if (!Number.isFinite(opt.sourceRevision) || state.dataRevision !== Number(opt.sourceRevision)) return false;
+        const snapshot = state.syncSnapshot;
+        if (!snapshot) {
             // 권위 snapshot이 없던 기존 호출은 지정한 버전·표시 대상만으로 비교하던 계약을 유지합니다.
-            if(opt.sourceIdentity || opt.origin || opt.lodProfileId || opt.lodProfileVersion !== undefined
-                || opt.sourceFeatureCount !== undefined || opt.renderFeatureCount !== undefined)return false;
-            const presentation=this.getTerrainTilePresentationState(tileKey,{...opt,includeComposition:false});
-            return TerrainTileState.isTerrainTileSourceDataReady(this,tileKey,sourceKey)
-                && presentation?.isSourceRevisionCurrent===true && presentation.isLiveMeshCurrent===true
-                && presentation.isTargetRenderOrderCurrent===true && presentation.hasSourceFeatures===opt.expectsPayload;
+            if (opt.sourceIdentity || opt.origin || opt.lodProfileId || opt.lodProfileVersion !== undefined
+                || opt.sourceFeatureCount !== undefined || opt.renderFeatureCount !== undefined) return false;
+            const presentation = this.getTerrainTilePresentationState(tileKey, {...opt, includeComposition: false});
+            return TerrainTileState.isTerrainTileSourceDataReady(this, tileKey, sourceKey)
+                && presentation?.isSourceRevisionCurrent === true && presentation.isLiveMeshCurrent === true
+                && presentation.isTargetRenderOrderCurrent === true && presentation.hasSourceFeatures === opt.expectsPayload;
         }
-        if(!isSameTerrainOrigin(snapshot.origin,opt.origin ?? opt.mesh?.position ?? opt.tile?._mesh?.position ?? entry.mesh?.position ?? {x:0,y:0,z:0}))return false;
-        if(snapshot.lodProfileId!==String(opt.lodProfileId ?? 'default') || snapshot.lodProfileVersion!==Number(opt.lodProfileVersion ?? 0))return false;
-        const identity=normalizeTerrainSourceIdentity(opt.sourceIdentity);
-        if(identity && !isSameTerrainSourceIdentitySnapshot(snapshot.sourceIdentity,identity))return false;
-        if(Number.isFinite(opt.sourceFeatureCount) && snapshot.sourceFeatureCount!==opt.sourceFeatureCount)return false;
-        if(Number.isFinite(opt.renderFeatureCount) && snapshot.renderFeatureCount!==opt.renderFeatureCount)return false;
-        if(Number.isFinite(opt.requestedTargetRenderOrder) && snapshot.requestedTargetRenderOrder!==opt.requestedTargetRenderOrder)return false;
-        if(Number.isFinite(opt.targetRenderOrder) && snapshot.targetRenderOrder!==opt.targetRenderOrder)return false;
-        return TerrainTileState.isTerrainTileSourceDataReady(this,tileKey,sourceKey);
+        if (!isSameTerrainOrigin(snapshot.origin, opt.origin ?? opt.mesh?.position ?? opt.tile?._mesh?.position ?? entry.mesh?.position ?? {
+            x: 0,
+            y: 0,
+            z: 0
+        })) return false;
+        if (snapshot.lodProfileId !== String(opt.lodProfileId ?? 'default') || snapshot.lodProfileVersion !== Number(opt.lodProfileVersion ?? 0)) return false;
+        const identity = normalizeTerrainSourceIdentity(opt.sourceIdentity);
+        if (identity && !isSameTerrainSourceIdentitySnapshot(snapshot.sourceIdentity, identity)) return false;
+        if (Number.isFinite(opt.sourceFeatureCount) && snapshot.sourceFeatureCount !== opt.sourceFeatureCount) return false;
+        if (Number.isFinite(opt.renderFeatureCount) && snapshot.renderFeatureCount !== opt.renderFeatureCount) return false;
+        if (Number.isFinite(opt.requestedTargetRenderOrder) && snapshot.requestedTargetRenderOrder !== opt.requestedTargetRenderOrder) return false;
+        if (Number.isFinite(opt.targetRenderOrder) && snapshot.targetRenderOrder !== opt.targetRenderOrder) return false;
+        return TerrainTileState.isTerrainTileSourceDataReady(this, tileKey, sourceKey);
     }
 
     /**
@@ -3046,16 +3375,16 @@ class UShaderTerrainDecalManager {
      *
      * @ignore
      */
-    _resolveTerrainSourceRevision(tileKey,sourceKey,signature,commit=false) {
-        const normalized=normalizeTerrainSourceKey(sourceKey);
-        const entry=commit?ensureTerrainTileEntry(this,tileKey):this.tiles.registry.get(tileKey);
-        const state=entry?.sourceStates.get(normalized);
-        const current=state?.inputRevision;
-        const revision=current?.signature===signature?current.revision:Number(current?.revision ?? 0)+1;
-        if(commit && entry){
-            const target=state ?? {status:'unknown'};
-            target.inputRevision={signature,revision};
-            entry.sourceStates.set(normalized,target);
+    _resolveTerrainSourceRevision(tileKey, sourceKey, signature, commit = false) {
+        const normalized = normalizeTerrainSourceKey(sourceKey);
+        const entry = commit ? ensureTerrainTileEntry(this, tileKey) : this.tiles.registry.get(tileKey);
+        const state = entry?.sourceStates.get(normalized);
+        const current = state?.inputRevision;
+        const revision = current?.signature === signature ? current.revision : Number(current?.revision ?? 0) + 1;
+        if (commit && entry) {
+            const target = state ?? {status: 'unknown'};
+            target.inputRevision = {signature, revision};
+            entry.sourceStates.set(normalized, target);
         }
         return revision;
     }
@@ -3187,7 +3516,8 @@ class UShaderTerrainDecalManager {
         const isScopedMaterialApplied = !scopedBinding
             || tileEntry.activeMaterials?.has?.(scopedBinding.material) === true
             || tileEntry.activeMaterial === scopedBinding.material;
-        if (scopedBinding) {
+        // 이미 적용한 재질은 대상 목록과 관계없이 아래의 전환 준비 검사를 계속한다.
+        if (scopedBinding && !isScopedMaterialApplied) {
             const targetBindings = TerrainTileState.resolveTerrainTargetMaterialBindings(
                 this,
                 tileKey,
@@ -3196,7 +3526,7 @@ class UShaderTerrainDecalManager {
             const isTargetBinding = targetBindings.some(binding => (
                 binding.material === scopedBinding.material
             ));
-            if (!isTargetBinding && !isScopedMaterialApplied) {
+            if (!isTargetBinding) {
                 // decal 적용 대상이 아닌 이미지 material은 자체 texture 준비만 기다립니다.
                 return textureReady;
             }
@@ -3508,17 +3838,20 @@ class UShaderTerrainDecalManager {
     _updateTerrainTileSource(tileKey, updateSource, opt = {}) {
         if (!tileKey) return false;
         if (opt.sourceRequestToken && !this.isTerrainTileSourceRequestCurrent(tileKey, opt)) return false;
-        if (this._isTerrainTileSourceInputCurrent(tileKey,opt)) {
-            const presentation = this.getTerrainTilePresentationState(tileKey, {...opt,includeComposition:false});
+        if (this._isTerrainTileSourceInputCurrent(tileKey, opt)) {
+            const presentation = this.getTerrainTilePresentationState(tileKey, {...opt, includeComposition: false});
             if (presentation?.shouldReplayMaterial === true && presentation.isPresentationIdle === true) {
-                this.requestTileRebuild(tileKey,{...opt,forceMaterialUpdate:true});
+                this.requestTileRebuild(tileKey, {...opt, forceMaterialUpdate: true});
                 return true;
             }
             return false;
         }
 
         const changed = updateSource();
-        if (!changed && this.getTerrainTilePresentationState(tileKey, {...opt,includeComposition:false})?.isSettled !== true) {
+        if (!changed && this.getTerrainTilePresentationState(tileKey, {
+            ...opt,
+            includeComposition: false
+        })?.isSettled !== true) {
             this.requestTileRebuild(tileKey, {...opt, forceMaterialUpdate: true});
             return true;
         }
@@ -3602,10 +3935,10 @@ class UShaderTerrainDecalManager {
         const fastSkipRejectedReason = targetRenderOrderChanged
             ? 'target-render-order-changed'
             : getTerrainPayloadFastSkipRejectReason(
-            currentSourceState?.syncSnapshot,
-            syncSnapshot,
-            existingSourceFeatureMap?.size ?? 0,
-        );
+                currentSourceState?.syncSnapshot,
+                syncSnapshot,
+                existingSourceFeatureMap?.size ?? 0,
+            );
         tileEntry.lastPayloadFastSkipRejectReason = fastSkipRejectedReason;
         const canSkipFeatureNormalization = fastSkipRejectedReason === undefined;
         if (canSkipFeatureNormalization) {
@@ -3639,7 +3972,7 @@ class UShaderTerrainDecalManager {
         }
         this.diagnostics.payloadSyncStatistics.fastSkipRejectCounts[fastSkipRejectedReason]
             = (Number(this.diagnostics.payloadSyncStatistics
-                .fastSkipRejectCounts[fastSkipRejectedReason]) || 0) + 1;
+            .fastSkipRejectCounts[fastSkipRejectedReason]) || 0) + 1;
         const normalizedFeatures = normalizeTerrainFeatureBatch(features, {
             tileKey,
             origin: opt.origin,
@@ -3647,11 +3980,6 @@ class UShaderTerrainDecalManager {
             sourceIdentityKey: buildTerrainSourceIdentityCacheKey(sourceIdentity),
             consumePreparedFeatures: opt.consumePreparedFeatures,
         });
-        const nextFeatureMap = new Map();
-        for (let i = 0; i < normalizedFeatures.length; i++) {
-            const normalized = normalizedFeatures[i];
-            nextFeatureMap.set(normalized.featureId, normalized);
-        }
         acceptTerrainTileSourceData(
             tileEntry,
             sourceKey,
@@ -3663,11 +3991,12 @@ class UShaderTerrainDecalManager {
         const prevSourceFeatureMap = existingSourceFeatureMap ?? /** @type {Map<string | number, TerrainFeature>} */ (
             getTerrainTileSourceFeatureMap(this, tileKey, sourceKey, true)
         );
+        const previousCount = prevSourceFeatureMap.size;
         if (Number.isFinite(nextSourceRevision) && prevSourceRevision === nextSourceRevision) {
-            let hasSameNormalizedFeatures = prevSourceFeatureMap.size === nextFeatureMap.size;
+            let hasSameNormalizedFeatures = previousCount === normalizedFeatures.length;
             // sourceRevision이 같아도 child tile handoff로 origin이 바뀌면 featureHash가 달라져 다시 동기화해야 합니다.
             if (hasSameNormalizedFeatures) {
-                for (const normalized of nextFeatureMap.values()) {
+                for (const normalized of normalizedFeatures) {
                     const prevFeature = prevSourceFeatureMap.get(normalized.featureId);
                     if (!isSameTerrainNormalizedFeature(prevFeature, normalized)) {
                         hasSameNormalizedFeatures = false;
@@ -3697,22 +4026,25 @@ class UShaderTerrainDecalManager {
             }
         }
 
-        const prevSourceFeatureIds = Array.from(prevSourceFeatureMap.keys());
         let changed = targetRenderOrderChanged;
-        for (let i = 0; i < prevSourceFeatureIds.length; i++) {
-            const featureId = prevSourceFeatureIds[i];
-            if (nextFeatureMap.has(featureId)) continue;
-            // 등록에 쓴 키를 재사용해야 사용자 지정 키의 연결도 빠짐없이 해제합니다.
-            const scopedFeatureKey = prevSourceFeatureMap.get(featureId)?.scopedFeatureKey
-                ?? buildTerrainScopedFeatureKey(sourceKey, featureId);
-            prevSourceFeatureMap.delete(featureId);
-            unbindTerrainFeatureFromTile(this, scopedFeatureKey, tileKey);
-            changed = true;
+        // 첫 등록에는 삭제할 피처가 없다. 교체할 때만 남길 ID를 모으고 기존 Map의 순서를 유지한다.
+        if (previousCount > 0) {
+            const keep = normalizedFeatures.length ? new Set() : undefined;
+            if (keep) {
+                for (const feature of normalizedFeatures) keep.add(feature.featureId);
+            }
+            for (const [featureId, feature] of prevSourceFeatureMap) {
+                if (keep?.has(featureId)) continue;
+                const scopedFeatureKey = feature?.scopedFeatureKey ?? buildTerrainScopedFeatureKey(sourceKey, featureId);
+                prevSourceFeatureMap.delete(featureId);
+                unbindTerrainFeatureFromTile(this, scopedFeatureKey, tileKey);
+                changed = true;
+            }
         }
 
-        for (const normalized of nextFeatureMap.values()) {
-            const prevFeature = prevSourceFeatureMap.get(normalized.featureId);
-            if (isSameTerrainNormalizedFeature(prevFeature, normalized)) continue;
+        // 정규화된 목록은 이미 ID당 첫 피처만 포함한다.
+        for (const normalized of normalizedFeatures) {
+            if (previousCount > 0 && isSameTerrainNormalizedFeature(prevSourceFeatureMap.get(normalized.featureId), normalized)) continue;
             prevSourceFeatureMap.set(normalized.featureId, normalized);
             updateTerrainFeatureBaseRegistry(this, normalized, normalized.scopedFeatureKey);
             bindTerrainFeatureToTile(this, normalized, tileKey, normalized.scopedFeatureKey);
@@ -3740,7 +4072,7 @@ class UShaderTerrainDecalManager {
         if (!changed) return false;
         const previousRevision = Number(tileEntry.revision ?? 0);
         const canContinueEmptySourceComposite = opt.forceWorkerBuild !== true && opt.forceMaterialUpdate !== true
-            && prevSourceFeatureIds.length === 0 && nextFeatureMap.size === 0
+            && previousCount === 0 && normalizedFeatures.length === 0
             && Number(tileEntry.renderFeatureCount ?? 0) > 0
             && Number(currentSourceState?.featureCount ?? 0) === 0
             && tileEntry.sourceStates.get(sourceKey)?.status === 'confirmed-empty'
@@ -4108,9 +4440,9 @@ class UShaderTerrainDecalManager {
             const compositionPlan = preparedBuild?.compositionPlan;
             // 구간에서 빌린 RTT도 현재 host와 맞아야 추가 합성 없이 표시할 수 있습니다.
             const readyRunState = nextState.defines?.USE_TERRAIN_DECAL_HYBRID_RUN === 1
-                && compositionPlan?.compositionMode === 'hybrid'
-                && Array.isArray(nextState.compositeVariants) && nextState.compositeVariants.length > 0
-                && TerrainTileState.isTerrainCompositeVariantCurrent(this, tileKey, latestEntry, nextState)
+            && compositionPlan?.compositionMode === 'hybrid'
+            && Array.isArray(nextState.compositeVariants) && nextState.compositeVariants.length > 0
+            && TerrainTileState.isTerrainCompositeVariantCurrent(this, tileKey, latestEntry, nextState)
                 ? nextState : undefined;
             if (nextState.defines?.USE_TERRAIN_DECAL_HYBRID_RUN === 1 && !readyRunState) {
                 TerrainTileState.disposeTerrainBufferState(nextState);
@@ -4458,18 +4790,18 @@ class UShaderTerrainDecalManager {
         );
         const compositionMode = preparedBuild.compositionPlan?.compositionMode;
         if (this.#replayCachedTerrainTileResult(
-                tileKey,
-                tileEntry,
-                featureSignature,
-                revision,
-                {
-                    ...opt,
-                    preparedBuild,
-                    currentTileOrigin: preparedBuild.tileOrigin,
-                    compositeBuild: compositionMode === 'precomposed' || compositionMode === 'hybrid',
-                },
-                shouldBuildImmediately,
-            )) {
+            tileKey,
+            tileEntry,
+            featureSignature,
+            revision,
+            {
+                ...opt,
+                preparedBuild,
+                currentTileOrigin: preparedBuild.tileOrigin,
+                compositeBuild: compositionMode === 'precomposed' || compositionMode === 'hybrid',
+            },
+            shouldBuildImmediately,
+        )) {
             return {earlyResult: Promise.resolve(false)};
         }
         if (/** @type {unknown} */ (tileEntry.cancelled) === true) {
@@ -4503,7 +4835,7 @@ class UShaderTerrainDecalManager {
         const {featureSignature, tileOrigin, featureBases, featureRefs} = preparedBuild;
         let immediateResult = opt.forceWorkerBuild === true ? undefined : reuseTerrainPathStyleResult(
             getCachedTerrainWorkerResult(this, tileKey, tileEntry.activeBuffer?.featureSignature)
-                ?? getCachedTerrainWorkerResult(this, tileKey), preparedBuild, revision,
+            ?? getCachedTerrainWorkerResult(this, tileKey), preparedBuild, revision,
         );
         if (!immediateResult) {
             if (shouldUseImmediateTerrainBuild(featureBases, opt) !== true) return undefined;
@@ -4815,10 +5147,12 @@ class UShaderTerrainDecalManager {
             }));
             if (!isCurrentBuild() || parts.some(part => part === false)) return false;
             const compositionRuns = /** @type {Array<TerrainCompositionRun>} */ (parts);
-            return {tileKey, revision, featureSignature, tileOrigin,
+            return {
+                tileKey, revision, featureSignature, tileOrigin,
                 featureCount: compositionRuns.reduce((sum, run) => sum
                     + Number(run.workerResult?.featureCount ?? run.gpuState?.featureCount ?? 0), 0),
-                threshold: 0, opacity: 1, compositionRuns};
+                threshold: 0, opacity: 1, compositionRuns
+            };
         };
 
         /** @type {Promise<TerrainWorkerResult | TerrainPayloadStateMiss | boolean>} */
@@ -5084,7 +5418,8 @@ class UShaderTerrainDecalManager {
             previousAtomicGroup?.resolvePresentation(false);
             const presentationGroupId = `${presentationOwnerKey}:${presentationOwnerRevision}`;
             /** @type {(presented: boolean) => void} */
-            let resolvePresentation = () => {};
+            let resolvePresentation = () => {
+            };
             const presentationCompletion = new Promise(resolve => {
                 resolvePresentation = resolve;
             });
@@ -5280,14 +5615,15 @@ class UShaderTerrainDecalManager {
         }
         // 상위 부모 복귀도 완료 통지를 통해 정지 카메라의 LOD를 다시 평가해야 합니다.
         void this.waitTerrainTileSwapReady(tileKey, {sourceKeys: Array.from(entry.sourceStates.keys())});
-        void this.requestTileRebuild(tileKey, {origin, forceMaterialUpdate: true,
+        void this.requestTileRebuild(tileKey, {
+            origin, forceMaterialUpdate: true,
             changeType: 'presentation-replay', deferWorkerSchedule: true,
-            priority: resolveTerrainTaskPriority({visibleResourceMissing: true})}).catch(error => {
-                console.error('terrain GPU 캐시 재표시에 실패했습니다.', error);
-            });
+            priority: resolveTerrainTaskPriority({visibleResourceMissing: true})
+        }).catch(error => {
+            console.error('terrain GPU 캐시 재표시에 실패했습니다.', error);
+        });
         return true;
     }
-
 
 
     /**
@@ -5601,11 +5937,11 @@ class UShaderTerrainDecalManager {
         const detachedRenderResourceBytes = Math.max(
             0,
             Number(this.present.gpuStateCache.capacity)
-                - Number(this.present.gpuStateCache.remainsCapacity),
+            - Number(this.present.gpuStateCache.remainsCapacity),
         ) + Math.max(
             0,
             Number(this.worker.resultCache.capacity)
-                - Number(this.worker.resultCache.remainsCapacity),
+            - Number(this.worker.resultCache.remainsCapacity),
         );
         const memory = {
             serializedFeatureCacheBytes: Number(featurePayloadCache.serializedFeatureCacheBytes) || 0,
@@ -5680,9 +6016,13 @@ class UShaderTerrainDecalManager {
      */
     dispose() {
         /** @type {Array<unknown>} */
-        const sourceErrors=[];
+        const sourceErrors = [];
         for (const owner of this.#featureOwners.keys()) {
-            try { this._releaseTerrainFeatureOwner(owner); } catch(error) { sourceErrors.push(error); }
+            try {
+                this._releaseTerrainFeatureOwner(owner);
+            } catch (error) {
+                sourceErrors.push(error);
+            }
         }
         this._app?.removeRenderBefore?.(TERRAIN_PRESENT_RENDER_BEFORE_KEY);
 
@@ -5739,8 +6079,8 @@ class UShaderTerrainDecalManager {
         this.flush.scheduled = false;
         this.shaderPrewarm.warmupPendingCount = 0;
         this._app = undefined;
-        if(sourceErrors.length===1)throw sourceErrors[0];
-        if(sourceErrors.length>1)throw Object.assign(new Error('terrain 원본 등록 해제 중 오류가 발생했습니다.'),{errors:sourceErrors});
+        if (sourceErrors.length === 1) throw sourceErrors[0];
+        if (sourceErrors.length > 1) throw Object.assign(new Error('terrain 원본 등록 해제 중 오류가 발생했습니다.'), {errors: sourceErrors});
     }
 
 }
@@ -5818,7 +6158,7 @@ function flushTerrainTileApplyPresent(manager, tileKey, presentEntry) {
         },
     });
     if (flushed) {
-        if(parentTileKey) manager.tryFinalizeTerrainMeshDispose(parentTileKey);
+        if (parentTileKey) manager.tryFinalizeTerrainMeshDispose(parentTileKey);
         manager.tryFinalizeTerrainMeshDispose(tileKey);
     } else {
         manager.ensureTileProgress(tileKey, {
@@ -5856,7 +6196,7 @@ function flushTerrainTileClearPresent(manager, tileKey, presentEntry = {}) {
         },
     });
     if (flushed) {
-        if(parentTileKey) manager.tryFinalizeTerrainMeshDispose(parentTileKey);
+        if (parentTileKey) manager.tryFinalizeTerrainMeshDispose(parentTileKey);
         manager.tryFinalizeTerrainMeshDispose(tileKey);
     } else {
         manager.ensureTileProgress(tileKey, {
@@ -5915,7 +6255,7 @@ function hasPendingVisibleDescendant(manager, sourceTileKey, tileKey, visited = 
  */
 function tryFinalizeTerrainTileDispose(manager, tileKey, opt = {}) {
     const tileEntry = tileKey ? manager.tiles.registry.get(tileKey) : undefined;
-    if(!tileKey) return false;
+    if (!tileKey) return false;
     if (tileEntry?.disposeRequested === true
         && (tileEntry.pendingDisposeLayers?.size ?? 0) === 0) {
         // source-only entry의 폐기 예약은 handoff 도중 새 owner가 참여할 수 있으므로 최종 시점에 다시 판정합니다.

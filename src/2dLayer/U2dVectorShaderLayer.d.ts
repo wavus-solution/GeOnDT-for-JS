@@ -1,6 +1,6 @@
 // 참조용 타입 선언입니다. 실행 시에는 dist/GeOnDT.modules.js에서 import하십시오.
 import * as three from "../../dist/types/three/build/three.module.js";
-import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, ShaderMaterial, Mesh, Quaternion, Frustum, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, Matrix4, EventDispatcher, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
+import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, Mesh, Quaternion, Frustum, EventDispatcher, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, ShaderMaterial, Matrix4, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
 import * as three_examples_jsm_lines_LineSegments2_js from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import { LineSegments2 } from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import GUI from "../../dist/types/three/examples/jsm/libs/lil-gui.module.min.js";
@@ -260,10 +260,17 @@ type RuntimeFeatureUpdate = Partial<{
     dynamicRadiusRequest: {
         radius: number;
         reset: boolean;
+        projected?: boolean;
     };
 }>;
 
 type FeatureOrigin = "runtime" | "wfs";
+
+type RuntimeGeometryLod = {
+    minTerrainLevel?: number;
+    lodPriority?: number;
+    lodGroupKey?: string | number;
+};
 
 /**
  * Layer가 보관하는 feature 한 건의 전체 상태입니다.
@@ -279,6 +286,10 @@ type FeatureEntry = {
      * feature를 만든 source 종류입니다.
      */
     origin: FeatureOrigin;
+    /**
+     * 지형 LOD 선별에 참여하는 addGeometry 도형의 기본값입니다.
+     */
+    lod?: RuntimeGeometryLod;
     /**
      * 이 Feature 를 만든 원본 객체입니다. <br>
      * `runtime` 출처에서는 `addGeometry` 계열로 넘어온 OpenLayers feature 가 들어가고, `wfs` 출처에서는 tile 응답을 옮긴 평면 객체가 들어갑니다.
@@ -424,6 +435,8 @@ declare class U2dVectorShaderLayer extends U3dImageLayer {
     _terrainLodQuery: TerrainLodQuery | undefined;
     /** @type {import('@union3d/manager/terrain/UTerrainWfsRequestQueue').UTerrainWfsRequestQueue} */
     _terrainWfsRequestQueue: UTerrainWfsRequestQueue;
+    /** @type {Promise<void> | undefined} */
+    _terrainWfsCommitWait: Promise<void> | undefined;
     /** @type {number} */
     _terrainWfsCacheTtlMs: number;
     /** @type {number} */
@@ -474,12 +487,13 @@ declare class U2dVectorShaderLayer extends U3dImageLayer {
     /**
      * runtime 입력 준비와 타일 연결 검사를 각각 재사용하며 GPU 적용 이력과 구분합니다.
      *
-     * @type {Map<string, {signature?: string, mesh?: object, bindings?: {signature: string, ids: Array<string>}}>}
+     * @type {Map<string, {signature?: string, mesh?: object, empty?: boolean, bindings?: {signature: string, ids: Array<string>}}>}
      *
      */
     _terrainRuntimePreparedState: Map<string, {
         signature?: string;
         mesh?: object;
+        empty?: boolean;
         bindings?: {
             signature: string;
             ids: Array<string>;
@@ -890,6 +904,13 @@ declare class U2dVectorShaderLayer extends U3dImageLayer {
      */
     processMaterial(tile: U3dQuadTile, features: Array<object>, index?: number): Array<UMeasureFeature>;
     /**
+     * 숨긴 레이어의 미완료 소스 요청과 재시도만 취소합니다. 완료된 타일과 공유 지형 합성은 유지합니다.
+     * @protected
+     * @ignore
+     * @returns {void} 반환값이 없습니다.
+     */
+    protected _cancelPendingTerrainSourceRequests(): void;
+    /**
      * Feature 하나 또는 여러 개에 개별 스타일을 지정하고 영향받은 타일의 지형 합성을 다시 만듭니다. <br>
      * 지정하지 않은 항목은 레이어 기본 스타일로 채워지며, `feature` 나 `style` 이 없거나 레이어가 해제되었으면 아무것도 하지 않습니다.
      *
@@ -1013,9 +1034,13 @@ declare class U2dVectorShaderLayer extends U3dImageLayer {
      * `U2dGeometry` 가 아닌 값이나 레이어가 해제된 뒤의 호출은 무시합니다.
      *
      * @param {import('@U2dGeometry').U2dGeometry} geom 추가할 2D Geometry 객체
+     * @param {{lod?: RuntimeGeometryLod}} [options] lod 객체를 지정한 도형만 지형 LOD 선별과 레이어별 제한에 참여합니다.
+     * 도형 속성이 등록 기본값보다 우선하며 선택·강조한 도형은 유지합니다. 예시 `{lod: {minTerrainLevel: 11, lodPriority: 80}}`
      * @returns {undefined} 반환값이 없습니다.
      */
-    addGeometry(geom: U2dGeometry): undefined;
+    addGeometry(geom: U2dGeometry, options?: {
+        lod?: RuntimeGeometryLod;
+    }): undefined;
     /**
      * 입력한 2D Geometry 와 겹치는 이 레이어의 도형을 찾아 목록으로 반환합니다. <br>
      * `excludeSearch` 스타일을 지정한 도형과 검색 기준 도형 자신은 검색 대상에서 제외합니다. <br>
@@ -1858,4 +1883,4 @@ declare class U2dVectorShaderLayer extends U3dImageLayer {
         reusablePayloads: WeakMap<TerrainFeature, TerrainFeature>;
     };
 
-export type { DebugImageBindingState, DebugTerrainTileState, DebugTileState, DebugTileStateCacheMesh, FeatureEntry, FeatureOrigin, RuntimeFeatureUpdate, TerrainFeaturePayloadCacheEntry, TerrainLodPerformanceStats, TerrainPayloadColorState, TerrainTilePayloadCacheEntry, TerrainWfsRequestStats, U2dVectorFeatureIdentity, U2dVectorRenderPart, U2dVectorRuntimeBindingInput, U2dVectorSearchPart, U2dVectorShaderLayer, U2dVectorShaderLayerCO, U2dVectorShaderLayerCO_Content, U2dVectorShaderLayer_SimplifyInfo, U2dVectorShaderLayer_SimplifyInfo_Content, U2dVectorShaderLayer_Style_Option, U2dVectorShaderTileRangeState, U2dVectorSourceEntry, U2dVectorTexturePreparationResult };
+export type { DebugImageBindingState, DebugTerrainTileState, DebugTileState, DebugTileStateCacheMesh, FeatureEntry, FeatureOrigin, RuntimeFeatureUpdate, RuntimeGeometryLod, TerrainFeaturePayloadCacheEntry, TerrainLodPerformanceStats, TerrainPayloadColorState, TerrainTilePayloadCacheEntry, TerrainWfsRequestStats, U2dVectorFeatureIdentity, U2dVectorRenderPart, U2dVectorRuntimeBindingInput, U2dVectorSearchPart, U2dVectorShaderLayer, U2dVectorShaderLayerCO, U2dVectorShaderLayerCO_Content, U2dVectorShaderLayer_SimplifyInfo, U2dVectorShaderLayer_SimplifyInfo_Content, U2dVectorShaderLayer_Style_Option, U2dVectorShaderTileRangeState, U2dVectorSourceEntry, U2dVectorTexturePreparationResult };

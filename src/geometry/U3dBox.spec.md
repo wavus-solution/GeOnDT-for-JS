@@ -6,7 +6,7 @@
 
 ### 1.1 목적과 의미
 
-`U3dBox`는 너비·높이·깊이와 세그먼트 수로 만든 육면체를 지도 위 한 점에 배치하는 3D 도형 클래스이다. `U3dGeometry`의 좌표·색상·투명도·속성 관리를 상속하고 `UMesh`를 믹스인하여 Three.js `Mesh`로 렌더된다. 단색 재질 또는 윗면에만 이미지를 입힌 6면 재질 배열을 만들 수 있고, 외곽선을 자식 `U3dLine`의 인덱스 선분 모드로 함께 그린다. 크기·세그먼트·이미지 URL 입력을 검증하고 실패를 `__GWarn__`·`__GError__`로 기록한다.
+`U3dBox`는 너비·높이·깊이와 세그먼트 수로 만든 육면체를 지도 위 한 점에 배치하는 3D 도형 클래스이다. `U3dGeometry`의 좌표·색상·투명도·속성 관리를 상속하고 `UMesh`를 믹스인하여 Three.js `Mesh`로 렌더된다. 단색 재질 또는 윗면에만 이미지를 입힌 6면 재질 배열을 만들 수 있고, 기존 기준으로 추출한 모서리를 실제 둥근 튜브의 자식 `Mesh`로 함께 그린다. 미터·픽셀 두께·색상·실제 표면 깊이·AO 제외는 공통 튜브 생성부를 사용한다. 크기·세그먼트·이미지 URL 입력을 검증하고 실패를 `__GWarn__`·`__GError__`로 기록한다.
 
 ### 1.2 책임 범위
 
@@ -110,7 +110,7 @@ U3dBox extends U3dGeometry 클래스 정의
     _googleScale: number = 1
         첫 위경도 좌표의 위도로 계산한 크기 보정 배율. updateVertex()가 갱신하기 전까지 1이다.
 
-    _outline: U3dLine | undefined
+    _outline: UGeometryOutlineMesh | undefined
         현재 외곽선 객체. 자식으로 추가되며 기반 setLineColor()가 이 필드를 읽어 색상을 바꾼다.
 
     _disposed: boolean = false
@@ -264,24 +264,18 @@ U3dBox extends U3dGeometry 클래스 정의
         의존:
             Three.js — 지오메트리 구성·해제; 생성자: {new BoxGeometry()}; 함수: {BufferGeometry.dispose(), BufferGeometry.clearGroups()}
             defined — 기존 지오메트리 존재 판정; 함수: {defined()}
-            U3dGeometry — 지오메트리 참조 교체와 재질 형태 판정; 속성 읽기·쓰기: {geometry}; 속성 읽기: {material}
+            U3dGeometry — 지오메트리 참조 교체·재질 형태 판정; 속성 읽기·쓰기: {geometry}; 속성 읽기: {material, _outlineController}
+            U3dOutline(_outlineController) — 외곽선 갱신; 함수: {_update()}
         동작:
             width·height·depth·세그먼트 셋을 이어 조합 문자열을 만들고 마지막 생성 조합과 같으면 반환하며, 다르면 #geometryKey에 저장한다.
             width·height·depth에 _googleScale을 곱하고 세그먼트 셋을 전달하여 새 BoxGeometry를 만든다.
             material이 배열이 아니면 새 지오메트리의 그룹을 제거한다.
             기존 geometry가 있으면 해제하고 새 지오메트리로 교체한다.
-            외곽선을 다시 만든다.
+            공통 컨트롤러에 외곽선 갱신을 요청한다.
 
-    _updateOutline() -> void
-        역할: 기존 외곽선을 해제하고 outline이면 현재 지오메트리로 외곽선을 다시 만들어 자식으로 추가한다.
-        처리 기준: 외곽선 색상은 _lineColor가 정의되면 그 값을, 아니면 검정을 사용한다.
-        의존:
-            U3dGeometry — 현재 형상의 생성 전략 등록과 모서리 추출; 함수: {_replaceOutline(), _createEdgeOutline()}
-            U3dLine — 인덱스 선분 생성; 생성자: {U3dLine}
-        동작:
-            갱신 시점의 geometry에서 임계각 OUTLINE_THRESHOLD_ANGLE로 모서리를 추출하는 생성 전략을 _replaceOutline에 전달한다. 최초 형상을 캡처하지 않아 setGeometry로 교체한 형상에도 적용한다. U3dLine 생성자를 전달하여 공유 정점과 인덱스 쌍, tension=0인 독립 선분으로 변환한다. 기존 외곽선의 해제와 현재 스타일·변환·렌더 순서 연결, 자식 추가는 공통 컨트롤러가 담당한다.
-            본체 형상과 경계를 유지하고 추출한 모서리를 중심으로 lineWidth를 양쪽에 절반씩 배치한다. 바깥 윤곽과 보이는 내부 모서리는 같은 지정 두께를 사용한다. 외부 정렬을 위한 두 배 선폭·실루엣 마스크·표면 깊이 보정이나 카메라 각도에 따른 선폭·투명도 보간을 추가하지 않는다. 실제 표시는 기존 U3dLine의 선 형상과 깊이 검사를 따른다.
-
+    override _createOutline(geometry: BufferGeometry) -> UGeometryOutlineMesh | undefined
+        역할: 박스의 모서리 추출 기준과 깊이 검사 설정을 선택한다.
+        의존: U3dOutline(INTERNAL) — 모서리 추출·튜브 형상·재질·임시 자원 반납; 함수: {createEdgeTubeOutline()}
     #applyWireframe(enabled: boolean) -> void
         역할: 단일·배열 재질 모두에 wireframe을 반영하고 기반 wireframe 필드를 맞춘다.
         의존:

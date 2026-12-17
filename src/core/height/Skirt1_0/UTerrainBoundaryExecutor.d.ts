@@ -1,12 +1,13 @@
 // 참조용 타입 선언입니다. 실행 시에는 dist/GeOnDT.modules.js에서 import하십시오.
 import * as three from "../../../../dist/types/three/build/three.module.js";
-import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, ShaderMaterial, Mesh, Quaternion, Frustum, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, Matrix4, EventDispatcher, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../../../dist/types/three/build/three.module.js";
+import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, Mesh, Quaternion, Frustum, EventDispatcher, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, ShaderMaterial, Matrix4, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../../../dist/types/three/build/three.module.js";
 import * as three_examples_jsm_lines_LineSegments2_js from "../../../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import { LineSegments2 } from "../../../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import GUI from "../../../../dist/types/three/examples/jsm/libs/lil-gui.module.min.js";
 import * as three_examples_jsm_math_ConvexHull_js from "../../../../dist/types/three/examples/jsm/math/ConvexHull.js";
 import * as three_examples_jsm_lines_LineSegmentsGeometry_js from "../../../../dist/types/three/examples/jsm/lines/LineSegmentsGeometry.js";
 import type { U3dTerrainLayer } from "../../../3dLayer/U3dTerrainLayer.js";
+import type { UTerrainNormalOrigin } from "../UTerrainNormalUpdater.js";
 import type { UTileMesh } from "../../mesh/UTileMesh.js";
 
 /**
@@ -25,6 +26,30 @@ import type { UTileMesh } from "../../mesh/UTileMesh.js";
          * 원본 position 속성 ID
          */
         positionAttributeId: number;
+        /**
+         * 원본 normal 속성 ID
+         */
+        normalAttributeId: number;
+        /**
+         * 원본 위치 배열 참조. 상태 해제 때 참조 해제
+         */
+        positionArray: three.TypedArray;
+        /**
+         * 원본 법선 배열 참조. 진단 조회는 독립 복사본 반환
+         */
+        normalArray: three.TypedArray;
+        /**
+         * 스커트 포함 양의 정수 가로 정점 수
+         */
+        geometryWidth: number;
+        /**
+         * 스커트 포함 양의 정수 세로 정점 수
+         */
+        geometryHeight: number;
+        /**
+         * 보정 전 출처. undefined는 당시 미준비
+         */
+        originalNormalOrigin: UTerrainNormalOrigin | undefined;
         /**
          * 보정 전 경계 높이의 독립 복사본
          */

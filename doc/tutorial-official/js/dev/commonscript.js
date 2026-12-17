@@ -3,6 +3,7 @@
         document.write('<script src="' + url + '"></script>');
     }
 
+    addScript("../common/proxy-prefix.js");
     addScript("../common/jquery/jquery-3.7.1.min.js");
     addScript("../common/jquery/jquery-ui.min.js");
     addScript("../common/jstree/jstree.min.js");

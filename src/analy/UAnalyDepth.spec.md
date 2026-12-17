@@ -6,7 +6,7 @@
 
 `UAnalyDepth`는 클릭한 지점 또는 위경도 두 지점을 이용하여 구간 거리와 지형 기준 높이차를 표시한다. 지점·선·라벨, 측정 ID와 결과를 관리하고 앱의 클릭·더블클릭·마우스 이동을 연결한다. 좌표 환산·실제 거리 계산은 앱과 `UMathEngine`에 맡긴다.
 
-앱의 Depth 분석 등록에서 생성되며 대표 사용처는 `tutorial-official/analysisDepth.html`이다. 측정 이벤트와 결과 조회·삭제, 대상 설정과 라벨 표시를 조합하여 사용한다.
+앱의 기본 Depth 분석과 예제 전용 분석에 사용하며 대표 사용처는 `tutorial-official/examples/analysisDepth/analysisDepth.main.js`이다. 측정 이벤트와 결과 조회·삭제, 대상 설정과 라벨 표시를 조합하여 사용한다.
 
 ## 3. 정규 자연어 수도코드
 
@@ -158,7 +158,7 @@ UAnalyDepth extends UAnaly 클래스 정의
             _isActive가 truthy인 경우에만:
                 부모 deactive()를 먼저 적용한다.
                 _drawPoint.length가 0보다 크면 측정을 완료하고 prevMesh 이름의 장면 자식을 필터링한 뒤 _drawPoint를 빈 배열로 교체한다.
-                bounding tree를 끄고 앱 클릭·더블클릭 식별자, mousemove와 모든 click·change 리스너를 제거한다.
+                bounding tree를 끄고 이 분석의 앱 클릭·더블클릭 식별자와 mousemove 리스너만 제거한다. 다른 기능이 등록한 click·change·mousemove 리스너는 유지한다.
                 _helperSphere가 truthy이면 그룹에서 분리하고 해제한 뒤 _helperSphere를 undefined로 바꾼다.
                 _prevLine이 truthy이면 그룹에서 분리하고 해제한 뒤 _prevLine을 undefined로 바꾼다.
                 _clickId·_dblClickId·_onChange·_currentPoi를 undefined로 바꾼다. 완료 결과와 격자는 유지한다.
@@ -177,7 +177,7 @@ UAnalyDepth extends UAnaly 클래스 정의
             구체를 숨기고 미리보기를 해제·숨김·분리한 뒤 참조를 비운다.
             선택점이 남아 있으면 prevMesh 장면 객체를 필터링하고 선택점을 비운다.
             네 라벨 목록을 해제·초기화한다.
-            앱 갱신을 요청하고 mousemove를 제거한 뒤 data 없는 click 이벤트를 알린다.
+            앱 갱신을 요청하고 본 분석의 이동 함수가 존재할 때만 해당 mousemove 리스너를 제거한 뒤 data 없는 click 이벤트를 알린다.
 
     setGridSpriteImage(url: string, size?: number, opacity?: number) -> void
         의존:
@@ -249,7 +249,7 @@ UAnalyDepth extends UAnaly 클래스 정의
             두 입력 중 null·undefined가 있으면 종료한다.
             입력을 별도 Vector3으로 복사하고 drawArg로 월드 좌표 두 점을 만든다.
             각 점의 기본 POI를 만들며 실패하면 그 시점까지 만든 객체·상태를 그대로 남기고 종료한다.
-            첫 점은 새 UGroup을 현재 측정으로 만들어 표출 그룹에 추가하고 두 점 POI를 그 그룹에 추가한다.
+            첫 점은 이름이 measure인 새 UGroup을 현재 측정으로 만들어 표출 그룹에 추가하고 두 점 POI를 그 그룹에 추가한다. clear()는 이 이름을 기준으로 좌표 입력 결과의 표시 자원도 해제한다.
             extensions 모드에서만 각 점 수직선을 만들고 그 부모를 POI에 붙이며 높이차를 수집한다.
             두 월드 점을 위경도로 환산하고 null·undefined 결과는 영벡터로 대체한다.
             실제 거리로 두 번째 fromPrePoint를, 첫 번째는 0으로 하여 두 결과를 기존 _infos 뒤에 추가한다. base 모드 fromTerrain은 undefined이다. [확인 Q-001]
@@ -355,7 +355,7 @@ UAnalyDepth extends UAnaly 클래스 정의
             한 점 완료 경로는 _infos를 비우지 않는다. [확인 Q-009]
             격자·미리보기와 모든 자식·별도 거리선·구체를 숨긴다.
             prevMesh 이름의 장면 자식을 필터링한다.
-            현재 측정 ID의 결과를 확보하고 앱 mousemove를 제거한 뒤 dblclick·end를 순서대로 알린다.
+            현재 측정 ID의 결과를 확보하고 본 분석의 이동 함수가 존재할 때만 해당 앱 mousemove 리스너를 제거한 뒤 dblclick·end를 순서대로 알린다.
             알림 후 현재 측정과 선택점 배열을 비운다.
 
     #getScreenToWorld_(x: number, y: number, name: string, prevObj: UCssBilboard | undefined) -> UCssBilboard | undefined

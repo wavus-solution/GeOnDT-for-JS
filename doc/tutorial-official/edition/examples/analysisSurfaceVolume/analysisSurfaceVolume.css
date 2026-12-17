@@ -1,0 +1,441 @@
+
+        .surface-volume-input-popup {
+            position: absolute;
+            width: 310px;
+            height: fit-content;
+            padding: 10px;
+            color: #fff;
+            background-color: rgba(20, 20, 20, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+        }
+
+        .surface-volume-input-popup .form-group {
+            margin-bottom: 8px;
+        }
+
+        .surface-volume-input-popup label {
+            min-width: 86px;
+        }
+
+        .surface-volume-example .input-sm, .surface-volume-example .form-control {
+            color: #fff;
+            background-color: rgba(40, 40, 40, 0.85);
+            border-color: #444;
+        }
+
+        .surface-volume-example .btn-default {
+            color: #fff;
+            background-color: rgba(10, 10, 10, 0.7);
+            border-color: #444;
+        }
+
+        .surface-volume-example .analysis-setting-grid > label {
+            margin: 0;
+            font-weight: normal;
+        }
+
+        .surface-volume-example .visual-option-list label {
+            font-weight: normal;
+        }
+
+        .surface-volume-example .reference-height-row, .surface-volume-example .reference-layer-row {
+            display: contents;
+        }
+
+        .surface-volume-example .surface-volume-list {
+            max-height: 205px;
+            overflow-y: auto;
+        }
+
+        .surface-volume-example .surface-volume-item {
+            display: block;
+            gap: 8px;
+            padding: 8px;
+            margin-bottom: 6px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--theme-line);
+        }
+
+        .surface-volume-example .surface-volume-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .surface-volume-example .surface-volume-item-title {
+            margin-bottom: 5px;
+            color: #fff;
+            font-weight: 600;
+        }
+
+        .surface-volume-example .surface-volume-item-info {
+            display: grid;
+            grid-template-columns: 85px 1fr;
+            gap: 3px 6px;
+            color: var(--theme-muted);
+            font-size: 12px;
+        }
+
+        .surface-volume-example .surface-volume-item-edit {
+            display: flex;
+            gap: 4px;
+            margin-top: 6px;
+        }
+
+        .surface-volume-example .surface-volume-item-edit input, .surface-volume-example .surface-volume-item-edit select {
+            height: 26px;
+            padding: 2px 5px;
+            color: #fff;
+            background: #1e4358;
+            border: 1px solid #555;
+        }
+
+        .surface-volume-example .surface-volume-item-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+        }
+
+        .surface-volume-example .surface-volume-tabs {
+            display: flex;
+            gap: 4px;
+            margin-top: 8px;
+            border-bottom: 1px solid #444;
+        }
+
+        .surface-volume-example .surface-volume-tab {
+            padding: 4px 10px;
+            color: var(--theme-muted);
+            background: transparent;
+            border: 1px solid var(--theme-line);
+            border-bottom: none;
+        }
+
+
+        .surface-volume-example .surface-volume-panel {
+            display: none;
+            padding-top: 8px;
+        }
+
+        .surface-volume-example .surface-volume-panel.active {
+            display: block;
+        }
+
+
+        .surface-volume-example .result-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(130px, 1fr));
+            gap: 8px;
+        }
+
+        .surface-volume-example .result-card {
+            min-height: 75px;
+            padding: 8px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--theme-line);
+        }
+
+        .surface-volume-example .result-card .title {
+            margin-bottom: 4px;
+            color: var(--theme-muted);
+            font-size: 12px;
+        }
+
+        .surface-volume-example .result-card .value {
+            color: #fff;
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        .surface-volume-example .result-card .sub-value {
+            margin-top: 4px;
+            color: var(--theme-muted);
+            font-size: 11px;
+        }
+
+        .surface-volume-example .result-card.cut .value {
+            color: #ff8a4c;
+        }
+
+        .surface-volume-example .result-card.fill .value {
+            color: #59a7ff;
+        }
+
+        .surface-volume-example .analysis-warning {
+            display: none;
+            margin-top: 8px;
+            white-space: pre-line;
+            padding: 7px;
+            color: #ffd166;
+            background: rgba(255, 209, 102, 0.08);
+            border: 1px solid rgba(255, 209, 102, 0.35);
+        }
+
+        .surface-volume-example .empty-content {
+            margin: 0;
+            color: var(--theme-muted);
+            background: transparent;
+            border: none;
+        }
+
+
+        @media (max-width: 1200px) {
+
+            .surface-volume-example .result-grid {
+                grid-template-columns: repeat(2, minmax(130px, 1fr));
+            }
+        }
+
+
+        /* ===== 간소화 UI ===== */
+
+        .surface-volume-example .simple-mode-switch {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 5px;
+            margin-bottom: 9px;
+        }
+
+        .surface-volume-example .simple-mode-switch label {
+            margin: 0;
+            padding: 6px 4px;
+            color: var(--theme-muted);
+            font-size: 12px;
+            font-weight: normal;
+            text-align: center;
+            background: #1e4358;
+            border: 1px solid var(--theme-line);
+            cursor: pointer;
+        }
+
+        .surface-volume-example .simple-mode-switch input {
+            margin-right: 3px;
+        }
+
+        .surface-volume-example .simple-section {
+            margin-bottom: 9px;
+            padding: 9px;
+            background: rgba(255, 255, 255, 0.035);
+            border: 1px solid var(--theme-line);
+        }
+
+        .surface-volume-example .simple-section-title {
+            margin-bottom: 8px;
+            color: #fff;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .surface-volume-example .simple-form-grid {
+            display: grid;
+            grid-template-columns: 105px 1fr;
+            gap: 7px 8px;
+            align-items: center;
+        }
+
+        .surface-volume-example .simple-form-grid > label {
+            margin: 0;
+            color: var(--theme-muted);
+            font-size: 12px;
+            font-weight: normal;
+        }
+
+        .surface-volume-example .simple-form-grid .form-control {
+            height: 30px;
+            padding: 4px 7px;
+        }
+
+        .surface-volume-example .simple-details {
+            margin-bottom: 9px;
+            background: rgba(255, 255, 255, 0.025);
+            border: 1px solid var(--theme-line);
+        }
+
+        .surface-volume-example .simple-details summary {
+            padding: 8px 9px;
+            color: var(--theme-muted);
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .surface-volume-example .simple-details-content {
+            padding: 0 9px 9px;
+        }
+
+        .surface-volume-example .simple-visual-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 5px 8px;
+        }
+
+        .surface-volume-example .simple-visual-grid label {
+            margin: 0;
+            color: var(--theme-muted);
+            font-size: 12px;
+            font-weight: normal;
+        }
+
+        /* 가시화 helper별 스타일을 예제에서 직접 조정할 수 있도록 그룹화합니다. */
+        .surface-volume-example .surface-style-panel {
+            grid-column: 1 / -1;
+            margin-top: 6px;
+        }
+
+        .surface-volume-example .surface-style-group {
+            margin-top: 5px;
+            background: rgba(255, 255, 255, 0.025);
+            border: 1px solid var(--theme-line);
+        }
+
+        .surface-volume-example .surface-style-group summary {
+            padding: 6px 8px;
+            color: var(--theme-muted);
+            font-size: 12px;
+            cursor: pointer;
+        }
+
+        .surface-volume-example .surface-style-grid {
+            display: grid;
+            grid-template-columns: 110px 1fr;
+            gap: 5px 7px;
+            align-items: center;
+            padding: 0 8px 8px;
+        }
+
+        .surface-volume-example .surface-style-grid label {
+            color: var(--theme-muted);
+            font-size: 11px;
+        }
+
+        .surface-volume-example .surface-style-grid input[type="number"], .surface-volume-example .surface-style-grid select {
+            width: 100%;
+            height: 26px;
+            padding: 2px 5px;
+            color: #fff;
+            background: #1e4358;
+            border: 1px solid #555;
+        }
+
+        .surface-volume-example .surface-style-grid input[type="color"] {
+            width: 100%;
+            height: 26px;
+            padding: 1px 2px;
+            background: #1e4358;
+            border: 1px solid #555;
+        }
+
+        .surface-volume-example .surface-style-check {
+            display: flex;
+            align-items: center;
+            min-height: 24px;
+        }
+
+        .surface-volume-example .simple-action-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+        }
+
+        .surface-volume-example .simple-action-grid .wide {
+            grid-column: 1 / -1;
+        }
+
+        .surface-volume-example .simple-guide {
+            grid-column: 1 / -1;
+            margin: 0;
+            padding: 6px;
+            color: #ffd166;
+            font-size: 11px;
+            background: rgba(255, 209, 102, 0.06);
+            border: 1px solid rgba(255, 209, 102, 0.25);
+        }
+
+        .surface-volume-example .simple-progress-head {
+            display: flex;
+            justify-content: space-between;
+            color: var(--theme-muted);
+            font-size: 12px;
+        }
+
+        .surface-volume-example .simple-progress {
+            height: 8px;
+            margin: 5px 0 9px;
+            background: #202020;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .surface-volume-example .simple-progress .progress-bar {
+            height: 100%;
+            min-width: 0;
+        }
+
+        .surface-volume-example .simple-result-toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin: 11px 0 7px;
+        }
+
+        .surface-volume-example .simple-warning {
+            margin-top: 8px;
+        }
+
+        @media (max-width: 1100px) {
+        }
+
+        .surface-volume-example .surface-inline-0 {width: 0%;
+}
+
+
+
+.surface-volume-example {width: min(480px, calc(100% - 100px)); color: var(--theme-text); color-scheme: dark;}
+.surface-volume-example h2 {margin: 0; font-size: 20px; line-height: 1.3;}
+.surface-volume-example .panel-content {padding: 16px; font-size: 13px; line-height: 1.6;}
+.surface-volume-example .surface-group {margin: 16px 0; padding-top: 12px; border-top: 1px solid var(--theme-line);}
+.surface-volume-example .surface-group > summary {cursor: pointer; color: var(--theme-text); font-size: 15px; font-weight: 600; margin-bottom: 12px;}
+.surface-volume-example :is(input, select, textarea, button) {font: inherit; color: var(--theme-text);}
+.surface-volume-example :is(input[type="text"], input[type="number"], select, textarea) {width: 100%; min-width: 0; min-height: 34px; padding: 6px 8px; border: 1px solid #89acbc; border-radius: 5px; background: #1e4358; box-sizing: border-box;}
+.surface-volume-example option {background: #1e4358; color: #eff6fa;}
+.surface-volume-example input[type="color"] {width: 100%; height: 32px; border: 1px solid #89acbc; background: #1e4358;}
+.surface-volume-example :is(input[type="checkbox"],input[type="radio"]) {accent-color: var(--theme-accent);}
+.surface-volume-example button, .surface-volume-example .btn {min-height: 34px; padding: 6px 10px; border: 1px solid #89acbc; border-radius: 5px; background: #1e4358; cursor: pointer;}
+.surface-volume-example .panel-close {min-height: 28px; padding: 0;}
+.surface-volume-example .btn-primary {background: var(--theme-accent); color: #173e52; border-color: var(--theme-accent);}
+.surface-volume-example :is(.btn-default,.btn-warning,.btn-info) {background: #1e4358; color: var(--theme-text); border-color: #89acbc;}
+.surface-volume-example .btn-danger {background: #1e4358; color: #ffd4cc; border-color: #d7a99f;}
+.surface-volume-example .btn:hover:not(:disabled) {background: #254e64; color: var(--theme-text); border-color: var(--theme-accent);}
+.surface-volume-example .btn-danger:hover:not(:disabled) {color: #ffd4cc; border-color: #ffd4cc;}
+.surface-volume-example .btn:disabled {background: #315365; color: #b8ced8; border-color: #648292; opacity: 1; cursor: not-allowed;}
+.surface-volume-example :is(button,input,select,textarea,summary):focus-visible {outline: 2px solid var(--theme-accent); outline-offset: 2px;}
+.surface-volume-example :is(.simple-form-grid,.surface-style-grid) {grid-template-columns: minmax(105px,1fr) minmax(0,1fr);}
+.surface-volume-example .result-grid {grid-template-columns: repeat(2,minmax(0,1fr));}
+.surface-volume-example :is(.simple-guide,.sub-value,.surface-volume-info,.surface-volume-meta,.empty-content) {color: #d3e5ed;}
+.surface-volume-example .surface-volume-list {overflow-wrap: anywhere;}
+.surface-volume-example pre {white-space: pre-wrap; overflow-wrap: anywhere; color: #eff6fa; background: #1e4358;}
+.surface-volume-input-popup {width: min(310px,calc(100vw - 32px)); color: #eff6fa; font-size: 13px;}
+.surface-volume-input-popup {background: var(--theme-panel-strong); border-color: var(--theme-line); border-radius: 8px;}
+.surface-volume-input-popup input {color: var(--theme-text); background: #1e4358; border-color: #89acbc;}
+.surface-volume-input-popup button {min-height: 32px; padding: 4px 10px; color: var(--theme-text); background: #1e4358; border: 1px solid #89acbc;}
+.surface-volume-input-popup .btn-primary {background: var(--theme-accent); color: #173e52; border-color: var(--theme-accent);}
+@media(max-width:480px){.surface-volume-example{width:calc(100% - 92px)}.surface-volume-example .panel-content{padding-bottom:64px}}
+
+.surface-volume-example .simple-progress-head {align-items: center; gap: 8px;}
+.surface-volume-example #analysisProgressMessage {flex: 1;}
+
+
+.surface-volume-model-controls .surface-model-actions {margin: -4px 0 12px; text-align: right;}
+.surface-volume-model-controls button {padding: 6px 10px; border: 1px solid #89acbc; border-radius: 5px; color: var(--theme-text); background: #1e4358; cursor: pointer;}
+.surface-volume-model-controls button:disabled {opacity: .6; cursor: not-allowed;}
+.surface-volume-model-controls [data-surface-model-warning] {color: #ffd4cc; font-size: 12px; overflow-wrap: anywhere;}
+
+.surface-volume-example :is(.surface-volume-tab,.btn-volume-visual-toggle) {background: #1e4358; color: var(--theme-muted); border-color: #89acbc; font-weight: 500;}
+.surface-volume-example :is(.surface-volume-tab,.btn-volume-visual-toggle)[aria-pressed="true"] {background: var(--theme-accent); color: #173e52; border-color: var(--theme-accent); font-weight: 700;}
+.surface-volume-example :is(.surface-volume-tab,.btn-volume-visual-toggle)[aria-pressed="true"]:hover:not(:disabled) {background: var(--theme-accent); color: #173e52; border-color: var(--theme-accent-strong);}
+.surface-volume-example .surface-volume-tab[aria-pressed="true"] {box-shadow: inset 0 -3px 0 var(--theme-accent-strong);}
+.surface-volume-example .btn-volume-visual-toggle {display: inline-flex; align-items: center; gap: 7px;}
+.surface-volume-example .surface-volume-visual-state {padding: 1px 5px; border: 1px solid currentColor; border-radius: 4px; font-size: 11px; font-weight: 600; line-height: 1.5; white-space: nowrap;}
+.surface-volume-example .surface-volume-bulk-actions {margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--theme-line);}
+
+/* 비활성 버튼도 Guide를 읽을 수 있도록 포인터를 받으며 실행은 disabled로 막습니다. */
+.surface-volume-example [data-api-help]:disabled {
+    pointer-events: auto;
+}

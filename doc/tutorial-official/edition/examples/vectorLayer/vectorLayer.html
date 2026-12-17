@@ -75,6 +75,7 @@
             </div>
 
             <div class="param vector-form-grid" data-param-target="Box">
+                <label class="vector-range wide-field"><span>코너 둥글기 (0~1)</span><span data-range-value aria-hidden="true">1</span><input type="range" min="0" max="1" step="0.01" name="outlineTension" value="1"></label>
                 <label>좌우폭<input type="number" name="width" value="10"></label>
                 <label>상하폭<input type="number" name="height" value="10"></label>
                 <label>높이<input type="number" name="depth" value="10"></label>
@@ -82,9 +83,8 @@
                 <label class="vector-check"><input type="checkbox" name="outline" checked><span>외곽선 여부</span></label>
                 <label>외곽선 단위<select name="outlineType"><option value="meter">미터 (m)</option><option value="pixel">픽셀 (px)</option></select></label>
                 <label>외곽선 색상<input type="color" name="lineColor" value="#000000"></label>
-                <label>외곽선 투명도<input type="number" min="0" max="1" step="0.01" name="lineOpacity" value="1"></label>
-                <label>외곽선 두께 (<span data-outline-width-unit>m</span>)<input type="number" min="0.01" step="0.01" name="lineWidth" value="0.3"></label>
-                <label class="wide-field vector-outline-tension" title="0은 각진 연결, 1은 둥근 연결입니다.">코너 둥글기 (0 각지게 · 1 둥글게)<output>1.00</output><input type="range" name="outlineTension" min="0" max="1" step="0.01" value="1"></label>
+                <label class="vector-range wide-field"><span>외곽선 투명도</span><span data-range-value aria-hidden="true">1</span><input type="range" min="0" max="1" step="0.01" name="lineOpacity" value="1"></label>
+                <label class="vector-range wide-field"><span>외곽선 두께 (<span data-outline-width-unit>m</span>)</span><span data-range-value aria-hidden="true">0.3</span><input type="range" min="0.01" max="5" step="0.01" name="lineWidth" value="0.3"></label>
             </div>
 
             <div class="param vector-form-grid" data-param-target="Circle">
@@ -94,8 +94,8 @@
                 <label class="vector-check"><input type="checkbox" name="outline" checked><span>외곽선 여부</span></label>
                 <label>외곽선 단위<select name="outlineType"><option value="meter">미터 (m)</option><option value="pixel">픽셀 (px)</option></select></label>
                 <label>외곽선 색상<input type="color" name="lineColor" value="#000000"></label>
-                <label>외곽선 투명도<input type="number" min="0" max="1" step="0.01" name="lineOpacity" value="1"></label>
-                <label>외곽선 두께 (<span data-outline-width-unit>m</span>)<input type="number" min="0.01" step="0.01" name="lineWidth" value="0.3"></label>
+                <label class="vector-range wide-field"><span>외곽선 투명도</span><span data-range-value aria-hidden="true">1</span><input type="range" min="0" max="1" step="0.01" name="lineOpacity" value="1"></label>
+                <label class="vector-range wide-field"><span>외곽선 두께 (<span data-outline-width-unit>m</span>)</span><span data-range-value aria-hidden="true">0.3</span><input type="range" min="0.01" max="5" step="0.01" name="lineWidth" value="0.3"></label>
             </div>
 
             <div class="param vector-form-grid" data-param-target="Sphere">
@@ -106,8 +106,8 @@
                 <label class="vector-check"><input type="checkbox" name="outline" checked><span>외곽선 여부</span></label>
                 <label>외곽선 단위<select name="outlineType"><option value="meter">미터 (m)</option><option value="pixel">픽셀 (px)</option></select></label>
                 <label>외곽선 색상<input type="color" name="lineColor" value="#000000"></label>
-                <label>외곽선 투명도<input type="number" min="0" max="1" step="0.01" name="lineOpacity" value="1"></label>
-                <label>외곽선 두께 (<span data-outline-width-unit>m</span>)<input type="number" min="0.01" step="0.01" name="lineWidth" value="0.3"></label>
+                <label class="vector-range wide-field"><span>외곽선 투명도</span><span data-range-value aria-hidden="true">1</span><input type="range" min="0" max="1" step="0.01" name="lineOpacity" value="1"></label>
+                <label class="vector-range wide-field"><span>외곽선 두께 (<span data-outline-width-unit>m</span>)</span><span data-range-value aria-hidden="true">0.3</span><input type="range" min="0.01" max="5" step="0.01" name="lineWidth" value="0.3"></label>
             </div>
 
             <div class="param vector-form-grid" data-param-target="Cylinder">
@@ -123,8 +123,8 @@
                 <label class="vector-check"><input type="checkbox" name="outline" checked><span>외곽선 여부</span></label>
                 <label>외곽선 단위<select name="outlineType"><option value="meter">미터 (m)</option><option value="pixel">픽셀 (px)</option></select></label>
                 <label>외곽선 색상<input type="color" name="lineColor" value="#000000"></label>
-                <label>외곽선 투명도<input type="number" min="0" max="1" step="0.01" name="lineOpacity" value="1"></label>
-                <label>외곽선 두께 (<span data-outline-width-unit>m</span>)<input type="number" min="0.01" step="0.01" name="lineWidth" value="0.3"></label>
+                <label class="vector-range wide-field"><span>외곽선 투명도</span><span data-range-value aria-hidden="true">1</span><input type="range" min="0" max="1" step="0.01" name="lineOpacity" value="1"></label>
+                <label class="vector-range wide-field"><span>외곽선 두께 (<span data-outline-width-unit>m</span>)</span><span data-range-value aria-hidden="true">0.3</span><input type="range" min="0.01" max="5" step="0.01" name="lineWidth" value="0.3"></label>
             </div>
 
             <div class="param vector-form-grid" data-param-target="Pipe">
@@ -137,32 +137,32 @@
                 <label class="vector-check"><input type="checkbox" name="outline" checked><span>외곽선 여부</span></label>
                 <label>외곽선 단위<select name="outlineType"><option value="meter">미터 (m)</option><option value="pixel">픽셀 (px)</option></select></label>
                 <label>외곽선 색상<input type="color" name="lineColor" value="#000000"></label>
-                <label>외곽선 투명도<input type="number" min="0" max="1" step="0.01" name="lineOpacity" value="1"></label>
-                <label>외곽선 두께 (<span data-outline-width-unit>m</span>)<input type="number" min="0.01" step="0.01" name="lineWidth" value="0.3"></label>
+                <label class="vector-range wide-field"><span>외곽선 투명도</span><span data-range-value aria-hidden="true">1</span><input type="range" min="0" max="1" step="0.01" name="lineOpacity" value="1"></label>
+                <label class="vector-range wide-field"><span>외곽선 두께 (<span data-outline-width-unit>m</span>)</span><span data-range-value aria-hidden="true">0.3</span><input type="range" min="0.01" max="5" step="0.01" name="lineWidth" value="0.3"></label>
             </div>
 
             <div class="param vector-form-grid" data-param-target="UserGeometry">
+                <label class="vector-range wide-field"><span>코너 둥글기 (0~1)</span><span data-range-value aria-hidden="true">1</span><input type="range" min="0" max="1" step="0.01" name="outlineTension" value="1"></label>
                 <label>높이<input type="number" name="height" value="100"></label>
                 <label>투명도<input type="number" min="0" step="0.1" max="1" name="opacity" value="0.7"></label>
                 <label class="vector-check"><input type="checkbox" name="outline" checked><span>외곽선 여부</span></label>
                 <label>외곽선 단위<select name="outlineType"><option value="meter">미터 (m)</option><option value="pixel">픽셀 (px)</option></select></label>
                 <label>외곽선 색상<input type="color" name="lineColor" value="#000000"></label>
-                <label>외곽선 투명도<input type="number" min="0" max="1" step="0.01" name="lineOpacity" value="1"></label>
-                <label>외곽선 두께 (<span data-outline-width-unit>m</span>)<input type="number" min="0.01" step="0.01" name="lineWidth" value="0.3"></label>
+                <label class="vector-range wide-field"><span>외곽선 투명도</span><span data-range-value aria-hidden="true">1</span><input type="range" min="0" max="1" step="0.01" name="lineOpacity" value="1"></label>
+                <label class="vector-range wide-field"><span>외곽선 두께 (<span data-outline-width-unit>m</span>)</span><span data-range-value aria-hidden="true">0.3</span><input type="range" min="0.01" max="5" step="0.01" name="lineWidth" value="0.3"></label>
                 <label class="vector-check"><input type="checkbox" name="usecurve"><span>곡선 보간</span></label>
-                <label class="wide-field vector-outline-tension" title="0은 각진 연결, 1은 둥근 연결입니다.">코너 둥글기 (0 각지게 · 1 둥글게)<output>1.00</output><input type="range" name="outlineTension" min="0" max="1" step="0.01" value="1"></label>
             </div>
 
             <div class="param vector-form-grid" data-param-target="PolygonLoftGeometry">
+                <label class="vector-range wide-field"><span>코너 둥글기 (0~1)</span><span data-range-value aria-hidden="true">1</span><input type="range" min="0" max="1" step="0.01" name="outlineTension" value="1"></label>
                 <label>높이<input type="number" name="height" value="100"></label>
                 <label>topScale<input type="number" min="0" step="0.1" name="topScale" value="0.7"></label>
                 <label>투명도<input type="number" min="0" step="0.1" max="1" name="opacity" value="0.7"></label>
                 <label class="vector-check"><input type="checkbox" name="outline" checked><span>외곽선 여부</span></label>
                 <label>외곽선 단위<select name="outlineType"><option value="meter">미터 (m)</option><option value="pixel">픽셀 (px)</option></select></label>
                 <label>외곽선 색상<input type="color" name="lineColor" value="#000000"></label>
-                <label>외곽선 투명도<input type="number" min="0" max="1" step="0.01" name="lineOpacity" value="1"></label>
-                <label>외곽선 두께 (<span data-outline-width-unit>m</span>)<input type="number" min="0.01" step="0.01" name="lineWidth" value="0.3"></label>
-                <label class="wide-field vector-outline-tension" title="0은 각진 연결, 1은 둥근 연결입니다.">코너 둥글기 (0 각지게 · 1 둥글게)<output>1.00</output><input type="range" name="outlineTension" min="0" max="1" step="0.01" value="1"></label>
+                <label class="vector-range wide-field"><span>외곽선 투명도</span><span data-range-value aria-hidden="true">1</span><input type="range" min="0" max="1" step="0.01" name="lineOpacity" value="1"></label>
+                <label class="vector-range wide-field"><span>외곽선 두께 (<span data-outline-width-unit>m</span>)</span><span data-range-value aria-hidden="true">0.3</span><input type="range" min="0.01" max="5" step="0.01" name="lineWidth" value="0.3"></label>
             </div>
 
             <div class="param vector-form-grid" data-param-target="PathGeometry">
@@ -173,7 +173,7 @@
                 <label>투명도<input type="number" min="0" step="0.1" max="1" name="opacity" value="0.4"></label>
                 <label class="vector-check"><input type="checkbox" name="outline" checked><span>외곽선 여부</span></label>
                 <label>외곽선 단위<select name="outlineType"><option value="meter">미터 (m)</option><option value="pixel">픽셀 (px)</option></select></label>
-                <label>외곽선 두께 (<span data-outline-width-unit>m</span>)<input type="number" min="0.01" step="0.01" name="lineWidth" value="0.3"></label>
+                <label class="vector-range wide-field"><span>외곽선 두께 (<span data-outline-width-unit>m</span>)</span><span data-range-value aria-hidden="true">0.3</span><input type="range" min="0.01" max="5" step="0.01" name="lineWidth" value="0.3"></label>
             </div>
 
             <div class="param vector-form-grid" data-param-target="Fault">
@@ -195,7 +195,7 @@
                 <label>투명도<input type="number" min="0" step="0.1" max="1" name="opacity" value="0.7"></label>
                 <label class="vector-check"><input type="checkbox" name="outline" checked><span>외곽선 여부</span></label>
                 <label>외곽선 단위<select name="outlineType"><option value="meter">미터 (m)</option><option value="pixel">픽셀 (px)</option></select></label>
-                <label>외곽선 두께 (<span data-outline-width-unit>m</span>)<input type="number" min="0.01" step="0.01" name="lineWidth" value="0.3"></label>
+                <label class="vector-range wide-field"><span>외곽선 두께 (<span data-outline-width-unit>m</span>)</span><span data-range-value aria-hidden="true">0.3</span><input type="range" min="0.01" max="5" step="0.01" name="lineWidth" value="0.3"></label>
             </div>
         </template>
         <section class="vector-section vector-actions" aria-label="도형 작업">

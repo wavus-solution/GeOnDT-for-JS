@@ -1,9 +1,11 @@
 import {setGlobalFunction} from '@union3d/app/TPImporter';
+import {normalizeOptionKeys} from '@union3d/util/normalizeOptionKeys';
 import * as THREE from 'three';
 import {defined} from '@union3d/util/defined';
 import {defaultValue} from '@union3d/util/defaultValue';
 import {invalidateMaskModelLimit} from '@union3d/analy/UAnalyParticle.internal';
 import {UDrawArg} from '@union3d/core/UDrawArg';
+import {setDrawCursor} from '@union3d/draw/UDrawCursor.internal';
 import {UCamera} from '@union3d/core/UCamera.js';
 import {UOrthographicCamera} from '@union3d/core/UOrthographicCamera';
 import {UScene} from '@union3d/core/UScene';
@@ -109,7 +111,7 @@ import {UAnimationManager} from '@union3d/analy/UAnimationManager';
 import {U3dPatternXYZLayer} from '@union3d/3dLayer/U3dPatternXYZLayer';
 import {UIndexManager} from '@union3d/manager/UIndexManager';
 import {UHeightSkirt1_0} from '@union3d/core/height/Skirt1_0/UHeightSkirt1_0';
-import {UTestManager} from "/union3d/manager/UTestManager.ts";
+import {UTestManager} from '@union3d/manager/UTestManager';
 import {CONTROL_TYPE, DEFAULT_CONTROL_FACTOR} from "@union3d/mode/UMapControlBase.js";
 import {isWrong} from "@util/isWrong.js";
 import {U3dOverlayManager} from "@union3d/overlay/U3dOverlayManager.js";
@@ -118,7 +120,9 @@ import {isVector3Like} from "@util/isVectorLike.js";
 import {DEFAULT_MAX_SUN_INTENSITY} from "@union3d/env/USunLight.js";
 import {UMixerManager} from "@union3d/manager/UMixerManager.js";
 import {UDevToolView} from '@union3d/app/UDevToolView.js';
+import {UCameraTrackMode} from '@union3d/app/UCameraTrackMode';
 import {INTERNAL} from '@union3d/app/U3dApp.internal';
+import {readViewState, resolveViewState} from '@union3d/app/UViewState.internal';
 import {trailMemoryGuard} from '@union3d/effect/UTrailMemoryGuard.js';
 
 function makeName() {
@@ -460,7 +464,8 @@ const WORLD_SIZE = UDEF.HALF_WORLD * 2;
 /** @type {U3dAppEMI} */
 export const U3dAppEMD = {
     ...U3dAppEventHandler.EVENT,
-    LAYER_CREATE: 'layer-create'
+    LAYER_CREATE: 'layer-create',
+    CAMERA_TRACK_EVENT: 'camera-track-event'
 }
 
 /** @type {U3dApp_Analysis} */
@@ -500,6 +505,12 @@ export const U3dAppAnalysis = {
  * @extends {U3dObject}
  */
 class U3dApp extends U3dObject {
+    /**
+     * 새 편집 설정과 상위 옵션의 대소문자 정규화 키입니다.
+     * @type {Array<string>}
+     * @ignore
+     */
+    static OPT_KEYS = [...U3dObject.OPT_KEYS, 'terrainEditor'];
 
     /** @type {U3dAppEMI} */ static EVENT = U3dAppEMD;
     /** @type {U3dApp_Analysis} */ static ANALYSIS = U3dAppAnalysis;
@@ -539,9 +550,15 @@ class U3dApp extends U3dObject {
      *
      */
     #endWorkWaits = new Set();
-    // 페이지를 닫을 때 앱을 정리하는 beforeunload 리스너입니다. dispose()에서 떼어 내야 하므로 함수를 보관합니다.
-    /** @type {(() => void) | undefined} */
-    #beforeUnloadHandler;
+    /**
+     * 페이지 종료 시 앱을 정리합니다. 등록과 해제에 같은 함수가 필요하므로 앱마다 한 번만 생성합니다.
+     *
+     * @type {undefined | function(): void}
+     */
+    #beforeUnloadHandler = () => {
+        U3dMessage.info(this._classtype, U3dMessage.CNT.CMM.EXIT_APP, '2630383');
+        this.dispose();
+    };
 
     /** @type {U3dAppFrameState} */
     #frame = {
@@ -656,6 +673,9 @@ class U3dApp extends U3dObject {
     }
     #settingGUI
 
+    /** @type {import('@union3d/app/UCameraTrackMode').UCameraTrackMode | null} */
+    #cameraTrackMode = null;
+
     /** @type {HTMLDivElement | undefined} */
     #domFps
 
@@ -685,6 +705,7 @@ class U3dApp extends U3dObject {
      * @param {U3dAppCO} opt 지도 화면, 홈 위치, 품질 및 타일 처리 설정
      */
     constructor(opt) {
+        opt = normalizeOptionKeys(opt, new.target);
         //opt.type = 'world';
 
         super();
@@ -1100,11 +1121,14 @@ class U3dApp extends U3dObject {
         self._clippingPlanes = [];
         /** @type {Array<*>} */
         self._analysisList = [];
+        // 기본 CustomLand 분석이 편집기를 연결하기 전에 사용자의 작업 격자 설정을 확정합니다.
+        if (opt.terrainEditor) INTERNAL.getTerrainEditor(self, opt.terrainEditor);
         self.createAnalysis();
 
         //지하 box 메쉬 설정
         /** @type {number} */
         self._undergroundDepth = defaultValue(opt.undergroundDepth, 95000);
+        self._undergroundMinDepth = 0;
         /** @type {number} */
         self._undergroundColor = defaultValue(opt.undergroundColor, 0x050505);
         //self._undergroundColor = defaultValue(opt.undergroundColor, 0x000055);
@@ -1142,18 +1166,18 @@ class U3dApp extends U3dObject {
         }
 
 //+ auto start
-        /** @type {U3dStats} */
+        /** @type {import('@union3d/core/U3dStats').U3dStats} */
         self._rStats = new U3dStats();
-        /** @type {U3dStats} */
+        /** @type {import('@union3d/core/U3dStats').U3dStats} */
         self._uStats = new U3dStats();
-        /** @type {U3dStats} */
+        /** @type {import('@union3d/core/U3dStats').U3dStats} */
         self._uwStats = new U3dStats();
-        /** @type {U3dStats} */
+        /** @type {import('@union3d/core/U3dStats').U3dStats} */
         self._ulStats = new U3dStats();
-        /** @type {U3dStats} */
+        /** @type {import('@union3d/core/U3dStats').U3dStats} */
         self._dStats = new U3dStats();
 
-        /** @type {UAnimationManager} */
+        /** @type {import('@union3d/analy/UAnimationManager').UAnimationManager} */
         self._animationManager = new UAnimationManager(self);
 
         /** @type {import('@union3d/manager/UMixerManager').UMixerManager} */
@@ -1164,10 +1188,6 @@ class U3dApp extends U3dObject {
 
         self.#setDrawTickFrame();
 
-        self.#beforeUnloadHandler = () => {
-            U3dMessage.info(self._classtype, U3dMessage.CNT.CMM.EXIT_APP, '2630383');
-            self.dispose();
-        };
         window.addEventListener('beforeunload', self.#beforeUnloadHandler);
 
         if (self._auto === true) {
@@ -1314,7 +1334,7 @@ class U3dApp extends U3dObject {
      * 이 앱에 속한 shader layer가 공유할 terrain decal manager를 반환합니다.
      * 사용하지 않는 앱에서는 worker와 registry를 만들지 않도록 최초 요청 시 생성합니다.
      *
-     * @returns {import('@union3d/manager/terrain/UShaderTerrainDecalManager.js').UShaderTerrainDecalManager} 앱 단위 공유 manager입니다.
+     * @returns {import('@union3d/manager/terrain/UShaderTerrainDecalManager').UShaderTerrainDecalManager} 앱 단위 공유 manager
      */
     getTerrainDecalManager() {
         if (!this._terrainDecalManager) {
@@ -1336,8 +1356,11 @@ class U3dApp extends U3dObject {
         this._disposed = true;
         // 기존 동기 종료 순서를 유지합니다. 각 자원의 실패는 수집하고 참조 제거까지 마친 뒤 전달합니다.
         const errors = new UErrorCollector('앱 자원 해제에 실패했습니다.');
+        errors.attempt(() => this.setCameraTrackMode(false));
         errors.attempt(() => this.#cancelEndWork());
         errors.attempt(() => INTERNAL.cancelMapRegion(this));
+        // 앱 자원이 살아 있을 때 편집기의 대기 반영과 표면 캐시를 종결합니다.
+        errors.attempt(() => INTERNAL.disposeTerrainEditor(this));
         const self = this;
 
         // 타일을 해제하기 전에 이 앱의 원래 경계를 복원합니다.
@@ -2971,6 +2994,8 @@ class U3dApp extends U3dObject {
         if (self.isDisposed() || self.getStopRender())
             return;
 
+        this.#cameraTrackMode?._update(delta);
+
         let isDrawTiming = false;
         if (self.frameMove()) {
             self.#frame.drawIdleFrame = self.#frame.drawIdleFrameCount;
@@ -3451,6 +3476,20 @@ class U3dApp extends U3dObject {
     }
 
     /**
+     * 지표를 고정한 채 지하 배경의 바닥과 벽을 함께 늘립니다. 0이면 기본 깊이로 복원합니다.
+     * @param {number} depth 지하 객체를 표시하는 데 필요한 최소 월드 깊이(양수 또는 0)
+     */
+    setUndergroundMinDepth(depth) {
+        if (!Number.isFinite(depth) || depth < 0) return;
+        this._undergroundMinDepth = depth;
+        if (!this._underground || !(this._undergroundDepth > 0)) return;
+        const scale = Math.max(1, depth / this._undergroundDepth);
+        if (this._underground.scale.z === scale) return;
+        this._underground.scale.z = scale;
+        this.drawWork(1);
+    }
+
+    /**
      * 지하 안개 색상을 설정합니다.
      * @param {import('three').ColorRepresentation} color 지하 안개 색상
      */
@@ -3726,6 +3765,263 @@ class U3dApp extends U3dObject {
         this.#settingGUI?.hide?.();
     }
 
+    /**
+     * 카메라 트랙을 그리고 편집하는 패널을 설정 UI 위에 표시하거나 제거합니다. <br>
+     * 패널의 트랙 그리기 도구에서 장면을 클릭하여 점을 추가합니다. <br>
+     * 포인트 편집 도구에서 트랙 점·시선 지점·축 기즈모(gizmo)를 드래그하여 위치를 조정합니다. <br>
+     * 선택한 트랙 점은 X·Y·Z 좌표를 입력하여 조정할 수도 있습니다. <br>
+     * 두 도구에서 빈 장면을 드래그하면 화면이 이동하고 휠로 확대·축소할 수 있습니다. <br>
+     * 점이나 기즈모를 잡은 동안 카메라를 고정하고 드래그가 끝나거나 취소되면 지도 조작을 복원합니다. <br>
+     * 지정한 시선 지점은 카메라가 트랙을 따라 이동할 때 바라보는 기준이 됩니다. <br>
+     * 미리보기를 닫거나 재생을 정지하면 편집 시점을 복원합니다. <br>
+     * 이미 모드가 켜져 있으면 현재 패널을 사용하며 false로 종료하면 작성한 트랙과 지점 이벤트를 제거합니다.
+     *
+     * @param {boolean} [enabled=true] true이면 트랙 카메라 모드 시작, false이면 종료
+     * @throws {TypeError} 기본값 적용 후 enabled가 boolean이 아닌 경우
+     * @throws {Error} 시작 시 앱 초기화가 끝나지 않았거나 앱이 해제된 경우
+     *
+     * @example
+     * app.setCameraTrackMode();
+     * // 트랙 편집과 미리보기를 마친 뒤 종료합니다.
+     * app.setCameraTrackMode(false);
+     */
+    setCameraTrackMode(enabled) {
+        if (enabled === undefined) enabled = true;
+        if (typeof enabled !== 'boolean') throw new TypeError('enabled는 boolean이어야 합니다.');
+        if (enabled === false) {
+            const cameraTrackMode = this.#cameraTrackMode;
+            this.#cameraTrackMode = null;
+            cameraTrackMode?._dispose();
+            return;
+        }
+        if (this.isDisposed() || !this.isInitialized() || !this.getCanvas() || !this.getCamera()
+            || !this.getContainer() || !this.getMapControl() || !this.getSceneComment()) {
+            throw new Error('트랙 카메라 모드는 앱 초기화가 완료된 뒤 시작할 수 있습니다.');
+        }
+        if (!this.#cameraTrackMode) {
+            this.#cameraTrackMode = new UCameraTrackMode(this, (from, to) => UMathEngine.getMeterDistanceByGooglePoints(from, to));
+        }
+    }
+
+    /**
+     * 이 앱에서 트랙 편집 UI와 카메라를 사용하는지 반환합니다.
+     *
+     * @returns {boolean} 트랙 카메라 모드 활성 여부
+     */
+    isCameraTrackMode() {
+        return this.#cameraTrackMode !== null;
+    }
+
+    /**
+     * 트랙 위치에 배치된 카메라를 반환합니다. <br>
+     * 앱이 소유하고 트랙 카메라 모드 중에만 유지되며, 메인 카메라와 같은 투영 방식을 사용합니다. <br>
+     * 편집 UI와 재생이 카메라 위치·회전을 갱신하므로 조회 용도로 사용하십시오.
+     *
+     * @returns {import('three').PerspectiveCamera | import('three').OrthographicCamera | null} 트랙 카메라. 트랙 카메라 모드가 꺼져 있으면 null
+     */
+    getCameraTrackCamera() {
+        return this.#cameraTrackMode?._getCamera() ?? null;
+    }
+
+    /**
+     * 카메라 트랙의 기본 순항 속도를 설정하고 속도 기준 재생으로 전환합니다. <br>
+     * 경로를 표본화한 3차원 실제 거리(m)를 사용하며, 트랙을 수정하면 속도를 유지하고 총 재생 시간을 다시 계산합니다. <br>
+     * 별도 속도가 설정된 구간은 해당 속도를 사용하며 총 재생 시간에는 가·감속과 정차가 포함됩니다. <br>
+     * 재생 중 변경해도 현재 위치와 회차를 유지하며, 설정 변경 자체는 지점 이벤트를 발생시키지 않습니다.
+     *
+     * @param {number} speed 초당 이동 거리(m/s)이며 유한한 양수
+     * @throws {TypeError} speed가 숫자가 아닌 경우
+     * @throws {RangeError} speed가 유한한 양수가 아니거나 계산한 재생 시간이 수치 범위를 벗어난 경우
+     * @throws {Error} 트랙 카메라 모드가 꺼져 있는 경우
+     *
+     * @example
+     * app.setCameraTrackMode(true);
+     * app.setCameraTrackSpeed(10); // 초당 10m로 이동합니다.
+     */
+    setCameraTrackSpeed(speed) {
+        if (typeof speed !== 'number') throw new TypeError('speed는 숫자여야 합니다.');
+        if (!Number.isFinite(speed) || speed <= 0) throw new RangeError('speed는 유한한 양수여야 합니다.');
+        if (!this.#cameraTrackMode) throw new Error('트랙 카메라 모드를 켠 뒤 이동 속도를 설정하십시오.');
+        this.#cameraTrackMode._setSpeed(speed);
+    }
+
+    /**
+     * 속도 기준에서는 기본 순항 속도, 시간 기준에서는 정차를 포함한 전체 경로의 평균 속도를 반환합니다.
+     *
+     * @returns {number | null} m/s 단위 속도. 시간 기준의 빈 트랙은 0이며 트랙 카메라 모드가 꺼져 있으면 null
+     */
+    getCameraTrackSpeed() {
+        return this.#cameraTrackMode?._getSpeed() ?? null;
+    }
+
+    /**
+     * 카메라 트랙의 기본 이동 시간을 설정하고 시간 기준 재생으로 전환합니다. <br>
+     * 구간 속도와 정차가 설정되면 기본 이동 시간으로 기본 속도를 계산하고 실제 재생 시간을 별도로 구합니다. <br>
+     * 트랙을 수정하면 기본 이동 시간을 유지합니다. <br>
+     * 재생 중 변경하면 현재 위치와 회차를 이어서 사용합니다.
+     *
+     * @param {number} seconds 기본 이동 시간(초)이며 유한한 양수
+     * @throws {TypeError} seconds가 숫자가 아닌 경우
+     * @throws {RangeError} seconds가 유한한 양수가 아니거나 계산한 재생 시간이 수치 범위를 벗어난 경우
+     * @throws {Error} 트랙 카메라 모드가 꺼져 있는 경우
+     */
+    setCameraTrackDuration(seconds) {
+        if (typeof seconds !== 'number') throw new TypeError('seconds는 숫자여야 합니다.');
+        if (!Number.isFinite(seconds) || seconds <= 0) throw new RangeError('seconds는 유한한 양수여야 합니다.');
+        if (!this.#cameraTrackMode) throw new Error('트랙 카메라 모드를 켠 뒤 재생 시간을 설정하십시오.');
+        this.#cameraTrackMode._setDuration(seconds);
+    }
+
+    /**
+     * 구간별 이동과 감속·가속, 포인트 정차를 포함한 카메라 트랙의 전체 재생 시간을 반환합니다.
+     *
+     * @returns {number | null} 초 단위 재생 시간. 속도 기준의 빈 트랙은 0이며 트랙 카메라 모드가 꺼져 있으면 null
+     */
+    getCameraTrackDuration() {
+        return this.#cameraTrackMode?._getDuration() ?? null;
+    }
+
+    /**
+     * 트랙 카메라에 위치와 로컬 회전 오프셋을 적용합니다. <br>
+     * 위치 오프셋은 기본적으로 이동 전 촬영 카메라의 로컬 축을 따르며 positionSpace로 월드 기준을 지정할 수 있습니다. <br>
+     * 이동한 위치에서 기본 시선을 계산한 뒤 카메라 로컬 XYZ 회전을 추가합니다. 설정한 기준과 축은 재생 중에도 즉시 적용합니다.
+     *
+     * @param {U3dAppCameraTrackOffsetOptions} options 위치 기준, 위치 오프셋과 로컬 회전 각도(도)
+     * @throws {TypeError} 옵션 구조가 올바르지 않거나 지정한 축 값이 숫자가 아닌 경우
+     * @throws {RangeError} 위치 기준이 local 또는 world가 아니거나 지정한 축 값이 유한하지 않은 경우
+     * @throws {Error} 트랙 카메라 모드가 꺼져 있는 경우
+     * @example
+     * app.setCameraTrackMode(true);
+     * app.setCameraTrackOffset({position: {x: 50}, positionSpace: 'local'});
+     */
+    setCameraTrackOffset(options) {
+        if (!this.#cameraTrackMode) throw new Error('트랙 카메라 모드를 켠 뒤 카메라 오프셋을 설정하십시오.');
+        this.#cameraTrackMode._setOffset(options);
+    }
+
+    /** @returns {U3dAppCameraTrackOffset | null} 위치·회전 오프셋의 복사본. 트랙 카메라 모드가 꺼져 있으면 null */
+    getCameraTrackOffset() {
+        return this.#cameraTrackMode?._getOffset() ?? null;
+    }
+
+    /**
+     * 작성한 카메라 트랙·재생 설정·지점 이벤트를 JSON 저장용 객체로 내보냅니다. <br>
+     * 좌표와 이벤트 데이터(data)를 깊이 복사하며 반환값은 JSON.stringify로 저장할 수 있습니다. <br>
+     * 구간 속도나 정차는 버전 2, 시선 키프레임이나 카메라 오프셋은 버전 3 이상, 명시한 위치 기준은 버전 4로 내보냅니다. <br>
+     * 시선 구간이 있거나 시선 전환 길이가 기본값(10%)에서 바뀌었으면 위치 기준을 포함한 버전 5로 내보냅니다. <br>
+     * 트랙 점의 기본 반경과 기본값(100%)에서 바꾼 표시 비율을 함께 저장합니다. <br>
+     * 이벤트 데이터는 JSON 호환 값으로 구성하며 데이터가 미지정이면 해당 속성을 생략합니다.
+     *
+     * @returns {U3dAppCameraTrack} 현재 트랙의 독립적인 저장 객체이며 기본 트랙은 버전 1
+     * @throws {Error} 트랙 카메라 모드가 꺼져 있는 경우
+     * @throws {TypeError} 이벤트 data를 JSON으로 손실 없이 저장할 수 없는 경우
+     *
+     * @example
+     * const json = JSON.stringify(app.exportCameraTrack(), null, 2);
+     * localStorage.setItem('camera-track', json);
+     */
+    exportCameraTrack() {
+        if (!this.#cameraTrackMode) throw new Error('트랙 카메라 모드를 켠 뒤 트랙을 내보내십시오.');
+        return this.#cameraTrackMode._exportTrack();
+    }
+
+    /**
+     * JSON 문자열 또는 저장 객체로 카메라 트랙을 교체하고 편집 시작 위치로 돌아갑니다. <br>
+     * 버전 1~5의 자료·시선·오프셋·곡선·실제 거리·재생 시간을 검증한 뒤 적용하며 검증 실패 시 기존 트랙과 재생 상태를 유지합니다. <br>
+     * 성공하면 트랙 카메라 모드를 켜고 재생·미리보기를 종료하며 진행률을 0으로 초기화합니다. <br>
+     * 입력과 이벤트 데이터(data)를 깊이 복사하여 기존 트랙과 지점 등록을 교체합니다. <br>
+     * on으로 등록한 수신 함수는 교체한 트랙의 지점을 재생으로 통과할 때 알림을 받을 수 있습니다. <br>
+     * 파일에 시선 지점이나 구간이 있으면 복원합니다. 시선 설정을 모두 생략하면 카메라는 진행 방향을 바라봅니다. <br>
+     * 시선 전환 길이는 버전 5의 선택 설정입니다. 전체 트랙 호 길이의 5~30%를 정수로 지정하며 생략하면 10%를 적용합니다. <br>
+     * 저장한 기본 반경과 표시 비율을 복원합니다. 반경이 없으면 편집 카메라에서 가장 가까운 트랙 점의 화면 구도를 쓰며 표시 비율이 없으면 100%를 적용합니다.
+     *
+     * @param {U3dAppCameraTrack | string} track exportCameraTrack의 반환 객체 또는 이를 저장한 JSON 문자열
+     * @throws {SyntaxError} JSON 문자열의 문법이 잘못된 경우
+     * @throws {TypeError} 저장 객체의 구조·속성 타입 또는 이벤트 data가 올바르지 않은 경우
+     * @throws {RangeError} 지원하지 않는 버전·좌표계, 잘못된 시선 진행률·구간·전환 길이, 수치 범위 초과 또는 중복 이벤트 id인 경우
+     * @throws {Error} 트랙 카메라 모드를 시작할 앱의 초기화가 끝나지 않았거나 앱이 해제된 경우
+     *
+     * @example
+     * const json = localStorage.getItem('camera-track');
+     * if (json !== null) app.importCameraTrack(json);
+     */
+    importCameraTrack(track) {
+        const prepared = UCameraTrackMode._prepareTrack(track, (from, to) => UMathEngine.getMeterDistanceByGooglePoints(from, to));
+        this.setCameraTrackMode(true);
+        this.#cameraTrackMode._importTrack(prepared);
+    }
+
+    /**
+     * 카메라 트랙의 진행률에 지점 이벤트를 등록합니다. <br>
+     * 재생 중 지점을 통과하면 on('camera-track-event', listener)로 등록한 함수에 U3dAppCameraTrackEventPayload를 전달합니다. <br>
+     * 0은 시작점, 1은 끝점이며 반복 재생에서는 매 회차 다시 발생합니다. <br>
+     * 슬라이더로 이동하면 그 위치부터 이후 재생의 지점 통과를 판정합니다. <br>
+     * 트랙 카메라 모드 종료 또는 트랙 비우기는 지점 등록을 제거하며 off·unkey는 수신 함수를 해제합니다. <br>
+     * 수신 함수는 동기 호출됩니다. <br>
+     * 수신 함수가 예외를 던지면 재생을 일시정지하고 그 예외를 호출 경로에 전달합니다.
+     *
+     * @param {U3dAppCameraTrackEventOptions} options 지점 식별자·진행률·사용자 데이터
+     * @returns {string} 등록한 지점의 식별자
+     * @throws {TypeError} options가 객체가 아니거나 progress가 숫자가 아니거나 id가 비어 있는 문자열 또는 문자열 이외의 값인 경우
+     * @throws {RangeError} progress가 유한한 0 이상 1 이하의 값이 아닌 경우
+     * @throws {Error} 트랙 카메라 모드가 꺼져 있거나 같은 id가 이미 등록된 경우
+     *
+     * @example
+     * app.setCameraTrackMode(true);
+     * const eventId = app.addCameraTrackEvent({id: 'show-building', progress: 1 / 4});
+     * const key = app.on('camera-track-event', (event) => {
+     *     if (event.id === eventId) console.log('건물 표시 지점에 도착했습니다.', event.position);
+     * });
+     * // 지점 도착 알림이 더 이상 필요하지 않을 때 수신 함수를 해제합니다.
+     * app.unkey('camera-track-event', key);
+     */
+    addCameraTrackEvent(options) {
+        if (!options || typeof options !== 'object' || Array.isArray(options)) {
+            throw new TypeError('카메라 트랙 지점 이벤트 옵션은 객체여야 합니다.');
+        }
+        const {id, progress, data} = options;
+        if (typeof progress !== 'number') throw new TypeError('progress는 숫자여야 합니다.');
+        if (!Number.isFinite(progress) || progress < 0 || progress > 1) {
+            throw new RangeError('progress는 0 이상 1 이하의 유한수여야 합니다.');
+        }
+        if (id !== undefined && (typeof id !== 'string' || !id.trim())) {
+            throw new TypeError('id는 비어 있지 않은 문자열이어야 합니다.');
+        }
+        if (!this.#cameraTrackMode) throw new Error('트랙 카메라 모드를 켠 뒤 지점 이벤트를 등록하십시오.');
+        return this.#cameraTrackMode._addEvent({id, progress, data});
+    }
+
+    /**
+     * 등록한 카메라 트랙 지점을 진행률 순으로 반환하며 같은 진행률에서는 등록 순서를 사용합니다. <br>
+     * 배열과 각 지점 정보는 복사하며 객체인 이벤트 데이터(data)는 등록 시 전달한 객체를 참조합니다.
+     *
+     * @returns {Array<U3dAppCameraTrackEvent>} 트랙 지점 이벤트 목록. 트랙 카메라 모드가 꺼져 있으면 빈 배열
+     */
+    getCameraTrackEvents() {
+        return this.#cameraTrackMode?._getEvents() ?? [];
+    }
+
+    /**
+     * 식별자에 해당하는 카메라 트랙 지점을 제거합니다. <br>
+     * on으로 등록한 수신 함수는 다른 지점의 통과 알림을 계속 받을 수 있습니다.
+     *
+     * @param {string} id addCameraTrackEvent가 반환한 지점 식별자
+     * @returns {boolean} 지점을 제거했으면 true. 해당 지점이 없거나 트랙 카메라 모드가 꺼져 있으면 false
+     * @throws {TypeError} id가 문자열이 아니거나 비어 있는 경우
+     */
+    removeCameraTrackEvent(id) {
+        if (typeof id !== 'string' || !id.trim()) throw new TypeError('id는 비어 있지 않은 문자열이어야 합니다.');
+        return this.#cameraTrackMode?._removeEvent(id) ?? false;
+    }
+
+    /**
+     * 활성 카메라 트랙에서 등록한 지점 이벤트를 모두 제거합니다. <br>
+     * 작성한 트랙에 지점을 다시 등록하면 기존 on 수신 함수로 알림을 받을 수 있습니다.
+     */
+    clearCameraTrackEvents() {
+        this.#cameraTrackMode?._clearEvents();
+    }
+
     createApp(opt) {
         return new U3dApp(opt);
     }
@@ -3854,6 +4150,7 @@ class U3dApp extends U3dObject {
      * @param {boolean} stop 작동 중지 / 재게 여부
      */
     setStopRender(stop) {
+        this.#cameraTrackMode?._resetClock();
         this._stopRender = stop;
     }
 
@@ -3905,22 +4202,20 @@ class U3dApp extends U3dObject {
      * 높이 처리 방식을 변경합니다.
      *
      * @param {string} val 높이 처리 방식(raw·base·1_0)
+     *
                                                                            
      */
     setMethodHeight(val) {
-        const self = this;
-        UHeightSkirt1_0.restoreSurface(self);
-        if (self._methodHeight === UDEF.HEIGHT_METHOD._1_0) {
-            self.removeRenderBefore('DynamicSkirt1_0');
+        UHeightSkirt1_0.restoreSurface(this);
+        if (this._methodHeight === UDEF.HEIGHT_METHOD._1_0) {
+            UHeightSkirt1_0._setRenderHook(this, false);
         }
 
         UDEF.HEIGHT_METHOD.NOW = val;
-        self._methodHeight = val;
+        this._methodHeight = val;
 
         if (UDEF.HEIGHT_METHOD.NOW === UDEF.HEIGHT_METHOD._1_0) {
-            self.setRenderBefore('DynamicSkirt1_0', () => {
-                UHeightSkirt1_0.computeDynamicSkirt(self);
-            })
+            UHeightSkirt1_0._setRenderHook(this, true);
         }
     }
 
@@ -4184,31 +4479,137 @@ class U3dApp extends U3dObject {
     }
 
     /**
+     * 앱에서 공유하는 지표면 편집 문서를 반환합니다. 기본 분석보다 먼저 설정하려면 앱 생성 시 terrainEditor를 지정하십시오.
+     * 편집 좌표는 EPSG:3857이며 높이·브러시 반경은 미터입니다.
+     *
+     * @param {U3dAppTerrainEditorOption} [options] 최초 생성 설정
+     * @returns {import('@union3d/core/height/UTerrainEditor').UTerrainEditor} 편집·미리보기·이력·저장 진입점
+     */
+    getTerrainEditor(options) {
+        // 최초 격자 설정과 편집 이력을 앱 하나의 문서로 공유합니다.
+        return INTERNAL.getTerrainEditor(this, options);
+    }
+
+    /**
+     * 화면 LOD와 독립적인 편집 기준 표면의 높이를 준비하여 조회합니다.
+     *
+     * @param {Array<UTerrainPoint>} points EPSG:3857 좌표 목록
+     * @returns {Promise<UHeightSurfaceSamples>} 상태·물리 높이·선택 여부·버전
+     */
+    getTerrainHeightAtPoints(points) {
+        // 표시 타일의 LOD와 독립적인 편집 기준 높이를 준비합니다.
+        return INTERNAL.getTerrainHeightAtPoints(this, points);
+    }
+
+    /**
+     * 앱에 공통 편집기가 연결되어 있는지 확인합니다.
+     *
+     * @param {boolean} [requireEdits=false] 실제 편집 기록을 받은 앱으로 한정할지 여부
+     * @returns {boolean} 요청한 편집기 조건 충족 여부
+     *
+     * @ignore
+     */
+    _hasTerrainEditor(requireEdits = false) {
+        return INTERNAL.hasTerrainEditor(this, requireEdits);
+    }
+
+    /**
+     * 최신 편집 표면을 준비한 뒤 원본과 편집 높이를 함께 기록합니다.
+     *
+     * @param {import('@union3d/3dLayer/U3dHeightLayer').U3dHeightLayer} layer 원본 고도 레이어
+     * @param {import('@U3dQuadTile').U3dQuadTile} tile 로딩 중인 타일
+     * @param {function():boolean} [isCurrent] 로더 요청 소유권 확인
+     * @param {function():void} [writeBase] 표면 준비 뒤 실행할 동기 원본 기록
+     * @returns {Promise<void>} 최신 표면 반영 완료
+     *
+     * @ignore
+     */
+    _prepareTerrainTile(layer, tile, isCurrent, writeBase) {
+        // 원본 기록과 최신 편집 표면의 준비가 같은 로더 요청에 속하게 합니다.
+        return INTERNAL.prepareTerrainTile(this, layer, tile, isCurrent, writeBase);
+    }
+
+    /**
+     * 보류된 편집 높이가 있으면 타일을 표시하기 전에 최신 높이를 준비합니다.
+     *
+     * @param {import('@U3dQuadTile').U3dQuadTile} tile 표시할 타일
+     * @returns {boolean} 높이 갱신을 기다리지 않고 표시할 수 있는지 여부
+     * @ignore
+     */
+    _isTerrainTilePresentationReady(tile) {
+        // 숨겨 두었던 타일에서 이전 높이가 먼저 나타나지 않도록 표시를 보류합니다.
+        return INTERNAL.isTerrainTilePresentationReady(this, tile);
+    }
+
+    /**
+     * 높이 준비와 캐시 등록 사이에 바뀐 편집을 등록된 타일에 다시 반영합니다.
+     *
+     * @param {import('@U3dQuadTile').U3dQuadTile} tile 캐시에 등록한 타일
+     * @returns {Promise<void>} 필요한 최신 편집 반영 완료
+     *
+     * @ignore
+     */
+    _onTerrainTileRegistered(tile) {
+        // 등록 전 대기 중에 누락된 편집도 현재 화면 지형에 반영합니다.
+        return INTERNAL.onTerrainTileRegistered(this, tile);
+    }
+
+    /**
+     * 기존 재적용 요청을 새 편집 표면의 비동기 갱신으로 연결합니다.
+     *
+     * @param {UTerrainBounds} bounds 갱신할 월드 영역
+     * @returns {Promise<void>} 배치 안에서는 요청 접수, 배치 밖에서는 표면 반영 완료
+     *
+     * @ignore
+     */
+    _refreshTerrainRegion(bounds) {
+        // 기존 재적용 영역도 편집 표면의 지역 갱신 큐에 합칩니다.
+        return INTERNAL.refreshTerrainRegion(this, bounds);
+    }
+
+    /**
      * 같은 앱의 높이 편집을 모아 마지막에 고도 타일을 재적용합니다. <br>
      * 중간 지형 값을 읽거나 레이어 설정을 바꾸는 작업은 배치 밖에서 실행하십시오. <br>
-     * 기본 고도 레이어 하나일 때만 중복 타일을 생략하며 다른 조건은 기존 즉시 실행을 유지합니다. <br>
+     * 새 편집 체계는 영향 타일을 합치며 기존 경로는 기본 고도 레이어 하나일 때 중복 타일을 생략합니다. <br>
      * 활성 범위에서 같은 앱의 수집 가능한 갱신 요청을 모두 모으므로 동시 편집은 호출자가 조정하십시오. <br>
-     * 최종 재적용이 끝나면 살아 있는 앱에 갱신 신호를 반영합니다.
+     * 최종 재적용이 끝나면 살아 있는 앱에 갱신 신호를 반영합니다. <br>
+     * 공통 편집 경로의 updateHeightLayers()는 action에서 접수 완료를 반환합니다. 수집된 갱신의 최종 반영은 이 배치의 Promise로 기다립니다. <br>
+     * 새 편집기의 receipt.applied는 배치 종료 때 완료되므로 action 안에서 기다리지 마십시오.
      *
      * @param {function(): (void | Promise<void>)} action 순차 높이 편집 작업
      * @returns {Promise<void>} 작업과 최종 재적용의 완료
      */
     async runHeightUpdateBatch(action) {
-        await UHeightReapplyBatchExecutor.run(this, action);
+        if (UHeightReapplyBatchExecutor.getActive(this)) throw new Error('같은 앱의 높이 갱신 배치를 중첩할 수 없습니다.');
+        let actionError, failed = false;
+        try { await UHeightReapplyBatchExecutor.run(this, action); }
+        catch (error) { actionError = error; failed = true; }
+        // 편집 작업의 성공 여부와 관계없이 마지막 표면 반영까지 기다립니다.
+        try { await INTERNAL.flushTerrainEditor(this); }
+        catch (error) {
+            if (failed) throw new AggregateError([actionError, error], '편집 작업과 화면 반영에 실패했습니다.');
+            throw error;
+        }
         if (!this.isDisposed()) this.setUpdateDate();
+        if (failed) throw actionError;
     }
 
     /**
      * 지정한 영역에 고도를 다시 적용하거나 활성 고도 갱신 배치에 요청을 추가합니다. <br>
-     * 지도 그리기 정보가 준비되지 않았거나 고도 레이어가 없으면 갱신하지 않습니다.
+     * 공통 편집을 시작하기 전에는 캐시된 원본 고도를 기존 레벨 범위에 다시 적용합니다. <br>
+     * 공통 편집을 시작한 앱은 영역의 XY를 기준으로 편집 표면을 갱신합니다.
      *
      * @param {import('three').Box3 | null | undefined} [box] 고도를 다시 적용할 영역, null·undefined이면 갱신 생략
-     * @param {number | null | undefined} [minlevel] 최소 타일 레벨, null·undefined이면 현재 화면의 pass 레벨 사용
-     * @param {number | null | undefined} [maxlevel] 최대 타일 레벨, null·undefined이면 앱의 최대 레벨 사용
+     * @param {number | null | undefined} [minlevel] 원본 재적용의 최소 타일 레벨. null·undefined이면 현재 화면의 pass 레벨 사용
+     * @param {number | null | undefined} [maxlevel] 원본 재적용의 최대 타일 레벨. null·undefined이면 앱의 최대 레벨 사용
+     * @returns {Promise<void> | undefined} 원본 재적용 경로는 undefined. 공통 편집 경로는 배치 안에서 접수, 배치 밖에서 반영 완료
      */
     updateHeightLayers(box, minlevel, maxlevel) {
         if (!defined(box) || !defined(this._drawArg))
             return;
+
+        if (this._hasTerrainEditor(true)) return this._refreshTerrainRegion({minX: box.min.x, minY: box.min.y,
+            maxX: box.max.x, maxY: box.max.y});
 
         if (!defined(minlevel)) minlevel = this._drawArg.getPassLevel();
         if (!defined(maxlevel)) maxlevel = this._maxlevel;
@@ -4228,6 +4629,26 @@ class U3dApp extends U3dObject {
         for (let layer of layers) {
             UHeightReapplyBatchExecutor.applyImmediate(layer, minx, miny, maxx, maxy, minlevel, maxlevel);
         }
+    }
+
+    /**
+     * 새 평탄 사각 편집을 기존 타일 결과에 추가하고, 준비되지 않은 타일은 원본에서 복원합니다. <br>
+     * 복수 고도 레이어·명시적 배치·재정의된 높이 갱신은 기존 전체 재적용을 사용합니다.
+     *
+     * @param {import('@union3d/analy/CustomLand').CustomLand} customLand 최신 순서로 등록한 편집
+     */
+    _updateHeightLayersForAddition(customLand) {
+        const box = customLand.getBox();
+        if (!box || !this._drawArg) return;
+        const layers = this.getInstanceHeightLayers();
+        if (this.updateHeightLayers !== U3dApp.prototype.updateHeightLayers || layers.length !== 1
+            || UHeightReapplyBatchExecutor.getActive(this) !== null || customLand._getFlatOverwriteMode?.() !== true) {
+            this.updateHeightLayers(box);
+            return;
+        }
+        const minLevel = this._drawArg.getPassLevel(), maxLevel = this._maxlevel;
+        UHeightReapplyBatchExecutor.applyImmediate(layers[0], box.min.x - 100, box.min.y - 100,
+            box.max.x + 100, box.max.y + 100, minLevel, maxLevel, customLand);
     }
 
     defined(value) {
@@ -4627,6 +5048,18 @@ class U3dApp extends U3dObject {
             return self._renderer.domElement;
         } else
             return undefined;
+    }
+
+    /**
+     * 지도 입력 도구의 그리기 커서를 적용하거나 해제합니다.
+     *
+     * @param {object} tool 입력 도구
+     * @param {boolean} active 마우스 입력을 받고 있는지 여부
+     * @param {'crosshair' | 'pencil'} [shape='crosshair'] 도구 기본 커서 모양
+     * @ignore
+     */
+    _setDrawCursorActive(tool, active, shape = 'crosshair') {
+        setDrawCursor(tool, active ? this.getCanvas() : undefined, shape);
     }
 
     /**
@@ -5108,6 +5541,7 @@ class U3dApp extends U3dObject {
                 self._undergroundId = underGround.id;
                 self._underground = underGround;
                 self._scene.add(underGround);
+                self.setUndergroundMinDepth(self._undergroundMinDepth);
             }
         } else {
             self.setUseCollision(true);
@@ -6371,7 +6805,7 @@ class U3dApp extends U3dObject {
      */
     _createTerrainLayer(opt = {}) {
         if (this._terrainLayer) {
-            __GInfo__(this, "이미 TerrainLayer가 생성되어 등록되어 있습니다.", '0162978');
+            __GInfo__(this, '이미 TerrainLayer가 생성되어 등록되어 있습니다.', '0162978');
             return null;
         }
 
@@ -8577,7 +9011,7 @@ class U3dApp extends U3dObject {
      * 카메라 또는 지도 제어기가 준비되지 않았으면 카메라를 교체하지 않고 현재 값을 반환합니다.
      *
      * @param {'perspective' | 'orthographic'} type 교체할 카메라 유형. perspective(원근) 또는 orthographic(직교)
-     * @returns {UCamera | UOrthographicCamera | undefined} 호출 후 앱에서 사용하는 카메라 또는 카메라가 없을 때 `undefined`
+     * @returns {import('@UCamera').UCamera | import('@union3d/core/UOrthographicCamera').UOrthographicCamera | undefined} 전환 후 사용하는 카메라 또는 카메라가 없을 때의 undefined
      */
     setCameraType(type) {
         const self = this;
@@ -9353,25 +9787,28 @@ class U3dApp extends U3dObject {
     }
 
     /**
-     * 자유 비행 컨트롤러를 생성하는 함수
-     * @param {object} option 컨트롤러 생성 정보
-     * @param {UCamera} option.camera 컨트롤러가 제어할 카메라 객체
-     * @param {import('@URenderer').URenderer} option.renderer 컨트롤러가 제어할 DOM 요소를 찾기위한 렌더러 객체
-     * @param { import('@union3d/3dLayer/U3dComponentPosition').U3dComponentPosition} option.component 컨트롤러가 제어할 컴포넌트포지션 객체
-     * @param {Number} [option.maxSpeed = 400] 이동 최대속도
-     * @param {Number} [option.minSpeed = 0] 이동 최저속도
-     * @param {Number} [option.accSpeed = 10] 가속 속도
-     * @param {Number} [option.rollSpeed = 0.001] 회전 속도
-     * @param {Number} option.flyShift 컴포넌트 포지션 객체와 카메라 사이의 시프트 이동값 {front: 10, up: 0}
-     * @param {Number} option.flyRotation 컴포넌트 포지션 객체의 기본 회전 값 {x:0, y:0, z:0}
-     * @param {Element} option.pointerElement 마우스 이동 표현 돔객체
-     * @param {Element} option.horizonElement 수평선 표현 돔객체
-     * @param {Element} option.speedElement 속도 표현 돔객체
-     * @param {Element} option.heightElement 고도 표현 돔객체
-     * @param {Number} option.limitHeight 고도 제한 높이
-     * @returns {UPointLockFlyControls} 생성된 컨트롤러
+     * 포인터 잠금(Pointer Lock)을 요청하고 자유 비행 컨트롤러를 생성합니다. <br>
+     * 생성한 컨트롤러는 getFreeFlyControl()로 다시 조회할 수 있습니다.
+     *
+     * @param {object} option 비행 대상과 포인터·수평선·속도·고도 표시 요소를 담은 필수 설정
+     * @param {import('@UCamera').UCamera} [option.camera] 비행 중 제어할 카메라로, 값이 없으면 앱의 카메라를 이 속성에 저장합니다.
+     * @param {import('@URenderer').URenderer} [option.renderer] 포인터를 잠글 화면의 렌더러로, 값이 없으면 앱의 렌더러를 이 속성에 저장합니다.
+     * @param {import('@union3d/3dLayer/U3dComponentPosition').U3dComponentPosition} option.component 카메라를 따라 이동할 객체의 위치와 자세를 제어하는 컴포넌트
+     * @param {number} [option.maxSpeed=400] 전진·후진 속도의 상한으로, 0을 입력하면 기본값 400을 사용합니다.
+     * @param {number} [option.minSpeed=0] S키로 가속 입력을 줄일 때의 하한으로, 실제 비행 속도의 최솟값을 보장하지 않습니다.
+     * @param {number} [option.accSpeed=10] W키와 S키로 가속 입력을 조절하는 단위로, 0을 입력하면 기본값 10을 사용합니다.
+     * @param {number} [option.rollSpeed=0.001] 비행 중 회전량을 조절하는 배율로, 0을 입력하면 기본값 0.001을 사용합니다.
+     * @param {{front: number, up: number}} [option.flyShift] 카메라에서 비행 객체를 앞뒤와 위아래로 이동할 거리로, 생략하면 두 값 모두 0입니다. <br>
+     * front가 양수이면 카메라가 바라보는 방향으로, up이 양수이면 아래쪽으로 이동합니다.
+     * @param {{x: number, y: number, z: number}} [option.flyRotation] 비행 객체의 축별 기본 회전 각도(도)로, 생략하면 세 값 모두 0입니다.
+     * @param {HTMLElement | SVGElement | MathMLElement} option.pointerElement 포인터 위치를 표시할 화면 요소로, 스타일을 통해 위치를 변경합니다.
+     * @param {HTMLElement | SVGElement | MathMLElement} option.horizonElement 비행 자세에 따라 스타일을 변경하여 수평선을 표시할 화면 요소
+     * @param {Element} option.speedElement 현재 속도를 표시할 화면 요소
+     * @param {Element} option.heightElement 현재 고도를 표시할 화면 요소
+     * @param {number} [option.limitHeight] 컨트롤러에 전달하지만 현재 비행 고도를 제한하지 않는 값
+     * @returns {import('@union3d/mode/UPointLockFlyControls').UPointLockFlyControls} 앱에 저장한 자유 비행 컨트롤러
      */
-    createPointerLockFlyControls(option = {}) {
+    createPointerLockFlyControls(option) {
         const self = this;
 
         option.camera = option.camera || self._camera;
@@ -9402,8 +9839,9 @@ class U3dApp extends U3dObject {
     }
 
     /**
-     * 자유 비행 컨트롤러를 반환하는 함수
-     * @returns {UPointLockFlyControls} 자유비행 컨트롤러
+     * 이 앱에서 마지막으로 생성한 자유 비행 컨트롤러를 조회합니다.
+     *
+     * @returns {import('@union3d/mode/UPointLockFlyControls').UPointLockFlyControls | undefined} 마지막으로 생성한 컨트롤러 또는 아직 생성하지 않은 경우 undefined
      */
     getFreeFlyControl() {
         const self = this;
@@ -9628,11 +10066,11 @@ class U3dApp extends U3dObject {
     }
 
     /**
-     * 입력받은 Frustum으로 UFrustumHelper를 생성합니다.
+     * 카메라의 가시 범위인 절두체(Frustum)를 표시할 도우미를 생성합니다.
      *
-     * @param {import('three').Frustum} frustum
-     * @param {UFrustumHelperCO} [options]
-     * @returns {UFrustumHelper | undefined}
+     * @param {import('three').Frustum} frustum 화면에 표시할 절두체
+     * @param {UFrustumHelperCO} [options={}] 절두체 표시 옵션
+     * @returns {import('@union3d/helpers/UFrustumHelper').UFrustumHelper | undefined} 생성한 도우미 또는 절두체를 전달하지 않은 경우 undefined
      */
     setFrustumHelper(frustum, options = {}) {
         if (!defined(frustum)) return;
@@ -9831,6 +10269,9 @@ class U3dApp extends U3dObject {
         if (!defined(camera)) return;
 
         if (defined(this._frustum)) {
+            // 그리기를 건너뛴 프레임에서는 카메라가 이미 회전했어도 matrixWorldInverse에 이전 시선이 남을 수 있다.
+            // 카메라가 멈추면 frameMove()가 프러스텀을 다시 계산하지 않으므로, 여기서 최종 시선을 반영한다.
+            camera.updateWorldMatrix(true, false);
             this._frustum.update(camera);
             this._drawArg._frustum = this._frustum;
         }
@@ -10711,6 +11152,55 @@ class U3dApp extends U3dObject {
     }
 
     /**
+     * 수직으로 내려다보는 현재 화면을 다른 지도에 전달할 수 있는 값으로 읽습니다.<br>
+     * 기울어진 화면은 먼저 set2DMode()의 완료를 기다려 주세요. 조회 자체는 카메라를 움직이지 않습니다.
+     * @returns {ViewState} 중심 경위도, 지상 해상도, 방향, 표시 크기와 네 모서리
+     * @throws {Error} 표시 크기가 없거나 수직 시점의 지면 범위를 계산할 수 없는 경우
+     * @example
+     * await app.set2DMode();
+     * const state = app.getViewState();
+     */
+    getViewState() {
+        return readViewState(this);
+    }
+
+    /**
+     * 지정한 중심을 수직으로 내려다보도록 카메라를 즉시 이동합니다.<br>
+     * 2D 모드의 각도 고정을 풀어 이동 후 사용자가 지도를 기울일 수 있습니다.
+     * 중심의 현재 지형 높이를 사용하며 아직 높이 자료가 없으면 0을 사용합니다.<br>
+     * 대상 지도에 실제 표시 크기가 잡힌 뒤 호출하세요. 원본 화면 크기와 기기 픽셀 비율은 적용하지 않습니다.
+     * @param {Pick<ViewState, 'center' | 'resolution'> & Partial<ViewState>} state 중심 경위도와 지상 해상도(m/CSS 픽셀)는 필수입니다. 방향을 생략하면 정북입니다.
+     * @param {object} [options] 화면 복원 방법
+     * @param {'resolution'|'extent'} [options.fit='resolution'] resolution은 중심 해상도를 유지합니다. extent는 같은 중심과 방향에서 corners 네 점이 모두 보이도록 배율을 맞춥니다.
+     * @returns {Promise<void>} 카메라와 시야를 적용하고 갱신을 요청하면 완료됩니다. 타일 로딩은 기다리지 않습니다. 입력이 잘못되거나 지도 영역·거리·회전 제한을 벗어나면 거절됩니다.
+     * @example
+     * await app.setViewState({center: {lon: 126.924, lat: 37.522}, resolution: 2, rotation: 30});
+     * const state = app.getViewState();
+     * await app.setViewState(state, {fit: 'extent'});
+     */
+    async setViewState(state, options = {}) {
+        const {position, target, azimuth, aspect} = resolveViewState(this, state, options.fit ?? 'resolution');
+        const control = this._mapControl;
+        INTERNAL.cancelMapRegion(this);
+        this._stopMapRegionMotion();
+
+        // 수직 시점을 유지한 채 조작만 허용합니다. 이후 명시적인 set3DMode()의 기울이기도 가능해야 합니다.
+        if (this.is2DMode()) this.#unlockViewAngleLimit();
+        this.#viewMode = undefined;
+        // 기본 하한(0.1도)만 수직까지 열고 서비스에서 지정한 다른 제한은 유지합니다.
+        if (control.minPolarAngle === DEFAULT_CONTROL_FACTOR.MIN_POLAR_ANGLE) {
+            control.updatePolarAngle(0, control.maxPolarAngle);
+        }
+        if (this._camera.isPerspectiveCamera) this._camera.aspect = aspect;
+
+        // 기존 이동 경로에서 관성, 조작 기준점, 수직 방위각과 직교 투영을 함께 맞춥니다.
+        control._setMapRegionView(position, target, 0, undefined, false, azimuth);
+        this.updateFrustum();
+        this.changeUpdate();
+        this.drawWork();
+    }
+
+    /**
      * 화면을 2D 지도 모드로 전환하는 함수입니다.<br>
      * 2D 지도 모드에서는 카메라가 지면을 수직으로 내려다보는 시점(TopView)과 화면 위쪽이 북쪽을 향하는 방향으로 고정되어, 일반 2D 지도처럼 이동과 확대·축소만 할 수 있습니다.<br>
      * 전환은 고도각(위아래로 내려다보는 각도)과 방위각(나침반 방향)을 각각 0.5초 동안 회전시키는 애니메이션으로 진행되며, 회전이 끝난 뒤에 두 각도가 고정됩니다.<br>
@@ -10895,7 +11385,7 @@ class U3dApp extends U3dObject {
             if (!defined(this._overlayManager))
                 this._overlayManager = new U3dOverlayManager(this);
 
-            view.setApp(this);
+            view._setApp(this);
             promise.resolve(view);
         } catch (e) {
             promise.reject(e);
@@ -10974,7 +11464,7 @@ class U3dApp extends U3dObject {
 
         wrapper.appendChild(ele);
         ele.style.display = "";
-        viewlight.setApp(this);
+        viewlight._setApp(this);
     }
 
     /**
@@ -11290,11 +11780,13 @@ const overlay = app.createOverlay('<div>서울</div>', {
     //Raycast 관련 함수 Start/////////////////////////////////////////////////////////////////////////////////
     //입력받은 위치 X,Y에서 지표면에 수직으로만 Intersect 하는 함수들.
     /**
-     * 월드 좌표(EPSG:3857)를 입력받아 해당 좌표의 구글 스케일이 적용된 z 값을 반환하는 함수
+     * 월드 좌표(EPSG:3857)의 투영 높이를 반환합니다.
+     * Raycaster를 사용하는 정밀 조회는 기본 조회보다 처리 비용이 큽니다.
+     *
      * @param {WorldPosition} world 월드 좌표
-     * @param {boolean} [useRaycaster=false] Raycaster를 사용하여 높이를 정밀하게 측정할건지의 여부, 사용시 API 성능이 떨어질 수 있습니다.
-     * @param {Partial<{ useCache: boolean }>} [options={}] 근접 좌표 height cache 사용 옵션.
-     * @returns {number} z 값(구글 스케일이 적용, m가 아님)
+     * @param {boolean} [useRaycaster=false] Raycaster를 사용하는 정밀 높이 조회 여부
+     * @param {Partial<{ useCache: boolean }>} [options={}] 근접 좌표 높이 캐시 설정
+     * @returns {number} 투영 높이 또는 지형 자료 없음 값
      */
     getRenderHeightAtPoint(world, useRaycaster = false, options = {}) {
         if (!useRaycaster)
@@ -11312,11 +11804,13 @@ const overlay = app.createOverlay('<div>서울</div>', {
     }
 
     /**
-     * 월드 좌표(EPSG:3857)를 입력받아 해당 좌표의 높이(m)를 반환하는 함수
+     * 월드 좌표(EPSG:3857)의 높이를 미터 단위로 반환합니다.
+     * Raycaster를 사용하는 정밀 조회는 기본 조회보다 처리 비용이 큽니다.
+     *
      * @param {WorldPosition} world 월드 좌표
-     * @param {boolean} [useRaycaster=false] Raycaster를 사용하여 높이를 정밀하게 측정할건지의 여부, 사용시 API 성능이 떨어질 수 있습니다.
-     * @param {Partial<{ useCache: boolean }>} [options={}] 근접 좌표 height cache 사용 옵션.
-     * @returns {number} height 높이(m)
+     * @param {boolean} [useRaycaster=false] Raycaster를 사용하는 정밀 높이 조회 여부
+     * @param {Partial<{ useCache: boolean }>} [options={}] 근접 좌표 높이 캐시 설정
+     * @returns {number} 미터 높이 또는 지형 자료 없음 값
      */
     getHeightAtPoint(world, useRaycaster = false, options = {}) {
         const renderHeight = this.getRenderHeightAtPoint(world, useRaycaster, options);
@@ -11405,7 +11899,7 @@ const overlay = app.createOverlay('<div>서울</div>', {
      * @param {import('@U3dMouseEvent').U3dMouseEvent | MouseEvent | import('three').Vector3 | {normalizedX: number | undefined, normalizedY: number | undefined}} e 화면 위치 정보 또는 월드 좌표 (EPSG:3857)
      * @param {Array<import('three').Object3D>} scenes 검색 대상 목록. 레이어의 Scene뿐 아니라 개별 3D 객체도 넣을 수 있습니다
      * @param {boolean} [recursive] 각 대상의 하위 객체까지 파고들어 찾을지 여부
-     * @param {import('@URaycaster').URaycasterCO} [params] 검색 옵션 (보이지 않는 객체 포함 여부, 정밀도 등)
+     * @param {URaycasterCO} [params] 검색 옵션 (보이지 않는 객체 포함 여부, 정밀도 등)
      * @returns {Array<import('three').Intersection<import('three').Object3D>>} 광선과 만난 객체 목록
      *
      * @example
@@ -11438,7 +11932,7 @@ const overlay = app.createOverlay('<div>서울</div>', {
      * @param {boolean} [onlyTerrain=false] 지형에서만 찾을지 여부. `true`면 건물·시설물 같은 모델을 무시하고 지표면만 찾습니다
      * @param {boolean} [recursive=true] 각 객체의 하위 객체까지 파고들어 찾을지 여부
      * @param {import('@UScene').UScene | Array<import('@UScene').UScene>} [appendScenes] 기본 검색 대상에 더해서 함께 검색할 Scene
-     * @param {import('@URaycaster').URaycasterCO} [params] 검색 옵션 (보이지 않는 객체 포함 여부, 정밀도 등)
+     * @param {URaycasterCO} [params] 검색 옵션 (보이지 않는 객체 포함 여부, 정밀도 등)
      * @returns {Array<import('three').Intersection<import('three').Object3D>>} 광선과 만난 객체 목록
      *
      * @example
@@ -11468,7 +11962,7 @@ const overlay = app.createOverlay('<div>서울</div>', {
      * @param {boolean} [onlyTerrain] 지형에서만 찾을지 여부. `true`면 지표면만 찾습니다
      * @param {boolean} [recursive] 각 객체의 하위 객체까지 파고들어 찾을지 여부
      * @param {import('@UScene').UScene | Array<import('@UScene').UScene>} [appendScenes] 기본 검색 대상에 더해서 함께 검색할 Scene
-     * @param {import('@URaycaster').URaycasterCO} [params] 검색 옵션 (보이지 않는 객체 포함 여부, 정밀도 등)
+     * @param {URaycasterCO} [params] 검색 옵션 (보이지 않는 객체 포함 여부, 정밀도 등)
      * @returns {Array<import('three').Intersection<import('three').Object3D>>} 광선과 만난 객체 목록
      *
      * @ignore

@@ -1,6 +1,6 @@
 // 참조용 타입 선언입니다. 실행 시에는 dist/GeOnDT.modules.js에서 import하십시오.
 import * as three from "../../dist/types/three/build/three.module.js";
-import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, ShaderMaterial, Mesh, Quaternion, Frustum, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, Matrix4, EventDispatcher, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
+import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, Mesh, Quaternion, Frustum, EventDispatcher, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, ShaderMaterial, Matrix4, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
 import * as three_examples_jsm_lines_LineSegments2_js from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import { LineSegments2 } from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import GUI from "../../dist/types/three/examples/jsm/libs/lil-gui.module.min.js";
@@ -343,15 +343,14 @@ declare class U3dSelect extends UEventDispatcher {
      */
     getSelectBox(): U3dSelectionBox | undefined;
     /**
-     * 선택 하이라이트 타입을 설정하는 함수 <br>
-     * - `UDEF.SELECT_TYPE.OUTLINE`||['outline'] : 외곽선 강조 <br>
-     * - `UDEF.SELECT_TYPE.COLOR`||['color'] : 색상 강조 <br>
-     * - `UDEF.SELECT_TYPE.RING`||['ring'] : 지정한 크기의 회전 링 <br>
-     * 링으로 전환하거나 링에서 다른 타입으로 전환하면 기존 선택을 해제합니다.
-     * 외곽선은 초기값과 지정한 farPoint 필드를 보완하여 저장합니다. farPoint가 null이면 간략 윤곽을 해제합니다.
+     * 선택한 객체를 강조하는 방식과 옵션을 설정합니다. <br>
+     * 일반 GLB에서 색상과 외곽선을 전환하면 선택 목록을 유지하고 이 선택기의 이전 강조만 지웁니다. <br>
+     * 기존 선택에 새 방식을 바로 표시하려면 전환 후 `setSelectedColor()`를 호출합니다. <br>
+     * 링으로 전환하거나 링에서 다른 방식으로 전환하면 기존 선택이 해제됩니다. <br>
+     * 외곽선의 `farPoint`를 생략하면 기본값을 적용하고, null로 지정하면 간략 윤곽을 끕니다.
      *
-     * @param {string} val 선택 타입
-     * @param {KeyValue | U3dSelectRingOption} [typeOption] 외곽선 옵션 또는 회전 링 옵션
+     * @param {string} val 외곽선(`outline`), 색상(`color`), 회전 링(`ring`) 중 사용할 방식
+     * @param {KeyValue | U3dSelectRingOption} [typeOption] 외곽선의 선 두께와 간략 윤곽 설정 또는 링의 크기와 회전 설정
      * @throws {TypeError} 외곽선의 farPoint가 옵션 객체 또는 null이 아닌 경우
      */
     setSelectType(val: string, typeOption?: KeyValue | U3dSelectRingOption): void;
@@ -436,18 +435,20 @@ declare class U3dSelect extends UEventDispatcher {
     clearHover(object?: USelect | Array<USelect>): void;
     _measureGeom: OLGeometry;
     /**
-     * 선택 객체에 Outline(외곽선) 하이라이트를 적용하는 함수 <br>
-     * `selectType === UDEF.SELECT_TYPE.OUTLINE`|| 'outline' 에서 사용되며, 외부에서 직접 호출할 수도 있습니다.
-     * 생성 옵션 또는 setSelectType()에 저장한 mode·bounceSpeed·renderOrder·lineWidth·width·farPoint를 배리어에 전달합니다.
+     * 지정한 객체에 선택 색상과 외곽선 옵션을 적용합니다. <br>
+     * 이 선택기에 등록된 일반 GLB에서는 이전 선택 강조를 지우고 외곽선을 표시합니다. <br>
+     * 직접 호출해도 선택기의 기본 강조 방식은 바뀌지 않습니다. <br>
+     * 외곽선은 `mode`, `bounceSpeed`, `renderOrder`, `lineWidth`, `width`, `farPoint` 옵션을 사용합니다.
      *
-     * @param {USelect} selected 선택 객체(모델/메시)
+     * @param {USelect} selected 외곽선을 표시할 객체 또는 `getSelected()`로 얻은 개별 배치 메시
      *
      */
     setOutline(selected: USelect): void;
     /**
-     * 지정한 크기의 회전 링을 적용하거나 기존 링의 대상과 스타일을 갱신합니다.
-     * 지형 타일 및 광선 검사에서 grounded_로 분류하는 지형 평면에는 표시하지 않습니다.
-     * @param {USelect} selected 선택 대상
+     * 대상 위치에 회전 링을 표시하거나 기존 링의 스타일을 갱신합니다. <br>
+     * 지형 타일과 지형 평면은 제외합니다.
+     *
+     * @param {USelect} selected 링을 표시할 객체 또는 개별 배치 메시
      */
     setRing(selected: USelect): void;
     /**
@@ -588,9 +589,11 @@ declare class U3dSelect extends UEventDispatcher {
      */
     clearSelect(isCheckIdle?: boolean): void;
     /**
-     * 선택된 객체를 반환하는 함수
+     * 현재 선택 목록을 새 배열로 반환합니다. <br>
+     * 3D Tiles의 개별 배치를 선택하면 원본 메시(`instanceMesh`)와 그 안의 번호(`instanceId`)를 가진 선택 메시가 반환됩니다. <br>
+     * 한 배치만 해제하려면 이 선택 메시를 `removeSelected()`에 전달합니다.
      *
-     * @returns {Array<USelect>} 선택된 Mesh 객체 리스트
+     * @returns {Array<USelect>} 현재 선택한 객체의 참조를 담은 배열
      */
     getSelected(): Array<USelect>;
     /**
@@ -637,22 +640,28 @@ declare class U3dSelect extends UEventDispatcher {
      */
     resetSelectorColor(): void;
     /**
-     * 선택 객체 출력 색 변경 함수 <br>
-     * 현재 선택된 객체 전체와 수직 보조 객체에 즉시 적용되고, 이후 선택되는 객체에도 같은 색이 쓰입니다. <br>
-     * 링은 색상 0(검정)과 투명도 0을 지원합니다. 기존 타입은 falsy 값이면 이전 값을 유지합니다.
+     * 현재 선택과 이후 선택에 사용할 강조 색상과 불투명도를 설정합니다. <br>
+     * 일반 GLB의 색상 강조는 이 선택기가 선택한 면을 기준으로 적용합니다. <br>
+     * 형상이 해제된 타일은 건너뛰고 나머지 객체의 색상을 갱신합니다. <br>
+     * 같은 식별자의 메시가 다시 로드되면 자동 선택 모드에서 마지막 강조를 소유한 선택기의 현재 설정을 적용합니다. <br>
+     * 링 이외의 방식에서 숫자 0을 전달하면 해당 항목의 이전 값을 유지합니다.
      *
-     * @param {import('three').ColorRepresentation} color 변경색(three.js가 받는 색 표현: 16진수 숫자, CSS 문자열, `Color` 객체)
-     * @param {number} opacity 투명도 (0 ~1, 1이 불투명)
+     * @param {import('three').ColorRepresentation} color 강조 색상으로 사용할 숫자, CSS 색상 문자열 또는 `Color` 객체. 검정은 `'#000000'`으로 지정합니다.
+     * @param {number} opacity 0에서 1 사이의 불투명도. 일반 GLB의 정점 색상만 바꾸는 경우 재질 불투명도는 유지됩니다.
      */
     setSelectedColor(color: three.ColorRepresentation, opacity: number): void;
     /**
-     * 선택 객체 출력 색 초기화 함수
+     * 선택 강조색을 초기값인 빨간색으로 되돌립니다. <br>
+     * 링은 불투명도 설정도 1로 되돌립니다. <br>
+     * 일반 GLB와 타일 인스턴스에는 현재 강조 방식으로 초기 색상을 적용합니다. <br>
+     * 선택한 객체의 원래 표면을 보려면 `clearHighlights()`를 사용합니다.
      */
     resetSelectedColor(): void;
     /**
-     * 선택 객체 전체의 하이라이트를 제거하는 함수 <br>
-     * 강조 방식에 따라 외곽선·링을 없애거나 재질을 원래 색·텍스처로 되돌립니다. <br>
-     * 선택 목록은 그대로 두므로 `getSelected()`는 같은 객체를 계속 반환합니다.
+     * 선택 목록을 유지한 채 이 선택기의 강조 표시를 지웁니다. <br>
+     * 같은 일반 GLB에 다른 선택기가 마지막으로 적용한 강조는 유지됩니다. <br>
+     * 이 선택기의 강조를 지워도 이전 선택기의 강조가 다시 나타나지 않습니다. <br>
+     * 강조를 지운 일반 GLB는 다시 로드되어도 자동으로 강조되지 않습니다.
      */
     clearHighlights(): void;
     /**
@@ -670,7 +679,7 @@ declare class U3dSelect extends UEventDispatcher {
      * 링 선택은 대상의 참조로 이동 전에 보관한 선택 키를 찾아 해제합니다. <br>
      * 연결한 앱이 살아 있을 때 화면 갱신을 요청합니다.
      *
-     * @param {USelect} object 선택을 해제할 원래 대상 참조, 형상·재질의 소유권은 변경하지 않음
+     * @param {USelect} object 해제할 선택 객체. 3D Tiles의 한 배치만 해제할 때는 `getSelected()`가 반환한 해당 배치의 선택 메시를 전달합니다.
      */
     removeSelected(object: USelect): void;
     /**
@@ -686,18 +695,23 @@ declare class U3dSelect extends UEventDispatcher {
      */
     getDbClickId(): string | undefined;
     /**
-     * 해당 모델을 선택하는 기능 <br>
-     * 선택 목록에 넣고 현재 강조 방식(outline/color)으로 표시하며, 배열을 넘기면 각 원소를 차례로 선택합니다. <br>
-     * 배열 머티리얼의 병합 메시도 교차 면 정보가 없으면 전체 모델을 선택합니다. <br>
-     * `USelect`가 아닌 값과 공유 메시(`USharedMesh`)는 조용히 무시됩니다. <br>
+     * 객체를 선택 목록에 추가하고 현재 방식(외곽선, 색상, 링)으로 강조합니다. <br>
+     * 배열은 각 객체에 같은 교차 정보를 전달하므로 서로 다른 배치를 지정하려면 한 번에 하나씩 호출합니다. <br>
+     * 여러 재질을 사용하는 병합 메시에서 교차 면을 생략하면 전체 모델을 선택합니다. <br>
+     * 3D Tiles 인스턴스는 `intersect.instanceId`로 한 배치를 지정하며 생략하면 원본 메시를 선택합니다. <br>
+     * 음수, 정수가 아닌 번호, 배치 수 이상의 번호는 무시합니다. <br>
+     * 다른 선택기의 배치 결과를 넘겨도 각 선택기는 독립적으로 강조를 해제할 수 있습니다. <br>
+     * 같은 일반 GLB에는 마지막으로 적용한 강조 하나만 표시됩니다. <br>
+     * 해당 강조를 해제해도 다른 선택기의 목록은 유지되며 이전 강조가 되살아나지 않습니다. <br>
+     * 공유 메시(`USharedMesh`)는 제외하며, 형상 데이터(`BufferGeometry`)만 전달해도 선택되지 않습니다. <br>
      * 이벤트는 발생시키지 않습니다. <br>
      * 살아 있는 앱에서만 대상을 강조합니다. <br>
      * 종료된 앱의 지연 요청은 자원을 조회하지 않고 정상 종결합니다.
      *
-     * @param {USelect | Array<USelect>} object 선택할 객체 또는 객체 배열, 호출자가 소유한 USelect 또는 USelect 배열 입력이며 형상·재질의 소유권은 이전하지 않습니다.
-     * @param {U3dIntersectLike} [intersect] 부분 면이나 인스턴스 강조에 사용할 picking 결과(faceIndex·instanceId)
-     * @returns {Promise<void>} 선택 처리가 끝나면 이행되는 Promise. <br>
-     * 내부 선택 목록이 없는 비정상 상태에서만 거부됩니다.
+     * @param {USelect | Array<USelect>} object 선택할 객체 또는 객체 배열. 개별 배치를 선택할 때는 원본 메시와 `intersect.instanceId`를 함께 전달합니다.
+     * @param {U3dIntersectLike} [intersect] 부분 색상 강조에 쓸 교차 면 정보 또는 원본 메시 안의 배치 번호
+     * @returns {Promise<void>} 선택 처리가 끝나면 이행되는 Promise. 배열은 모든 항목이 완료될 때까지 기다립니다. <br>
+     * 선택 사전이 없거나 배열 항목의 작업이 거부되면 반환한 Promise도 거부됩니다.
      */
     addSelected(object: USelect | Array<USelect>, intersect?: U3dIntersectLike): Promise<void>;
     /**
@@ -708,13 +722,15 @@ declare class U3dSelect extends UEventDispatcher {
      */
     setTexture(model: USelect, exceptTexture: boolean): void;
     /**
-     * 선택 객체에 색상 하이라이트를 적용하는 함수 <br>
-     * `selectType === UDEF.SELECT_TYPE.COLOR`|| ['color'] 에서 사용되며 외부에서 직접 호출할 수도 있습니다.
+     * 지정한 객체에 색상을 직접 적용합니다. <br>
+     * 이 선택기에 등록된 일반 GLB는 지정한 면이나 마지막으로 선택한 면에 해당하는 배치를 강조합니다. <br>
+     * 형상이 해제됐거나 배치를 찾을 수 없으면 기존 강조를 유지합니다. <br>
+     * 이 호출은 선택기의 기본 색상을 바꾸지 않으므로 메시가 다시 로드되면 자동 강조에는 선택기 설정이 쓰입니다.
      *
-     * @param {USelect} selected 대상 모델
-     * @param {import('three').ColorRepresentation} color 변경 색상
-     * @param {number} opacity 투명도(0~1)
-     * @param {U3dIntersectLike} [intersect] picking 정보(faceIndex 등)
+     * @param {USelect} selected 색상을 적용할 객체. 3D Tiles 인스턴스 한 개에는 `getSelected()`의 해당 선택 메시를 전달합니다.
+     * @param {import('three').ColorRepresentation} color 대상에 적용할 색상
+     * @param {number} opacity 0에서 1 사이의 불투명도. 정점 색상 또는 인스턴스 색상만 변경할 때는 재질 불투명도를 바꾸지 않습니다.
+     * @param {U3dIntersectLike} [intersect] 일반 GLB의 배치를 찾을 교차 결과. `instanceId`만으로 개별 인스턴스를 선택하지 않습니다.
      *
      */
     setColor(selected: USelect, color: three.ColorRepresentation, opacity: number, intersect?: U3dIntersectLike): void;
@@ -744,9 +760,9 @@ declare class U3dSelect extends UEventDispatcher {
     type USelect = (three.Mesh | three.Line | three.Points | UMesh | UGroup | three.BufferGeometry | U3dComponentPosition | U3DTilesMesh);
 
 /**
-     * 레이캐스트(picking) 교차 결과를 나타내는 최소 형태입니다. <br>
-     * three.js `Intersection`과 호환되며 `addSelected`·`setColor`의 `intersect` 인자로 전달되어, 병합 메시의 어느 면(`faceIndex`)이나 인스턴스(`instanceId`)를 강조할지 결정하는 데 쓰입니다. <br>
-     * 모든 속성이 선택이며 없는 정보는 생략합니다.
+     * 클릭한 객체와 그 안의 교차 위치를 나타냅니다. <br>
+     * 일반 GLB의 색상 강조에는 교차한 면을, 3D Tiles 인스턴스의 개별 선택에는 배치 번호를 사용합니다. <br>
+     * `addSelected()`가 배치 번호로 선택 메시를 찾은 뒤에는 `setColor()`에 그 메시를 전달합니다.
      */
     type U3dIntersectLike = {
         /**
@@ -758,7 +774,7 @@ declare class U3dSelect extends UEventDispatcher {
          */
         renderObject?: three.Object3D;
         /**
-         * 교차한 삼각형 면의 인덱스. 병합 메시에서 부분 강조 범위를 찾는 데 사용
+         * 교차한 삼각형의 번호. 일반 GLB에서 해당 면이 속한 배치를 찾거나 병합 메시의 강조 범위를 정할 때 사용합니다.
          */
         faceIndex?: number;
         /**
@@ -778,7 +794,7 @@ declare class U3dSelect extends UEventDispatcher {
          */
         geom?: three.BufferGeometry;
         /**
-         * 인스턴스 메시에서 교차한 인스턴스의 인덱스
+         * 원본 인스턴스 메시 안에서 0부터 시작하는 배치 번호. 3D Tiles에서 생략하면 원본 메시 전체를 선택합니다.
          */
         instanceId?: number;
     };
@@ -865,17 +881,17 @@ declare class U3dSelect extends UEventDispatcher {
          */
         mode?: string;
         /**
-         * 선택 객체를 색상으로 강조할 때 재질에 적용할 스타일 <br>
-         * 기본값은 `{color: 0x7f0000, side: THREE.FrontSide, metalness: 0, roughness: 1, transparent: false}`이며 같은 키를 덮어씁니다.
+         * 선택기에 보관할 재질 설정. 실제 선택 색상을 바꾸려면 `setSelectedColor()`를 사용합니다.
          */
         style?: KeyValue;
         /**
-         * true면 강조 표시 중 모델의 텍스처를 감춥니다.
+         * true이면 지원하는 모델에서 강조 중에 텍스처를 감춥니다. <br>
+         * 일반 GLB의 배치 색상 강조에는 적용되지 않습니다.
          */
         exceptTexture?: boolean;
         /**
          * 선택 검색 대상 레이어 이름 <br>
-         * 문자열 하나 또는 배열로 지정하며, 생략하면 모든 모델 레이어를 검색합니다.
+         * 문자열 하나 또는 배열로 지정하며, 기본 클릭 검색에서 생략하면 지형도 선택될 수 있습니다.
          */
         targetLayer?: string | Array<string>;
         /**
@@ -895,19 +911,18 @@ declare class U3dSelect extends UEventDispatcher {
          */
         hover?: U3dSelectHoverOption;
         /**
-         * 선택 시 하이라이트 타입 설정 <br>
-         * - color : 선택 객체 색상을 변경해서 하이라이트 <br>
-         * - outline : 선택 객체의 외곽선을 생성해서 하이라이트 <br>
-         * - ring : 지정한 크기의 링 위에서 밝은 호가 회전하는 하이라이트
+         * 외곽선(`outline`), 색상(`color`), 회전 링(`ring`) 중 선택한 객체를 강조할 방식
          */
         selectType?: string;
         /**
-         * 선택 타입별 옵션. outline은 mode·renderOrder·lineWidth·width·farPoint를 사용하며 farPoint는 {@link UOutlineFarPointOption} 참조. 생략한 farPoint 필드는 enabled=true·thresholdSizePx=24·minSizePx=5·simplifyTolerancePx=0.1로 보완합니다. 두께는 farPoint.lineWidthPx가 우선하며 lineWidth·width도 활성 경로에서 CSS 픽셀로 사용할 수 있습니다. null 또는 enabled=false로 간략 윤곽을 해제할 수 있습니다. 기존 두 전환 기준만 지정하면 thresholdSizePx를 추가하지 않으며 pointSizePx 입력은 minSizePx로 변환합니다. 링은 {@link U3dSelectRingOption} 참조
+         * 강조 방식별 설정 <br>
+         * 외곽선은 `mode`, `bounceSpeed`, `renderOrder`, `lineWidth`, `width`, `farPoint`를 사용합니다. <br>
+         * `farPoint`의 기본값은 활성화, 기준 크기 24, 최소 크기 5, 단순화 허용 오차 0.1이며 크기와 오차의 단위는 CSS 픽셀입니다. <br>
+         * 링은 {@link U3dSelectRingOption}으로 크기와 애니메이션을 지정합니다.
          */
         selectTypeOption?: KeyValue | U3dSelectRingOption;
         /**
-         * 'outline' 선택 시 외곽선 애니메이션 설정 여부 <br>
-         * true면 애니메이션 효과를 적용합니다.
+         * 선택기에 저장하는 설정. 이 값만으로 외곽선 애니메이션이 바뀌지 않습니다.
          */
         selectedPulse?: boolean;
         /**
@@ -916,8 +931,9 @@ declare class U3dSelect extends UEventDispatcher {
          */
         setVerticalObject?: boolean;
         /**
-         * true면 선택된 객체를 내부 선택 목록에 넣고 하이라이트까지 자동 적용합니다. <br>
-         * false면 하이라이트 없이 이벤트 `data`로 선택 객체만 전달하므로 호출자가 직접 처리합니다.
+         * 검색 결과를 선택 목록에 추가하고 강조할지 여부 <br>
+         * false이면 이벤트의 `data`로 검색 후보를 전달하며, 호출자가 `addSelected()`로 직접 고릅니다. <br>
+         * 일반 GLB를 다시 로드할 때는 자동 모드에서만 마지막 강조 소유자의 현재 설정을 적용합니다.
          */
         auto?: boolean;
     };

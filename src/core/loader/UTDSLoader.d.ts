@@ -1,6 +1,6 @@
 // 참조용 타입 선언입니다. 실행 시에는 dist/GeOnDT.modules.js에서 import하십시오.
 import * as three from "../../../dist/types/three/build/three.module.js";
-import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, ShaderMaterial, Mesh, Quaternion, Frustum, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, Matrix4, EventDispatcher, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../../dist/types/three/build/three.module.js";
+import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, Mesh, Quaternion, Frustum, EventDispatcher, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, ShaderMaterial, Matrix4, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../../dist/types/three/build/three.module.js";
 import * as three_examples_jsm_lines_LineSegments2_js from "../../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import { LineSegments2 } from "../../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import GUI from "../../../dist/types/three/examples/jsm/libs/lil-gui.module.min.js";
@@ -241,7 +241,9 @@ declare class UTDSLoader extends TDSLoader {
      * 재질의 한 텍스처 슬롯에 이미지 파일을 내려받아 연결합니다. <br>
      * `readMap`이 만든 자리표시 텍스처의 offset·repeat를 새 텍스처로 옮기고, 반복 래핑·밉맵 필터·색공간(`map`은 그림자 인코딩, 그 외는 `NoColorSpace`)을 설정한 뒤 `material[slotKey]`를 교체합니다.
      * `alphaMap` 슬롯이면 `material.alphaTest`를 0.5로 둡니다. 경로는 `resourcePath`(없으면 `path`)를 기준으로 합니다.
-     * 이미지 요청이 실패해도 프로미스는 `false`로 **이행**되며, 인자가 부적절하거나 슬롯에 이미 이미지가 있으면 `false`로 거부됩니다.
+     * 이미지 요청 실패는 `false`로 이행하며, 불투명도 맵의 로컬 파일 누락(`NotFoundError`)도 같은 경로를 사용합니다.
+     * 실패한 불투명도 자리표시는 `ready`가 완료되기 전에 제거합니다. 취소·설정 오류는 거부 상태를 유지합니다.
+     * 인자가 부적절하거나 슬롯에 이미 이미지가 있으면 `false`로 거부됩니다.
      *
      * @param {string} name 이미지 파일 이름(3DS MAT_MAPNAME 값)
      * @param {import('three').Material} material 텍스처를 넣을 재질

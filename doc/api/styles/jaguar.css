@@ -279,6 +279,12 @@ li { list-style: none; }
     transition: color 160ms ease;
 }
 .more-menu > summary::-webkit-details-marker { display: none; }
+.data-guide-menu > summary { gap: 6px; white-space: nowrap; }
+.data-guide-menu > summary::after {
+    content: ""; width: 5px; height: 5px; margin: -3px 1px 0;
+    border: solid currentColor; border-width: 0 1px 1px 0; transform: rotate(45deg);
+}
+.data-guide-menu[open] > summary::after { margin-top: 3px; transform: rotate(225deg); }
 .more-menu > summary:hover,
 .more-menu[open] > summary { color: var(--ink); }
 .more-menu > div {

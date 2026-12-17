@@ -1,6 +1,6 @@
 // 참조용 타입 선언입니다. 실행 시에는 dist/GeOnDT.modules.js에서 import하십시오.
 import * as three from "../../dist/types/three/build/three.module.js";
-import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, ShaderMaterial, Mesh, Quaternion, Frustum, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, Matrix4, EventDispatcher, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
+import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, Mesh, Quaternion, Frustum, EventDispatcher, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, ShaderMaterial, Matrix4, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
 import * as three_examples_jsm_lines_LineSegments2_js from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import { LineSegments2 } from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import GUI from "../../dist/types/three/examples/jsm/libs/lil-gui.module.min.js";
@@ -9,6 +9,7 @@ import * as three_examples_jsm_lines_LineSegmentsGeometry_js from "../../dist/ty
 import type { U2dVectorShaderLayer, U2dVectorShaderLayerCO } from "../2dLayer/U2dVectorShaderLayer.js";
 import type { U3dQuadTile } from "../quadtree/U3dQuadTile.js";
 import type { ColorLike, KeyValue, Triple_Array } from "../types/global.js";
+import type { LRUCache } from "../util/LRUCache.js";
 import type { PbfGeometryBatch } from "../worker/task/model/pbf/UPbfGeometryWasmBridge.js";
 
 /**
@@ -67,6 +68,15 @@ declare class U3dVectorPBFLayer extends U2dVectorShaderLayer {
         strokeWidth: number;
         pointRadiusPx: number;
     }>;
+    /**
+     * 독립 뷰어가 소유한 여러 레이어에서 원본 타일 캐시 한도를 공유합니다.
+     * @param {{register: (cache: import('@LRUCache').LRUCache, protectedKeys: () => Set<string>, evict?: (key: string) => boolean) => () => void}} budget 뷰어 타일 캐시 관리자
+     * @returns {() => void} 캐시 등록을 해제하는 함수
+     * @ignore
+     */
+    _setViewerPbfTileBudget(budget: {
+        register: (cache: LRUCache, protectedKeys: () => Set<string>, evict?: (key: string) => boolean) => () => void;
+    }): () => void;
     /**
      * 포함·제외할 MVT 레이어 이름과 피처 필터를 바꿉니다. <br>
      * 필터는 이미 만들어 둔 피처에 반영되어 있으므로 보관하던 피처를 모두 버리고, 레이어가 표시 중이면 숨겼다가 다시 표시해 현재 화면의 타일부터 새 필터로 다시 그립니다. <br>
@@ -224,6 +234,10 @@ declare class U3dVectorPBFLayer extends U2dVectorShaderLayer {
          * 워커에 중단을 보냈는지 여부
          */
         aborted: boolean;
+        /**
+         * 워커 시작 전 로컬 파일 조회의 취소 제어기입니다.
+         */
+        fileController?: AbortController;
         /**
          * 월드 좌표(EPSG:3857)로 변환하고 필터까지 적용한 피처 목록으로 이행되는 Promise
          */

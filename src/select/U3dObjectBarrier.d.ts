@@ -1,6 +1,6 @@
 // 참조용 타입 선언입니다. 실행 시에는 dist/GeOnDT.modules.js에서 import하십시오.
 import * as three from "../../dist/types/three/build/three.module.js";
-import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, ShaderMaterial, Mesh, Quaternion, Frustum, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, Matrix4, EventDispatcher, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
+import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, Mesh, Quaternion, Frustum, EventDispatcher, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, ShaderMaterial, Matrix4, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
 import * as three_examples_jsm_lines_LineSegments2_js from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import { LineSegments2 } from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import GUI from "../../dist/types/three/examples/jsm/libs/lil-gui.module.min.js";
@@ -108,7 +108,7 @@ declare class U3dObjectBarrier {
      */
     static selectBackupStyleMap: WeakMap<object, any>;
     /**
-     * 하이라이트를 그리려고 따로 만든 보조 객체들을 담는 그룹이며 생성자가 장면에 붙입니다.
+     * 기존 단일 지도에서 참조하던 기본 보조 그룹입니다. 다른 지도에는 별도 그룹을 연결합니다.
      */
     static barrierGroup: UGroup;
     static barrierMeshMap: Map<UInstancedMeshType, three.InstancedMesh>;
@@ -189,14 +189,14 @@ declare class U3dObjectBarrier {
      */
     dispose(): void;
     /**
-     * 객체에 외곽선 하이라이트를 겁니다.<br>
-     * 후처리를 쓸 수 있으면 외곽선 pass에 등록하고, 쓸 수 없으면 하이라이트 재질로 바꿔치기해 같은 모양을 냅니다.<br>
-     * 타일 지형 mesh는 대상에서 제외합니다.<br>
-     * useEffect가 false이면 선택 하이라이트로 취급해 선택이 풀릴 때 함께 사라지고, true이면 사용자 효과로 남습니다.<br>
-     * 사용자 효과를 거는 시점에 이미 선택 하이라이트가 켜져 있으면 방금 건 스타일을 백업하고 선택 스타일을 위에 덮어, 선택이 계속 보이게 합니다.<br>
-     * 반대로 선택이 사용자 효과를 덮을 때도 기존 스타일을 백업하므로 선택이 풀리면 사용자 효과가 되살아납니다.<br>
-     * 움직이는 표현을 쓰는 스타일이면 매 프레임 갱신을 함께 켭니다.
-     * farPoint를 생략하면 선택기와 같은 기본 보정을 사용하며, 부분 입력은 기본값을 보완합니다. null 또는 enabled:false이면 보정을 해제합니다.
+     * 객체에 사용자 외곽선이나 선택 강조를 적용합니다. <br>
+     * 후처리 외곽선 패스를 사용할 수 없으면 대체 재질로 강조하며, 간략 윤곽은 표시하지 않습니다. <br>
+     * 지형 타일은 제외합니다. <br>
+     * 같은 객체에 사용자 효과와 선택 강조를 서로 다른 도구로 등록하면 선택 강조가 우선합니다. <br>
+     * 사용자 효과를 유지한 채 선택 강조만 해제하면 등록 순서에 관계없이 사용자 스타일이 다시 보입니다. <br>
+     * 같은 도구가 같은 객체에 다시 적용하면 등록 수를 늘리지 않고 스타일을 갱신합니다. <br>
+     * 움직이는 스타일은 매 프레임 갱신합니다. <br>
+     * `farPoint`의 생략한 항목에는 기본값을 적용하며, null 또는 `enabled: false`이면 간략 윤곽을 끕니다.
      *
      * @param object 하이라이트를 적용할 대상
      * @param style 적용할 외곽선 스타일이며 UOutlineStyleOption 형태
@@ -230,9 +230,13 @@ declare class U3dObjectBarrier {
      */
     setMaterialBarrier(object: three.Mesh | U3dComponentPosition | U3dGeometry, color?: three.Color | string | number, opacity?: number, pulse?: number): boolean;
     /**
-     * barrier 제거 함수
-     * @param {THREE.Mesh | import('@union3d/3dLayer/U3dComponentPosition').U3dComponentPosition | import('@U3dGeometry').U3dGeometry} object 제거 대상 object
-     * @param {boolean} [useEffect = true] effect로 사용 여부 (U3dSelect와 구분하기 위해)
+     * 이 도구가 등록한 강조만 해제합니다. <br>
+     * 이미 해제한 객체에 다시 호출해도 다른 도구의 등록은 유지됩니다. <br>
+     * 일반 메시의 공유 외곽선 등록과 대체 재질은 마지막 도구가 해제할 때 정리됩니다.
+     *
+     * @param object 이 도구로 강조한 대상
+     * @param useEffect 등록할 때와 같은 구분값. 사용자 효과는 true, 선택 강조는 false로 지정합니다.
+     * @returns 이미 해제된 경우를 포함해 처리 후 true
      */
     removeBarrier(object: three.Mesh | U3dComponentPosition | U3dGeometry, useEffect?: boolean): boolean;
     /**
@@ -258,7 +262,8 @@ declare class U3dObjectBarrier {
     removeMaterialBarrier(object: three.Mesh | U3dComponentPosition | U3dGeometry, isSwap?: boolean): boolean;
     /**
      * barrier Material 생성 함수
-     * @param {Color} color 색상
+     *
+     * @param {import('three').ColorRepresentation} color 색상
      * @param {number} opacity 투명도
      * @param {number} pulseScale 크기 offset
      * @param {boolean} isInstanced  instancedMesh 여부

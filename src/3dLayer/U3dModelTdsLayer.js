@@ -1,3 +1,4 @@
+import {ULocalFileResources} from '@union3d/core/loader/ULocalFileResources';
 import * as THREE from 'three';
 import { defined } from '@union3d/util/defined';
 import { UDEF } from '@union3d/core/UDEF';
@@ -956,7 +957,7 @@ function initWithXML() {
         req.onerror = () => reject(new Error('모델 정보 XML을 불러오지 못했습니다.'));
         req.onabort = () => reject(new DOMException('모델 정보 XML 요청이 취소되었습니다.', 'AbortError'));
         req.ontimeout = () => reject(new Error('모델 정보 XML 요청 시간이 초과되었습니다.'));
-        req.open('GET', self._xmlUrl, true);
+        req.open('GET', ULocalFileResources.resolve(self._xmlUrl), true);
         req.send();
     });
 }

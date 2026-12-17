@@ -47,6 +47,10 @@ U3DTilesMesh extends THREE.Mesh 클래스 정의
         BIM 메시 여부
     _pickMesh = undefined
         부모 batch 그룹에서 현재 선택한 메시
+    _generatedColors: BufferAttribute | undefined
+        정점 색상이 없는 모델에 설치한 표시용 색상 버퍼이다.
+    _pickedColors: object | undefined
+        단일 메시에서 강조한 대상 버퍼와 원본 색상, 기존 vertexColors 설정을 기억한다.
     _makeLevel = undefined
         객체 생성 시 사용한 BIM 레벨
     _BIMLevelLengthList = undefined
@@ -75,12 +79,16 @@ U3DTilesMesh extends THREE.Mesh 클래스 정의
     set BackgroudColor(clr) -> void
         동작: _backgroundColor에 clr을 저장한다.
 
-    isPickEnabled() -> boolean
+    isPickEnabled(intersectInfo?: object) -> boolean
         의존:
-            UDEF — 정점 자료 유효성 단언; 정적 함수: {assert()}
-            defined — geometry와 batch 속성 존재 확인; 함수: {defined()}
+            defined — 배치 속성 및 부모 배치 표 존재 확인; 함수: {defined()}
             THREE.Mesh — 선택용 geometry 조회; 속성 읽기: {geometry}
-        동작: geometry와 position 속성을 단언한 다음 _BATCHID가 정의되어 있으면 true, 없으면 false를 반환한다.
+            THREE.Object3D — 부모의 배치 표 확인; 속성 읽기: {parent}
+        동작:
+            메시의 형상, 정점 위치(position), 배치 번호(_BATCHID) 중 하나라도 없으면 예외 없이 false를 반환한다. 형상이 해제된 타일이 선택 목록에 남아 있어도 다른 선택의 색상 갱신을 막지 않는다.
+            필요한 속성이 있고 교차 결과가 falsy이면 true를 반환한다.
+            교차 결과가 있고 부모에 배치 표가 있으면 부모가 UGroup이고 교차 객체가 있는지 확인한다. 실제 그룹 소속은 pickMaterial에서 검사한다.
+            교차 결과가 있고 부모에 배치 표가 없으면 교차한 면의 정점에서 유효한 배치 번호를 읽을 수 있는지 반환한다. 재질을 변경하지 않는다.
 
     restoreMaterial() -> void
         의존:
@@ -98,44 +106,37 @@ U3DTilesMesh extends THREE.Mesh 클래스 정의
                 pickMesh.material._oriOpacity가 정의되어 있으면 opacity로 되돌리고 _oriOpacity를 undefined로 바꾼 뒤 삭제한다.
                 선택 메시의 pickedInfo를 undefined로 지운다.
                 _pickMesh를 undefined로 지운다.
-            부모 batchTable이 없으면 현재 재질을 복원한다.
-                material._oriColor가 정의되어 있으면 color에 저장값을 되돌리고 _oriColor를 undefined로 바꾼 뒤 삭제한다.
-                material._oriOpacity가 정의되어 있으면 opacity에 저장값을 되돌리고 _oriOpacity를 undefined로 바꾼 뒤 삭제한다.
-                vertexColors를 false로 바꾼다.
-                geometry.attributes.color가 없으면 정점 수에 맞는 4성분 색상 버퍼를 만든다.
-                모든 정점 색상을 _backgroundColor의 RGB와 알파 1로 채우고 색상 버퍼·재질 갱신 플래그를 켠다.
-                현재 메시의 userData.pickedInfo를 undefined로 지운다.
+            부모 batchTable이 없으면 _pickedColors에 보관한 정점 상태가 있을 때만 복원한다.
+                색상 버퍼가 동일하면 RGB·RGBA 원본을 복원한다. 다른 정점 속성과 배열을 공유하면 색상 성분만 기록한다. 자체 생성 버퍼이면 배경색과 알파 1로 되돌린다.
+                원래 vertexColors 설정을 복원하고 재질을 갱신한다. _pickedColors와 userData.pickedInfo를 비운다.
             어느 경로에서도 선택 시 설정한 transparent 값을 원본 값으로 되돌리지는 않는다.
 
     pickMaterial(intersectInfo: any, color: ColorRepresentation = HIGH_LIGHT_COLOR, opacity: number = HIGH_LIGHT_OPACITY) -> void
-        인터페이스: intersectInfo.object는 그룹에서 선택할 실제 메시이며 face.b는 단일 메시의 batch ID를 읽을 정점 인덱스다.
+        인터페이스: intersectInfo.object는 그룹에서 선택할 실제 메시다. 단일 메시의 배치 번호는 광선 교차의 face.b 또는 화면 반경 검색의 faceIndex로 찾는다.
         의존:
             defined — geometry·batch·원본 색상·속성 존재 확인; 함수: {defined()}
             UDEF — 정점 자료 단언; 정적 함수: {assert()}
             UGroup — 그룹 내 선택 메시 탐색; 함수: {traverse()}
-            THREE — 선택 색상 생성 및 재질 변경; 생성자: {new Color()}; 함수: {Color.set(), BufferAttribute.setXYZW()}
+            THREE — 선택 색상 생성과 정점별 배치 번호 조회·색상 변경; 생성자: {new Color()}; 함수: {BufferAttribute.getX(), BufferAttribute.setXYZ(), BufferAttribute.setW()}
             THREE.Mesh — batch 정점과 선택 재질; 속성 읽기: {geometry, material}
             THREE.Object3D — 그룹·선택 메타데이터; 속성 읽기: {parent, userData}; 속성 쓰기: {userData.pickedInfo}
-            Web API — 선택 불가·정보 오류 출력; 함수: {console.info(), console.error()}
+            Web API — 배치 속성이 없을 때 선택 불가 안내; 함수: {console.info()}
         동작:
             geometry가 없거나 intersectInfo가 falsy이면 종료하고 position 존재를 단언한다.
             _BATCHID가 없으면 선택 불가 로그를 출력하고 종료한다.
-            기존 선택 표현을 먼저 복원한다.
+            그룹의 대상 메시 또는 정점의 배치 번호가 확인된 뒤에만 기존 선택 표현을 복원한다.
             부모에 userData.batchTable이 있으면 부모가 UGroup일 때만 내부 메시를 순회한다.
                 U3DTilesMesh 순회 순번을 batchId로 세며 intersectInfo.object와 동일한 메시를 선택하고 찾지 못하면 오류를 던진다.
                 findMesh.material._oriColor가 없으면 현재 color를 복제하여 _oriColor에 저장한다.
                 findMesh.material._oriOpacity가 없으면 현재 opacity를 _oriOpacity에 저장한다.
                 선택 메시 재질에 color·opacity를 적용하고 opacity < 1 여부를 transparent에 저장한다.
-                batchId가 0 이상이고 batchTable_.content.name이 배열이며 길이가 batchId - 1보다 크면 현재 메시 pickedInfo에 name[batchId]를 저장한다. 아니면 정보 오류를 출력한다.
+                선택 메시의 batchTable_.content.name이 배열이면 현재 메시 pickedInfo에 name[batchId]를 저장한다. 표나 이름이 없어도 강조를 유지하고 pickedInfo는 undefined로 둔다.
                 선택 메시를 _pickMesh로 보관한다. 부모가 UGroup이 아니면 이 선택 분기의 후속 변경은 없다.
             부모 batchTable이 없으면 현재 메시의 정점 색상을 변경한다.
-                material._oriColor가 없으면 현재 color를 복제하여 _oriColor에 저장한다.
-                material._oriOpacity가 없으면 현재 opacity를 _oriOpacity에 저장한다.
-                material.vertexColors를 true로 설정한다.
-                face.b 위치의 _BATCHID를 parseInt로 변환하여 대상 batchId로 정한다.
-                geometry.attributes.color가 없으면 정점 색상 속성을 생성한다.
-                동일 batchId를 가진 정점의 RGB를 선택색, 알파를 1로 바꾼 뒤 버퍼·재질 갱신 플래그를 켠다.
-                batchTable_.content의 MODEL_NAME이 배열이면 해당 값을, 아니면 name이 배열이면 해당 값을 pickedInfo로 기록한다.
+                면에 해당하는 배치 번호를 구할 수 없으면 기존 색상과 복원 정보를 유지한 채 종료한다.
+                색상 속성이 없으면 생성한다. 재질의 기존 vertexColors 설정과 원본 색상 속성의 값을 보관한다. 자체 생성한 버퍼는 복제하지 않는다.
+                원본 색상이 활성화되어 있으면 같은 배치의 RGB만 변경하고 원래 알파와 다른 배치의 색을 유지한다. 원본 색상이 비활성 상태이면 다른 배치는 배경색으로 표시하고 알파는 1로 둔다. vertexColors를 켜고 버퍼와 재질을 갱신한다.
+                batchTable_.content의 MODEL_NAME이 배열이면 그 배열을 우선하고 아니면 name 배열에서 배치 번호에 해당하는 값을 pickedInfo로 기록한다. 표나 이름이 없으면 undefined로 두며 선택은 정상 완료한다.
                 이 경로는 opacity 인수로 재질 투명도를 변경하지 않는다.
 
     getUType()
@@ -258,10 +259,20 @@ U3DTilesMesh extends THREE.Mesh 클래스 정의
             THREE.Object3D — 객체 위치; 속성 읽기: {position}
         동작: 입력 XYZ 각각에 현재 position 성분만 더한 새 벡터를 반환하며 회전·스케일·부모 행렬을 적용하지 않는다.
 
+getPickBatchId(geometry: BufferGeometry, hit: object) -> number | undefined
+    동작:
+        face.b가 없고 faceIndex가 정수이면 삼각형의 두 번째 정점 위치를 구한다. 인덱스 형상은 해당 위치의 인덱스를 읽고 비인덱스 형상은 위치 자체를 사용한다.
+        정점 번호가 정수가 아니거나 position 범위를 벗어나면 undefined다. 해당 정점의 _BATCHID가 유한한 수이면 그 값을 반환하고 그 외에는 undefined다.
+
 createColors_() -> void
     인터페이스: this는 색상 속성을 만들 U3DTilesMesh이다.
     의존: THREE — 정점 색상 버퍼 설치; 생성자: {new BufferAttribute()}; 함수: {BufferGeometry.setAttribute()}
-    동작: this.geometry의 position 정점 수에 4를 곱한 길이의 Float32Array를 만들고 itemSize 4인 color 속성으로 설치한다.
+    동작: this.geometry의 position 정점 수에 4를 곱한 길이의 Float32Array를 만들고 itemSize 4인 color 속성으로 설치한다. 생성한 속성을 _generatedColors로 기억한다.
+
+saveVertexColors(colors: BufferAttribute | InterleavedBufferAttribute) -> () => void
+    동작:
+        단독 버퍼는 원본 배열의 사본을 저장하고 같은 배열로 돌려주는 함수를 반환한다.
+        교차 배열은 원본과 동일한 형식으로 색상 성분만 저장하고, 각 정점의 offset과 stride를 적용해 같은 위치에 쓰는 함수를 반환한다. 인접한 정점 속성은 읽거나 변경하지 않는다.
 ```
 
 > 공개 참조용 발췌본입니다. 비공개 구현 설명과 내부 관리 정보는 생략했습니다.

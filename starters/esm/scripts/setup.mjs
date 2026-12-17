@@ -6,15 +6,14 @@ const project = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const args = process.argv.slice(2);
 
 /**
- * 경로를 생략하면 공개 아카이브의 기본 배치를 사용합니다.
+ * 명령줄에서 지정한 경로를 읽습니다. 생략한 옵션은 호출자가 기본값을 결정합니다.
  *
  * @param {string} name 옵션 이름
- * @param {string} fallback 기본 경로
- * @returns {string} 절대 경로
+ * @returns {string | undefined} 지정한 절대 경로 또는 옵션이 없을 때 undefined
  */
-function option(name, fallback) {
+function option(name) {
     const index = args.indexOf(name);
-    if (index < 0) return fallback;
+    if (index < 0) return undefined;
     if (!args[index + 1] || args[index + 1].startsWith('--')) throw new Error(`${name} 뒤에 경로를 지정하십시오.`);
     return path.resolve(args[index + 1]);
 }
@@ -23,8 +22,8 @@ try {
     for (let i = 0; i < args.length; i += 2) {
         if (!['--sdk', '--license'].includes(args[i])) throw new Error(`지원하지 않는 옵션입니다: ${args[i]}`);
     }
-    const sdk = await fs.realpath(option('--sdk', path.resolve(project, '../../dist')));
-    const license = option('--license', path.resolve(project, '../license.js'));
+    const sdk = await fs.realpath(option('--sdk') ?? path.resolve(project, '../../dist'));
+    const license = option('--license');
     // 빈 선택 폴더(예: wasm)는 아카이브에 없을 수 있으므로 필수 진입 파일과 타입만 검사합니다.
     for (const name of ['GeOnDT.modules.js', 'GeOnDT.modules.d.ts', 'GeOnDT.internal.js', 'GeOnDT.config.js', 'types']) {
         await fs.access(path.join(sdk, name));
@@ -37,21 +36,26 @@ try {
     }
     const staticInfo = await fs.lstat(staticRoot).catch(error => { if (error.code !== 'ENOENT') throw error; });
     if (staticInfo?.isSymbolicLink()) throw new Error('static 폴더는 심볼릭 링크일 수 없습니다.');
-    const localLicense = path.join(staticRoot, 'license.js');
-    const existingLicense = await fs.lstat(localLicense).catch(error => { if (error.code !== 'ENOENT') throw error; });
-    if (existingLicense?.isSymbolicLink()) throw new Error('static/license.js는 심볼릭 링크일 수 없습니다.');
-    if (!existingLicense) await fs.access(license);
     await fs.mkdir(staticRoot, {recursive: true});
+    // 기존 --license 옵션으로 명시한 스크립트만 복사합니다. 기존 발급 파일은 덮어쓰지 않습니다.
+    if (license) {
+        const target = path.join(staticRoot, 'license.js');
+        try {
+            await fs.copyFile(license, target, fs.constants.COPYFILE_EXCL);
+            console.log('라이선스 복사 완료: static/license.js');
+        } catch (error) {
+            if (error.code !== 'EEXIST' || !(await fs.lstat(target)).isFile()) throw error;
+            console.log('기존 static/license.js를 유지했습니다.');
+        }
+        console.log('스크립트 방식은 index.html의 <head>에 <script src="/license.js"></script>를 넣어 사용하세요.');
+    }
+    // 배포본의 baseUrl과 licenseUrl을 그대로 유지합니다. 빈 값의 처리는 SDK가 담당합니다.
     await fs.cp(sdk, destination, {recursive: true, filter: async source => {
         if ((await fs.lstat(source)).isSymbolicLink()) throw new Error(`제품 배포본에 심볼릭 링크가 있습니다: ${source}`);
         return true;
     }});
-    // 복사본에만 예제용 경로 설정을 적용합니다. 입력 dist는 수정하지 않습니다.
-    await fs.copyFile(new URL('./runtime-config.js', import.meta.url), path.join(destination, 'GeOnDT.config.js'));
-    if (!existingLicense) await fs.copyFile(license, localLicense);
     console.log('제품 준비 완료: static/geondt');
-    console.log(existingLicense ? '기존 static/license.js를 유지했습니다.' : '라이선스 준비 완료: static/license.js');
-    console.log('localhost에서 실행하십시오. 다른 도메인에는 해당 도메인용 라이선스가 필요합니다.');
+    console.log('localhost에서는 SDK에 내장된 개발용 라이선스로 실행할 수 있습니다.');
 } catch (error) {
     console.error(`시작 예제 준비 실패: ${error.message}`);
     console.error('제품 경로: npm run setup -- --sdk <dist 경로> [--license <라이선스 경로>]');

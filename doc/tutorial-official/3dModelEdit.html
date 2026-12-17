@@ -142,6 +142,7 @@
     </div>
 </div>
 
+<script src="../common/proxy-prefix.js"></script>
 <script src="../common/jquery/jquery-3.7.1.min.js"></script>
 <script src="../common/jquery/jquery-ui.min.js"></script>
 <script src="../common/bootstrap/bootstrap.min.js"></script>
@@ -152,7 +153,7 @@
 <script src="../common/dateformat.js"></script>
 <script src="../common/license.js"></script>
 <script src="js/layerInfo.js"></script>
-<script id="GeOnDT" src="../dist/GeOnDT.min.js"></script>
+<script id="GeOnDT" src="../../dist/GeOnDT.min.js"></script>
 <script id="execute-event">
     var strings = document.location.href.split('/');
     $('.execute-popup').click(function () {
@@ -570,7 +571,7 @@
         var wfsModel = undefined;
 
         function createWFSLayer() {
-            wfsModel = new Union3D.model.U3dModelWFSLayer({
+            wfsModel = new GeOnDT.model.U3dModelWFSLayer({
                 name: 'WFS Model', //+ WFS 3D 모델 레이어 이름, defaultValue(opt.name, Guid())  : 임의의 문자열을 생성하는 함수. @return {string}, *필수 입력
                 layername: layerInfo.wfs_korea.layername, //+ 레이어 이름, *필수 입력
                 // sldurl:  layerInfo.wfs_unionit.sldurl,  //+ sld 파일 URL, defaultValue(opt.sldurl, undefined)
@@ -584,7 +585,7 @@
                 //drawline: false, //+ WFS 모델에 테투리 추가 여부
                 opacity: 1, //+ 투명화 여부 true 일 경우, 투명도 설정값으로 적용
                 textureurl: './image/buld/buld_texture_1.jpg', //+ 텍스처 url, defaultValue(opt.textureurl, undefined)
-                useproxy:  (window.location.hostname !== 'localhost')
+                useproxy: false
             });
             modelayers = wfsModel;
 
@@ -623,7 +624,8 @@
                     error: function (e) {
                         console.info(e);
                     }
-                }).then(function (result) {
+                }).then(async function (result) {
+                    const {resolveDataProxyOptions} = globalThis.GeOnDT_Proxy;
                     let infos = result.params.data;
                     for (let i = 0; i < infos.length; i++) {
                         let info = infos[i];
@@ -632,7 +634,7 @@
                             let baseName = info.fileName;
                             if(!baseName || baseName ==='')
                                 baseName = info.name;
-                            let options = {
+                            let options = resolveDataProxyOptions({
                                 name: info.name,
                                 basename: baseName,
                                 baseurl: info.baseUrl,
@@ -642,7 +644,7 @@
                                 compressmodel: true,
                                 isShareMaterial: false,
                                 makeU3FPackage: 1
-                            };
+                            }, window.location.origin);
                             let subLayer = app.create3DFModelLayer(options);
                             if(subLayer){
                                 subLayer.ready.then(function (layer) {

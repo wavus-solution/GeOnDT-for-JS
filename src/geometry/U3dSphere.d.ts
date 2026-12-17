@@ -1,6 +1,6 @@
 // 참조용 타입 선언입니다. 실행 시에는 dist/GeOnDT.modules.js에서 import하십시오.
 import * as three from "../../dist/types/three/build/three.module.js";
-import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, ShaderMaterial, Mesh, Quaternion, Frustum, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, Matrix4, EventDispatcher, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
+import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, Mesh, Quaternion, Frustum, EventDispatcher, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, ShaderMaterial, Matrix4, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
 import * as three_examples_jsm_lines_LineSegments2_js from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import { LineSegments2 } from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import GUI from "../../dist/types/three/examples/jsm/libs/lil-gui.module.min.js";
@@ -9,6 +9,7 @@ import * as three_examples_jsm_lines_LineSegmentsGeometry_js from "../../dist/ty
 import type { U3dLayer } from "../3dLayer/U3dLayer.js";
 import type { DispatchInputEvent, Listeners } from "../core/UEventDispatcher.js";
 import type { U3dDepthOffsetFunction, U3dGeometry, U3dGeometryCO, U3dGeometryStyleParam, U3dOutlineCO } from "./U3dGeometry.js";
+import type { U3dOutline, UGeometryOutlineTarget } from "./U3dOutline.js";
 import type { UMeta } from "../meta/UMeta.js";
 import type { U3dQuadTile } from "../quadtree/U3dQuadTile.js";
 import type { EventCallBack, GeoPositionVector3, KeyValue, WorldPositionVector3 } from "../types/global.js";
@@ -16,6 +17,7 @@ import type { EventCallBack, GeoPositionVector3, KeyValue, WorldPositionVector3 
 /** subExtends/subSuper의 실제 멤버 선택을 반영한 빌드 전용 선언입니다. */
 interface GeOnDTMixedInstance_U3dSphere {
 "outline": boolean;
+"_outlineController": U3dOutline;
 "name": any;
 "color": three.ColorRepresentation;
 "opacity": number;
@@ -52,6 +54,7 @@ readonly "type": string;
 "setGeometry"(geometry: three.BufferGeometry<three.NormalBufferAttributes, three.BufferGeometryEventMap>): void;
 "getPositions"(): GeoPositionVector3[];
 "addPosition"(x: number | three.Vector3, y?: number | undefined, z?: number | undefined): void;
+"_createOutline"(geometry: three.BufferGeometry<three.NormalBufferAttributes, three.BufferGeometryEventMap>, material: three.Material<three.MaterialEventMap> | undefined, targetMesh: UGeometryOutlineTarget): three.Mesh<three.BufferGeometry<three.NormalBufferAttributes, three.BufferGeometryEventMap>, three.Material<three.MaterialEventMap> | three.Material<three.MaterialEventMap>[], three.Object3DEventMap> | undefined;
 "setLineColor"(lineColor: three.ColorRepresentation): void;
 "getLineColor"(): three.ColorRepresentation;
 "setOutline"(outline: boolean): void;
@@ -75,6 +78,8 @@ readonly "type": string;
 "getLineOpacity"(): number;
 "setOutlineTension"(tension: number): void;
 "getOutlineTension"(): number;
+"_getOutlineWorldWidth"(): number;
+"_getOutlineRenderWidth"(): number;
 "addWorldPosition"(x: number, y: number, z: number): void;
 "setPosition"(x: number | three.Vector3, y?: number | undefined, z?: number | undefined): void;
 "setHeightOffset"(z?: number | undefined): void;
@@ -483,11 +488,18 @@ declare class U3dSphere extends U3dSphere_base {
      */
     dispose(): void;
     /**
-     * 본체 형상을 유지하고 외곽선만 갱신합니다.
-     * @protected
+     * 구에는 곡면 실루엣을, 교체된 그 밖의 형상에는 모서리 외곽선을 생성합니다.
+     *
+     * @override
+     *
+     * @param {import('three').BufferGeometry} geometry 현재 본체 형상
+     * @param {import('three').Material | undefined} material 실제 렌더 본체의 첫 재질. 구의 깊이 검사는 true로 유지
+     * @param {UGeometryOutlineTarget} targetMesh 실제 렌더 본체
+     * @returns {import('three').Mesh} 깊이 검사를 사용하는 외곽선
+     *
      * @ignore
      */
-    protected _updateOutline(): void;
+    override _createOutline(geometry: three.BufferGeometry, material: three.Material | undefined, targetMesh: UGeometryOutlineTarget): three.Mesh;
     #private;
 }
 

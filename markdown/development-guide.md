@@ -70,17 +70,22 @@ GeOnDT에 맡길 지도·공간 처리와 고객 앱이 맡을 화면 상태·�
 
 새 프로젝트에서는 [시작 예제 실행 안내](getting-started.md)에 따라 JavaScript는 `starters/esm`, TypeScript는 `starters/typescript-vite`에서 시작합니다. 기존 서비스에서는 현재 지도 인스턴스·라이선스·제품 배치를 확인하고 필요한 연결 방식만 참고합니다.
 
-- **첫 실행:** 기본 제공되는 `localhost` 도메인 라이선스를 사용합니다. 시작 예제의 로컬 실행을 위해 별도 라이선스를 요청할 필요는 없습니다. 다른 개발·운영 도메인에는 해당 도메인용 라이선스를 적용합니다.
-- **초기화와 종료:** `src/main.js` 또는 `src/main.ts`의 라이선스 로드 → 제품 import → `GeOnDT.ready`/`GeOnDT.fail` → 지도 생성 흐름을 확인합니다. 기능을 추가할 때 기존 지도 생성·해제 흐름과 이벤트·자원 정리를 함께 유지합니다.
+- **첫 실행** — 두 시작 예제는 `localhost`에서 SDK 내장 개발용 라이선스를 사용합니다. 다른 개발·운영 주소로 접속하려면 해당 주소에 유효한 라이선스를 준비합니다.
+- **초기화와 종료** — `src/main.js` 또는 `src/main.ts`에서 모듈을 import한 뒤 `await product.GeOnDT`로 초기화를 기다리고 지도를 생성합니다. 기능을 추가할 때 지도 생성·해제 흐름과 이벤트·자원 정리를 함께 유지합니다.
 - **고객 설정:** `src/settings.js` 또는 `src/settings.ts`에서 초기 위치·배경지도·실행 URL을 확인하고 요구에 맞는 값만 바꿉니다. 설정 파일의 기본 경로로 실행할 수 있다면 경로를 새로 구성하지 않습니다.
-- **실행용 파일:** `npm run setup`이 아카이브의 `dist`와 라이선스를 예제의 `static`에 준비합니다. 다운로드 당시 `static`이 없는 것은 정상입니다. TypeScript 예제의 `node_modules`와 `build`도 설치·빌드 명령으로 생성됩니다. 원본 제품은 아카이브에 한 벌만 있으며 다시 빌드할 필요가 없습니다.
+- **실행용 파일** — `npm run setup`은 아카이브의 `dist`를 설정 파일과 함께 `static/geondt`에 복사합니다. TypeScript 예제의 `node_modules`와 `build`는 설치·빌드 명령으로 생성됩니다.
 - **타입과 번들:** TypeScript 예제는 `static/geondt`의 제품과 배포 선언을 함께 사용합니다. Vite는 앱을 빌드하고 제품은 그대로 복사합니다. 제품을 외부 URL에서 동적으로 import하는 기존 연결을 변경한다면 설정·리소스 경로와 타입 연결도 다시 검증합니다.
 
 시작 예제의 지도 표시를 먼저 확인한 뒤 사용자 요구 기능을 연결합니다. TypeScript는 `npm run typecheck`와 `npm run build`로 검사하고, 브라우저 동작은 별도로 확인합니다. 개발 서버가 켜졌거나 시작 예제만 동작한 것을 사용자 요구 전체의 완료로 보고하지 않습니다.
 
 ### 고객 배포본에 연결할 때 지킬 기준
 
-서비스에서 사용하는 제품은 [dist](../dist/)입니다. `src`의 JS와 d.ts는 읽기용 참조 자료입니다. 고객 앱의 실행 import와 타입 연결에는 해당 서비스에 배치한 dist를 사용합니다.
+서비스는 npm 패키지 `@geondt/geondt-for-js` 또는 [dist](../dist/)를 사용합니다. npm 앱은 설치한 패키지의 실행 파일과 타입을 함께 사용합니다. 아래 파일 배치 설명은 직접 설치에 해당합니다.
+
+- **라이선스 선택** — `localhost`에서는 기본적으로 JSON을 요청하지 않습니다. 발급 파일을 시험할 때만 `static/geondt.license.json`을 두고 `static/geondt/GeOnDT.config.js`에 `licenseUrl: '/geondt.license.json'`을 지정하세요. 다른 호스트에서는 사이트 루트의 파일을 자동으로 읽습니다. SDK보다 먼저 실행한 `license.js`가 우선합니다. [라이선스 적용 안내](license.md)
+- **준비 대기** — 모듈에서는 `await GeOnDT` 후 지도를 생성할 수 있습니다.
+
+아카이브의 `src`에 있는 JS와 d.ts는 읽기용 참조 자료입니다. 직접 설치하는 앱은 실행 import와 타입을 같은 dist에 연결합니다.
 
 - 일반 스크립트는 `GeOnDT.min.js`, ES 모듈은 `GeOnDT.modules.js`를 사용합니다. 타입 전용 이름은 `import type`으로 구분합니다. 이름이 선언에 있다는 것과 생성 가능한 런타임 객체라는 것은 다르므로 값 export와 사용법을 확인합니다.
 - 모듈 import 완료와 제품 초기화 완료를 구분합니다. 공식 사용 흐름의 `GeOnDT.ready`에서 지도를 만들고 `GeOnDT.fail`로 초기화 실패를 처리합니다. 개별 레이어나 데이터 준비 시점은 별도로 확인합니다.

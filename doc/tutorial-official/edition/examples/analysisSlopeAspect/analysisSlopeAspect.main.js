@@ -57,6 +57,7 @@ export async function initialize(context) {
     const analysis = app.getAnalysis(ANALYSIS_NAME);
     analysis.setAnalysisOption({
         ...state.grid,
+        minLevel: 12,
         arrowStyleFunction: baseArrowStyle
     });
     // @example-code:end analysis.create
@@ -80,7 +81,10 @@ export async function initialize(context) {
             return;
         }
 
-        // ③ 분석 영역 안을 클릭했으면 스타일 콜백을 검색용으로 바꿔 가장 가까운 화살표를 찾는다.
+        // ③ 표시 범위 안에서만 검색 콜백을 등록해 숨겨진 화살표의 선택이 나중에 실행되지 않게 한다.
+        const {minLevel, maxLevel} = analysis.getAnalysisOption();
+        const zoom = app.getZoom();
+        if (zoom < minLevel || zoom > maxLevel) return;
         analysis.setArrowStyleFunction(createSearchStyleFunction(point));
     };
     app.on('click', handleMapClick);
@@ -102,7 +106,7 @@ export async function initialize(context) {
 
     /**
      * 클릭 지점과 가장 가까운(그려지는) 화살표를 찾는 검색 스타일 콜백을 만듭니다.
-     * 분석 객체는 렌더마다 모든 셀에 대해 스타일 콜백을 인덱스 순으로 호출하므로,
+     * 분석 객체는 표시 줌 범위 안에서 렌더마다 모든 셀에 대해 스타일 콜백을 인덱스 순으로 호출하므로,
      * 다음 렌더 한 번으로 검색이 끝나고 화면은 기본 스타일 그대로 유지됩니다.
      * @param {Record<string, number>} clickPoint 클릭 지점 월드 좌표
      * @returns {function(Record<string, unknown>, number): Record<string, unknown>} 검색 스타일 콜백
@@ -467,7 +471,7 @@ function createWfsModelLayer(app) {
     const layer = new Union3D.model.U3dModelWFSLayer({
         name: WFS_LAYER_NAME,
         layername: 'z_kais_tl_spbd_buld_202007',
-        baseurl: 'https://3d.geon.kr/geoserver/digitaltwin/ows',
+        baseurl: '/geoserver/digitaltwin/ows',
         fieldfloor: 'gro_flo_co',
         fieldheightfloor: '',
         floorheight: 3,
@@ -477,7 +481,7 @@ function createWfsModelLayer(app) {
         drawline: false,
         opacity: 0.8,
         textureurl: './image/buld/buld_texture_1.jpg',
-        useproxy: window.location.hostname !== 'localhost'
+        useproxy: false
     });
     app.addLayer(layer);
 }

@@ -60,7 +60,8 @@
     </div>
 
     
-    <script src="../common/jquery/jquery-3.7.1.min.js"></script>
+    <script src="../common/proxy-prefix.js"></script>
+<script src="../common/jquery/jquery-3.7.1.min.js"></script>
 <script src="../common/jquery/jquery-ui.min.js"></script>
 <script src="../common/bootstrap/bootstrap.min.js"></script>
 <script src="../common/zlib/zlib.min.js"></script>
@@ -76,28 +77,28 @@
             window.open('./runner.html?url=' + strings[strings.length - 1] + '&title=' + document.title);
         })
     </script>
-    <script id="GeOnDT" src="../dist/GeOnDT.min.js"></script>
+    <script id="GeOnDT" src="../../dist/GeOnDT.min.js"></script>
     <script>
         const imageBaseUrl = 'https://xdworld.vworld.kr/2d/Satellite/service/{z}/{x}/{-y}.jpeg';
-        const heightBaseUrl = 'https://dt-data.mappick.co.kr/ServiceData/dem/DEM_CS/Korean_peninsula/';
+        const heightBaseUrl = `${GeOnDT_Proxy_Prefix}/dt-data/dem/DEM_CS/Korean_peninsula/`;
         const homePositon = {lat: 126.9395, lon: 37.52, height: 450, left: 2, down: 60};
         const drone1Option = {
             name: 'Drone_02',
-            baseurl: 'https://dt-data.mappick.co.kr/ServiceData/component/drone/Drone_01/',
+            baseurl: `${GeOnDT_Proxy_Prefix}/dt-data/component/drone/Drone_01/`,
             type: 'component',
             fileName: 'Drone_01.3ds',
             ext: '3ds',
         }
         const drone2Option = {
             name: 'Drone_02',
-            baseurl: 'https://dt-data.mappick.co.kr/ServiceData/component/drone/Drone_02/',
+            baseurl: `${GeOnDT_Proxy_Prefix}/dt-data/component/drone/Drone_02/`,
             type: 'component',
             fileName: 'Drone_02.3ds',
             ext: '3ds',
         }
         const uam1Option =  {
             name: 'uam_01',
-            baseurl: 'https://dt-data.mappick.co.kr/ServiceData/component/DroneShow/UAM/', //+ 모델 데이터의 기본경로, *필수 입력
+            baseurl: `${GeOnDT_Proxy_Prefix}/dt-data/component/DroneShow/UAM/`, //+ 모델 데이터의 기본경로, *필수 입력
             fileName: 'UAM_A_Anim_WA_001',
             ext: 'fbx',
         }

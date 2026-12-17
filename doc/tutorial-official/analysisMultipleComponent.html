@@ -373,6 +373,7 @@
     </div>
 </div>
 
+<script src="../common/proxy-prefix.js"></script>
 <script src="../common/jquery/jquery-3.7.1.min.js"></script>
 <script src="../common/jquery/jquery-ui.min.js"></script>
 <script src="../common/bootstrap/bootstrap.min.js"></script>
@@ -384,7 +385,7 @@
 <script src="../common/license.js"></script>
 <script src="js/layerInfo.js"></script>
 <script src="sample/sampleLoadData.js"></script>
-<script id="GeOnDT " src="../dist/GeOnDT.min.js"></script>
+<script id="GeOnDT " src="../../dist/GeOnDT.min.js"></script>
 <script id="execute-event">
     const strings = document.location.href.split('/');
     $('.execute-popup').click(function () {
@@ -626,7 +627,7 @@
 <script>
     const API_KEY = 'YKAFjxVvNJEA/S1xcEjprW49M6wQSAva3PC7u3KHJxrZ3ZaTVfN40QdiqzAYrFf5';
     const serverURL = 'https://3d.geon.kr/';
-    const baseUrl = 'https://3d-dev.geon.kr/data/';
+    const baseUrl = `${GeOnDT_Proxy_Prefix}/data/`;
     const exceptHandlingList = [
         {name: '느티나무', removeAlphaMap: true, alphaTest: 0.5},
         {name: '벚나무', removeAlphaMap: true, alphaTest: 0.5},
@@ -1220,19 +1221,20 @@
                 error: function (e) {
                     console.error(e);
                 }
-            }).then(function (result) {
+            }).then(async function (result) {
+                const {resolveDataProxyOptions} = globalThis.GeOnDT_Proxy;
                 let infos = result.params.data;
                 for (let i = 0; i < infos.length; i++) {
                     let baseName = infos[i].fileName;
                     if (!baseName || baseName === '')
                         baseName = infos[i].name;
-                    let options = {
+                    let options = resolveDataProxyOptions({
                         name: infos[i].name,
                         basename: baseName,
                         baseurl: infos[i].baseUrl,
                         minlevel: infos[i].metaData.minLevel,
                         maxlevel: infos[i].metaData.maxLevel
-                    };
+                    }, window.location.origin);
                     let layer = app.create3DFModelLayer(options);
                     if (layer) {
                         u3fGroupLayer.addLayer(layer);
@@ -1548,10 +1550,10 @@
         //+ 도로 컴포넌트에 이미지를 지정하는 함수
         function setRoadUrl(name) {
             var promise = $.Deferred();
-            getRegisteredComponent(name).then((result) => {
+            getRegisteredComponent(name).then(async (result) => {
                 const info = result.params.data;
-                let joinList = [info.baseUrl, info.fileName];
-                let roadImageURL = joinList.join('/');
+                const {resolveDataProxyUrl} = globalThis.GeOnDT_Proxy;
+                const roadImageURL = resolveDataProxyUrl([info.baseUrl, info.fileName].join('/'), window.location.origin);
 
                 promise.resolve(roadImageURL);
                 console.log(roadImageURL);
@@ -1594,7 +1596,7 @@
                 const modelInfo = {
                     name: name,
                     type: 'Component',
-                    baseurl:  'https://3d-dev.geon.kr/data/component/ess/ESS_TEST/',
+                    baseurl:  `${GeOnDT_Proxy_Prefix}/data/component/ess/ESS_TEST/`,
                     fileName: file,
                     ext: ext
                 };

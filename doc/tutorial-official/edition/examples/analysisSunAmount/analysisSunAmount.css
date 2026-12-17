@@ -1,0 +1,123 @@
+.analysisSunAmount-panel {
+    width: min(360px, calc(100vw - 108px));
+    font-size: 12px;
+}
+
+.analysisSunAmount-panel .panel-header { flex-shrink: 0; }
+.analysisSunAmount-panel .panel-content { padding: 14px; overscroll-behavior: contain; }
+.analysisSunAmount-panel .panel-description { margin: 0 0 16px; color: var(--theme-muted); line-height: 1.6; }
+.analysisSunAmount-section + .analysisSunAmount-section { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--theme-line); }
+.analysisSunAmount-panel h3 { margin: 0; font-size: 12px; font-weight: 700; }
+.analysisSunAmount-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+#analysisSunAmount-target-count { color: var(--theme-accent); font-size: 11px; }
+.analysisSunAmount-panel .analysisSunAmount-hint { margin: 9px 0 0; color: var(--theme-muted); font-size: 11px; line-height: 1.6; }
+
+.analysisSunAmount-modes {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+    padding: 4px;
+    background: rgba(8, 29, 43, .18);
+    border: 1px solid var(--theme-line);
+    border-radius: 8px;
+}
+
+.analysisSunAmount-modes label { position: relative; margin: 0; cursor: pointer; }
+.analysisSunAmount-modes input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.analysisSunAmount-modes span { display: block; padding: 8px 2px; border: 1px solid transparent; border-radius: 5px; text-align: center; font-size: 11px; }
+.analysisSunAmount-modes input:checked + span { color: var(--theme-selected-text); background: var(--theme-selected-bg); border-color: var(--theme-accent-strong); font-weight: 700; }
+.analysisSunAmount-modes input:focus-visible + span { outline: 2px solid var(--theme-focus); outline-offset: 1px; }
+.analysisSunAmount-modes label:hover span { background: var(--theme-surface-hover); }
+.analysisSunAmount-modes label:hover input:checked + span { background: var(--theme-selected-bg); }
+
+.analysisSunAmount-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 12px 0; }
+.analysisSunAmount-fields label { display: grid; min-width: 0; gap: 6px; margin: 0; font-size: 11px; font-weight: 400; }
+.analysisSunAmount-date { grid-column: 1 / -1; }
+.analysisSunAmount-panel .form-control { width: 100%; height: 34px; font-size: 12px; color-scheme: dark; }
+.analysisSunAmount-panel .btn { font-size: 11px; }
+.analysisSunAmount-panel .analysisSunAmount-run { width: 100%; min-height: 36px; font-size: 12px; }
+.analysisSunAmount-panel .btn:disabled { cursor: default; opacity: .45; }
+
+.analysisSunAmount-panel summary { cursor: pointer; color: var(--theme-muted); }
+.analysisSunAmount-panel summary h3 { display: inline; }
+.analysisSunAmount-panel summary:focus-visible { outline: 2px solid var(--theme-focus); outline-offset: 4px; }
+.analysisSunAmount-preview-date { display: block; margin: 12px 0 6px; font-size: 11px; font-weight: 400; }
+.analysisSunAmount-current-time { display: block; margin-top: 12px; font-size: 11px; font-variant-numeric: tabular-nums; }
+.analysisSunAmount-slider { padding: 20px 25px 6px; }
+.analysisSunAmount-panel #time-slider { position: relative; height: 6px; border: 0; border-radius: 4px; background: var(--theme-surface-hover); }
+.analysisSunAmount-panel #custom-handle { position: absolute; z-index: 2; top: -9px; width: 50px; height: 24px; margin-left: -25px; border: 1px solid var(--theme-accent); border-radius: 5px; color: var(--theme-selected-text); background: var(--theme-selected-bg); text-align: center; line-height: 22px; font-size: 11px; cursor: ew-resize; touch-action: none; }
+.analysisSunAmount-slider-labels { display: flex; justify-content: space-between; margin: 4px 0 12px; color: var(--theme-muted); font-size: 10px; }
+.analysisSunAmount-shortcuts { display: flex; flex-wrap: wrap; gap: 6px; }
+.analysisSunAmount-shortcuts .btn { flex: 1 0 auto; padding: 6px; }
+.analysisSunAmount-shortcuts samp { font-size: 10px; }
+
+.analysisSunAmount-result-panel > summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 4px 4px 4px 0;
+    color: var(--theme-text);
+    list-style: none;
+}
+
+.analysisSunAmount-result-panel > summary::-webkit-details-marker { display: none; }
+.analysisSunAmount-result-panel > summary::after {
+    content: '';
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-right: 2px solid var(--theme-accent);
+    border-bottom: 2px solid var(--theme-accent);
+    transform: rotate(45deg);
+}
+
+.analysisSunAmount-result-panel[open] > summary::after { transform: rotate(225deg); }
+.analysisSunAmount-result-panel > .analysisSunAmount-heading { flex-wrap: wrap; margin-top: 6px; }
+.analysisSunAmount-label-toggle { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 11px; font-weight: 400; cursor: pointer; }
+.analysisSunAmount-label-toggle input { margin: 0; }
+.analysisSunAmount-panel .analysisSunAmount-clear { min-height: 26px; padding: 3px 0 3px 7px; color: var(--theme-muted); border-color: transparent; background: transparent; font-weight: 400; }
+.analysisSunAmount-panel .analysisSunAmount-empty { margin: 0; padding: 16px 4px; color: var(--theme-muted); font-size: 11px; line-height: 1.8; text-align: center; }
+.analysisSunAmount-result-scroll:not(:has(.analysisSunAmount-result)),
+.analysisSunAmount-result-scroll:has(.analysisSunAmount-result) + .analysisSunAmount-empty { display: none; }
+
+.analysisSunAmount-result-scroll {
+    max-height: min(240px, 38dvh);
+    overflow: auto;
+    overscroll-behavior-y: contain;
+    scroll-padding-top: 30px;
+}
+
+.analysisSunAmount-result-scroll:focus-visible { outline: 2px solid var(--theme-focus); outline-offset: 2px; }
+
+.analysisSunAmount-results { width: 100%; table-layout: fixed; border-spacing: 0; }
+.analysisSunAmount-results th,
+.analysisSunAmount-results td { padding: 6px; border-bottom: 1px solid var(--theme-line); }
+.analysisSunAmount-results th { text-align: left; }
+.analysisSunAmount-results thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--theme-panel-solid);
+    color: var(--theme-muted);
+    font-size: 11px;
+}
+
+.analysisSunAmount-results .analysisSunAmount-total { width: 76px; text-align: right; white-space: nowrap; }
+.analysisSunAmount-results .analysisSunAmount-result-actions { width: 96px; text-align: right; white-space: nowrap; }
+.analysisSunAmount-result th { overflow-wrap: anywhere; font-weight: 500; }
+.analysisSunAmount-result:hover { background: var(--theme-surface); }
+.analysisSunAmount-result .analysisSunAmount-total { color: var(--theme-accent); font-weight: 700; font-variant-numeric: tabular-nums; }
+.analysisSunAmount-result .btn { min-height: 24px; padding: 2px 5px; font-weight: 400; }
+.analysisSunAmount-result .btn + .btn { margin-left: 4px; }
+.analysisSunAmount-result .btn[aria-expanded="true"] { background: var(--theme-selected-bg); }
+
+.analysisSunAmount-result-detail td { padding: 8px 12px; background: var(--theme-surface); font-variant-numeric: tabular-nums; }
+.analysisSunAmount-panel .analysisSunAmount-result-range { margin: 0; color: var(--theme-muted); font-size: 11px; }
+.analysisSunAmount-panel .analysisSunAmount-interval-count { margin: 6px 0 0; font-weight: 600; }
+.analysisSunAmount-intervals { margin: 0; padding: 0; list-style: none; }
+.analysisSunAmount-intervals li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px; padding-top: 4px; color: var(--theme-muted); font-size: 11px; }
+
+@media (max-width: 760px) {
+    .analysisSunAmount-panel { width: auto; }
+}

@@ -1,104 +1,218 @@
 # GeOnDT for JS
 
-**GeOnDT for JS는 웹 브라우저에서 3차원 공간 정보를 시각화하고 분석하는 JavaScript 제품입니다.** 지도·지형·시설물과 다양한 공간 데이터를 함께 표현하고, 사용자 조작과 업무 데이터를 연결하여 디지털 트윈 서비스를 개발할 수 있습니다. TypeScript 개발 환경에서 사용할 수 있는 타입 선언도 제공합니다.
+GeOnDT for JS is a JavaScript SDK for building interactive 3D maps in the browser. Place buildings and infrastructure on terrain, overlay aerial imagery, and give people tools to explore and measure the places they see. TypeScript declarations are included.
 
-GeOnDT로 다음과 같은 기능을 웹 서비스에 구성할 수 있습니다.
+[Explore the examples](https://3d.geon.kr/doc/tutorial-official/edition/index.html) · [Getting started](https://3d.geon.kr/doc/home/index.html?doc=geonDtStart.html) · [API reference](https://3d.geon.kr/doc/api/index.html)
 
-- **지도와 공간 데이터 시각화:** 영상 지도, 지형, 벡터 데이터와 3D 모델을 함께 표시합니다.
-- **시설물과 객체 제어:** 시설물을 배치·선택·편집하고, 속성과 표시 상태를 바꾸거나 움직임을 표현합니다.
-- **측정과 공간 분석:** 거리·면적 측정, 지형·토공량·가시권 분석 등을 사용자 화면과 연결합니다.
-- **서비스 기능 조합:** 지도 이벤트, 데이터 조회, 분석 결과를 고객 서비스의 UI와 업무 흐름에 맞게 구성합니다.
+## What you can build
 
-이 공개 패키지는 개발자와 AI 작업자가 **GeOnDT를 이해하고, 사용자 요구에 맞는 기능을 찾아 서비스 코드를 작성하는 데 필요한 자료를 모은 참조 아카이브**입니다. 공개 소스와 인터페이스, 동작 명세, API 문서, 시작하기 안내와 공식 예제를 함께 제공합니다. 공개·비공개 분류가 진행됨에 따라 참고할 수 있는 공개 소스도 늘어납니다.
+- **City and infrastructure viewers.** Bring 3D Tiles and BIM models into their geographic context. Let users select a building or component and display its attributes in your application.
+- **Terrain and imagery maps.** Drape aerial photos over elevation data, add XYZ or WMS imagery, and adjust layer visibility and opacity to compare what is on the ground.
+- **Field and asset maps.** Mark an inspection point, draw an access route, or outline a work zone with points, lines, and polygons placed at geographic coordinates.
+- **Spatial analysis tools.** Measure distances and areas, draw a terrain profile along a line, or examine how sunlight exposure varies across a building.
 
-## 사용자와 개발자를 위한 안내
+## Try a starter project
 
-### 공식 사이트와 문서
+Explore a map with aerial imagery before connecting your own data. Both starters let you pan and zoom, change the starting view, and create or dispose of the map.
 
-GeOnDT를 처음 접한다면 **[GeOnDT for JS 소개 페이지](https://3d.geon.kr/doc/home/index.html)**에서 기본 개념과 사용법을 확인하십시오. 예제 페이지에서 기능을 실행하고 사용 코드를 살펴본 뒤, 개발 중 필요한 메서드와 옵션은 API 페이지에서 확인할 수 있습니다.
+| Project | What you can try |
+| --- | --- |
+| [JavaScript · ES modules](starters/esm/) | Run the map in a browser without a build step. |
+| [TypeScript · Vite](starters/typescript-vite/) | Check types and build the app for deployment. |
 
-| 공식 페이지 | 제공하는 내용 |
-|---|---|
-| [GeOnDT 제품 지원](https://3d-wiki.geon.kr/) | 제품 정보, 공지, 질문답변과 라이선스 요청 |
-| [GeOnDT for JS 소개](https://3d.geon.kr/doc/home/index.html) | 시작하기, 기본 사용법과 기능별 안내 |
-| [GeOnDT for JS 예제](https://3d.geon.kr/doc/tutorial-official/edition/index.html) | 기능 실행, 예제 코드 확인과 편집 |
-| [GeOnDT for JS API](https://3d.geon.kr/doc/api/index.html) | 클래스·메서드·옵션의 의미와 사용 계약 |
+Download the repository and follow the [starter setup instructions](markdown/getting-started.md).
 
-이 아카이브에도 [시작하기와 기능 안내](doc/home/index.html), [공식 예제](doc/tutorial-official/index.html), [API 문서](doc/api/index.html)가 포함되어 있습니다. 온라인 문서와 사용 중인 제품의 버전이 다를 수 있으므로 실제 개발에는 해당 배포본의 선언과 문서를 함께 확인하십시오.
+## Map buildings over aerial imagery
 
-GitHub에서 동봉된 HTML 파일을 열면 화면 대신 소스가 보일 수 있습니다. 바로 실행해 보려면 위의 온라인 예제 페이지를 이용하십시오. 로컬에서 문서를 실행한다면 아카이브 루트를 기준으로 HTTP 서버를 열어 상대 경로를 유지하십시오. 라이선스와 데이터 서비스 접속 조건은 사용 중인 제품 환경을 따릅니다.
+In your own app, use an XYZ layer for aerial imagery and a 3D Tiles layer for buildings. The camera moves to the extent of the building dataset.
 
-### 실제 서비스에서 사용하는 부분
+Install the [npm package](https://www.npmjs.com/package/@geondt/geondt-for-js) in your browser project.
 
-사용자 서비스에 배치하는 제품은 **[dist](dist/)**입니다. 아카이브의 `src`·`markdown`·문서를 서비스에 설치할 필요는 없습니다. 일반 스크립트는 `GeOnDT.min.js`, ES 모듈은 `GeOnDT.modules.js`를 사용하며, TypeScript는 같은 배포본의 선언 파일을 사용합니다.
+```sh
+npm install @geondt/geondt-for-js
+```
 
-실행에 필요한 `GeOnDT.config.js`·worker·resource·wasm을 포함한 dist의 구조를 유지하십시오. 제품 연결과 지도 생성 방법은 위의 시작하기 안내와 공식 예제에서 확인할 수 있습니다. 이 아카이브에서 제품 엔진을 다시 빌드하는 절차는 제공하지 않습니다.
+Add a map container and load `main.js` in `index.html`.
 
-### 실행 가능한 시작 예제 선택하기
+```html
+<div id="map" style="height: 80vh"></div>
+<script type="module" src="./main.js"></script>
+```
 
-라이선스 로드, 제품 준비, 지도 생성·해제와 기본 오류 표시를 포함한 두 예제를 제공합니다. **두 예제 모두 같은 `GeOnDT.modules.js`를 사용하고 지도 기능도 같습니다.** 고객 앱을 작성하고 실행하는 개발 환경에 따라 하나를 선택하십시오.
+Create `main.js` in the same folder. **Replace both `example.com` URLs** with the addresses of your imagery service and a georeferenced tileset covering the same area. If the data comes from another origin, its server must allow requests from your app.
 
-| 구분 | [일반 ES 모듈 예제](starters/esm/) | [TypeScript / Vite 예제](starters/typescript-vite/) |
-|---|---|---|
-| 선택할 때 | JavaScript로 제품 연결을 확인하거나 일반 웹 페이지에 적용할 때 | TypeScript 타입 검사와 앱 빌드 환경이 필요할 때 |
-| 수정할 앱 코드 | `src/main.js`, `src/settings.js` | `src/main.ts`, `src/settings.ts` |
-| 실행 방식 | 작성한 JS를 브라우저에서 직접 실행 | Vite가 TS를 JS로 변환하고, 별도 명령으로 배포 `.d.ts`와 타입 검사 |
-| 운영 배포 | HTML·CSS·JS와 준비된 제품 파일을 배치 | 앱을 빌드한 `build` 폴더의 내용물을 배치 |
+```js
+import { GeOnDT } from '@geondt/geondt-for-js';
 
-**[내 PC에서 지도 띄우기 →](markdown/getting-started.md)** 선택한 예제의 명령을 따라 실행하면 지도를 확인할 수 있습니다. Node.js 22.12 이상과 npm이 필요하며, **기본 제공되는 `localhost` 도메인 라이선스를 사용합니다.**
+async function start() {
+    await GeOnDT;
+    const app = new GeOnDT.U3dAPP({ containername: 'map' });
 
-다운로드한 아카이브에는 제품 `dist`와 라이선스 `starters/license.js`가 각각 한 벌씩 들어 있습니다. `npm run setup`을 실행하면 선택한 예제 안에 **`static` 폴더가 새로 생기고**, 제품과 라이선스가 실행용으로 복사됩니다. TypeScript 예제의 `node_modules`는 `npm ci`로, `build`는 `npm run build`로 생성됩니다. **이 세 폴더는 다운로드 시에는 없으며, 위 명령을 실행한 PC에 만들어집니다.**
+    const aerial = new GeOnDT.image.U3dImageXYZLayer({
+        name: 'aerial',
+        baseUrl: 'https://imagery.example.com/aerial/{z}/{x}/{-y}.png'
+    });
+    app.addLayer(aerial);
+    app.setNameBaseLayer('aerial');
+    app.showLayer('aerial', true);
 
-처음 위치와 데이터 주소는 `settings`에서, 고객 기능은 `main`의 지도 준비 이후에 연결합니다. 기존 서비스가 있다면 예제의 라이선스·초기화·타입·리소스 연결 방식을 참고해 현재 프로젝트에 적용하십시오. 기능별 구현은 공식 예제와 API 문서에서 이어서 확인할 수 있습니다.
+    const buildings = new GeOnDT.model.U3dModelTilesLayer({
+        name: 'buildings',
+        baseUrl: 'https://models.example.com/city/tileset.json'
+    });
+    app.addLayer(buildings);
+    await buildings.ready;
+    app.showLayer('buildings', true);
+    await app.fitLayerExtent('buildings');
+}
 
-### 라이선스 요청과 적용
+start().catch(console.error);
+```
 
-**`localhost` 도메인용 라이선스는 기본 제공됩니다.** 시작 예제는 제공된 [license.js](starters/license.js)를 사용하므로 로컬 실행을 위한 별도 발급·설정이 필요하지 않습니다. 예제의 로드 순서도 미리 구성되어 있습니다.
+Open the page through your project's development server. You should see the buildings over the aerial imagery. To adapt the example to your data, check these two settings.
 
-**다른 개발·운영 도메인에서 서비스할 때**는 다음 순서로 해당 도메인의 라이선스를 적용하십시오.
+- **XYZ imagery.** Match the URL template and file extension to your service. `{z}` is the zoom level and `{x}` is the column. Use `{-y}` to reverse the SDK's row index or `{y}` to keep its order.
+- **3D Tiles.** Point `baseUrl` to the root `tileset.json`. After `buildings.ready` resolves, `fitLayerExtent` can use the dataset's bounds to position the camera. Individual tiles load as you explore.
 
-1. **라이선스 요청:** [GeOnDT 라이선스 요청 페이지](https://3d-wiki.geon.kr/?page_id=153)에서 요청합니다. 요청 시 **GeOnDT를 사용하는 웹 서비스의 개발 도메인과 운영 도메인**을 모두 전달하십시오.
-2. **라이선스 로드:** 발급받은 라이선스 스크립트를 서비스에 배치하고, **GeOnDT 스크립트보다 먼저 로드**합니다. 아래는 발급 파일을 `license.js`로 배치한 일반 스크립트 방식의 로드 순서 예시입니다. 파일 경로는 실제 서비스 배치에 맞게 수정하십시오.
+To serve the SDK yourself, copy the complete [dist folder](dist/) alongside `index.html` and change the import path to `./dist/GeOnDT.modules.js`. The [SDK guide](dist/README.md) also covers classic script tags and bundling.
 
-   ```html
-   <!-- 발급받은 라이선스를 먼저 로드합니다. -->
-   <script src="./license.js"></script>
-   <!-- 라이선스 로드 후 GeOnDT를 로드합니다. -->
-   <script id="GeOnDT" src="./dist/GeOnDT.min.js"></script>
-   ```
+## Licensing and deployment
 
-   ES 모듈 방식에서도 `GeOnDT.modules.js`를 import하는 앱 진입 스크립트보다 라이선스 스크립트를 먼저 로드해야 합니다. 라이선스 스크립트에 `async`를 붙여 실행 순서가 바뀌지 않도록 하십시오.
+The same rules apply to npm and self-hosted installations over HTTP and HTTPS. Use the address people visit to open the app when you [request or renew a license](https://3d-wiki.geon.kr/?page_id=153).
 
-3. **적용 확인:** 서비스를 실행하고 브라우저 개발자 도구의 **Console**에서 라이선스 인증 결과를 확인합니다. 정상 인증 시 다음 메시지가 출력됩니다.
+| App address | License |
+| --- | --- |
+| `localhost` on any port | The SDK uses its built-in development license without requesting a file. To test a JSON license issued for `localhost`, set `licenseUrl` to the file path, for example `/geondt.license.json`. |
+| `127.0.0.1`, a LAN IP, a machine name, or a staging or production domain | Use a license issued for that address. |
 
-   ```text
-   GeOnDT for JS 라이센스 인증완료.
-   ```
+**JSON file.** On hosts other than `localhost`, serve `/geondt.license.json` at the site root. For `https://maps.example.com/viewer/`, the SDK reads `https://maps.example.com/geondt.license.json` automatically. For a different location, set `licenseUrl` in `GeOnDT.config.js` to a path on the same origin.
 
-인증에 실패하면 라이선스 파일의 로드 여부·순서와 실제 접속 도메인이 발급받은 개발·운영 도메인에 해당하는지 확인하십시오. 라이선스 인증 이후에도 제품의 리소스 준비가 이어지므로, 지도 생성은 `GeOnDT.ready`에서 수행하고 초기화 실패는 `GeOnDT.fail`로 확인합니다.
+**Existing script.** If you already have a `license.js` file, load it before the SDK or the module that imports it. The script takes precedence over JSON. See the [starter instructions](markdown/getting-started.md) for file locations and the script tag.
 
-### 소스와 타입을 더 살펴보려면
+Imagery and tile services may require their own API keys. For offline license conversion, custom paths, and troubleshooting, see the [licensing guide](markdown/license.md).
+
+## Explore this repository
+
+Serve the repository root with a local web server to browse the bundled HTML guides and examples.
+
+| Resource | What you will find |
+| --- | --- |
+| [Getting started](doc/home/index.html?doc=geonDtStart.html) · [Examples](doc/tutorial-official/index.html) | Map setup, camera controls, layers, and working examples |
+| [API reference](doc/api/index.html) · [Type declarations](dist/GeOnDT.modules.d.ts) | Classes, options, method signatures, and return types |
+| [API index](api-index.json) · [Reference source](src/) | Public implementations, declarations, and specifications by API |
+| [Package manifest](package-manifest.json) | Build date, file sizes, and checksums |
+
+Use the npm package or `dist` to run your app. For AI-assisted development, share the [development guide](markdown/development-guide.md) and [reference guide](markdown/reference-guide.md) with your coding assistant. [Product support](https://3d-wiki.geon.kr/)
+
+---
+
+<details>
+<summary>한국어 사용 안내 열기</summary>
+
+## GeOnDT for JS
+
+GeOnDT for JS는 브라우저에서 대화형 3차원 지도를 만드는 JavaScript SDK입니다. 지형 위에 건물과 기반 시설을 배치하고 항공사진을 겹쳐 표시할 수 있습니다. 사용자는 화면에 보이는 장소를 직접 탐색하고 측정할 수 있습니다. TypeScript 타입 선언도 함께 제공합니다.
+
+[공식 예제 둘러보기](https://3d.geon.kr/doc/tutorial-official/edition/index.html) · [시작하기](https://3d.geon.kr/doc/home/index.html?doc=geonDtStart.html) · [API 레퍼런스](https://3d.geon.kr/doc/api/index.html)
+
+### 어떤 지도를 만들 수 있나요?
+
+- **도시·시설물 뷰어.** 3D Tiles와 BIM 모델을 실제 지리적 위치에 배치합니다. 사용자가 건물이나 부재를 선택하면 앱에서 해당 객체의 속성을 보여 줄 수 있습니다.
+- **지형·영상 지도.** 고도 데이터 위에 항공사진을 입히고 XYZ 또는 WMS 영상을 추가합니다. 레이어를 켜거나 끄고 불투명도를 조절하며 같은 지역을 비교할 수 있습니다.
+- **현장·자산 관리 지도.** 점으로 점검 위치를 표시하고, 선으로 진입 경로를 그리고, 다각형으로 작업 구역을 표시합니다. 각 도형은 지정한 지리 좌표에 놓입니다.
+- **공간 분석 도구.** 거리와 면적을 측정하고, 선을 따라 지형 단면을 그리거나, 건물의 위치별 일조량 차이를 살펴볼 수 있습니다.
+
+### 시작 예제 실행하기
+
+데이터를 직접 연결하기 전에 항공사진이 표시되는 지도를 먼저 실행해 보세요. 두 예제에서 지도를 이동하고 확대해 보거나 처음 보이는 위치를 바꿀 수 있습니다. 버튼으로 지도를 생성하고 해제하는 방법도 확인할 수 있습니다.
+
+| 프로젝트 | 해 볼 수 있는 작업 |
+| --- | --- |
+| [JavaScript · ES 모듈](starters/esm/) | 앱 빌드 없이 브라우저에서 지도를 실행합니다. |
+| [TypeScript · Vite](starters/typescript-vite/) | 타입을 검사하고 배포용 앱을 빌드합니다. |
+
+저장소를 내려받은 뒤 [시작 예제 실행 안내](markdown/getting-started.md)에 따라 원하는 예제를 실행하세요.
+
+### 항공사진 위에 3D 건물 표시하기
+
+내 앱에서는 XYZ 레이어로 항공사진을 깔고 3D Tiles 레이어로 건물을 표시할 수 있습니다. 카메라는 건물 데이터의 범위로 이동합니다.
+
+브라우저 프로젝트에 [npm 패키지](https://www.npmjs.com/package/@geondt/geondt-for-js)를 설치합니다.
+
+```sh
+npm install @geondt/geondt-for-js
+```
+
+`index.html`에 지도를 표시할 영역을 만들고 `main.js`를 불러옵니다.
+
+```html
+<div id="map" style="height: 80vh"></div>
+<script type="module" src="./main.js"></script>
+```
+
+같은 폴더에 `main.js`를 만듭니다. **`example.com`으로 표시한 두 주소를 교체하세요.** 항공사진과 3D Tiles는 같은 지역을 포함해야 하며, 3D Tiles에는 위치 정보가 있어야 합니다. 데이터 서버의 출처가 앱과 다르다면 서버에서 앱의 요청을 허용해야 합니다.
+
+```js
+import { GeOnDT } from '@geondt/geondt-for-js';
+
+async function start() {
+    await GeOnDT;
+    const app = new GeOnDT.U3dAPP({ containername: 'map' });
+
+    const aerial = new GeOnDT.image.U3dImageXYZLayer({
+        name: 'aerial',
+        baseUrl: 'https://imagery.example.com/aerial/{z}/{x}/{-y}.png'
+    });
+    app.addLayer(aerial);
+    app.setNameBaseLayer('aerial');
+    app.showLayer('aerial', true);
+
+    const buildings = new GeOnDT.model.U3dModelTilesLayer({
+        name: 'buildings',
+        baseUrl: 'https://models.example.com/city/tileset.json'
+    });
+    app.addLayer(buildings);
+    await buildings.ready;
+    app.showLayer('buildings', true);
+    await app.fitLayerExtent('buildings');
+}
+
+start().catch(console.error);
+```
+
+프로젝트의 개발 서버에서 페이지를 열면 항공사진 위에 건물이 보입니다. 데이터를 연결할 때는 다음 두 가지를 확인하세요.
+
+- **XYZ 영상.** URL 형식과 파일 확장자를 영상 서비스에 맞춥니다. `{z}`는 확대 단계, `{x}`는 열 번호입니다. SDK의 행 번호를 뒤집을 때는 `{-y}`를, 그대로 사용할 때는 `{y}`를 씁니다.
+- **3D Tiles.** `baseUrl`에 최상위 `tileset.json` 주소를 넣습니다. `buildings.ready`로 초기화를 기다리면 `fitLayerExtent`가 데이터 범위를 기준으로 카메라를 이동할 수 있습니다. 지도를 탐색하는 동안 필요한 타일을 불러옵니다.
+
+파일을 직접 설치하려면 `index.html` 옆에 [dist 폴더](dist/) 전체를 복사하고 import 경로를 `./dist/GeOnDT.modules.js`로 바꾸세요. [SDK 사용 안내](dist/README.md)에서 일반 스크립트로 연결하는 방법과 앱 빌드 시 참고 사항도 확인할 수 있습니다.
+
+### 라이선스와 배포
+
+npm 설치와 파일 직접 설치 모두 HTTP와 HTTPS에서 같은 기준이 적용됩니다. [라이선스 발급·갱신](https://3d-wiki.geon.kr/?page_id=153)을 요청할 때는 사용자가 브라우저에서 앱을 여는 주소를 알려 주세요.
+
+| 앱 접속 주소 | 사용할 라이선스 |
+| --- | --- |
+| `localhost`의 모든 포트 | 파일 요청 없이 내장 개발용 라이선스를 사용합니다. `localhost`용 JSON을 시험하려면 `licenseUrl`에 `/geondt.license.json`처럼 파일 경로를 지정하세요. |
+| `127.0.0.1`, 사내 IP, PC 이름, 개발·운영 도메인 | 해당 주소에 발급된 라이선스를 사용합니다. |
+
+**JSON 파일로 배포하기.** `localhost` 이외의 호스트에서는 사이트 루트에 `/geondt.license.json`을 배치하세요. 앱 주소가 `https://maps.example.com/viewer/`이면 SDK가 `https://maps.example.com/geondt.license.json`을 자동으로 읽습니다. 다른 위치에 두려면 `GeOnDT.config.js`의 `licenseUrl`에 같은 출처의 경로를 지정하세요.
+
+**기존 스크립트 사용하기.** 발급받은 `license.js`가 있다면 SDK 또는 SDK를 import하는 앱 모듈보다 먼저 실행하세요. 스크립트로 등록한 라이선스가 JSON보다 우선합니다. 파일 위치와 스크립트 태그는 [시작 예제 설정 안내](markdown/getting-started.md)에서 확인하세요.
+
+영상과 타일 서비스에는 별도의 API 키가 필요할 수 있습니다. 오프라인 라이선스 변환, 경로 설정, 인증 오류 해결 방법은 [라이선스 안내](markdown/license.md)에서 확인하세요.
+
+### 저장소에서 자료 찾기
+
+저장소 루트를 로컬 웹 서버로 열면 배포본에 포함된 HTML 문서와 예제를 볼 수 있습니다.
 
 | 자료 | 확인할 내용 |
-|---|---|
-| [배포 타입 선언](dist/GeOnDT.modules.d.ts) | 해당 배포본의 타입과 값 export |
-| [참조 소스와 인터페이스](src/) | 파일별 d.ts, 공개된 JS와 동작 명세인 spec.md |
-| [API 이름 색인](api-index.json) | 공개 이름에 대응하는 d.ts·공개 소스·spec의 경로 |
-| [배포 파일 정보](package-manifest.json) | 아카이브 생성 시각과 파일별 크기·해시 |
+| --- | --- |
+| [시작하기](doc/home/index.html?doc=geonDtStart.html) · [공식 예제](doc/tutorial-official/index.html) | 지도 생성, 카메라 조작, 레이어 사용법과 실행 예제 |
+| [API 문서](doc/api/index.html) · [타입 선언](dist/GeOnDT.modules.d.ts) | 클래스, 옵션, 메서드의 매개변수와 반환값 |
+| [API 색인](api-index.json) · [참조 소스](src/) | API별 공개 구현, 타입 선언과 동작 명세 |
+| [배포 파일 정보](package-manifest.json) | 빌드 시각, 파일 크기와 해시 |
 
-`src`의 d.ts는 납품 선언을 파일별로 나눈 읽기용 자료입니다. 공개 JS는 분류가 끝난 일부 구현만 포함하므로, 이 폴더 전체가 실행 가능한 소스 프로젝트는 아닙니다. 클래스에 공개 JS가 없어도 d.ts와 API 문서로 인터페이스를 확인할 수 있습니다. spec은 공개 참조용 발췌본이며 관찰 초안 상태인 문서는 그 상태를 함께 고려하십시오.
+앱 실행에는 npm 패키지 또는 `dist`를 사용하세요. AI 개발 도구를 사용한다면 [개발 지침](markdown/development-guide.md)과 [공식 자료 탐색 방법](markdown/reference-guide.md)을 함께 전달하세요. [제품 지원 및 문의](https://3d-wiki.geon.kr/)
 
-## AI 작업자를 위한 개발 지침
-
-아래 문서는 **사용자의 개발 요청을 수행하는 AI 작업자가 참고하는 지침**입니다. GeOnDT의 자료를 찾아 근거를 확인하고, 여러 기능을 조합하여 서비스 코드를 구현·검증하는 방법을 담고 있습니다. 제품 사용법을 배우는 분은 위의 시작하기·공식 예제·API 문서부터 읽으면 됩니다.
-
-GeOnDT를 사용하는 코드를 작성하는 AI 작업자는 다음 지침을 참고하십시오.
-
-새 프로젝트는 개발 언어에 맞는 [시작 예제](markdown/getting-started.md)로 지도를 먼저 실행한 뒤 요구 기능을 연결하십시오. 기본 `localhost` 라이선스, 초기화·해제 코드, 배포 타입과 리소스 연결이 준비되어 있습니다. 기존 서비스는 현재 구성을 확인하고 필요한 연결 방식을 참고합니다. 아래 지침에는 시작 예제 활용과 기능 탐색·검증 기준을 함께 정리했습니다.
-
-| 지침 | 참고할 내용 |
-|---|---|
-| [AI 작업자를 위한 GeOnDT 개발 지침](markdown/development-guide.md) | 사용자 요구와 기존 프로젝트를 파악하고, 기능 간 연결을 설계하며, 구현 결과를 검증하는 방법 |
-| [AI 작업자를 위한 공식 자료 탐색 방법](markdown/reference-guide.md) | 사용자 표현에서 검색어·API 이름을 발견하고, 예제·선언·spec·공개 소스로 사용 근거를 확인하는 방법 |
-
-AI에게 개발을 요청할 때 이 README를 참고 자료로 전달할 수 있습니다. 별도의 스킬 설치나 호출은 필요하지 않습니다.
+</details>

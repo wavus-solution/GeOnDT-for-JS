@@ -16,12 +16,6 @@ runtime:
   help: true
   loading: true
 verification:
-  network:
-    allowedRequestFailures:
-      - urlPrefix: https://dt-data.mappick.co.kr/ServiceData/model-2.2/busan/
-        reason: 외부 부산 U3F 서버의 데이터 제공 상태와 접근 허용 환경에 따라 요청이 실패할 수 있습니다.
-      - urlPrefix: https://3d.geon.kr/geoserver/digitaltwin/
-        reason: 외부 WFS 서버가 localhost 요청을 허용하지 않는 환경에서는 모델 데이터를 불러올 수 없습니다.
   scenarios:
     - id: initial-panel
       states:
@@ -46,6 +40,7 @@ verification:
 sources:
   - {id: main, path: ./analysisSection.main.js, language: javascript, editable: true}
   - {id: ui, path: ./analysisSection.ui.js, language: javascript, editable: true}
+  - {id: api, path: ./analysisSection.api.js, language: javascript, editable: false}
   - {id: html, path: ./analysisSection.html, language: html, editable: true}
   - {id: css, path: ./analysisSection.css, language: css, editable: true}
 featured: true
@@ -82,18 +77,32 @@ GeOnDT 라이선스, WebGL 지원 브라우저와 외부 데이터 서버 연결
 | 분석 유형을 바꾸거나 ‘그리기 취소’를 누릅니다. | 진행 중인 입력만 취소하고 완료한 영역은 유지합니다. |
 | 우측 ‘데이터’ 버튼을 누르고 레이어를 선택합니다. | 별도 데이터 패널에서 준비 상태를 표시하고 해당 건물·지하시설물을 불러옵니다. |
 | 우측 ‘투명도’ 버튼을 누르고 영상·모델 투명도를 켠 뒤 슬라이더를 움직입니다. | 별도 투명도 패널에서 0은 투명, 1은 불투명으로 표시합니다. |
-| 결과 항목을 펼칩니다. | 영역 ID, 분석 유형, 모델 수와 원본 모델 ID를 확인합니다. 횡단면은 입력 높이도 표시합니다. |
+| 결과 항목을 펼칩니다. | 분석 유형, 모델 수와 소속 레이어를 확인합니다. 횡단면은 입력 높이도 표시합니다. URL 정보는 개발용 정보를 펼쳐 확인합니다. |
 | 개별 ‘삭제’ 또는 ‘전체 지우기’를 누릅니다. | 해당 영역 또는 예제에서 만든 모든 영역·선택 표시를 제거합니다. |
 
 개별 삭제는 그리기를 마치거나 취소한 뒤 사용할 수 있습니다. 진행 중인 입력의 측정 도형과 기존 영역 정리가 서로 간섭하지 않도록 그리는 동안에는 삭제 버튼을 잠급니다.
 
-삭제 버튼은 결과 카드 오른쪽에 표시되며 항목을 접어도 사용할 수 있습니다. 모델 ID는 `getOid()`의 원본 식별자를 우선 표시하고, 원본 식별자가 없는 경우 현재 메시의 식별자를 표시합니다.
+삭제 버튼은 결과 카드 오른쪽에 표시되며 항목을 접어도 사용할 수 있습니다.
 
 결과는 **영역 생성 당시 로드된 모델**을 대상으로 합니다. 레이어를 나중에 켜거나 모델이 추가 로드되었으면 새 영역으로 다시 분석하세요. 결과가 0개여도 영역은 생성될 수 있으므로 지도에 대상 모델이 실제로 표시되는지 먼저 확인하세요.
 
+영역별 결과는 객체 번호와 소속 레이어를 먼저 표시합니다. 객체의 ‘개발용 정보’에는 레이어 ID, 원본 모델의 URL 정보와 현재 메시 UUID를 표시합니다. U3F 복합 식별값에서 HTTP(S) 원본 URL만 추출하며, 복합 식별 문자열 전체는 표시하지 않습니다. 현재 식별값 형식에서 원본 URL을 확인할 수 없는 객체는 ‘URL 정보 없음’으로 안내합니다. 내부 식별값은 펼침 상태 유지에만 사용하며 변경하지 않습니다. 메시 UUID는 모델 재생성 시 변경될 수 있습니다. 영역 ID는 ‘영역 개발용 정보’에 표시하고, 상태 갱신 뒤에도 펼침 상태를 유지합니다.
+
+## API Help
+
+지도 위의 `도움말(Guide)` 스위치를 켜고 분석 유형이나 ‘영역 그리기’에 마우스를 올리면 선택한 모드의 기능, 입력 순서, 결과의 의미와 판정 제약을 확인할 수 있습니다. 횡단면·종단면·원통·원반경에 따라 설명과 `setType()` 코드가 함께 바뀝니다. 결과는 생성한 영역과 모델 목록이며, 모델 경계에 따른 근사 판정을 사용합니다. 횡단면의 입력 높이는 현재 단면 표시 높이와 최소 모델 높이 조건에 함께 사용됩니다.
+
+그리기 Guide는 유형 설정, 입력 시작, 완료 판별과 결과 조회 흐름을 설명합니다. 유형에 따라 입력 도중에도 click 이벤트가 발생하므로 getFilteredList()의 영역 ID와 getFilteredObject()[id]의 결과가 모두 생성됐을 때 완료로 기록합니다. 포함 모델이 0개인 결과도 완료한 영역입니다.
+
+영역마다 별도 분석 객체를 등록하므로, 그리기 취소는 현재 미완성 객체만 removeAnalysis()로 제거하고 다른 완료 영역·결과를 유지합니다. removeAnalysis() 자체는 지정한 분석의 결과까지 지우는 API이며, 완료 후 입력만 끝낼 때는 deactive()를 사용합니다. 완료 영역을 지우려면 결과의 ‘삭제’ 또는 ‘전체 지우기’를 사용합니다.
+
+취소·결과·전체 지우기·데이터·지하 보기·영상 및 모델 투명도에도 관련 API와 실제 구현 소스를 연결했습니다. 투명도와 지하 보기는 현재 상태의 코드도 표시합니다. 도움말을 꺼도 조작은 그대로 동작하며 코드 편집기 미리보기에서도 같은 설명을 제공합니다.
+
 ## 관련 API
 
-유형 변경은 `setType()` 후 `active()`로 반영합니다. 완료와 시작점 입력이 같은 `click` 이벤트를 사용하므로 `getFilteredList()`에 결과가 생긴 경우에만 완료 처리합니다. 영역마다 분석 객체를 별도로 등록해 취소·삭제가 다른 완료 영역을 초기화하지 않도록 합니다.
+유형 변경은 `setType()` 후 `active()`로 반영합니다. 입력 중에도 `click` 이벤트가 발생할 수 있으므로 `getFilteredList()`의 영역 ID와 `getFilteredObject()[id]`의 결과를 함께 확인해 완료 처리합니다. 완료 콜백을 등록한 뒤 `active()`로 입력을 시작합니다. 영역마다 분석 객체를 별도로 등록해 취소·삭제가 다른 완료 영역을 초기화하지 않도록 합니다.
+
+{{example-code:main:section.create}}
 
 {{example-code:main:section.draw}}
 

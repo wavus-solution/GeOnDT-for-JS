@@ -543,6 +543,7 @@
     </div>
 </div>
 
+<script src="../common/proxy-prefix.js"></script>
 <script src="../common/jquery/jquery-3.7.1.min.js"></script>
 <script src="../common/jquery/jquery-ui.min.js"></script>
 <script src="../common/bootstrap/bootstrap.min.js"></script>
@@ -553,7 +554,7 @@
 <script src="../common/dateformat.js"></script>
 <script src="../common/license.js"></script>
 <script src="js/layerInfo.js"></script>
-<script id="GeOnDT" src="../dist/GeOnDT.min.js"></script>
+<script id="GeOnDT" src="../../dist/GeOnDT.min.js"></script>
 <script id="execute-event">
     var strings = document.location.href.split('/');
     $('.execute-popup').click(function () {
@@ -822,8 +823,8 @@
         '고양시가지': {x: 126.7875, y: 37.659, z: 180, rotateX: -174, rotateY: 67}
     };
 
-    const ROOT_GOYANG_URL = 'https://dt-data.mappick.co.kr/ServiceData/i3f/base/';
-    const ROOT_ULSAN_URL = 'https://dt-data.mappick.co.kr/ServiceData/i3f/ulsan/';
+    const ROOT_GOYANG_URL = `${GeOnDT_Proxy_Prefix}/dt-data/i3f/base/`;
+    const ROOT_ULSAN_URL = `${GeOnDT_Proxy_Prefix}/dt-data/i3f/ulsan/`;
     //서버에 등록된 레이어 사용시 data.baseUrl + data.fileName 이 url이됩니다.
     const LAYER_OPT_ = {
         ///////// 울산 지하 시설물  ///////////////////////////////////////////////////////////////
@@ -1060,20 +1061,21 @@
             error: function (e) {
                 console.error(e);
             }
-        }).then(function (result) {
+        }).then(async function (result) {
+            const {resolveDataProxyOptions} = globalThis.GeOnDT_Proxy;
             let infos = result.params.data;
             for (let i = 0; i < infos.length; i++) {
                 let baseName = infos[i].fileName;
                 if (!baseName || baseName === '')
                     baseName = infos[i].name;
-                let options = {
+                let options = resolveDataProxyOptions({
                     name: infos[i].name,
                     basename: baseName,
                     baseurl: infos[i].baseUrl,
                     minlevel: infos[i].metaData.minLevel,
                     maxlevel: infos[i].metaData.maxLevel,
                     opacity: 0.3
-                };
+                }, window.location.origin);
                 let layer = app.create3DFModelLayer(options);
                 if (layer) {
                     window.u3fGroupLayer.addLayer(layer);

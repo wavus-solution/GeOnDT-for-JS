@@ -9,6 +9,10 @@
 ## 3. 정규 자연어 수도코드
 
 ```spec
+isOutlineProxy(object: unknown) -> boolean
+    동작:
+        THREE.Mesh이며 isOutlineProxy가 true이면 형상을 빌려 그리는 표시 전용 메시로 판정한다.
+
 U3dObjectBarrier 클래스 정의
     static materialMap: Map<object, Array<ShaderMaterial>>
         재질 대체 하이라이트의 현재 재질 목록이다.
@@ -21,7 +25,11 @@ U3dObjectBarrier 클래스 정의
     static styleRefSet: Set<object>
         매 프레임 갱신이 필요한 움직이는 효과 대상이다.
     static barrierGroup: UGroup
-        보조 하이라이트 객체의 공유 그룹이다.
+        단일 지도 호환을 위한 기본 보조 그룹이다.
+    static #groups: WeakMap<U3dApp, UGroup>
+        각 지도에서만 공유하는 외곽선 보조 그룹이다.
+    #group: UGroup
+        도구가 속한 지도에 연결된 보조 그룹이다.
     static barrierMeshMap: Map<object, InstancedMesh>
         복잡한 인스턴스 형상의 보조 메시다.
     static isActive, setDrawFast: boolean = false
@@ -38,11 +46,11 @@ U3dObjectBarrier 클래스 정의
     constructor(app: U3dApp)
         동작:
             앱과 렌더러를 저장하고 자체 재질 목록을 초기화한다.
-            공유 보조 그룹을 장면에 붙이고 정적 도구 목록에 중복 없이 등록한 뒤 외곽선 패스를 활성화한다.
+            지도별 보조 그룹을 장면에 붙이고 정적 도구 목록에 중복 없이 등록한 뒤 외곽선 패스를 활성화한다.
 
     addGroup() -> void
         동작:
-            앱이 있으면 공유 barrierGroup을 장면에 붙이고 도구 목록에 중복 없이 등록한다.
+            앱의 기존 그룹을 재사용한다. 처음 연결할 때 기본 그룹이 이미 다른 장면에 있거나 비활성 상태이면 새 그룹을 만든다. 그룹이 해당 장면에 없을 때만 붙이고 도구를 중복 없이 등록한다.
 
     active() -> void
         동작:
@@ -68,12 +76,11 @@ U3dObjectBarrier 클래스 정의
 
     setBarrier(object: Mesh | U3dComponentPosition | U3dGeometry, style: UOutlineStyleOption, useEffect: boolean = true) -> void
         동작:
-            UTileMesh는 제외하며 활성 상태인데 패스가 없으면 활성화를 시도한다.
-            선택·소유권 변경 전에 #normalizeFarPointStyle로 간략 윤곽 기본값을 보완하고 옵션 오류를 검증한다.
-            useEffect가 false이면 선택 목록·스타일을 저장한다. 기존 사용자 효과가 있으면 현재 스타일을 한 번 백업하고 선택 스타일만 적용한 뒤 종료한다.
-            후처리 또는 패스가 있으면 setPassBarrier, 없으면 color·opacity·pulse를 이용한 재질 대체를 사용한다.
-            재질 대체에서는 간략 윤곽 옵션만 #materialFarPoints에 보존하며 간략 윤곽을 출력하지 않는다.
-            생성이 실패하면 종료하고 성공하면 사용자 효과 여부와 도구 목록을 저장한다. 같은 도구는 중복 추가하지 않는다.
+            지형 타일이면 등록하지 않는다. 먼저 간략 윤곽 옵션을 검증하고 기본값을 채운다. 활성 상태인데 패스가 없으면 활성화를 시도한다.
+            선택 강조가 기존 사용자 효과를 덮을 때 아직 백업이 없으면 기존 스타일을 읽는다. 등록에 성공한 뒤에만 이 스타일을 백업한다.
+            후처리가 켜져 있거나 패스가 있으면 setPassBarrier로 등록한다. 그 외에는 color·opacity·pulse로 재질을 대체한다. 이 경로는 간략 윤곽 옵션만 보관하며 간략 윤곽을 표시하지 않는다.
+            등록에 실패하면 종료한다. 성공하면 useEffect가 true일 때 사용자 효과를 기록하고 false일 때 선택 강조와 스타일을 기록한다. 객체마다 도구별로 한 번만 등록하고 같은 도구의 반복 호출은 스타일을 갱신한다.
+            아직 연결되지 않은 표시 전용 메시를 현재 앱의 보조 그룹에 추가한다. 변환 갱신과 구독 해제는 표시 객체가 담당한다.
             모드별 빠른 그리기 등록을 갱신한다. 사용자 효과 설정 중 선택이 켜져 있으면 사용자 스타일을 백업하고 선택 스타일을 다시 적용한다.
 
     setPassBarrier(object: Mesh | U3dComponentPosition | U3dGeometry, style: UOutlineStyleOption) -> boolean
@@ -87,13 +94,16 @@ U3dObjectBarrier 클래스 정의
         동작:
             이미 재질이 있으면 색상·투명도·크기·부분 선택 값을 갱신하고 true다.
             일반 컴포넌트·인스턴스 컴포넌트·일반 메시를 구분하여 하이라이트 재질을 생성한다. 컴포넌트 생성 오류는 로그 후 false다.
+            표시 전용 메시에는 외곽선 재질만 넣는다. 원본과 공유하는 형상의 법선과 그룹은 변경하지 않는다.
             생성된 재질이 있으면 공유 보관소와 자체 목록에 추가한다. 지원 대상에서 재질 목록이 비어도 현재 true를 반환한다.
 
     removeBarrier(object: Mesh | U3dComponentPosition | U3dGeometry, useEffect: boolean = true) -> boolean
         동작:
-            선택 해제이면 선택 목록·스타일을 제거한다. 백업과 사용자 효과가 남아 있으면 선택 도구의 등록을 반납하고 백업 스타일을 복원한 뒤 true다.
-            사용자 효과 해제 중 선택이 남아 있으면 사용자 등록만 반납하고 선택 스타일을 유지한 뒤 true다.
-            그 밖에는 후처리 등록 또는 재질 대체를 제거하고 도구 목록·스타일 프레임 등록을 정리하여 true다.
+            이 도구가 등록되어 있지 않으면 다른 도구의 표시와 참조 수를 그대로 두고 true를 반환한다.
+            등록할 때 사용한 useEffect에 따라 사용자 효과 또는 선택 상태를 지운다. 복원에 필요한 백업을 읽고 공유 백업을 지운다.
+            후처리 패스에서는 등록 목록에서 도구를 제거하기 전에 참조를 반납한다. 대체 재질은 마지막 도구만 원본을 복원하고 폐기한다. 처음 등록한 도구가 먼저 빠지면 남은 도구로 재질 갱신과 폐기 책임을 옮긴다.
+            현재 도구만 목록에서 제거한다. 등록이 남으면 선택 스타일을 우선하고 선택이 끝났으면 남아 있는 사용자 효과의 백업을 복원한다. 마지막 도구가 빠지면 도구 목록과 스타일 갱신 등록을 정리한다. true를 반환한다.
+            표시 전용 메시에서 마지막 도구가 빠지면 보조 그룹에서 분리한다.
 
     removePassBarrier(object: Mesh | U3dComponentPosition | U3dGeometry, pass?: UOutlinePass) -> boolean | undefined
         동작:
@@ -104,6 +114,7 @@ U3dObjectBarrier 클래스 정의
     removeMaterialBarrier(object: Mesh | U3dComponentPosition | U3dGeometry, isSwap?: boolean) -> boolean
         동작:
             대상 종류에 맞춰 일반·인스턴스·병합 재질을 원래대로 복원한다. 현재 재질 보관소가 없는 일반 대상은 false다.
+            표시 전용 메시에서는 외곽선 재질을 분리하고 빈 재질 배열로 복원한다. 원본 인스턴스의 재질은 건드리지 않는다.
             isSwap이 아니면 재질과 참조를 정리한다. 후처리 전환이면 공유 효과 연결을 보존한다.
 
     static swapSelectedObject(renderer: URenderer, isPostProcess: boolean, pass: UOutlinePass) -> void

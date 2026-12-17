@@ -80,22 +80,29 @@
   {
     "name": "BVHGeometry",
     "kind": "type",
-    "declaration": "src/analy/UAnalySun.d.ts"
+    "declaration": "src/analy/UAnalySun.d.ts",
+    "source": "src/analy/UAnalySun.js",
+    "spec": "src/analy/UAnalySun.spec.md"
   },
   {
     "name": "BVHGeometry_Content",
     "kind": "type",
-    "declaration": "src/analy/UAnalySun.d.ts"
+    "declaration": "src/analy/UAnalySun.d.ts",
+    "source": "src/analy/UAnalySun.js",
+    "spec": "src/analy/UAnalySun.spec.md"
   },
   {
     "name": "BVHTree",
     "kind": "type",
-    "declaration": "src/analy/UAnalySun.d.ts"
+    "declaration": "src/analy/UAnalySun.d.ts",
+    "source": "src/analy/UAnalySun.js",
+    "spec": "src/analy/UAnalySun.spec.md"
   },
   {
     "name": "CameraRotation",
     "kind": "type",
-    "declaration": "src/view/U3dView.d.ts"
+    "declaration": "src/view/U3dView.d.ts",
+    "spec": "src/view/U3dView.spec.md"
   },
   {
     "name": "CameraViewOption",
@@ -307,6 +314,22 @@
     "spec": "src/3dLayer/U3dComponentPosition.spec.md"
   },
   {
+    "name": "createSpeedModelVolumeView",
+    "kind": "type",
+    "declaration": "src/geometry/USpeedModelVolume.d.ts"
+  },
+  {
+    "name": "createSpeedVolumeTask",
+    "kind": "type",
+    "declaration": "src/geometry/USpeedModelVolumeTaskClient.d.ts",
+    "source": "src/geometry/USpeedModelVolumeTaskClient.js"
+  },
+  {
+    "name": "createVsvVolumeTransfer",
+    "kind": "type",
+    "declaration": "src/geometry/USpeedModelVolume.d.ts"
+  },
+  {
     "name": "CrowdPolygon",
     "kind": "type",
     "declaration": "src/3dLayer/U3dComponentPosition.d.ts",
@@ -343,12 +366,63 @@
     "name": "CustomLand",
     "kind": "type",
     "declaration": "src/analy/CustomLand.d.ts",
+    "source": "src/analy/CustomLand.js",
+    "spec": "src/analy/CustomLand.spec.md"
+  },
+  {
+    "name": "CustomLandBrushPreviewBackground",
+    "kind": "type",
+    "declaration": "src/analy/CustomLand.d.ts",
+    "source": "src/analy/CustomLand.js",
+    "spec": "src/analy/CustomLand.spec.md"
+  },
+  {
+    "name": "CustomLandBrushTextureBackground",
+    "kind": "type",
+    "declaration": "src/analy/CustomLand.d.ts",
+    "source": "src/analy/CustomLand.js",
+    "spec": "src/analy/CustomLand.spec.md"
+  },
+  {
+    "name": "CustomLandBrushTextureCache",
+    "kind": "type",
+    "declaration": "src/analy/CustomLand.d.ts",
+    "source": "src/analy/CustomLand.js",
+    "spec": "src/analy/CustomLand.spec.md"
+  },
+  {
+    "name": "CustomLandBrushTextureSource",
+    "kind": "type",
+    "declaration": "src/analy/CustomLand.d.ts",
+    "source": "src/analy/CustomLand.js",
     "spec": "src/analy/CustomLand.spec.md"
   },
   {
     "name": "CustomLandCO",
     "kind": "type",
     "declaration": "src/analy/CustomLand.d.ts",
+    "source": "src/analy/CustomLand.js",
+    "spec": "src/analy/CustomLand.spec.md"
+  },
+  {
+    "name": "CustomLandCommittedBrushBackground",
+    "kind": "type",
+    "declaration": "src/analy/CustomLand.d.ts",
+    "source": "src/analy/CustomLand.js",
+    "spec": "src/analy/CustomLand.spec.md"
+  },
+  {
+    "name": "CustomLandCommittedTextureSource",
+    "kind": "type",
+    "declaration": "src/analy/CustomLand.d.ts",
+    "source": "src/analy/CustomLand.js",
+    "spec": "src/analy/CustomLand.spec.md"
+  },
+  {
+    "name": "CustomLandEditDefinition",
+    "kind": "type",
+    "declaration": "src/analy/CustomLand.d.ts",
+    "source": "src/analy/CustomLand.js",
     "spec": "src/analy/CustomLand.spec.md"
   },
   {
@@ -357,6 +431,62 @@
     "declaration": "src/analy/UAnalyCustomLand.d.ts",
     "source": "src/analy/UAnalyCustomLand.js",
     "spec": "src/analy/UAnalyCustomLand.spec.md"
+  },
+  {
+    "name": "CustomLandTerrainTextureIndex",
+    "kind": "type",
+    "declaration": "src/analy/CustomLand.d.ts",
+    "source": "src/analy/CustomLand.js",
+    "spec": "src/analy/CustomLand.spec.md"
+  },
+  {
+    "name": "CustomLandTerrainTextureShape",
+    "kind": "type",
+    "declaration": "src/analy/CustomLand.d.ts",
+    "source": "src/analy/CustomLand.js",
+    "spec": "src/analy/CustomLand.spec.md"
+  },
+  {
+    "name": "CustomLandTextureMaterial",
+    "kind": "type",
+    "declaration": "src/analy/CustomLand.d.ts",
+    "source": "src/analy/CustomLand.js",
+    "spec": "src/analy/CustomLand.spec.md"
+  },
+  {
+    "name": "CustomLandTextureOwner",
+    "kind": "type",
+    "declaration": "src/analy/CustomLand.d.ts",
+    "source": "src/analy/CustomLand.js",
+    "spec": "src/analy/CustomLand.spec.md"
+  },
+  {
+    "name": "CustomLandTextureOwnerIndex",
+    "kind": "type",
+    "declaration": "src/analy/CustomLand.d.ts",
+    "source": "src/analy/CustomLand.js",
+    "spec": "src/analy/CustomLand.spec.md"
+  },
+  {
+    "name": "CustomLandTexturePixelRect",
+    "kind": "type",
+    "declaration": "src/analy/CustomLand.d.ts",
+    "source": "src/analy/CustomLand.js",
+    "spec": "src/analy/CustomLand.spec.md"
+  },
+  {
+    "name": "CustomLandTexturePresentation",
+    "kind": "type",
+    "declaration": "src/analy/CustomLand.d.ts",
+    "source": "src/analy/CustomLand.js",
+    "spec": "src/analy/CustomLand.spec.md"
+  },
+  {
+    "name": "CustomLandTileComposite",
+    "kind": "type",
+    "declaration": "src/analy/CustomLand.d.ts",
+    "source": "src/analy/CustomLand.js",
+    "spec": "src/analy/CustomLand.spec.md"
   },
   {
     "name": "CustomModelEntry",
@@ -374,6 +504,13 @@
   },
   {
     "name": "DataOPT_Input",
+    "kind": "type",
+    "declaration": "src/analy/UAnalyCustomLand.d.ts",
+    "source": "src/analy/UAnalyCustomLand.js",
+    "spec": "src/analy/UAnalyCustomLand.spec.md"
+  },
+  {
+    "name": "DataOPT_InputFields",
     "kind": "type",
     "declaration": "src/analy/UAnalyCustomLand.d.ts",
     "source": "src/analy/UAnalyCustomLand.js",
@@ -470,12 +607,14 @@
     "name": "DemMask",
     "kind": "type",
     "declaration": "src/analy/CustomLand.d.ts",
+    "source": "src/analy/CustomLand.js",
     "spec": "src/analy/CustomLand.spec.md"
   },
   {
     "name": "DemTile",
     "kind": "type",
     "declaration": "src/analy/CustomLand.d.ts",
+    "source": "src/analy/CustomLand.js",
     "spec": "src/analy/CustomLand.spec.md"
   },
   {
@@ -496,17 +635,23 @@
   {
     "name": "DrawAreaFeature",
     "kind": "type",
-    "declaration": "src/analy/UAnalySun.d.ts"
+    "declaration": "src/analy/UAnalySun.d.ts",
+    "source": "src/analy/UAnalySun.js",
+    "spec": "src/analy/UAnalySun.spec.md"
   },
   {
     "name": "DrawAreaGeometry",
     "kind": "type",
-    "declaration": "src/analy/UAnalySun.d.ts"
+    "declaration": "src/analy/UAnalySun.d.ts",
+    "source": "src/analy/UAnalySun.js",
+    "spec": "src/analy/UAnalySun.spec.md"
   },
   {
     "name": "DrawSunOpt",
     "kind": "type",
-    "declaration": "src/analy/UAnalySun.d.ts"
+    "declaration": "src/analy/UAnalySun.d.ts",
+    "source": "src/analy/UAnalySun.js",
+    "spec": "src/analy/UAnalySun.spec.md"
   },
   {
     "name": "EditData",
@@ -640,22 +785,26 @@
   {
     "name": "FlowShader",
     "kind": "type",
-    "declaration": "src/geometry/U3dFlowPipe.d.ts"
+    "declaration": "src/geometry/U3dFlowPipe.d.ts",
+    "spec": "src/geometry/U3dFlowPipe.spec.md"
   },
   {
     "name": "FlowStyle",
     "kind": "type",
-    "declaration": "src/geometry/U3dFlowPipe.d.ts"
+    "declaration": "src/geometry/U3dFlowPipe.d.ts",
+    "spec": "src/geometry/U3dFlowPipe.spec.md"
   },
   {
     "name": "FlowStyleInput",
     "kind": "type",
-    "declaration": "src/geometry/U3dFlowPipe.d.ts"
+    "declaration": "src/geometry/U3dFlowPipe.d.ts",
+    "spec": "src/geometry/U3dFlowPipe.spec.md"
   },
   {
     "name": "FlowUniforms",
     "kind": "type",
-    "declaration": "src/geometry/U3dFlowPipe.d.ts"
+    "declaration": "src/geometry/U3dFlowPipe.d.ts",
+    "spec": "src/geometry/U3dFlowPipe.spec.md"
   },
   {
     "name": "FlyControls",
@@ -715,7 +864,8 @@
   {
     "name": "GeOnDTMixedInstance_U3dFlowPipe",
     "kind": "type",
-    "declaration": "src/geometry/U3dFlowPipe.d.ts"
+    "declaration": "src/geometry/U3dFlowPipe.d.ts",
+    "spec": "src/geometry/U3dFlowPipe.spec.md"
   },
   {
     "name": "GeOnDTMixedInstance_U3dLine",
@@ -733,12 +883,14 @@
   {
     "name": "GeOnDTMixedInstance_U3dPathGeometry",
     "kind": "type",
-    "declaration": "src/geometry/U3dPathGeometry.d.ts"
+    "declaration": "src/geometry/U3dPathGeometry.d.ts",
+    "spec": "src/geometry/U3dPathGeometry.spec.md"
   },
   {
     "name": "GeOnDTMixedInstance_U3dPipe",
     "kind": "type",
-    "declaration": "src/geometry/U3dPipe.d.ts"
+    "declaration": "src/geometry/U3dPipe.d.ts",
+    "spec": "src/geometry/U3dPipe.spec.md"
   },
   {
     "name": "GeOnDTMixedInstance_U3dPOI",
@@ -755,6 +907,7 @@
     "name": "GeOnDTMixedInstance_U3dPolygonLoftGeometry",
     "kind": "type",
     "declaration": "src/geometry/U3dPolygonLoftGeometry.d.ts",
+    "source": "src/geometry/U3dPolygonLoftGeometry.js",
     "spec": "src/geometry/U3dPolygonLoftGeometry.spec.md"
   },
   {
@@ -1122,7 +1275,9 @@
   {
     "name": "InstanceMeshLike",
     "kind": "type",
-    "declaration": "src/analy/UAnalySun.d.ts"
+    "declaration": "src/analy/UAnalySun.d.ts",
+    "source": "src/analy/UAnalySun.js",
+    "spec": "src/analy/UAnalySun.spec.md"
   },
   {
     "name": "IntersectionTarget",
@@ -1239,12 +1394,14 @@
     "name": "Loft_Bridge",
     "kind": "type",
     "declaration": "src/geometry/U3dPolygonLoftGeometry.d.ts",
+    "source": "src/geometry/U3dPolygonLoftGeometry.js",
     "spec": "src/geometry/U3dPolygonLoftGeometry.spec.md"
   },
   {
     "name": "Loft_Geom_Slices",
     "kind": "type",
     "declaration": "src/geometry/U3dPolygonLoftGeometry.d.ts",
+    "source": "src/geometry/U3dPolygonLoftGeometry.js",
     "spec": "src/geometry/U3dPolygonLoftGeometry.spec.md"
   },
   {
@@ -1366,6 +1523,11 @@
     "declaration": "src/3dLayer/U3dShaderMeasureLayer.d.ts",
     "source": "src/3dLayer/U3dShaderMeasureLayer.js",
     "spec": "src/3dLayer/U3dShaderMeasureLayer.spec.md"
+  },
+  {
+    "name": "MeshBVH",
+    "kind": "type",
+    "declaration": "src/lib/meshBVH/src/core/MeshBVH.d.ts"
   },
   {
     "name": "MeshWithMaterial",
@@ -1778,12 +1940,14 @@
   {
     "name": "OnFlowComplete",
     "kind": "type",
-    "declaration": "src/geometry/U3dFlowPipe.d.ts"
+    "declaration": "src/geometry/U3dFlowPipe.d.ts",
+    "spec": "src/geometry/U3dFlowPipe.spec.md"
   },
   {
     "name": "OnFlowUpdate",
     "kind": "type",
-    "declaration": "src/geometry/U3dFlowPipe.d.ts"
+    "declaration": "src/geometry/U3dFlowPipe.d.ts",
+    "spec": "src/geometry/U3dFlowPipe.spec.md"
   },
   {
     "name": "option",
@@ -1869,12 +2033,14 @@
   {
     "name": "PathGeometryInfo",
     "kind": "type",
-    "declaration": "src/geometry/U3dPathGeometry.d.ts"
+    "declaration": "src/geometry/U3dPathGeometry.d.ts",
+    "spec": "src/geometry/U3dPathGeometry.spec.md"
   },
   {
     "name": "PathGeometryInfo_Content",
     "kind": "type",
-    "declaration": "src/geometry/U3dPathGeometry.d.ts"
+    "declaration": "src/geometry/U3dPathGeometry.d.ts",
+    "spec": "src/geometry/U3dPathGeometry.spec.md"
   },
   {
     "name": "PathGeometryLike",
@@ -1893,32 +2059,38 @@
   {
     "name": "PathMaterial",
     "kind": "type",
-    "declaration": "src/geometry/U3dPathGeometry.d.ts"
+    "declaration": "src/geometry/U3dPathGeometry.d.ts",
+    "spec": "src/geometry/U3dPathGeometry.spec.md"
   },
   {
     "name": "PathMaterial_Content",
     "kind": "type",
-    "declaration": "src/geometry/U3dPathGeometry.d.ts"
+    "declaration": "src/geometry/U3dPathGeometry.d.ts",
+    "spec": "src/geometry/U3dPathGeometry.spec.md"
   },
   {
     "name": "PathShaderMaterial",
     "kind": "type",
-    "declaration": "src/geometry/U3dPathGeometry.d.ts"
+    "declaration": "src/geometry/U3dPathGeometry.d.ts",
+    "spec": "src/geometry/U3dPathGeometry.spec.md"
   },
   {
     "name": "PathShaderUniforms",
     "kind": "type",
-    "declaration": "src/geometry/U3dPathGeometry.d.ts"
+    "declaration": "src/geometry/U3dPathGeometry.d.ts",
+    "spec": "src/geometry/U3dPathGeometry.spec.md"
   },
   {
     "name": "PathSphere",
     "kind": "type",
-    "declaration": "src/geometry/U3dPathGeometry.d.ts"
+    "declaration": "src/geometry/U3dPathGeometry.d.ts",
+    "spec": "src/geometry/U3dPathGeometry.spec.md"
   },
   {
     "name": "PathSphere_Content",
     "kind": "type",
-    "declaration": "src/geometry/U3dPathGeometry.d.ts"
+    "declaration": "src/geometry/U3dPathGeometry.d.ts",
+    "spec": "src/geometry/U3dPathGeometry.spec.md"
   },
   {
     "name": "PbfGeometryBatch",
@@ -2032,6 +2204,11 @@
     "declaration": "src/types/global.d.ts"
   },
   {
+    "name": "RBush",
+    "kind": "type",
+    "declaration": "src/lib/rbush/rbush.d.ts"
+  },
+  {
     "name": "retarget",
     "kind": "type",
     "declaration": "src/lib/three/utils/SkeletonUtils.d.ts"
@@ -2051,12 +2228,14 @@
   {
     "name": "RoadBufferGeometry",
     "kind": "type",
-    "declaration": "src/geometry/U3dPathGeometry.d.ts"
+    "declaration": "src/geometry/U3dPathGeometry.d.ts",
+    "spec": "src/geometry/U3dPathGeometry.spec.md"
   },
   {
     "name": "RoadBufferGeometry_Content",
     "kind": "type",
-    "declaration": "src/geometry/U3dPathGeometry.d.ts"
+    "declaration": "src/geometry/U3dPathGeometry.d.ts",
+    "spec": "src/geometry/U3dPathGeometry.spec.md"
   },
   {
     "name": "RotatableGroup",
@@ -2074,6 +2253,12 @@
   },
   {
     "name": "RuntimeFeatureUpdate",
+    "kind": "type",
+    "declaration": "src/2dLayer/U2dVectorShaderLayer.d.ts",
+    "spec": "src/2dLayer/U2dVectorShaderLayer.spec.md"
+  },
+  {
+    "name": "RuntimeGeometryLod",
     "kind": "type",
     "declaration": "src/2dLayer/U2dVectorShaderLayer.d.ts",
     "spec": "src/2dLayer/U2dVectorShaderLayer.spec.md"
@@ -2297,6 +2482,61 @@
     "declaration": "src/util/snapPointToMesh.d.ts"
   },
   {
+    "name": "SpeedAnomalyThreshold",
+    "kind": "type",
+    "declaration": "src/geometry/USpeedModelVolume.d.ts"
+  },
+  {
+    "name": "SpeedCursorIndicatorOptions",
+    "kind": "type",
+    "declaration": "src/geometry/USpeedModelVolume.d.ts"
+  },
+  {
+    "name": "SpeedCursorProbeSample",
+    "kind": "type",
+    "declaration": "src/geometry/USpeedModelVolume.d.ts"
+  },
+  {
+    "name": "SpeedModelSurface",
+    "kind": "type",
+    "declaration": "src/worker/task/model/speedModel/USpeedModelSurfaces.d.ts"
+  },
+  {
+    "name": "SpeedModelVolumeView",
+    "kind": "type",
+    "declaration": "src/geometry/USpeedModelVolume.d.ts"
+  },
+  {
+    "name": "SpeedModelVolumeViewOptions",
+    "kind": "type",
+    "declaration": "src/geometry/USpeedModelVolume.d.ts"
+  },
+  {
+    "name": "SpeedVolumeComponent",
+    "kind": "type",
+    "declaration": "src/geometry/USpeedModelVolume.d.ts"
+  },
+  {
+    "name": "SpeedVolumeGrid",
+    "kind": "type",
+    "declaration": "src/geometry/USpeedModelVolume.d.ts"
+  },
+  {
+    "name": "SpeedVolumeSurfaceSample",
+    "kind": "type",
+    "declaration": "src/geometry/USpeedModelVolume.d.ts"
+  },
+  {
+    "name": "SpeedVolumeTask",
+    "kind": "type",
+    "declaration": "src/geometry/USpeedModelVolume.d.ts"
+  },
+  {
+    "name": "SpeedVolumeTaskOptions",
+    "kind": "type",
+    "declaration": "src/geometry/USpeedModelVolume.d.ts"
+  },
+  {
     "name": "SplitInfo",
     "kind": "type",
     "declaration": "src/3dLayer/U3dModelLayer.d.ts",
@@ -2318,12 +2558,16 @@
   {
     "name": "SunAmountPassLike",
     "kind": "type",
-    "declaration": "src/analy/UAnalySun.d.ts"
+    "declaration": "src/analy/UAnalySun.d.ts",
+    "source": "src/analy/UAnalySun.js",
+    "spec": "src/analy/UAnalySun.spec.md"
   },
   {
     "name": "SunIntersectTarget",
     "kind": "type",
-    "declaration": "src/analy/UAnalySun.d.ts"
+    "declaration": "src/analy/UAnalySun.d.ts",
+    "source": "src/analy/UAnalySun.js",
+    "spec": "src/analy/UAnalySun.spec.md"
   },
   {
     "name": "SurfaceVolumeArea",
@@ -3846,6 +4090,83 @@
     "spec": "src/app/U3dApp.spec.md"
   },
   {
+    "name": "U3dAppCameraTrack",
+    "kind": "type",
+    "declaration": "src/app/U3dApp.d.ts",
+    "source": "src/app/U3dApp.js",
+    "spec": "src/app/U3dApp.spec.md"
+  },
+  {
+    "name": "U3dAppCameraTrackDurationPlayback",
+    "kind": "type",
+    "declaration": "src/app/U3dApp.d.ts",
+    "source": "src/app/U3dApp.js",
+    "spec": "src/app/U3dApp.spec.md"
+  },
+  {
+    "name": "U3dAppCameraTrackEvent",
+    "kind": "type",
+    "declaration": "src/app/U3dApp.d.ts",
+    "source": "src/app/U3dApp.js",
+    "spec": "src/app/U3dApp.spec.md"
+  },
+  {
+    "name": "U3dAppCameraTrackEventOptions",
+    "kind": "type",
+    "declaration": "src/app/U3dApp.d.ts",
+    "source": "src/app/U3dApp.js",
+    "spec": "src/app/U3dApp.spec.md"
+  },
+  {
+    "name": "U3dAppCameraTrackEventPayload",
+    "kind": "type",
+    "declaration": "src/app/U3dApp.d.ts",
+    "source": "src/app/U3dApp.js",
+    "spec": "src/app/U3dApp.spec.md"
+  },
+  {
+    "name": "U3dAppCameraTrackLookAtKeyframe",
+    "kind": "type",
+    "declaration": "src/app/U3dApp.d.ts",
+    "source": "src/app/U3dApp.js",
+    "spec": "src/app/U3dApp.spec.md"
+  },
+  {
+    "name": "U3dAppCameraTrackOffset",
+    "kind": "type",
+    "declaration": "src/app/U3dApp.d.ts",
+    "source": "src/app/U3dApp.js",
+    "spec": "src/app/U3dApp.spec.md"
+  },
+  {
+    "name": "U3dAppCameraTrackOffsetOptions",
+    "kind": "type",
+    "declaration": "src/app/U3dApp.d.ts",
+    "source": "src/app/U3dApp.js",
+    "spec": "src/app/U3dApp.spec.md"
+  },
+  {
+    "name": "U3dAppCameraTrackPlayback",
+    "kind": "type",
+    "declaration": "src/app/U3dApp.d.ts",
+    "source": "src/app/U3dApp.js",
+    "spec": "src/app/U3dApp.spec.md"
+  },
+  {
+    "name": "U3dAppCameraTrackPositionOffsetSpace",
+    "kind": "type",
+    "declaration": "src/app/U3dApp.d.ts",
+    "source": "src/app/U3dApp.js",
+    "spec": "src/app/U3dApp.spec.md"
+  },
+  {
+    "name": "U3dAppCameraTrackSpeedPlayback",
+    "kind": "type",
+    "declaration": "src/app/U3dApp.d.ts",
+    "source": "src/app/U3dApp.js",
+    "spec": "src/app/U3dApp.spec.md"
+  },
+  {
     "name": "U3dAppClippingPlaneSource",
     "kind": "type",
     "declaration": "src/app/U3dApp.d.ts",
@@ -3868,6 +4189,13 @@
   },
   {
     "name": "U3dAppDebugState",
+    "kind": "type",
+    "declaration": "src/app/U3dApp.d.ts",
+    "source": "src/app/U3dApp.js",
+    "spec": "src/app/U3dApp.spec.md"
+  },
+  {
+    "name": "U3dAppDeferredTerrainTile",
     "kind": "type",
     "declaration": "src/app/U3dApp.d.ts",
     "source": "src/app/U3dApp.js",
@@ -3958,6 +4286,41 @@
   },
   {
     "name": "U3dAppShadowLayer",
+    "kind": "type",
+    "declaration": "src/app/U3dApp.d.ts",
+    "source": "src/app/U3dApp.js",
+    "spec": "src/app/U3dApp.spec.md"
+  },
+  {
+    "name": "U3dAppTerrainEditorOption",
+    "kind": "type",
+    "declaration": "src/app/U3dApp.d.ts",
+    "source": "src/app/U3dApp.js",
+    "spec": "src/app/U3dApp.spec.md"
+  },
+  {
+    "name": "U3dAppTerrainPreviewBatch",
+    "kind": "type",
+    "declaration": "src/app/U3dApp.d.ts",
+    "source": "src/app/U3dApp.js",
+    "spec": "src/app/U3dApp.spec.md"
+  },
+  {
+    "name": "U3dAppTerrainPreviewSample",
+    "kind": "type",
+    "declaration": "src/app/U3dApp.d.ts",
+    "source": "src/app/U3dApp.js",
+    "spec": "src/app/U3dApp.spec.md"
+  },
+  {
+    "name": "U3dAppTerrainState",
+    "kind": "type",
+    "declaration": "src/app/U3dApp.d.ts",
+    "source": "src/app/U3dApp.js",
+    "spec": "src/app/U3dApp.spec.md"
+  },
+  {
+    "name": "U3dAppTerrainTileState",
     "kind": "type",
     "declaration": "src/app/U3dApp.d.ts",
     "source": "src/app/U3dApp.js",
@@ -4511,42 +4874,50 @@
   {
     "name": "U3dFlowPipe",
     "kind": "value",
-    "declaration": "src/geometry/U3dFlowPipe.d.ts"
+    "declaration": "src/geometry/U3dFlowPipe.d.ts",
+    "spec": "src/geometry/U3dFlowPipe.spec.md"
   },
   {
     "name": "U3dFlowPipe_base",
     "kind": "type",
-    "declaration": "src/geometry/U3dFlowPipe.d.ts"
+    "declaration": "src/geometry/U3dFlowPipe.d.ts",
+    "spec": "src/geometry/U3dFlowPipe.spec.md"
   },
   {
     "name": "U3dFlowPipeCO",
     "kind": "type",
-    "declaration": "src/geometry/U3dFlowPipe.d.ts"
+    "declaration": "src/geometry/U3dFlowPipe.d.ts",
+    "spec": "src/geometry/U3dFlowPipe.spec.md"
   },
   {
     "name": "U3dFlowPipeCO_Content",
     "kind": "type",
-    "declaration": "src/geometry/U3dFlowPipe.d.ts"
+    "declaration": "src/geometry/U3dFlowPipe.d.ts",
+    "spec": "src/geometry/U3dFlowPipe.spec.md"
   },
   {
     "name": "U3dFlowPipeEMI",
     "kind": "type",
-    "declaration": "src/geometry/U3dFlowPipe.d.ts"
+    "declaration": "src/geometry/U3dFlowPipe.d.ts",
+    "spec": "src/geometry/U3dFlowPipe.spec.md"
   },
   {
     "name": "U3dFlowPipeEMI_Content",
     "kind": "type",
-    "declaration": "src/geometry/U3dFlowPipe.d.ts"
+    "declaration": "src/geometry/U3dFlowPipe.d.ts",
+    "spec": "src/geometry/U3dFlowPipe.spec.md"
   },
   {
     "name": "U3dFlowPipeParam",
     "kind": "type",
-    "declaration": "src/geometry/U3dFlowPipe.d.ts"
+    "declaration": "src/geometry/U3dFlowPipe.d.ts",
+    "spec": "src/geometry/U3dFlowPipe.spec.md"
   },
   {
     "name": "U3dFlowPipeParam_Content",
     "kind": "type",
-    "declaration": "src/geometry/U3dFlowPipe.d.ts"
+    "declaration": "src/geometry/U3dFlowPipe.d.ts",
+    "spec": "src/geometry/U3dFlowPipe.spec.md"
   },
   {
     "name": "U3dGeometry",
@@ -4709,6 +5080,13 @@
     "spec": "src/geometry/U3dHeatManager.spec.md"
   },
   {
+    "name": "U3dHeightEditAppliedState",
+    "kind": "type",
+    "declaration": "src/3dLayer/U3dHeightLayer.d.ts",
+    "source": "src/3dLayer/U3dHeightLayer.js",
+    "spec": "src/3dLayer/U3dHeightLayer.spec.md"
+  },
+  {
     "name": "U3dHeightInflatedBuffer",
     "kind": "type",
     "declaration": "src/3dLayer/U3dHeightXYZLayer.d.ts",
@@ -4737,6 +5115,13 @@
     "spec": "src/3dLayer/U3dHeightLayer.spec.md"
   },
   {
+    "name": "U3dHeightPendingPayload",
+    "kind": "type",
+    "declaration": "src/3dLayer/U3dHeightXYZLayer.d.ts",
+    "source": "src/3dLayer/U3dHeightXYZLayer.js",
+    "spec": "src/3dLayer/U3dHeightXYZLayer.spec.md"
+  },
+  {
     "name": "U3dHeightSampleResult",
     "kind": "type",
     "declaration": "src/3dLayer/U3dHeightLayer.d.ts",
@@ -4749,6 +5134,13 @@
     "declaration": "src/3dLayer/U3dHeightLayer.d.ts",
     "source": "src/3dLayer/U3dHeightLayer.js",
     "spec": "src/3dLayer/U3dHeightLayer.spec.md"
+  },
+  {
+    "name": "U3dHeightTileCacheEntry",
+    "kind": "type",
+    "declaration": "src/3dLayer/U3dHeightXYZLayer.d.ts",
+    "source": "src/3dLayer/U3dHeightXYZLayer.js",
+    "spec": "src/3dLayer/U3dHeightXYZLayer.spec.md"
   },
   {
     "name": "U3dHeightTileHeader",
@@ -4808,6 +5200,13 @@
   },
   {
     "name": "U3dHeightXYZParsedSettings",
+    "kind": "type",
+    "declaration": "src/3dLayer/U3dHeightXYZLayer.d.ts",
+    "source": "src/3dLayer/U3dHeightXYZLayer.js",
+    "spec": "src/3dLayer/U3dHeightXYZLayer.spec.md"
+  },
+  {
+    "name": "U3dHeightXYZQueryTile",
     "kind": "type",
     "declaration": "src/3dLayer/U3dHeightXYZLayer.d.ts",
     "source": "src/3dLayer/U3dHeightXYZLayer.js",
@@ -5238,6 +5637,13 @@
     "declaration": "src/3dLayer/U3dLodComponentLayer.d.ts",
     "source": "src/3dLayer/U3dLodComponentLayer.js",
     "spec": "src/3dLayer/U3dLodComponentLayer.spec.md"
+  },
+  {
+    "name": "U3dLoftOutlineEdge",
+    "kind": "type",
+    "declaration": "src/geometry/U3dPolygonLoftGeometry.d.ts",
+    "source": "src/geometry/U3dPolygonLoftGeometry.js",
+    "spec": "src/geometry/U3dPolygonLoftGeometry.spec.md"
   },
   {
     "name": "U3dMaskLayer",
@@ -5978,9 +6384,15 @@
     "spec": "src/3dLayer/U3dMultipleComponentLayer.spec.md"
   },
   {
+    "name": "U3dNode",
+    "kind": "type",
+    "declaration": "src/core/U3dNode.d.ts"
+  },
+  {
     "name": "U3dNodeManager",
     "kind": "value",
-    "declaration": "src/core/U3dNodeManager.d.ts"
+    "declaration": "src/core/U3dNodeManager.d.ts",
+    "spec": "src/core/U3dNodeManager.spec.md"
   },
   {
     "name": "U3dObject",
@@ -6137,6 +6549,13 @@
     "spec": "src/3dLayer/U3dOpenLayer.spec.md"
   },
   {
+    "name": "U3dOutline",
+    "kind": "type",
+    "declaration": "src/geometry/U3dOutline.d.ts",
+    "source": "src/geometry/U3dOutline.js",
+    "spec": "src/geometry/U3dOutline.spec.md"
+  },
+  {
     "name": "U3dOutlineAliasCO",
     "kind": "type",
     "declaration": "src/geometry/U3dGeometry.d.ts",
@@ -6147,13 +6566,6 @@
     "kind": "type",
     "declaration": "src/geometry/U3dGeometry.d.ts",
     "spec": "src/geometry/U3dGeometry.spec.md"
-  },
-  {
-    "name": "U3dOutlineFactory",
-    "kind": "type",
-    "declaration": "src/geometry/U3dOutline.d.ts",
-    "source": "src/geometry/U3dOutline.js",
-    "spec": "src/geometry/U3dOutline.spec.md"
   },
   {
     "name": "U3dOutlineMaterialState",
@@ -6195,47 +6607,56 @@
   {
     "name": "U3dPathGeometry",
     "kind": "value",
-    "declaration": "src/geometry/U3dPathGeometry.d.ts"
+    "declaration": "src/geometry/U3dPathGeometry.d.ts",
+    "spec": "src/geometry/U3dPathGeometry.spec.md"
   },
   {
     "name": "U3dPathGeometry_base",
     "kind": "type",
-    "declaration": "src/geometry/U3dPathGeometry.d.ts"
+    "declaration": "src/geometry/U3dPathGeometry.d.ts",
+    "spec": "src/geometry/U3dPathGeometry.spec.md"
   },
   {
     "name": "U3dPathGeometryCO",
     "kind": "type",
-    "declaration": "src/geometry/U3dPathGeometry.d.ts"
+    "declaration": "src/geometry/U3dPathGeometry.d.ts",
+    "spec": "src/geometry/U3dPathGeometry.spec.md"
   },
   {
     "name": "U3dPathGeometryCO_Content",
     "kind": "type",
-    "declaration": "src/geometry/U3dPathGeometry.d.ts"
+    "declaration": "src/geometry/U3dPathGeometry.d.ts",
+    "spec": "src/geometry/U3dPathGeometry.spec.md"
   },
   {
     "name": "U3dPathGeometryExport",
     "kind": "type",
-    "declaration": "src/geometry/U3dPathGeometry.d.ts"
+    "declaration": "src/geometry/U3dPathGeometry.d.ts",
+    "spec": "src/geometry/U3dPathGeometry.spec.md"
   },
   {
     "name": "U3dPathGeometryParam",
     "kind": "type",
-    "declaration": "src/geometry/U3dPathGeometry.d.ts"
+    "declaration": "src/geometry/U3dPathGeometry.d.ts",
+    "spec": "src/geometry/U3dPathGeometry.spec.md"
   },
   {
     "name": "U3dPathGeometryParam_Content",
     "kind": "type",
-    "declaration": "src/geometry/U3dPathGeometry.d.ts"
+    "declaration": "src/geometry/U3dPathGeometry.d.ts",
+    "spec": "src/geometry/U3dPathGeometry.spec.md"
   },
   {
     "name": "U3dPathGeometrySetParam",
     "kind": "type",
-    "declaration": "src/geometry/U3dPathGeometry.d.ts"
+    "declaration": "src/geometry/U3dPathGeometry.d.ts",
+    "spec": "src/geometry/U3dPathGeometry.spec.md"
   },
   {
     "name": "U3dPathGeometrySetParam_Content",
     "kind": "type",
-    "declaration": "src/geometry/U3dPathGeometry.d.ts"
+    "declaration": "src/geometry/U3dPathGeometry.d.ts",
+    "spec": "src/geometry/U3dPathGeometry.spec.md"
   },
   {
     "name": "U3dPatternBakeResult",
@@ -6296,37 +6717,44 @@
   {
     "name": "U3dPipe",
     "kind": "value",
-    "declaration": "src/geometry/U3dPipe.d.ts"
+    "declaration": "src/geometry/U3dPipe.d.ts",
+    "spec": "src/geometry/U3dPipe.spec.md"
   },
   {
     "name": "U3dPipe_base",
     "kind": "type",
-    "declaration": "src/geometry/U3dPipe.d.ts"
+    "declaration": "src/geometry/U3dPipe.d.ts",
+    "spec": "src/geometry/U3dPipe.spec.md"
   },
   {
     "name": "U3dPipeCO",
     "kind": "type",
-    "declaration": "src/geometry/U3dPipe.d.ts"
+    "declaration": "src/geometry/U3dPipe.d.ts",
+    "spec": "src/geometry/U3dPipe.spec.md"
   },
   {
     "name": "U3dPipeCO_Content",
     "kind": "type",
-    "declaration": "src/geometry/U3dPipe.d.ts"
+    "declaration": "src/geometry/U3dPipe.d.ts",
+    "spec": "src/geometry/U3dPipe.spec.md"
   },
   {
     "name": "U3dPipeEMI",
     "kind": "type",
-    "declaration": "src/geometry/U3dPipe.d.ts"
+    "declaration": "src/geometry/U3dPipe.d.ts",
+    "spec": "src/geometry/U3dPipe.spec.md"
   },
   {
     "name": "U3dPipeParam",
     "kind": "type",
-    "declaration": "src/geometry/U3dPipe.d.ts"
+    "declaration": "src/geometry/U3dPipe.d.ts",
+    "spec": "src/geometry/U3dPipe.spec.md"
   },
   {
     "name": "U3dPipeParam_Content",
     "kind": "type",
-    "declaration": "src/geometry/U3dPipe.d.ts"
+    "declaration": "src/geometry/U3dPipe.d.ts",
+    "spec": "src/geometry/U3dPipe.spec.md"
   },
   {
     "name": "U3dPOI",
@@ -6383,36 +6811,42 @@
     "name": "U3dPolygonLoftGeometry",
     "kind": "value",
     "declaration": "src/geometry/U3dPolygonLoftGeometry.d.ts",
+    "source": "src/geometry/U3dPolygonLoftGeometry.js",
     "spec": "src/geometry/U3dPolygonLoftGeometry.spec.md"
   },
   {
     "name": "U3dPolygonLoftGeometry_base",
     "kind": "type",
     "declaration": "src/geometry/U3dPolygonLoftGeometry.d.ts",
+    "source": "src/geometry/U3dPolygonLoftGeometry.js",
     "spec": "src/geometry/U3dPolygonLoftGeometry.spec.md"
   },
   {
     "name": "U3dPolygonLoftGeometryCO",
     "kind": "type",
     "declaration": "src/geometry/U3dPolygonLoftGeometry.d.ts",
+    "source": "src/geometry/U3dPolygonLoftGeometry.js",
     "spec": "src/geometry/U3dPolygonLoftGeometry.spec.md"
   },
   {
     "name": "U3dPolygonLoftGeometryCO_Content",
     "kind": "type",
     "declaration": "src/geometry/U3dPolygonLoftGeometry.d.ts",
+    "source": "src/geometry/U3dPolygonLoftGeometry.js",
     "spec": "src/geometry/U3dPolygonLoftGeometry.spec.md"
   },
   {
     "name": "U3dPolygonLoftGeometryParam",
     "kind": "type",
     "declaration": "src/geometry/U3dPolygonLoftGeometry.d.ts",
+    "source": "src/geometry/U3dPolygonLoftGeometry.js",
     "spec": "src/geometry/U3dPolygonLoftGeometry.spec.md"
   },
   {
     "name": "U3dPolygonLoftGeometryParam_Content",
     "kind": "type",
     "declaration": "src/geometry/U3dPolygonLoftGeometry.d.ts",
+    "source": "src/geometry/U3dPolygonLoftGeometry.js",
     "spec": "src/geometry/U3dPolygonLoftGeometry.spec.md"
   },
   {
@@ -6445,7 +6879,8 @@
   {
     "name": "U3dQuadModelTile",
     "kind": "type",
-    "declaration": "src/quadtree/U3dQuadModelTile.d.ts"
+    "declaration": "src/quadtree/U3dQuadModelTile.d.ts",
+    "spec": "src/quadtree/U3dQuadModelTile.spec.md"
   },
   {
     "name": "U3dQuadSet",
@@ -6531,6 +6966,7 @@
     "name": "U3dRoadExtension",
     "kind": "type",
     "declaration": "src/3dLayer/U3dRoadExtension.d.ts",
+    "source": "src/3dLayer/U3dRoadExtension.js",
     "spec": "src/3dLayer/U3dRoadExtension.spec.md"
   },
   {
@@ -6850,7 +7286,8 @@
   {
     "name": "U3DTileset",
     "kind": "type",
-    "declaration": "src/3dTiles/U3DTileset.d.ts"
+    "declaration": "src/3dTiles/U3DTileset.d.ts",
+    "spec": "src/3dTiles/U3DTileset.spec.md"
   },
   {
     "name": "U3DTilesMesh",
@@ -7080,22 +7517,26 @@
   {
     "name": "U3dView",
     "kind": "value",
-    "declaration": "src/view/U3dView.d.ts"
+    "declaration": "src/view/U3dView.d.ts",
+    "spec": "src/view/U3dView.spec.md"
   },
   {
     "name": "U3dViewCamera",
     "kind": "type",
-    "declaration": "src/view/U3dView.d.ts"
+    "declaration": "src/view/U3dView.d.ts",
+    "spec": "src/view/U3dView.spec.md"
   },
   {
     "name": "U3dViewCO",
     "kind": "type",
-    "declaration": "src/view/U3dView.d.ts"
+    "declaration": "src/view/U3dView.d.ts",
+    "spec": "src/view/U3dView.spec.md"
   },
   {
     "name": "U3dViewCO_Content",
     "kind": "type",
-    "declaration": "src/view/U3dView.d.ts"
+    "declaration": "src/view/U3dView.d.ts",
+    "spec": "src/view/U3dView.spec.md"
   },
   {
     "name": "U3dViewLight",
@@ -7105,7 +7546,8 @@
   {
     "name": "U3dViewRenderTarget",
     "kind": "type",
-    "declaration": "src/view/U3dView.d.ts"
+    "declaration": "src/view/U3dView.d.ts",
+    "spec": "src/view/U3dView.spec.md"
   },
   {
     "name": "U3dWFSModelLayerCO",
@@ -7489,6 +7931,34 @@
     "spec": "src/analy/UAnalyCustomLand.spec.md"
   },
   {
+    "name": "UAnalyCustomLandBrushInput",
+    "kind": "type",
+    "declaration": "src/analy/UAnalyCustomLand.d.ts",
+    "source": "src/analy/UAnalyCustomLand.js",
+    "spec": "src/analy/UAnalyCustomLand.spec.md"
+  },
+  {
+    "name": "UAnalyCustomLandBrushInputOptions",
+    "kind": "type",
+    "declaration": "src/analy/UAnalyCustomLand.d.ts",
+    "source": "src/analy/UAnalyCustomLand.js",
+    "spec": "src/analy/UAnalyCustomLand.spec.md"
+  },
+  {
+    "name": "UAnalyCustomLandBrushSettings",
+    "kind": "type",
+    "declaration": "src/analy/UAnalyCustomLand.d.ts",
+    "source": "src/analy/UAnalyCustomLand.js",
+    "spec": "src/analy/UAnalyCustomLand.spec.md"
+  },
+  {
+    "name": "UAnalyCustomLandBrushStroke",
+    "kind": "type",
+    "declaration": "src/analy/UAnalyCustomLand.d.ts",
+    "source": "src/analy/UAnalyCustomLand.js",
+    "spec": "src/analy/UAnalyCustomLand.spec.md"
+  },
+  {
     "name": "UAnalyCustomLandCO",
     "kind": "type",
     "declaration": "src/analy/UAnalyCustomLand.d.ts",
@@ -7497,6 +7967,34 @@
   },
   {
     "name": "UAnalyCustomLandCO_Content",
+    "kind": "type",
+    "declaration": "src/analy/UAnalyCustomLand.d.ts",
+    "source": "src/analy/UAnalyCustomLand.js",
+    "spec": "src/analy/UAnalyCustomLand.spec.md"
+  },
+  {
+    "name": "UAnalyCustomLandDynamicEditInput",
+    "kind": "type",
+    "declaration": "src/analy/UAnalyCustomLand.d.ts",
+    "source": "src/analy/UAnalyCustomLand.js",
+    "spec": "src/analy/UAnalyCustomLand.spec.md"
+  },
+  {
+    "name": "UAnalyCustomLandDynamicEditInputOptions",
+    "kind": "type",
+    "declaration": "src/analy/UAnalyCustomLand.d.ts",
+    "source": "src/analy/UAnalyCustomLand.js",
+    "spec": "src/analy/UAnalyCustomLand.spec.md"
+  },
+  {
+    "name": "UAnalyCustomLandDynamicEditSettings",
+    "kind": "type",
+    "declaration": "src/analy/UAnalyCustomLand.d.ts",
+    "source": "src/analy/UAnalyCustomLand.js",
+    "spec": "src/analy/UAnalyCustomLand.spec.md"
+  },
+  {
+    "name": "UAnalyCustomLandDynamicEditStroke",
     "kind": "type",
     "declaration": "src/analy/UAnalyCustomLand.d.ts",
     "source": "src/analy/UAnalyCustomLand.js",
@@ -7993,7 +8491,21 @@
     "spec": "src/analy/UAnalyPhysicalFlow.spec.md"
   },
   {
+    "name": "UAnalyPhysicalFlowBatch",
+    "kind": "type",
+    "declaration": "src/analy/UAnalyPhysicalFlow.d.ts",
+    "source": "src/analy/UAnalyPhysicalFlow.js",
+    "spec": "src/analy/UAnalyPhysicalFlow.spec.md"
+  },
+  {
     "name": "UAnalyPhysicalFlowCO",
+    "kind": "type",
+    "declaration": "src/analy/UAnalyPhysicalFlow.d.ts",
+    "source": "src/analy/UAnalyPhysicalFlow.js",
+    "spec": "src/analy/UAnalyPhysicalFlow.spec.md"
+  },
+  {
+    "name": "UAnalyPhysicalFlowDisplay",
     "kind": "type",
     "declaration": "src/analy/UAnalyPhysicalFlow.d.ts",
     "source": "src/analy/UAnalyPhysicalFlow.js",
@@ -8049,7 +8561,28 @@
     "spec": "src/analy/UAnalyPhysicalFlow.spec.md"
   },
   {
+    "name": "UAnalyPhysicalFlowInitSlot",
+    "kind": "type",
+    "declaration": "src/analy/UAnalyPhysicalFlow.d.ts",
+    "source": "src/analy/UAnalyPhysicalFlow.js",
+    "spec": "src/analy/UAnalyPhysicalFlow.spec.md"
+  },
+  {
+    "name": "UAnalyPhysicalFlowInstance",
+    "kind": "type",
+    "declaration": "src/analy/UAnalyPhysicalFlow.d.ts",
+    "source": "src/analy/UAnalyPhysicalFlow.js",
+    "spec": "src/analy/UAnalyPhysicalFlow.spec.md"
+  },
+  {
     "name": "UAnalyPhysicalFlowOptions",
+    "kind": "type",
+    "declaration": "src/analy/UAnalyPhysicalFlow.d.ts",
+    "source": "src/analy/UAnalyPhysicalFlow.js",
+    "spec": "src/analy/UAnalyPhysicalFlow.spec.md"
+  },
+  {
+    "name": "UAnalyPhysicalFlowPositionHistory",
     "kind": "type",
     "declaration": "src/analy/UAnalyPhysicalFlow.d.ts",
     "source": "src/analy/UAnalyPhysicalFlow.js",
@@ -8119,6 +8652,13 @@
     "spec": "src/analy/UAnalyRoad.spec.md"
   },
   {
+    "name": "UAnalyRoadConnection",
+    "kind": "type",
+    "declaration": "src/analy/UAnalyRoad.d.ts",
+    "source": "src/analy/UAnalyRoad.js",
+    "spec": "src/analy/UAnalyRoad.spec.md"
+  },
+  {
     "name": "UAnalyRoadData",
     "kind": "type",
     "declaration": "src/analy/UAnalyRoad.d.ts",
@@ -8140,6 +8680,13 @@
     "spec": "src/analy/UAnalyRoad.spec.md"
   },
   {
+    "name": "UAnalyRoadInfo",
+    "kind": "type",
+    "declaration": "src/analy/UAnalyRoad.d.ts",
+    "source": "src/analy/UAnalyRoad.js",
+    "spec": "src/analy/UAnalyRoad.spec.md"
+  },
+  {
     "name": "UAnalyRoadIntersection",
     "kind": "type",
     "declaration": "src/analy/UAnalyRoad.d.ts",
@@ -8148,6 +8695,20 @@
   },
   {
     "name": "UAnalyRoadIntersectionContext",
+    "kind": "type",
+    "declaration": "src/analy/UAnalyRoad.d.ts",
+    "source": "src/analy/UAnalyRoad.js",
+    "spec": "src/analy/UAnalyRoad.spec.md"
+  },
+  {
+    "name": "UAnalyRoadJoinEnd",
+    "kind": "type",
+    "declaration": "src/analy/UAnalyRoad.d.ts",
+    "source": "src/analy/UAnalyRoad.js",
+    "spec": "src/analy/UAnalyRoad.spec.md"
+  },
+  {
+    "name": "UAnalyRoadNetwork",
     "kind": "type",
     "declaration": "src/analy/UAnalyRoad.d.ts",
     "source": "src/analy/UAnalyRoad.js",
@@ -8296,17 +8857,51 @@
   {
     "name": "UAnalySun",
     "kind": "value",
-    "declaration": "src/analy/UAnalySun.d.ts"
+    "declaration": "src/analy/UAnalySun.d.ts",
+    "source": "src/analy/UAnalySun.js",
+    "spec": "src/analy/UAnalySun.spec.md"
   },
   {
     "name": "UAnalySunCO",
     "kind": "type",
-    "declaration": "src/analy/UAnalySun.d.ts"
+    "declaration": "src/analy/UAnalySun.d.ts",
+    "source": "src/analy/UAnalySun.js",
+    "spec": "src/analy/UAnalySun.spec.md"
   },
   {
     "name": "UAnalySunCO_Content",
     "kind": "type",
-    "declaration": "src/analy/UAnalySun.d.ts"
+    "declaration": "src/analy/UAnalySun.d.ts",
+    "source": "src/analy/UAnalySun.js",
+    "spec": "src/analy/UAnalySun.spec.md"
+  },
+  {
+    "name": "UAnalySunSpatialBucket",
+    "kind": "type",
+    "declaration": "src/analy/UAnalySun.d.ts",
+    "source": "src/analy/UAnalySun.js",
+    "spec": "src/analy/UAnalySun.spec.md"
+  },
+  {
+    "name": "UAnalySunSpatialCache",
+    "kind": "type",
+    "declaration": "src/analy/UAnalySun.d.ts",
+    "source": "src/analy/UAnalySun.js",
+    "spec": "src/analy/UAnalySun.spec.md"
+  },
+  {
+    "name": "UAnalySunSpatialIndex",
+    "kind": "type",
+    "declaration": "src/analy/UAnalySun.d.ts",
+    "source": "src/analy/UAnalySun.js",
+    "spec": "src/analy/UAnalySun.spec.md"
+  },
+  {
+    "name": "UAnalySunSpatialUniforms",
+    "kind": "type",
+    "declaration": "src/analy/UAnalySun.d.ts",
+    "source": "src/analy/UAnalySun.js",
+    "spec": "src/analy/UAnalySun.spec.md"
   },
   {
     "name": "UAnalySurfaceVolume",
@@ -8441,6 +9036,36 @@
     "spec": "src/core/UCache.spec.md"
   },
   {
+    "name": "UCacheBounds",
+    "kind": "type",
+    "declaration": "src/core/UCache.d.ts",
+    "spec": "src/core/UCache.spec.md"
+  },
+  {
+    "name": "UCacheBoundsReader",
+    "kind": "type",
+    "declaration": "src/core/UCache.d.ts",
+    "spec": "src/core/UCache.spec.md"
+  },
+  {
+    "name": "UCacheCO",
+    "kind": "type",
+    "declaration": "src/core/UCache.d.ts",
+    "spec": "src/core/UCache.spec.md"
+  },
+  {
+    "name": "UCacheSpatialEntry",
+    "kind": "type",
+    "declaration": "src/core/UCache.d.ts",
+    "spec": "src/core/UCache.spec.md"
+  },
+  {
+    "name": "UCacheSpatialIndexOptions",
+    "kind": "type",
+    "declaration": "src/core/UCache.d.ts",
+    "spec": "src/core/UCache.spec.md"
+  },
+  {
     "name": "UCamera",
     "kind": "type",
     "declaration": "src/core/UCamera.d.ts"
@@ -8469,6 +9094,146 @@
     "name": "UCameraStateJSON",
     "kind": "type",
     "declaration": "src/core/UCameraState.d.ts"
+  },
+  {
+    "name": "UCameraTrackModeApp",
+    "kind": "type",
+    "declaration": "src/app/UCameraTrackMode.d.ts",
+    "source": "src/app/UCameraTrackMode.js",
+    "spec": "src/app/UCameraTrackMode.spec.md"
+  },
+  {
+    "name": "UCameraTrackModeCamera",
+    "kind": "type",
+    "declaration": "src/app/UCameraTrackMode.d.ts",
+    "source": "src/app/UCameraTrackMode.js",
+    "spec": "src/app/UCameraTrackMode.spec.md"
+  },
+  {
+    "name": "UCameraTrackModeControl",
+    "kind": "type",
+    "declaration": "src/app/UCameraTrackMode.d.ts",
+    "source": "src/app/UCameraTrackMode.js",
+    "spec": "src/app/UCameraTrackMode.spec.md"
+  },
+  {
+    "name": "UCameraTrackModeEditGesture",
+    "kind": "type",
+    "declaration": "src/app/UCameraTrackMode.d.ts",
+    "source": "src/app/UCameraTrackMode.js",
+    "spec": "src/app/UCameraTrackMode.spec.md"
+  },
+  {
+    "name": "UCameraTrackModeGesture",
+    "kind": "type",
+    "declaration": "src/app/UCameraTrackMode.d.ts",
+    "source": "src/app/UCameraTrackMode.js",
+    "spec": "src/app/UCameraTrackMode.spec.md"
+  },
+  {
+    "name": "UCameraTrackModeGizmo",
+    "kind": "type",
+    "declaration": "src/app/UCameraTrackMode.d.ts",
+    "source": "src/app/UCameraTrackMode.js",
+    "spec": "src/app/UCameraTrackMode.spec.md"
+  },
+  {
+    "name": "UCameraTrackModeInsertionGesture",
+    "kind": "type",
+    "declaration": "src/app/UCameraTrackMode.d.ts",
+    "source": "src/app/UCameraTrackMode.js",
+    "spec": "src/app/UCameraTrackMode.spec.md"
+  },
+  {
+    "name": "UCameraTrackModeListener",
+    "kind": "type",
+    "declaration": "src/app/UCameraTrackMode.d.ts",
+    "source": "src/app/UCameraTrackMode.js",
+    "spec": "src/app/UCameraTrackMode.spec.md"
+  },
+  {
+    "name": "UCameraTrackModeMotionKnot",
+    "kind": "type",
+    "declaration": "src/app/UCameraTrackMode.d.ts",
+    "source": "src/app/UCameraTrackMode.js",
+    "spec": "src/app/UCameraTrackMode.spec.md"
+  },
+  {
+    "name": "UCameraTrackModeMotionPhase",
+    "kind": "type",
+    "declaration": "src/app/UCameraTrackMode.d.ts",
+    "source": "src/app/UCameraTrackMode.js",
+    "spec": "src/app/UCameraTrackMode.spec.md"
+  },
+  {
+    "name": "UCameraTrackModeMotionProfile",
+    "kind": "type",
+    "declaration": "src/app/UCameraTrackMode.d.ts",
+    "source": "src/app/UCameraTrackMode.js",
+    "spec": "src/app/UCameraTrackMode.spec.md"
+  },
+  {
+    "name": "UCameraTrackModeMotionSample",
+    "kind": "type",
+    "declaration": "src/app/UCameraTrackMode.d.ts",
+    "source": "src/app/UCameraTrackMode.js",
+    "spec": "src/app/UCameraTrackMode.spec.md"
+  },
+  {
+    "name": "UCameraTrackModePath",
+    "kind": "type",
+    "declaration": "src/app/UCameraTrackMode.d.ts",
+    "source": "src/app/UCameraTrackMode.js",
+    "spec": "src/app/UCameraTrackMode.spec.md"
+  },
+  {
+    "name": "UCameraTrackModePointMesh",
+    "kind": "type",
+    "declaration": "src/app/UCameraTrackMode.d.ts",
+    "source": "src/app/UCameraTrackMode.js",
+    "spec": "src/app/UCameraTrackMode.spec.md"
+  },
+  {
+    "name": "UCameraTrackModePreview",
+    "kind": "type",
+    "declaration": "src/app/UCameraTrackMode.d.ts",
+    "source": "src/app/UCameraTrackMode.js",
+    "spec": "src/app/UCameraTrackMode.spec.md"
+  },
+  {
+    "name": "UCameraTrackModeReadyResources",
+    "kind": "type",
+    "declaration": "src/app/UCameraTrackMode.d.ts",
+    "source": "src/app/UCameraTrackMode.js",
+    "spec": "src/app/UCameraTrackMode.spec.md"
+  },
+  {
+    "name": "UCameraTrackModeTrackImport",
+    "kind": "type",
+    "declaration": "src/app/UCameraTrackMode.d.ts",
+    "source": "src/app/UCameraTrackMode.js",
+    "spec": "src/app/UCameraTrackMode.spec.md"
+  },
+  {
+    "name": "UCameraTrackModeViewCallbacks",
+    "kind": "type",
+    "declaration": "src/app/UCameraTrackMode.d.ts",
+    "source": "src/app/UCameraTrackMode.js",
+    "spec": "src/app/UCameraTrackMode.spec.md"
+  },
+  {
+    "name": "UCameraTrackModeViewHandle",
+    "kind": "type",
+    "declaration": "src/app/UCameraTrackMode.d.ts",
+    "source": "src/app/UCameraTrackMode.js",
+    "spec": "src/app/UCameraTrackMode.spec.md"
+  },
+  {
+    "name": "UCameraTrackModeViewState",
+    "kind": "type",
+    "declaration": "src/app/UCameraTrackMode.d.ts",
+    "source": "src/app/UCameraTrackMode.js",
+    "spec": "src/app/UCameraTrackMode.spec.md"
   },
   {
     "name": "UCanvasTexture",
@@ -8902,6 +9667,223 @@
     "spec": "src/3dLayer/U3dShaderMeasureLayer.spec.md"
   },
   {
+    "name": "UFileImportAdapterBase",
+    "kind": "type",
+    "declaration": "src/core/loader/UFileImporter.d.ts",
+    "source": "src/core/loader/UFileImporter.js",
+    "spec": "src/core/loader/UFileImporter.spec.md"
+  },
+  {
+    "name": "UFileImportAdapterLayer",
+    "kind": "type",
+    "declaration": "src/core/loader/UFileImporter.d.ts",
+    "source": "src/core/loader/UFileImporter.js",
+    "spec": "src/core/loader/UFileImporter.spec.md"
+  },
+  {
+    "name": "UFileImportAnalysis",
+    "kind": "type",
+    "declaration": "src/core/loader/UFileImporter.d.ts",
+    "source": "src/core/loader/UFileImporter.js",
+    "spec": "src/core/loader/UFileImporter.spec.md"
+  },
+  {
+    "name": "UFileImportAnalysisItem",
+    "kind": "type",
+    "declaration": "src/core/loader/UFileImporter.d.ts",
+    "source": "src/core/loader/UFileImporter.js",
+    "spec": "src/core/loader/UFileImporter.spec.md"
+  },
+  {
+    "name": "UFileImportAnalysisOptions",
+    "kind": "type",
+    "declaration": "src/core/loader/UFileImporter.d.ts",
+    "source": "src/core/loader/UFileImporter.js",
+    "spec": "src/core/loader/UFileImporter.spec.md"
+  },
+  {
+    "name": "UFileImportBounds",
+    "kind": "type",
+    "declaration": "src/core/loader/UFileImporter.d.ts",
+    "source": "src/core/loader/UFileImporter.js",
+    "spec": "src/core/loader/UFileImporter.spec.md"
+  },
+  {
+    "name": "UFileImportCandidate",
+    "kind": "type",
+    "declaration": "src/core/loader/UFileImporter.d.ts",
+    "source": "src/core/loader/UFileImporter.js",
+    "spec": "src/core/loader/UFileImporter.spec.md"
+  },
+  {
+    "name": "UFileImportCollectedDirectories",
+    "kind": "type",
+    "declaration": "src/core/loader/UFileImporter.d.ts",
+    "source": "src/core/loader/UFileImporter.js",
+    "spec": "src/core/loader/UFileImporter.spec.md"
+  },
+  {
+    "name": "UFileImportCollectedFiles",
+    "kind": "type",
+    "declaration": "src/core/loader/UFileImporter.d.ts",
+    "source": "src/core/loader/UFileImporter.js",
+    "spec": "src/core/loader/UFileImporter.spec.md"
+  },
+  {
+    "name": "UFileImportDefinition",
+    "kind": "type",
+    "declaration": "src/core/loader/UFileImporter.d.ts",
+    "source": "src/core/loader/UFileImporter.js",
+    "spec": "src/core/loader/UFileImporter.spec.md"
+  },
+  {
+    "name": "UFileImportDirectory",
+    "kind": "type",
+    "declaration": "src/core/loader/UFileImporter.d.ts",
+    "source": "src/core/loader/UFileImporter.js",
+    "spec": "src/core/loader/UFileImporter.spec.md"
+  },
+  {
+    "name": "UFileImportDisplay",
+    "kind": "type",
+    "declaration": "src/core/loader/UFileImporter.d.ts",
+    "source": "src/core/loader/UFileImporter.js",
+    "spec": "src/core/loader/UFileImporter.spec.md"
+  },
+  {
+    "name": "UFileImportDisplayState",
+    "kind": "type",
+    "declaration": "src/core/loader/UFileImporter.d.ts",
+    "source": "src/core/loader/UFileImporter.js",
+    "spec": "src/core/loader/UFileImporter.spec.md"
+  },
+  {
+    "name": "UFileImporter",
+    "kind": "value",
+    "declaration": "src/core/loader/UFileImporter.d.ts",
+    "source": "src/core/loader/UFileImporter.js",
+    "spec": "src/core/loader/UFileImporter.spec.md"
+  },
+  {
+    "name": "UFileImportFile",
+    "kind": "type",
+    "declaration": "src/core/loader/UFileImporter.d.ts",
+    "source": "src/core/loader/UFileImporter.js",
+    "spec": "src/core/loader/UFileImporter.spec.md"
+  },
+  {
+    "name": "UFileImportInput",
+    "kind": "type",
+    "declaration": "src/core/loader/UFileImporter.d.ts",
+    "source": "src/core/loader/UFileImporter.js",
+    "spec": "src/core/loader/UFileImporter.spec.md"
+  },
+  {
+    "name": "UFileImportInputRules",
+    "kind": "type",
+    "declaration": "src/core/loader/UFileImporter.d.ts",
+    "source": "src/core/loader/UFileImporter.js",
+    "spec": "src/core/loader/UFileImporter.spec.md"
+  },
+  {
+    "name": "UFileImportLayer",
+    "kind": "type",
+    "declaration": "src/core/loader/UFileImporter.d.ts",
+    "source": "src/core/loader/UFileImporter.js",
+    "spec": "src/core/loader/UFileImporter.spec.md"
+  },
+  {
+    "name": "UFileImportLayerAdapters",
+    "kind": "type",
+    "declaration": "src/core/loader/UFileImporter.d.ts",
+    "source": "src/core/loader/UFileImporter.js",
+    "spec": "src/core/loader/UFileImporter.spec.md"
+  },
+  {
+    "name": "UFileImportLayerConstructor",
+    "kind": "type",
+    "declaration": "src/core/loader/UFileImporter.d.ts",
+    "source": "src/core/loader/UFileImporter.js",
+    "spec": "src/core/loader/UFileImporter.spec.md"
+  },
+  {
+    "name": "UFileImportLayerFactory",
+    "kind": "type",
+    "declaration": "src/core/loader/UFileImporter.d.ts",
+    "source": "src/core/loader/UFileImporter.js",
+    "spec": "src/core/loader/UFileImporter.spec.md"
+  },
+  {
+    "name": "UFileImportLayerInfo",
+    "kind": "type",
+    "declaration": "src/core/loader/UFileImporter.d.ts",
+    "source": "src/core/loader/UFileImporter.js",
+    "spec": "src/core/loader/UFileImporter.spec.md"
+  },
+  {
+    "name": "UFileImportPlacement",
+    "kind": "type",
+    "declaration": "src/core/loader/UFileImporter.d.ts",
+    "source": "src/core/loader/UFileImporter.js",
+    "spec": "src/core/loader/UFileImporter.spec.md"
+  },
+  {
+    "name": "UFileImportRuleItem",
+    "kind": "type",
+    "declaration": "src/core/loader/UFileImporter.d.ts",
+    "source": "src/core/loader/UFileImporter.js",
+    "spec": "src/core/loader/UFileImporter.spec.md"
+  },
+  {
+    "name": "UFileImportRuntimeConstructor",
+    "kind": "type",
+    "declaration": "src/core/loader/UFileImporter.d.ts",
+    "source": "src/core/loader/UFileImporter.js",
+    "spec": "src/core/loader/UFileImporter.spec.md"
+  },
+  {
+    "name": "UFileImportSourceType",
+    "kind": "type",
+    "declaration": "src/core/loader/UFileImporter.d.ts",
+    "source": "src/core/loader/UFileImporter.js",
+    "spec": "src/core/loader/UFileImporter.spec.md"
+  },
+  {
+    "name": "UFileImportTilesAdapterLayer",
+    "kind": "type",
+    "declaration": "src/core/loader/UFileImporter.d.ts",
+    "source": "src/core/loader/UFileImporter.js",
+    "spec": "src/core/loader/UFileImporter.spec.md"
+  },
+  {
+    "name": "UFileImportTilesConstructor",
+    "kind": "type",
+    "declaration": "src/core/loader/UFileImporter.d.ts",
+    "source": "src/core/loader/UFileImporter.js",
+    "spec": "src/core/loader/UFileImporter.spec.md"
+  },
+  {
+    "name": "UFileImportTMSAdapterLayer",
+    "kind": "type",
+    "declaration": "src/core/loader/UFileImporter.d.ts",
+    "source": "src/core/loader/UFileImporter.js",
+    "spec": "src/core/loader/UFileImporter.spec.md"
+  },
+  {
+    "name": "UFileImportTMSConstructor",
+    "kind": "type",
+    "declaration": "src/core/loader/UFileImporter.d.ts",
+    "source": "src/core/loader/UFileImporter.js",
+    "spec": "src/core/loader/UFileImporter.spec.md"
+  },
+  {
+    "name": "UFileImportTMSStatics",
+    "kind": "type",
+    "declaration": "src/core/loader/UFileImporter.d.ts",
+    "source": "src/core/loader/UFileImporter.js",
+    "spec": "src/core/loader/UFileImporter.spec.md"
+  },
+  {
     "name": "UFileLoader",
     "kind": "value",
     "declaration": "src/core/loader/UFileLoader.d.ts",
@@ -9170,12 +10152,6 @@
     "spec": "src/helpers/UFrustumTerrainProjectionHelper.spec.md"
   },
   {
-    "name": "UGeometryOutlineLine",
-    "kind": "type",
-    "declaration": "src/geometry/U3dGeometry.d.ts",
-    "spec": "src/geometry/U3dGeometry.spec.md"
-  },
-  {
     "name": "UGeometryOutlineMaterial",
     "kind": "type",
     "declaration": "src/geometry/U3dGeometry.d.ts",
@@ -9406,6 +10382,13 @@
     "spec": "src/app/UDevToolView.spec.md"
   },
   {
+    "name": "UHeightCommittedCompilation",
+    "kind": "type",
+    "declaration": "src/core/height/UTerrainEditor.d.ts",
+    "source": "src/core/height/UTerrainEditor.js",
+    "spec": "src/core/height/UTerrainEditor.spec.md"
+  },
+  {
     "name": "UHeightEditOrder",
     "kind": "type",
     "declaration": "src/core/height/UHeightEditOrderManager.d.ts",
@@ -9463,6 +10446,209 @@
     "spec": "src/core/height/UHeightReapplyBatchExecutor.spec.md"
   },
   {
+    "name": "UHeightSmoothPreviewCache",
+    "kind": "type",
+    "declaration": "src/core/height/UTerrainEditor.d.ts",
+    "source": "src/core/height/UTerrainEditor.js",
+    "spec": "src/core/height/UTerrainEditor.spec.md"
+  },
+  {
+    "name": "UHeightSmoothPreviewPage",
+    "kind": "type",
+    "declaration": "src/core/height/UTerrainEditor.d.ts",
+    "source": "src/core/height/UTerrainEditor.js",
+    "spec": "src/core/height/UTerrainEditor.spec.md"
+  },
+  {
+    "name": "UHeightSurfaceBaseSampler",
+    "kind": "type",
+    "declaration": "src/core/height/UTerrainEditor.d.ts",
+    "source": "src/core/height/UTerrainEditor.js",
+    "spec": "src/core/height/UTerrainEditor.spec.md"
+  },
+  {
+    "name": "UHeightSurfaceBrushCircle",
+    "kind": "type",
+    "declaration": "src/core/height/UTerrainEditor.d.ts",
+    "source": "src/core/height/UTerrainEditor.js",
+    "spec": "src/core/height/UTerrainEditor.spec.md"
+  },
+  {
+    "name": "UHeightSurfaceBrushCompilation",
+    "kind": "type",
+    "declaration": "src/core/height/UTerrainEditor.d.ts",
+    "source": "src/core/height/UTerrainEditor.js",
+    "spec": "src/core/height/UTerrainEditor.spec.md"
+  },
+  {
+    "name": "UHeightSurfaceBrushDistance",
+    "kind": "type",
+    "declaration": "src/core/height/UTerrainEditor.d.ts",
+    "source": "src/core/height/UTerrainEditor.js",
+    "spec": "src/core/height/UTerrainEditor.spec.md"
+  },
+  {
+    "name": "UHeightSurfaceCacheEntry",
+    "kind": "type",
+    "declaration": "src/core/height/UTerrainEditor.d.ts",
+    "source": "src/core/height/UTerrainEditor.js",
+    "spec": "src/core/height/UTerrainEditor.spec.md"
+  },
+  {
+    "name": "UHeightSurfaceCompilation",
+    "kind": "type",
+    "declaration": "src/core/height/UTerrainEditor.d.ts",
+    "source": "src/core/height/UTerrainEditor.js",
+    "spec": "src/core/height/UTerrainEditor.spec.md"
+  },
+  {
+    "name": "UHeightSurfaceCorner",
+    "kind": "type",
+    "declaration": "src/core/height/UTerrainEditor.d.ts",
+    "source": "src/core/height/UTerrainEditor.js",
+    "spec": "src/core/height/UTerrainEditor.spec.md"
+  },
+  {
+    "name": "UHeightSurfaceDirtyBounds",
+    "kind": "type",
+    "declaration": "src/core/height/UTerrainEditor.d.ts",
+    "source": "src/core/height/UTerrainEditor.js",
+    "spec": "src/core/height/UTerrainEditor.spec.md"
+  },
+  {
+    "name": "UHeightSurfaceIndexedStage",
+    "kind": "type",
+    "declaration": "src/core/height/UTerrainEditor.d.ts",
+    "source": "src/core/height/UTerrainEditor.js",
+    "spec": "src/core/height/UTerrainEditor.spec.md"
+  },
+  {
+    "name": "UHeightSurfaceJob",
+    "kind": "type",
+    "declaration": "src/core/height/UTerrainEditor.d.ts",
+    "source": "src/core/height/UTerrainEditor.js",
+    "spec": "src/core/height/UTerrainEditor.spec.md"
+  },
+  {
+    "name": "UHeightSurfacePlan",
+    "kind": "type",
+    "declaration": "src/core/height/UTerrainEditor.d.ts",
+    "source": "src/core/height/UTerrainEditor.js",
+    "spec": "src/core/height/UTerrainEditor.spec.md"
+  },
+  {
+    "name": "UHeightSurfacePointEntry",
+    "kind": "type",
+    "declaration": "src/core/height/UTerrainEditor.d.ts",
+    "source": "src/core/height/UTerrainEditor.js",
+    "spec": "src/core/height/UTerrainEditor.spec.md"
+  },
+  {
+    "name": "UHeightSurfacePolygonEdge",
+    "kind": "type",
+    "declaration": "src/core/height/UTerrainEditor.d.ts",
+    "source": "src/core/height/UTerrainEditor.js",
+    "spec": "src/core/height/UTerrainEditor.spec.md"
+  },
+  {
+    "name": "UHeightSurfaceSample",
+    "kind": "type",
+    "declaration": "src/core/height/UTerrainEditor.d.ts",
+    "source": "src/core/height/UTerrainEditor.js",
+    "spec": "src/core/height/UTerrainEditor.spec.md"
+  },
+  {
+    "name": "UHeightSurfaceSamples",
+    "kind": "type",
+    "declaration": "src/core/height/UTerrainEditor.d.ts",
+    "source": "src/core/height/UTerrainEditor.js",
+    "spec": "src/core/height/UTerrainEditor.spec.md"
+  },
+  {
+    "name": "UHeightSurfaceSlopeIndex",
+    "kind": "type",
+    "declaration": "src/core/height/UTerrainEditor.d.ts",
+    "source": "src/core/height/UTerrainEditor.js",
+    "spec": "src/core/height/UTerrainEditor.spec.md"
+  },
+  {
+    "name": "UHeightSurfaceSlopeTriangle",
+    "kind": "type",
+    "declaration": "src/core/height/UTerrainEditor.d.ts",
+    "source": "src/core/height/UTerrainEditor.js",
+    "spec": "src/core/height/UTerrainEditor.spec.md"
+  },
+  {
+    "name": "UHeightSurfaceSlopeTriangle_Content",
+    "kind": "type",
+    "declaration": "src/core/height/UTerrainEditor.d.ts",
+    "source": "src/core/height/UTerrainEditor.js",
+    "spec": "src/core/height/UTerrainEditor.spec.md"
+  },
+  {
+    "name": "UHeightSurfaceSpatial",
+    "kind": "type",
+    "declaration": "src/core/height/UTerrainEditor.d.ts",
+    "source": "src/core/height/UTerrainEditor.js",
+    "spec": "src/core/height/UTerrainEditor.spec.md"
+  },
+  {
+    "name": "UHeightSurfaceStage",
+    "kind": "type",
+    "declaration": "src/core/height/UTerrainEditor.d.ts",
+    "source": "src/core/height/UTerrainEditor.js",
+    "spec": "src/core/height/UTerrainEditor.spec.md"
+  },
+  {
+    "name": "UHeightSurfaceStageDelta",
+    "kind": "type",
+    "declaration": "src/core/height/UTerrainEditor.d.ts",
+    "source": "src/core/height/UTerrainEditor.js",
+    "spec": "src/core/height/UTerrainEditor.spec.md"
+  },
+  {
+    "name": "UHeightSurfaceStageGroups",
+    "kind": "type",
+    "declaration": "src/core/height/UTerrainEditor.d.ts",
+    "source": "src/core/height/UTerrainEditor.js",
+    "spec": "src/core/height/UTerrainEditor.spec.md"
+  },
+  {
+    "name": "UHeightSurfaceStageTree",
+    "kind": "type",
+    "declaration": "src/core/height/UTerrainEditor.d.ts",
+    "source": "src/core/height/UTerrainEditor.js",
+    "spec": "src/core/height/UTerrainEditor.spec.md"
+  },
+  {
+    "name": "UHeightSurfaceStep",
+    "kind": "type",
+    "declaration": "src/core/height/UTerrainEditor.d.ts",
+    "source": "src/core/height/UTerrainEditor.js",
+    "spec": "src/core/height/UTerrainEditor.spec.md"
+  },
+  {
+    "name": "UHeightSurfaceTilePolygon",
+    "kind": "type",
+    "declaration": "src/core/height/UTerrainEditor.d.ts",
+    "source": "src/core/height/UTerrainEditor.js",
+    "spec": "src/core/height/UTerrainEditor.spec.md"
+  },
+  {
+    "name": "UHeightSurfaceTileSampling",
+    "kind": "type",
+    "declaration": "src/core/height/UTerrainEditor.d.ts",
+    "source": "src/core/height/UTerrainEditor.js",
+    "spec": "src/core/height/UTerrainEditor.spec.md"
+  },
+  {
+    "name": "UHeightSurfaceTreeNode",
+    "kind": "type",
+    "declaration": "src/core/height/UTerrainEditor.d.ts",
+    "source": "src/core/height/UTerrainEditor.js",
+    "spec": "src/core/height/UTerrainEditor.spec.md"
+  },
+  {
     "name": "UImageWriter",
     "kind": "value",
     "declaration": "src/core/writer/UImageWriter.d.ts"
@@ -9510,7 +10696,9 @@
   {
     "name": "UIntersectOption",
     "kind": "type",
-    "declaration": "src/core/URaycaster.d.ts"
+    "declaration": "src/core/URaycaster.d.ts",
+    "source": "src/core/URaycaster.js",
+    "spec": "src/core/URaycaster.spec.md"
   },
   {
     "name": "ULandNormalDirectionHelper",
@@ -9555,7 +10743,93 @@
   {
     "name": "ULight",
     "kind": "type",
-    "declaration": "src/env/ULight.d.ts"
+    "declaration": "src/env/ULight.d.ts",
+    "source": "src/env/ULight.js",
+    "spec": "src/env/ULight.spec.md"
+  },
+  {
+    "name": "ULightSunBoundsTree",
+    "kind": "type",
+    "declaration": "src/env/ULight.d.ts",
+    "source": "src/env/ULight.js",
+    "spec": "src/env/ULight.spec.md"
+  },
+  {
+    "name": "ULightSunBvhDistanceCache",
+    "kind": "type",
+    "declaration": "src/env/ULight.d.ts",
+    "source": "src/env/ULight.js",
+    "spec": "src/env/ULight.spec.md"
+  },
+  {
+    "name": "ULightSunBvhDistanceQuery",
+    "kind": "type",
+    "declaration": "src/env/ULight.d.ts",
+    "source": "src/env/ULight.js",
+    "spec": "src/env/ULight.spec.md"
+  },
+  {
+    "name": "ULightSunBvhDistanceQuery_Content",
+    "kind": "type",
+    "declaration": "src/env/ULight.d.ts",
+    "source": "src/env/ULight.js",
+    "spec": "src/env/ULight.spec.md"
+  },
+  {
+    "name": "ULightSunEntry",
+    "kind": "type",
+    "declaration": "src/env/ULight.d.ts",
+    "source": "src/env/ULight.js",
+    "spec": "src/env/ULight.spec.md"
+  },
+  {
+    "name": "ULightSunGeometry",
+    "kind": "type",
+    "declaration": "src/env/ULight.d.ts",
+    "source": "src/env/ULight.js",
+    "spec": "src/env/ULight.spec.md"
+  },
+  {
+    "name": "ULightSunNode",
+    "kind": "type",
+    "declaration": "src/env/ULight.d.ts",
+    "source": "src/env/ULight.js",
+    "spec": "src/env/ULight.spec.md"
+  },
+  {
+    "name": "ULightSunResult",
+    "kind": "type",
+    "declaration": "src/env/ULight.d.ts",
+    "source": "src/env/ULight.js",
+    "spec": "src/env/ULight.spec.md"
+  },
+  {
+    "name": "ULightSunSearch",
+    "kind": "type",
+    "declaration": "src/env/ULight.d.ts",
+    "source": "src/env/ULight.js",
+    "spec": "src/env/ULight.spec.md"
+  },
+  {
+    "name": "ULightSunTerrain",
+    "kind": "type",
+    "declaration": "src/env/ULight.d.ts",
+    "source": "src/env/ULight.js",
+    "spec": "src/env/ULight.spec.md"
+  },
+  {
+    "name": "ULightSunTerrainBlock",
+    "kind": "type",
+    "declaration": "src/env/ULight.d.ts",
+    "source": "src/env/ULight.js",
+    "spec": "src/env/ULight.spec.md"
+  },
+  {
+    "name": "ULightSunTerrainMesh",
+    "kind": "type",
+    "declaration": "src/env/ULight.d.ts",
+    "source": "src/env/ULight.js",
+    "spec": "src/env/ULight.spec.md"
   },
   {
     "name": "ULineCoverageState",
@@ -9589,6 +10863,11 @@
     "spec": "src/geometry/material/ULineWorldPositionMaterial.spec.md"
   },
   {
+    "name": "ULocalDirectory",
+    "kind": "type",
+    "declaration": "src/core/loader/ULocalFileResources.d.ts"
+  },
+  {
     "name": "ULocalENUHelper",
     "kind": "value",
     "declaration": "src/helpers/ULocalENUHelper.d.ts",
@@ -9599,6 +10878,11 @@
     "kind": "type",
     "declaration": "src/helpers/ULocalENUHelper.d.ts",
     "spec": "src/helpers/ULocalENUHelper.spec.md"
+  },
+  {
+    "name": "ULocalFileSession",
+    "kind": "type",
+    "declaration": "src/core/loader/ULocalFileResources.d.ts"
   },
   {
     "name": "UMapControlBase",
@@ -9838,13 +11122,6 @@
     "declaration": "src/core/UOrthographicCamera.d.ts"
   },
   {
-    "name": "UOutlineCornerNode",
-    "kind": "type",
-    "declaration": "src/geometry/U3dOutline.d.ts",
-    "source": "src/geometry/U3dOutline.js",
-    "spec": "src/geometry/U3dOutline.spec.md"
-  },
-  {
     "name": "UOutlineFarPointDraw",
     "kind": "type",
     "declaration": "src/postProcess/UOutlinePass.d.ts",
@@ -9917,6 +11194,20 @@
     "kind": "type",
     "declaration": "src/select/U3dObjectBarrier.d.ts",
     "spec": "src/select/U3dObjectBarrier.spec.md"
+  },
+  {
+    "name": "UOutlineTubeCornerGraph",
+    "kind": "type",
+    "declaration": "src/geometry/U3dOutline.d.ts",
+    "source": "src/geometry/U3dOutline.js",
+    "spec": "src/geometry/U3dOutline.spec.md"
+  },
+  {
+    "name": "UOutlineTubeCornerNode",
+    "kind": "type",
+    "declaration": "src/geometry/U3dOutline.d.ts",
+    "source": "src/geometry/U3dOutline.js",
+    "spec": "src/geometry/U3dOutline.spec.md"
   },
   {
     "name": "UParticle",
@@ -10126,12 +11417,23 @@
   {
     "name": "URaycaster",
     "kind": "type",
-    "declaration": "src/core/URaycaster.d.ts"
+    "declaration": "src/core/URaycaster.d.ts",
+    "source": "src/core/URaycaster.js",
+    "spec": "src/core/URaycaster.spec.md"
   },
   {
     "name": "URaycasterCO",
     "kind": "type",
-    "declaration": "src/core/URaycaster.d.ts"
+    "declaration": "src/core/URaycaster.d.ts",
+    "source": "src/core/URaycaster.js",
+    "spec": "src/core/URaycaster.spec.md"
+  },
+  {
+    "name": "URaycasterMeshRangeQuery",
+    "kind": "type",
+    "declaration": "src/core/URaycaster.d.ts",
+    "source": "src/core/URaycaster.js",
+    "spec": "src/core/URaycaster.spec.md"
   },
   {
     "name": "URenderer",
@@ -10372,6 +11674,11 @@
     "spec": "src/geometry/USpeedModelFilter.spec.md"
   },
   {
+    "name": "USpeedModelGridVolume",
+    "kind": "type",
+    "declaration": "src/geometry/USpeedModelVolume.d.ts"
+  },
+  {
     "name": "USphereCollider",
     "kind": "value",
     "declaration": "src/collision/USphereCollider.d.ts",
@@ -10490,6 +11797,69 @@
     "spec": "src/core/height/Skirt1_0/UTerrainBoundaryExecutor.spec.md"
   },
   {
+    "name": "UTerrainBounds",
+    "kind": "type",
+    "declaration": "src/core/height/UTerrainEditor.d.ts",
+    "source": "src/core/height/UTerrainEditor.js",
+    "spec": "src/core/height/UTerrainEditor.spec.md"
+  },
+  {
+    "name": "UTerrainBrushOperation",
+    "kind": "type",
+    "declaration": "src/core/height/UTerrainEditor.d.ts",
+    "source": "src/core/height/UTerrainEditor.js",
+    "spec": "src/core/height/UTerrainEditor.spec.md"
+  },
+  {
+    "name": "UTerrainBrushSample",
+    "kind": "type",
+    "declaration": "src/core/height/UTerrainEditor.d.ts",
+    "source": "src/core/height/UTerrainEditor.js",
+    "spec": "src/core/height/UTerrainEditor.spec.md"
+  },
+  {
+    "name": "UTerrainChange",
+    "kind": "type",
+    "declaration": "src/core/height/UTerrainEditor.d.ts",
+    "source": "src/core/height/UTerrainEditor.js",
+    "spec": "src/core/height/UTerrainEditor.spec.md"
+  },
+  {
+    "name": "UTerrainChangeListener",
+    "kind": "type",
+    "declaration": "src/core/height/UTerrainEditor.d.ts",
+    "source": "src/core/height/UTerrainEditor.js",
+    "spec": "src/core/height/UTerrainEditor.spec.md"
+  },
+  {
+    "name": "UTerrainChangeListenerOptions",
+    "kind": "type",
+    "declaration": "src/core/height/UTerrainEditor.d.ts",
+    "source": "src/core/height/UTerrainEditor.js",
+    "spec": "src/core/height/UTerrainEditor.spec.md"
+  },
+  {
+    "name": "UTerrainChangeRequest",
+    "kind": "type",
+    "declaration": "src/core/height/UTerrainEditor.d.ts",
+    "source": "src/core/height/UTerrainEditor.js",
+    "spec": "src/core/height/UTerrainEditor.spec.md"
+  },
+  {
+    "name": "UTerrainCircleRegion",
+    "kind": "type",
+    "declaration": "src/core/height/UTerrainEditor.d.ts",
+    "source": "src/core/height/UTerrainEditor.js",
+    "spec": "src/core/height/UTerrainEditor.spec.md"
+  },
+  {
+    "name": "UTerrainCommitReceipt",
+    "kind": "type",
+    "declaration": "src/core/height/UTerrainEditor.d.ts",
+    "source": "src/core/height/UTerrainEditor.js",
+    "spec": "src/core/height/UTerrainEditor.spec.md"
+  },
+  {
     "name": "UTerrainDecalCompositeComposer",
     "kind": "type",
     "declaration": "src/manager/terrain/UTerrainDecalCompositeComposer.d.ts",
@@ -10502,10 +11872,122 @@
     "declaration": "src/manager/terrain/UTerrainDecalCompositionOrderRegistry.d.ts"
   },
   {
+    "name": "UTerrainEditCandidate",
+    "kind": "type",
+    "declaration": "src/core/height/UTerrainEditor.d.ts",
+    "source": "src/core/height/UTerrainEditor.js",
+    "spec": "src/core/height/UTerrainEditor.spec.md"
+  },
+  {
+    "name": "UTerrainEditCandidates",
+    "kind": "type",
+    "declaration": "src/core/height/UTerrainEditor.d.ts",
+    "source": "src/core/height/UTerrainEditor.js",
+    "spec": "src/core/height/UTerrainEditor.spec.md"
+  },
+  {
+    "name": "UTerrainEditDefinition",
+    "kind": "type",
+    "declaration": "src/core/height/UTerrainEditor.d.ts",
+    "source": "src/core/height/UTerrainEditor.js",
+    "spec": "src/core/height/UTerrainEditor.spec.md"
+  },
+  {
+    "name": "UTerrainEditor",
+    "kind": "type",
+    "declaration": "src/core/height/UTerrainEditor.d.ts",
+    "source": "src/core/height/UTerrainEditor.js",
+    "spec": "src/core/height/UTerrainEditor.spec.md"
+  },
+  {
+    "name": "UTerrainEditorCO",
+    "kind": "type",
+    "declaration": "src/core/height/UTerrainEditor.d.ts",
+    "source": "src/core/height/UTerrainEditor.js",
+    "spec": "src/core/height/UTerrainEditor.spec.md"
+  },
+  {
+    "name": "UTerrainEditorCO_Content",
+    "kind": "type",
+    "declaration": "src/core/height/UTerrainEditor.d.ts",
+    "source": "src/core/height/UTerrainEditor.js",
+    "spec": "src/core/height/UTerrainEditor.spec.md"
+  },
+  {
+    "name": "UTerrainEditorSession",
+    "kind": "type",
+    "declaration": "src/core/height/UTerrainEditor.d.ts",
+    "source": "src/core/height/UTerrainEditor.js",
+    "spec": "src/core/height/UTerrainEditor.spec.md"
+  },
+  {
+    "name": "UTerrainEditorWaiter",
+    "kind": "type",
+    "declaration": "src/core/height/UTerrainEditor.d.ts",
+    "source": "src/core/height/UTerrainEditor.js",
+    "spec": "src/core/height/UTerrainEditor.spec.md"
+  },
+  {
+    "name": "UTerrainEditRecord",
+    "kind": "type",
+    "declaration": "src/core/height/UTerrainEditor.d.ts",
+    "source": "src/core/height/UTerrainEditor.js",
+    "spec": "src/core/height/UTerrainEditor.spec.md"
+  },
+  {
+    "name": "UTerrainExportState",
+    "kind": "type",
+    "declaration": "src/core/height/UTerrainEditor.d.ts",
+    "source": "src/core/height/UTerrainEditor.js",
+    "spec": "src/core/height/UTerrainEditor.spec.md"
+  },
+  {
     "name": "UTerrainFrameScheduler",
     "kind": "type",
     "declaration": "src/manager/terrain/UTerrainFrameScheduler.d.ts",
     "spec": "src/manager/terrain/UTerrainFrameScheduler.spec.md"
+  },
+  {
+    "name": "UTerrainHeightState",
+    "kind": "type",
+    "declaration": "src/core/height/UTerrainEditor.d.ts",
+    "source": "src/core/height/UTerrainEditor.js",
+    "spec": "src/core/height/UTerrainEditor.spec.md"
+  },
+  {
+    "name": "UTerrainHeightStateOptions",
+    "kind": "type",
+    "declaration": "src/core/height/UTerrainEditor.d.ts",
+    "source": "src/core/height/UTerrainEditor.js",
+    "spec": "src/core/height/UTerrainEditor.spec.md"
+  },
+  {
+    "name": "UTerrainHistoryEntry",
+    "kind": "type",
+    "declaration": "src/core/height/UTerrainEditor.d.ts",
+    "source": "src/core/height/UTerrainEditor.js",
+    "spec": "src/core/height/UTerrainEditor.spec.md"
+  },
+  {
+    "name": "UTerrainHistoryState",
+    "kind": "type",
+    "declaration": "src/core/height/UTerrainEditor.d.ts",
+    "source": "src/core/height/UTerrainEditor.js",
+    "spec": "src/core/height/UTerrainEditor.spec.md"
+  },
+  {
+    "name": "UTerrainJsonValue",
+    "kind": "type",
+    "declaration": "src/core/height/UTerrainEditor.d.ts",
+    "source": "src/core/height/UTerrainEditor.js",
+    "spec": "src/core/height/UTerrainEditor.spec.md"
+  },
+  {
+    "name": "UTerrainLegacySlopeOperation",
+    "kind": "type",
+    "declaration": "src/core/height/UTerrainEditor.d.ts",
+    "source": "src/core/height/UTerrainEditor.js",
+    "spec": "src/core/height/UTerrainEditor.spec.md"
   },
   {
     "name": "UTerrainMaterial",
@@ -10518,6 +12000,25 @@
     "kind": "type",
     "declaration": "src/core/mesh/UTerrainMesh.d.ts",
     "spec": "src/core/mesh/UTerrainMesh.spec.md"
+  },
+  {
+    "name": "UTerrainMetadata",
+    "kind": "type",
+    "declaration": "src/core/height/UTerrainEditor.d.ts",
+    "source": "src/core/height/UTerrainEditor.js",
+    "spec": "src/core/height/UTerrainEditor.spec.md"
+  },
+  {
+    "name": "UTerrainNormalOrigin",
+    "kind": "type",
+    "declaration": "src/core/height/UTerrainNormalUpdater.d.ts",
+    "spec": "src/core/height/UTerrainNormalUpdater.spec.md"
+  },
+  {
+    "name": "UTerrainNormalSource",
+    "kind": "type",
+    "declaration": "src/core/height/UTerrainNormalUpdater.d.ts",
+    "spec": "src/core/height/UTerrainNormalUpdater.spec.md"
   },
   {
     "name": "UTerrainNormalStamp",
@@ -10538,6 +12039,20 @@
     "spec": "src/core/height/UTerrainNormalUpdater.spec.md"
   },
   {
+    "name": "UTerrainOffsetHeightOperation",
+    "kind": "type",
+    "declaration": "src/core/height/UTerrainEditor.d.ts",
+    "source": "src/core/height/UTerrainEditor.js",
+    "spec": "src/core/height/UTerrainEditor.spec.md"
+  },
+  {
+    "name": "UTerrainOperation",
+    "kind": "type",
+    "declaration": "src/core/height/UTerrainEditor.d.ts",
+    "source": "src/core/height/UTerrainEditor.js",
+    "spec": "src/core/height/UTerrainEditor.spec.md"
+  },
+  {
     "name": "UTerrainPayloadBuilder",
     "kind": "type",
     "declaration": "src/manager/terrain/UTerrainPayload.d.ts"
@@ -10551,6 +12066,76 @@
     "name": "UTerrainPayloadCache",
     "kind": "type",
     "declaration": "src/manager/terrain/UTerrainPayload.d.ts"
+  },
+  {
+    "name": "UTerrainPoint",
+    "kind": "type",
+    "declaration": "src/core/height/UTerrainEditor.d.ts",
+    "source": "src/core/height/UTerrainEditor.js",
+    "spec": "src/core/height/UTerrainEditor.spec.md"
+  },
+  {
+    "name": "UTerrainPolygonRegion",
+    "kind": "type",
+    "declaration": "src/core/height/UTerrainEditor.d.ts",
+    "source": "src/core/height/UTerrainEditor.js",
+    "spec": "src/core/height/UTerrainEditor.spec.md"
+  },
+  {
+    "name": "UTerrainPrepareContext",
+    "kind": "type",
+    "declaration": "src/core/height/UTerrainEditor.d.ts",
+    "source": "src/core/height/UTerrainEditor.js",
+    "spec": "src/core/height/UTerrainEditor.spec.md"
+  },
+  {
+    "name": "UTerrainPreparedChange",
+    "kind": "type",
+    "declaration": "src/core/height/UTerrainEditor.d.ts",
+    "source": "src/core/height/UTerrainEditor.js",
+    "spec": "src/core/height/UTerrainEditor.spec.md"
+  },
+  {
+    "name": "UTerrainPreparedData",
+    "kind": "type",
+    "declaration": "src/core/height/UTerrainEditor.d.ts",
+    "source": "src/core/height/UTerrainEditor.js",
+    "spec": "src/core/height/UTerrainEditor.spec.md"
+  },
+  {
+    "name": "UTerrainRectanglesRegion",
+    "kind": "type",
+    "declaration": "src/core/height/UTerrainEditor.d.ts",
+    "source": "src/core/height/UTerrainEditor.js",
+    "spec": "src/core/height/UTerrainEditor.spec.md"
+  },
+  {
+    "name": "UTerrainRegion",
+    "kind": "type",
+    "declaration": "src/core/height/UTerrainEditor.d.ts",
+    "source": "src/core/height/UTerrainEditor.js",
+    "spec": "src/core/height/UTerrainEditor.spec.md"
+  },
+  {
+    "name": "UTerrainReplaySettings",
+    "kind": "type",
+    "declaration": "src/core/height/UTerrainEditor.d.ts",
+    "source": "src/core/height/UTerrainEditor.js",
+    "spec": "src/core/height/UTerrainEditor.spec.md"
+  },
+  {
+    "name": "UTerrainSessionUpdate",
+    "kind": "type",
+    "declaration": "src/core/height/UTerrainEditor.d.ts",
+    "source": "src/core/height/UTerrainEditor.js",
+    "spec": "src/core/height/UTerrainEditor.spec.md"
+  },
+  {
+    "name": "UTerrainSetHeightOperation",
+    "kind": "type",
+    "declaration": "src/core/height/UTerrainEditor.d.ts",
+    "source": "src/core/height/UTerrainEditor.js",
+    "spec": "src/core/height/UTerrainEditor.spec.md"
   },
   {
     "name": "UTerrainShaderPrewarm",
@@ -10569,6 +12154,27 @@
     "kind": "type",
     "declaration": "src/core/height/Skirt1_0/UTerrainBoundaryExecutor.d.ts",
     "spec": "src/core/height/Skirt1_0/UTerrainBoundaryExecutor.spec.md"
+  },
+  {
+    "name": "UTerrainSlopeOperation",
+    "kind": "type",
+    "declaration": "src/core/height/UTerrainEditor.d.ts",
+    "source": "src/core/height/UTerrainEditor.js",
+    "spec": "src/core/height/UTerrainEditor.spec.md"
+  },
+  {
+    "name": "UTerrainSnapshot",
+    "kind": "type",
+    "declaration": "src/core/height/UTerrainEditor.d.ts",
+    "source": "src/core/height/UTerrainEditor.js",
+    "spec": "src/core/height/UTerrainEditor.spec.md"
+  },
+  {
+    "name": "UTerrainSnapshotListener",
+    "kind": "type",
+    "declaration": "src/core/height/UTerrainEditor.d.ts",
+    "source": "src/core/height/UTerrainEditor.js",
+    "spec": "src/core/height/UTerrainEditor.spec.md"
   },
   {
     "name": "UTerrainStamp",
@@ -10841,7 +12447,8 @@
   {
     "name": "ViewAnalyOption",
     "kind": "type",
-    "declaration": "src/view/U3dView.d.ts"
+    "declaration": "src/view/U3dView.d.ts",
+    "spec": "src/view/U3dView.spec.md"
   },
   {
     "name": "ViewBoxTile",
@@ -10872,9 +12479,15 @@
     "spec": "src/3dLayer/U3dModelTilesLayer.spec.md"
   },
   {
+    "name": "ViewState",
+    "kind": "type",
+    "declaration": "src/types/global.d.ts"
+  },
+  {
     "name": "VolumeResult",
     "kind": "type",
     "declaration": "src/analy/CustomLand.d.ts",
+    "source": "src/analy/CustomLand.js",
     "spec": "src/analy/CustomLand.spec.md"
   },
   {

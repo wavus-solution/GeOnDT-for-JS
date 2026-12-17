@@ -4,7 +4,7 @@
 
 ## 1. 개요
 
-바닥과 윗면의 다각형을 연결한 메시를 생성한다. 윗면을 직접 지정하거나 바닥을 중심 기준으로 확대·축소하고 높이를 더해 생성한다. 단면의 XY 삼각분할과 두 단면 사이의 측면 연결을 계산한 뒤 형상과 선택적인 모서리 외곽선을 교체한다.
+바닥과 윗면의 다각형을 연결한 메시를 생성한다. 윗면을 직접 지정하거나 바닥을 중심 기준으로 확대·축소하고 높이를 더해 생성한다. 단면의 XY 삼각분할과 두 단면 사이의 측면 연결을 계산한 뒤 형상과 선택적인 캡슐 튜브 외곽선을 교체한다.
 
 `U3dGeometry`의 좌표·스타일 기능과 `UMesh`의 메시 기능을 결합한다. `home/markdown/polygonLoftGeometry.md`는 사용 설명이며, 클래스의 `__testPolygonLoftGeometry()`는 서로 다른 단면을 연결하는 시각 확인 진입점이다.
 
@@ -54,6 +54,14 @@ Loft_Geom_Slices 타입 정의
     sideEdges: Double_Array<WorldPositionVector3>
         측면 패널 경계 선분이다.
 
+U3dLoftOutlineEdge 타입 정의
+    startIndex, endIndex: number
+        공유 변 양 끝의 본체 position 인덱스이다.
+    normal: Vector3
+        원본 좌표로 계산한 첫 인접면의 단위 법선이다.
+    opposite: WorldPositionVector3
+        첫 인접면에서 공유 변의 반대편에 있는 원본 정점이다.
+
 U3dPolygonLoftGeometryParam_Content 타입 정의
     height, topScale: number
         현재 높이와 배율이다.
@@ -83,7 +91,7 @@ U3dPolygonLoftGeometry extends U3dGeometry 클래스 정의
         형상 생성 시 계산한 월드 좌표 축척의 역수이다.
     _disposed: boolean = false
         자원 해제 재진입을 차단한다.
-    _outline: U3dLine | undefined
+    _outline: UGeometryOutlineMesh | undefined
         현재 생성한 외곽선 객체이다.
     _classtype: string = 'U3dPolygonLoftGeometry'
         형상 이름에 사용하는 클래스 식별자이다.
@@ -139,7 +147,8 @@ U3dPolygonLoftGeometry extends U3dGeometry 클래스 정의
             UBufferGeometry — 빈 형상 생성; 함수: {UBufferGeometry()}
             UMathEngine — 축척; 함수: {getRealScaleAtGoogle}
             __GError__ — 오류 출력; 함수: {__GError__()}
-            U3dGeometry — 바닥 좌표 조회; 속성 읽기: {_vertices}
+            U3dGeometry — 바닥 좌표와 컨트롤러 조회; 속성 읽기: {_vertices, _outlineController}
+            U3dOutline(_outlineController) — 상대 렌더 순서 1의 외곽선 갱신; 함수: {_update()}
             THREE — 원본 좌표의 중심 계산; 생성자: {Box3, Vector3}; 함수: {Box3.setFromPoints, Box3.getCenter}
             UMesh — 메시 위치; 속성 읽기·쓰기: {position}
         동작:
@@ -153,7 +162,7 @@ U3dPolygonLoftGeometry extends U3dGeometry 클래스 정의
             두 단면의 원본 좌표 전체를 포함한 경계 상자의 중심을 계산한다.
             중심을 전달하여 로컬 좌표 버퍼 형상을 생성한다.
             기존 geometry가 있으면 해제한 뒤 새 geometry를 저장하고 position에 원본 좌표의 중심을 복사한다.
-            position.z에 0.1을 더하고 외곽선 생성 전략을 등록한다. outline이 참이면 생성하고 거짓이면 제거하되, 이후 표시 전환에도 같은 전략을 사용한다.
+            position.z에 0.1을 더하고 본체 기준 renderOrderOffset=1로 공통 외곽선 갱신을 요청한다. 컨트롤러는 이 값을 보관하여 이후 표시 전환과 setGeometry에도 적용한다.
 
     override setParam(param: U3dPolygonLoftGeometryCO) -> void
         의존:
@@ -171,7 +180,7 @@ U3dPolygonLoftGeometry extends U3dGeometry 클래스 정의
             topVertices가 존재하면 배열만 복사하며 null이나 undefined로 기존 윗면을 해제하지 않는다.
             공통 정규화 후 부모 setParam에서 outline 상태를 검증하고 저장한다.
             높이·배율·윗면 좌표 값이 실제로 바뀌거나 인자 없는 호출·빈 옵션일 때 형상을 다시 생성한다. 같은 윗면 좌표를 가진 새 배열은 형상 변경으로 보지 않는다.
-            스타일만 바꾸면 기존 형상과 외곽선을 유지한다. outline 상태만 바뀌면 기반 setParam의 공통 갱신 경로가 본체 형상·위치를 유지하고 저장한 전략으로 외곽선만 생성·해제한다.
+            스타일만 바꾸면 기존 형상과 외곽선을 유지한다. outline 상태만 바뀌면 기반 setParam의 공통 갱신 경로가 본체 형상·위치를 유지하고 _createOutline 훅으로 외곽선만 생성하거나 기존 외곽선을 해제한다.
 
     setHeight(height: number) -> void
         동작: height 옵션으로 설정을 갱신한다.
@@ -203,21 +212,18 @@ U3dPolygonLoftGeometry extends U3dGeometry 클래스 정의
                 정점이 3개 미만이면 0을 반환하고 아니면 XY 면적에 #googleScale의 제곱을 곱하여 반환한다.
             지정되지 않았으면 바닥 면적에 #topScale의 제곱을 곱하여 반환한다.
 
-    _updateLoftOutline() -> void
+    override _createOutline(geometry: BufferGeometry) -> UGeometryOutlineMesh | undefined
         의존:
-            U3dLine — 인덱스 선분 생성; 생성자: {U3dLine}
-            U3dGeometry — 현재 형상의 생성 전략 등록과 모서리 추출; 함수: {_replaceOutline(), _createEdgeOutline()}
+            U3dOutline(INTERNAL) — 일반 형상의 모서리 추출과 선별 경계의 실제 튜브 생성; 함수: {createEdgeTubeOutline(), createEdgeTubeOutlineMesh()}
+            THREE — 임시 선분 형상 생성·해제; 생성자: {BufferGeometry, Float32BufferAttribute}; 함수: {BufferGeometry.dispose()}
         동작:
-            갱신 시점의 geometry를 받는 생성 전략과 본체 기준 렌더 순서 차이 1을 _replaceOutline에 전달한다. 기존 외곽선의 해제와 빈 형상 판정은 공통 컨트롤러가 담당한다.
-            UserGeometry와 같은 _createEdgeOutline(geometry, true, 1, U3dLine) 경로로 본체의 모서리를 추출한다. 인접 면의 법선 각도가 1도 이상인 모서리와 열린 경계를 포함하며, 같은 평면의 삼각분할 대각선은 제외한다.
-            추출한 모서리는 공통 _createOutlineSegments에서 공유 정점과 인덱스 쌍으로 변환한다. tension=0인 독립 선분에 lineColor·lineWidth·lineOpacity를 적용하여 본체 투명도와 독립적인 월드 두께 선을 만든다.
-            공통 컨트롤러가 U3dLine의 renderOrder를 본체보다 1 높도록 연결하고 _outline에 저장한 뒤 자식으로 추가한다. 부모 값을 바꿔도 기존 외곽선의 다음 렌더 목록 정렬에 반영된다.
-            모서리 중심에 정렬한 선의 전체 월드 두께를 표시한다. 경계 양쪽의 돌출을 허용하며 별도 실루엣 마스크를 생성하지 않는다.
+            geometry.userData.loftOutlineIndices가 배열이 아니면 직접 교체한 일반 형상으로 취급한다.
+            선별한 인덱스 쌍으로 현재 본체 position에서 끝점 좌표를 읽어 임시 Float32 선분 형상을 생성한다.
+            성공·실패 모두 finally에서 임시 선분 형상을 해제한다. 렌더 순서·등록·자식 연결·교체·해제는 컨트롤러가 담당한다.
     clearOutline() -> void
         의존:
-            U3dLine — 소유 형상·색상 재질·월드 위치 재질 해제; 함수: {dispose}
-            UMesh — 자식 제거; 함수: {remove}
-        동작: _outline 참조를 먼저 비우고 이 객체만 제거·해제한다. 사용자가 추가한 다른 자식 선은 보존한다.
+            U3dOutline(_outlineController) — 소유 외곽선과 자원 해제; 함수: {_dispose()}
+        동작: 공통 컨트롤러에 외곽선 제거·참조 정리·전용 형상과 재질 해제를 위임한다. 사용자가 추가한 다른 자식 선은 보존한다.
     dispose() -> void
         의존:
             THREE — 기반 해제 알림; 함수: {Mesh.prototype.dispose.call()}
@@ -248,7 +254,8 @@ buildPolygonLoftGeometry(slices: Loft_Geom_Slices, center: WorldPositionVector3)
     동작:
         바닥 삼각형은 역순, 윗면 삼각형은 원래 순서로 정점 좌표를 추가한 뒤 측면 삼각형을 추가한다.
         일반 숫자 배열의 각 XYZ에서 center를 먼저 빼서 큰 절대 좌표의 Float32 양자화 손실을 방지한다. 입력 단면의 좌표는 변경하지 않는다.
-        U3dPolygonLoftGeometry 이름의 버퍼에 로컬 좌표의 Float32 position을 설정하고 정점 법선과 로컬 경계 상자·구를 계산해 반환한다.
+        U3dPolygonLoftGeometry 이름의 버퍼에 로컬 좌표의 Float32 position을 설정하고 userData.loftOutlineIndices에 선별한 인덱스 배열을 보관한다.
+        정점 법선과 로컬 경계 상자·구를 계산해 반환한다.
 
 buildPolygonLoftSlices(polygon: Array<WorldPositionVector3>, height: number, topScale: number, topPolygon?: Array<WorldPositionVector3>) -> Loft_Geom_Slices
     의존:
@@ -306,7 +313,7 @@ buildLoftSideBridge(bottomPoints: Array<WorldPositionVector3>, topPoints: Array<
         원점 비용은 0, 나머지는 무한대로 두고 첫 행·열은 한쪽 단면만 진행하는 삼각형 비용을 누적한다.
         각 위치에서 바닥만 한 칸 진행한 비용과 윗면만 한 칸 진행한 비용을 비교한다. 동률이면 바닥 이동을 선택한다.
         양쪽 끝에서 선택 경로를 역추적하여 이동한 경계와 반대 단면 정점으로 삼각형을 추가한다.
-        faces와 path를 정방향으로 뒤집는다. 바닥·윗면을 각각 한 번 진행한 연속 두 삼각형은 사각 패널로 묶고, 그 중간 연결은 내부 대각선으로 제외한다. 그 외에는 삼각 패널로 처리한다.
+        faces와 path를 정방향으로 뒤집는다. 바닥·윗면을 각각 한 번 진행한 연속 두 삼각형은 사각 패널로 묶고, 그 중간 연결은 패널 내부 대각선이므로 sideEdges에서 제외한다. 그 외에는 삼각 패널로 처리한다.
         각 패널 시작점의 바닥·윗면 연결을 sideEdges로 저장하고 최종 누적 비용·faces·path와 함께 반환한다.
 pushBridgeTriangle(faces: Double_Array<WorldPositionVector3>, a: WorldPositionVector3, b: WorldPositionVector3, c: WorldPositionVector3, edgeStart: WorldPositionVector3, edgeEnd: WorldPositionVector3) -> void
     동작:
@@ -328,7 +335,9 @@ toVector3(point: Vector3Like | Vector3) -> Vector3
 단면 계산과 조회는 월드 좌표를 사용하며 삼각분할은 XY 투영을 기준으로 한다.
 렌더 버퍼는 원본 단면 경계 상자의 중심을 뺀 로컬 좌표이며 메시 위치에 그 중심과 Z 보정 0.1을 적용한다.
 측면 계산용 모듈 임시 벡터는 동기 계산에서만 재사용하며 반환 faces에는 벡터 복사본을 저장한다.
-외곽선은 렌더 본체의 geometry에서 EdgesGeometry의 기준각 1도로 추출한다. 별도 단면·측면 경계 조립이나 외곽선 전용 중심 캐시를 사용하지 않는다. 평면 내부 대각선은 제외하지만 비평면 단면·측면의 실제 접힘은 모서리로 표시한다.
+자체 생성한 Loft의 외곽선은 원본 좌표의 평면·접힘으로 선별하며 본체 정점 인덱스만 보관한다. 외곽선 생성 시 현재 본체 position에서 좌표를 읽는다.
+단면 테두리를 유지하고 같은 평면의 내부 삼각분할선은 제외한다. 바닥·윗면 내부와 측면에서는 수치 오차 범위를 넘고 면 사이 각도가 1도 이상인 실제 접힘을 유지한다. 측면 패널의 대각선이라도 실제로 꺾인 변이면 유지한다.
+Loft 경계 정보가 없는 교체 형상은 기존 EdgesGeometry의 1도 추출 규칙을 사용한다. 공통 튜브의 스타일·깊이·등록·해제 처리는 유지한다.
 ```
 
 > 공개 참조용 발췌본입니다. 비공개 구현 설명과 내부 관리 정보는 생략했습니다.

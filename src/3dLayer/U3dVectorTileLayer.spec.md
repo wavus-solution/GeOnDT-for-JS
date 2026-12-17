@@ -114,27 +114,29 @@ U3dVectorTileLayer extends U3dModelTilesLayer 클래스 정의
 
     override update(drawArg: UDrawArg, curTime: number, force: boolean = false) -> undefined
         의존:
-            U3dModelTilesLayer — 갱신·영역·시간·캐시와 세대 상태; 함수: {isStopUpdate(), removeAllTiles(), isStateChange(), updateCancel(), getUpdateId()}; 속성 읽기: {_initializedJson, _box3, _checkTime, _updateCycleTime, _geometricError, _viewSizeOffset, _sphere, _dataCache, _rootTileSet, _activeTileContentRequests}; 속성 쓰기: {_curPostion, _prevPostion}
+            U3dModelTilesLayer — 갱신·표시 범위·시간과 세대 상태; 함수: {isStopUpdate(), _updateTileView(), isStateChange(), updateCancel(), getUpdateId()}; 속성 읽기: {_initializedJson, _box3, _checkTime, _updateCycleTime, _geometricError, _viewSizeOffset, _sphere, _rootTileSet}; 속성 쓰기: {_curPostion, _prevPostion}
             U3dLayer — 초기화와 저장 문맥; 함수: {isInitialized()}; 속성 읽기: {_drawArg, _disposed}
-            UDrawArg — 카메라·영역 조회; 함수: {getCameraPosition(), intersectsBox()}
+            UDrawArg — 앱 갱신 중지와 카메라·영역 조회; 함수: {isStopUpdate(), getCameraPosition(), intersectsBox()}
             UCheckTime — 갱신 주기; 함수: {isUpdate(), updateTime()}
-            LRUCache — 캐시 유무; 함수: {length()}
             defined — 문맥 유무; 함수: {defined()}
         동작:
+            앱 또는 레이어 갱신 중지 중 현재 타일을 유지하고 _prevPostion을 비워 같은 위치의 재개 선택을 허용한다.
             레이어가 해제되었거나 중지·미초기화·JSON 미초기화·저장 drawArg 부재·박스 부재이면 끝낸다.
             갱신 주기가 아니고 force가 false이면 다음 주기 시간을 기록하고 끝낸다.
             geometricError와 저장 viewSizeOffset에 2를 곱한 거리 한도를 만들며 함수형 offset은 호출하지 않는다. [확인 Q-002]
             입력 drawArg에서 카메라를 읽고 저장 drawArg로 박스 교차를 검사한다.
-            카메라가 없거나 박스 밖이거나 구에서의 거리가 한도를 넘으면 _prevPostion을 undefined로 정한다. 캐시 또는 _activeTileContentRequests가 비어 있지 않을 때만 removeAllTiles를 호출하고 주기를 기록한다. 비동기 콜백이 먼저 요청을 정리했어도 같은 위치 복귀 때 재탐색하며, 첫 콘텐츠를 캐시하기 전의 요청도 취소한다.
+            카메라가 없거나 박스 밖이거나 구에서의 거리가 한도를 넘으면 부모의 범위 이탈 처리 후 주기를 기록하고 종료한다. 루트 보관 없이 첫 이탈에서 캐시에 없는 하위 메시도 해제하며, 복귀하면 같은 카메라 위치에서도 다시 선택한다.
             isStateChange가 false이면 주기만 기록한다.
             이전 세대를 취소하고 새 updateId로 루트 타일의 자식 탐색을 시작한 뒤 주기를 기록한다.
 
     override searchTiles(tile: U3DTileset, parent: U3DTileset | string | number | undefined, updateId?: string | number, isFirst: boolean = true, checkContext?: TileCheckContext) -> undefined
         의존:
-            U3dModelTilesLayer — 취소·영역·콘텐츠 요청·해제; 함수: {isCancel(), createViewBox(), checkTile(), setPromise(), disposeTile()}
+            U3dModelTilesLayer — 중지·취소·영역·콘텐츠 요청·해제; 함수: {isStopUpdate(), isCancel(), createViewBox(), checkTile(), setPromise(), disposeTile()}; 속성 쓰기: {_prevPostion}
             U3dLayer — 박스 생성 인수와 레이어 수명 확인; 속성 읽기: {_drawArg, _disposed}
+            UDrawArg — 앱의 갱신 중지 판정; 함수: {isStopUpdate()}
             defined — 박스 유무; 함수: {defined()}
         동작:
+            앱 또는 레이어 중지 중 새 재귀 탐색·요청은 보류한다. 이미 요청한 결과의 표시 완료는 기존 수명 검사에 따라 허용한다.
             parent가 문자열 또는 숫자이면 기존 두 인수 호출로 해석하여 그 값을 updateId로 사용한다. 그 외에는 세 번째 인수 updateId를 사용한다.
             parent 타일, isFirst와 checkContext는 벡터 탐색에 사용하지 않는다.
             취소 세대이거나 레이어·탐색 시작 타일이 해제되었으면 반환하고 자식이 있으면 각 자식의 updateId를 설정한다.
@@ -252,7 +254,6 @@ _parseVCTR(obj: ModelTileParserQueueItem) -> Promise<U3DTileset>
         deferredPromise — 완료 객체; 함수: {deferredPromise()}
         defined — 입력 판정; 함수: {defined()}
         UVctrParser — VCTR 파싱; 생성자: {new UVctrParser()}; 함수: {parse()}
-        U3dMessage — 파싱 실패 정보; 함수: {info()}
         U3dModelTilesLayer — 세대 취소·영역 확인과 파서 참조; 함수: {isCancel(), checkTile()}; 속성 읽기·쓰기: {_parser}
         U3dLayer — 파서에 전달할 그리기 인자; 속성 읽기: {_drawArg}
     동작:
@@ -266,7 +267,7 @@ _parseVCTR(obj: ModelTileParserQueueItem) -> Promise<U3DTileset>
         result.points가 있는 경우 addVCTR 완료 후 boundingVolume이 없으면 계층에 볼륨을 만든다.
         result.points가 있는 경우 addVCTR 완료 후 _calcPosition의 동기 좌표 처리를 실행한 뒤 그 반환 Promise를 기다리지 않고 타일로 resolve한다.
         points가 없으면 타일로 즉시 resolve한다.
-        addVCTR 실패는 타일로 reject하고 파서 실패는 7144604 정보 로그 후 타일로 reject한다.
+        벡터 파서와 포인트 갱신 실패는 원래 사유를 공통 파서 큐에 전달한다. 큐에서 파싱 오류를 한 번 기록하고 호출자에게 타일로 거부한다.
         비동기 대기 중 부모 requestState가 승계되어도 지역 updateId는 바뀌지 않는다. [확인 Q-004]
 
 addVCTR(result: object, tile: VctrTile, updateId: number) -> Promise<void>
@@ -280,12 +281,13 @@ addVCTR(result: object, tile: VctrTile, updateId: number) -> Promise<void>
         result나 tile이 없으면 값 없이 reject한다.
         points가 없으면 값 없이 resolve한다.
         points에 타일 level·geometricError와 레이어 viewRatio를 넣고 update를 호출한다.
-        update 결과가 있으면 취소 여부를 검사하여 취소 시 deleteMesh 후 reject한다.
+        update 결과가 있으면 취소 여부를 검사하여 취소 시 deleteMesh 후 해당 타일로 reject한다.
+        취소되지 않은 결과는 등록 함수로 전달한다.
         취소되지 않은 결과를 등록할 때 userData에는 기존 truthy 참조 또는 새 빈 객체를 대입하고 meshes에는 기존 truthy 배열 또는 새 빈 배열을 대입한다.
         결과에 _tileset·_tileLevel을 연결하고 타일의 meshes 배열에 추가한다.
         이 등록에서 타일 type은 vctr로 설정한다.
         refine이 없는 경우(null 또는 undefined)에만 refine을 REPLACE로 설정한다.
-        update 결과가 없어도 resolve하며 update 실패는 값 없이 reject한다.
+        update 결과가 없어도 resolve하며 update 실패는 원래 사유로 reject한다.
 
 _calcPosition(object: Object3D, tile: VctrTile, info: object) -> Promise<void>
     인터페이스: 레이어를 this로 받아 좌표 참조를 기록하고 조건부 부모 방향 보정을 적용한다.
@@ -306,6 +308,32 @@ _calcPosition(object: Object3D, tile: VctrTile, info: object) -> Promise<void>
         isUseBox이고 기존 boxHelper가 있으면 주석 그룹에 추가한다.
         같은 region·level 조건에서 부모 meshes가 없으면 needPositionUpdate를 true로 설정한다.
         마지막에 값 없이 resolve한 완료 객체를 반환한다.
+
+_createVCTR(tile: VctrTile, object?: Object3D) -> void
+    의존: defined — refine과 등록 객체의 정의 여부를 판정한다; 함수: {defined()}
+    동작:
+        userData와 meshes에 기존의 truthy 참조 또는 새 객체와 배열을 대입한다. 같은 호출에서 tile.type에 vctr를 대입한다.
+        refine이 null 또는 undefined인 경우에만 REPLACE로 설정한다. object가 정의되었으면 소유 타일과 레벨을 _tileset과 _tileLevel에 기록하고 meshes에 추가한다.
+
+_transformPoint(vector3: Vector3) -> Vector3Like
+    의존: Coordinates — 좌표계 변환; 정적 함수: {transformPoint()}
+    동작: EPSG:4978의 지구 중심 좌표를 EPSG:4326 경위도와 높이로 변환하여 반환한다.
+
+_transformPoint3857(vector3: Vector3) -> Vector3Like
+    의존: Coordinates — 좌표계 변환; 정적 함수: {transformPoint()}
+    동작: EPSG:4978 좌표를 EPSG:3857 월드 좌표로 변환하여 반환한다.
+
+isTransform(info: object) -> boolean
+    의존: defined — 현재 타일과 조상 변환의 존재 판정; 함수: {defined()}
+    동작: 현재 타일부터 부모 방향으로 검사하여 정의된 transform을 처음 만나면 true를 반환하고 루트까지 없으면 false를 반환한다.
+
+traverseTransform(parentTile: VctrTile | null | undefined, result: Matrix4) -> Matrix4
+    의존:
+        defined — 부모와 변환 존재 판정; 함수: {defined()}
+        THREE.Matrix4 — 조상 변환을 누적한다; 생성자: {new Matrix4()}; 함수: {fromArray(), multiplyMatrices()}
+    동작:
+        부모가 없으면 전달한 행렬을 그대로 반환한다. 현재 부모에 transform이 있을 때만 그 행렬을 앞에서 곱한 새 행렬로 바꾼다.
+        상위 부모가 있으면 그 부모와 누적 행렬에 같은 절차를 적용한 뒤 결과를 반환한다.
 
 computeTransform(info: object) -> Matrix4
     의존:

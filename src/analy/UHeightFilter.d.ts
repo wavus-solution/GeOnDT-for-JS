@@ -1,6 +1,6 @@
 // 참조용 타입 선언입니다. 실행 시에는 dist/GeOnDT.modules.js에서 import하십시오.
 import * as three from "../../dist/types/three/build/three.module.js";
-import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, ShaderMaterial, Mesh, Quaternion, Frustum, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, Matrix4, EventDispatcher, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
+import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, Mesh, Quaternion, Frustum, EventDispatcher, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, ShaderMaterial, Matrix4, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
 import * as three_examples_jsm_lines_LineSegments2_js from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import { LineSegments2 } from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import GUI from "../../dist/types/three/examples/jsm/libs/lil-gui.module.min.js";
@@ -71,15 +71,17 @@ declare class UHeightFilter extends UEventDispatcher {
      *
      * @ignore
      */ _selector: U3dSelect | undefined;
-    /** @type {import('@union3d/core/mesh/UMesh').UMesh|null}
+    /** @type {import('@union3d/core/mesh/UMesh').UMesh | null | undefined}
      *
      * @ignore
-     */ _mesh: UMesh | null;
+     */ _mesh: UMesh | null | undefined;
     /**
-     * 메쉬가 필터 조건에 맞는지 판별하는 함수
-     * @param {import('@UMesh').UMesh} mesh 판별 대상 메쉬
-     * @param {HeightFilterMatchInfo} info  대상 메시 분석 정보
-     * @return {boolean} 필터 매칭 여부
+     * 메시가 필터 조건에 맞는지 판별하고 결과의 change 이벤트를 전달합니다. <br>
+     * 표시 메시가 없거나 이벤트 처리 중 필터가 삭제되면 false를 반환합니다.
+     *
+     * @param {import('@UMesh').UMesh} mesh 판별 대상 메시
+     * @param {HeightFilterMatchInfo} [info={}] 대상 메시 분석 정보
+     * @returns {boolean} 필터 매칭 여부
      */
     match(mesh: UMesh, info?: HeightFilterMatchInfo): boolean;
     /**
@@ -97,20 +99,24 @@ declare class UHeightFilter extends UEventDispatcher {
      */
     isIncludeLayer(layerName: string | undefined): boolean;
     /**
-     * 제한 높이를 설정하는 함수
-     * @param {number} height 제한 높이
+     * 제한 고도와 필터 메시의 월드 행렬을 즉시 갱신합니다. <br>
+     * 분석 결과를 다시 계산하려면 이어서 find()를 호출하십시오.
+     *
+     * @param {number} height 새 제한 고도(m)
      */
     setHeight(height: number): void;
     /**
      * 필터 메쉬를 반환하는 함수
-     * @return {import('@UMesh').UMesh | null} 필터 메쉬
+     *
+     * @returns {import('@UMesh').UMesh | null | undefined} 필터 메시, 기본 메시 생성 결과가 null이면 null, 초기 생성을 생략했으면 undefined
      */
-    getMesh(): UMesh | null;
+    getMesh(): UMesh | null | undefined;
     /**
      * 필터 메쉬의 색상을 반환하는 함수
-     * @return {import('three').Color|null} 메쉬 색상
+     *
+     * @returns {import('three').Color | null | undefined} 메시 재질의 색상 또는 메시나 재질이 없을 때 undefined
      */
-    getColor(): three.Color | null;
+    getColor(): three.Color | null | undefined;
     /**
      * 필터 메쉬의 색상을 설정하는 함수
      * @param {import('three').ColorRepresentation} color 색상
@@ -118,9 +124,10 @@ declare class UHeightFilter extends UEventDispatcher {
     setColor(color: three.ColorRepresentation): void;
     /**
      * 필터 메쉬의 투명도를 반환하는 함수
-     * @return {number} 투명도
+     *
+     * @returns {number | undefined} 메시 재질의 투명도 또는 메시나 재질이 없을 때 undefined
      */
-    getOpacity(): number;
+    getOpacity(): number | undefined;
     /**
      * 필터 메쉬의 투명도를 설정하는 함수
      * @param {number} opacity 투명도

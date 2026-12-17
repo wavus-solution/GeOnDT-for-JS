@@ -40,7 +40,7 @@ const VALID_MODE = new Set(ALIGN_MODE);
  *
  * @example
  * const analy = app.activeAnalysis('AlignModel');
- * @tutorial {@link http://geon.kr:14144/doc/tutorial-official/componentControlAtIndoor.html}
+ * @tutorial {@link https://3d.geon.kr/doc/tutorial-official/edition/componentControlAtIndoor.html?editor=1}
  */
 class UAnalyAlignModel extends UAnalyGizmoModel {
     /**
@@ -58,7 +58,8 @@ class UAnalyAlignModel extends UAnalyGizmoModel {
 
     /**
      * 모델 정렬 분석을 초기화합니다. <br>
-     * 이 생성자는 name만 읽으며 옵션 객체를 부모 생성자에 전달하지 않습니다.
+     * name만 읽고 부모 생성자에는 옵션을 전달하지 않습니다. <br>
+     * 상속된 type 옵션은 입력할 수 있지만 무시하며 분석 유형은 기본값 'analy'를 유지합니다.
      *
      * @param {UAnalyAlignModelCO} [opt={}] 분석 이름 옵션
      */

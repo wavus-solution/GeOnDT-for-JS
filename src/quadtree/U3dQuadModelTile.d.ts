@@ -1,6 +1,6 @@
 // 참조용 타입 선언입니다. 실행 시에는 dist/GeOnDT.modules.js에서 import하십시오.
 import * as three from "../../dist/types/three/build/three.module.js";
-import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, ShaderMaterial, Mesh, Quaternion, Frustum, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, Matrix4, EventDispatcher, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
+import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, Mesh, Quaternion, Frustum, EventDispatcher, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, ShaderMaterial, Matrix4, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
 import * as three_examples_jsm_lines_LineSegments2_js from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import { LineSegments2 } from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import GUI from "../../dist/types/three/examples/jsm/libs/lil-gui.module.min.js";
@@ -27,8 +27,8 @@ declare class U3dQuadModelTile extends U3dQuadTile {
     static g_mesh: UMesh;
     isU3dQuadModelTile: boolean;
     /**
-     * 현재 지형에서 유효한 중심 고도를 찾으며 재생성 중 자료 없음과 고도 0을 구분합니다.
-     * @returns {number} 중심 고도 또는 TERRAIN_NO_DATA
+     * 적용할 고도 레이어가 없으면 평면으로 복귀하고, 고도 자료를 기다리는 동안은 이전 경계를 유지합니다.
+     * @returns {number} 유효한 지형 중심 고도, 기본 고도 0 또는 준비 중인 TERRAIN_NO_DATA
      */
     searchTileHeight(): number;
     /**

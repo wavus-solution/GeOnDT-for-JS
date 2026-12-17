@@ -18,7 +18,7 @@ export const apiHelp = {
             const kind = example?.kinds?.[kindKey];
             const folder = source ? source.folder : 'buildings';
             const name = (kind ? kind.prefix : 'pbf') + '-' + sourceKey;
-            const baseurl = `https://3d-dev.geon.kr/data/pbf/osm/${folder}/{z}/{x}/{-y}.pbf`;
+            const baseurl = `${GeOnDT_Proxy_Prefix}/data/pbf/osm/${folder}/{z}/{x}/{-y}.pbf`;
             const layerClass = kindKey === 'image' ? 'U3dImagePBFLayer' : 'U3dVectorPBFLayer';
             const styleOption = kindKey === 'image'
                 ? 'imagePbfStyleFunction'

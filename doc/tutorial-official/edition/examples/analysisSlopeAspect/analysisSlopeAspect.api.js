@@ -4,7 +4,7 @@
 export const apiHelp = {
     'analysis.create': {
         title: 'U3dAPP.getAnalysis(\'SlopeAspect\')',
-        description: '앱에 등록된 경사향 분석 객체를 가져와 격자 크기와 화살표 스타일 콜백을 설정합니다.',
+        description: '앱에 등록된 경사향 분석 객체를 가져와 격자 크기, 화살표 표시 줌 범위와 스타일 콜백을 설정합니다. 이 예제는 minLevel을 기본값과 같은 12로 두어 더 멀리 줌아웃하면 화살표를 숨기고, 다시 확대하면 재분석 없이 표시합니다. minLevel과 maxLevel의 경계값은 포함합니다.',
         mode: 'hybrid',
         source: {sourceId: 'main', token: 'analysis.create'},
         getCode(context, example) {
@@ -14,6 +14,7 @@ export const apiHelp = {
                 'analysis.setAnalysisOption({',
                 `    width: ${formatNumber(grid.width)}, height: ${formatNumber(grid.height)},`,
                 `    nx: ${formatNumber(grid.nx)}, ny: ${formatNumber(grid.ny)},`,
+                '    minLevel: 12,',
                 '    arrowStyleFunction',
                 '});'
             ].join('\n');
@@ -41,7 +42,7 @@ export const apiHelp = {
     },
     'analysis.highlight': {
         title: 'UAnalySlopeAspect.setArrowStyleFunction()',
-        description: '화살표 스타일 콜백은 렌더마다 모든 셀에 대해 (셀 정보, 인덱스) 순으로 호출됩니다. 이 예제는 콜백을 검색용으로 바꿔 클릭 지점과 가장 가까운 화살표 인덱스를 찾고, 다시 강조용으로 바꿔 그 화살표만 scale을 키우고 height로 표면에서 띄운 뒤 같은 위치에 U3dPOI로 경사도·경사향 값을 표시합니다.',
+        description: '화살표 스타일 콜백은 표시 줌 범위 안에서 렌더마다 모든 셀에 대해 (셀 정보, 인덱스) 순으로 호출됩니다. 이 예제는 콜백을 검색용으로 바꿔 클릭 지점과 가장 가까운 화살표 인덱스를 찾고, 다시 강조용으로 바꿔 그 화살표만 scale을 키우고 height로 표면에서 띄운 뒤 같은 위치에 U3dPOI로 경사도·경사향 값을 표시합니다.',
         mode: 'hybrid',
         source: {sourceId: 'main', token: 'analysis.highlight'},
         getCode(context, example) {

@@ -227,6 +227,7 @@ U3dLine extends U3dGeometry 클래스 정의
         동작:
             그라디언트 모드이면 흰색과 vertex color를, 단색 모드이면 현재 color를 사용하는 LineMaterial을 생성한다.
             material에 linewidth와 worldUnits를 적용하고 clipping을 비활성화한다. 별도의 polygon offset은 활성화하지 않으며 U3dGeometry가 저장한 opacity도 적용하지 않는다. [확인 Q-004]
+            색상 재질의 depthWrite는 기반 재질의 기본값을 사용하며 기존 깊이 검사를 유지한다. [확인 Q-012]
             material resolution의 초기값을 window innerWidth와 innerHeight로 설정한다. 이후 색상 재질이 렌더 콜백에서 실제 viewport와 DPR을 반영하며 촬영 대상 크기는 별도 AA uniform에 기록한다.
             일반 선 material을 원본으로 월드 위치 출력용 전용 material을 생성하여 customWorldPositionMaterial에 저장한다.
             _coordinates가 비어 있지 않으면 상속 setPositions()로 같은 배열을 다시 저장하고 변경 이벤트를 전달하지만 이 함수 안에서는 월드 제어점이나 선 형상을 만들지 않는다. [확인 Q-003]
@@ -535,6 +536,7 @@ U3dLine extends U3dGeometry 클래스 정의
 updateLineJoins(geometry: LineGeometry, material: ShaderMaterial, positions: Array<number>, pairs?: Array<U3dLineSegment>) -> void
     역할: 선분 시작·끝에 이웃 정점의 로컬 좌표를 전달한다. 별도 렌더 객체와 재질을 만들지 않는다.
     동작:
+        pairs가 없으면 U_LINE_PATH define을 설정하고 인덱스 선분이면 제거한다. 이 구분이 바뀌면 material의 needsUpdate를 설정한다. 일반 연속 Line은 외곽선용 이등분선 discard·원형 거리 확장·선 두께에 따른 근평면 이동을 제외하고 기존 캡 합성을 사용한다. [확인 Q-012]
         타입 배열의 연결 목록으로 정점별 선분을 수집하며 닫힌 연속 경로의 복제 끝점은 첫 점과 연결한다.
         이웃 두 개는 연결하고, 3~8개 분기는 가장 매끄러운 한 쌍의 방향 내적이 -0.5 미만일 때만 연결한다.
         연결부가 있으면 instancePrevious·instanceNext attribute와 U_LINE_JOIN define을 설정한다.

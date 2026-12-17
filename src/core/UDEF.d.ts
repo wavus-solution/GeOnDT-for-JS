@@ -1,6 +1,6 @@
 // 참조용 타입 선언입니다. 실행 시에는 dist/GeOnDT.modules.js에서 import하십시오.
 import * as three from "../../dist/types/three/build/three.module.js";
-import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, ShaderMaterial, Mesh, Quaternion, Frustum, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, Matrix4, EventDispatcher, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
+import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, Mesh, Quaternion, Frustum, EventDispatcher, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, ShaderMaterial, Matrix4, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
 import * as three_examples_jsm_lines_LineSegments2_js from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import { LineSegments2 } from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import GUI from "../../dist/types/three/examples/jsm/libs/lil-gui.module.min.js";
@@ -536,7 +536,7 @@ declare class UDEF {
      * @ignore
      */
     static createKey(x: number | string, y: number | string, level: number | string, title?: string): string;
-    static "__#11504@#uuidStorage": any[];
+    static "__#11661@#uuidStorage": any[];
     /**
      * UUID 캐시에서 UUID를 꺼내거나 캐시가 비어 있으면 새 UUID를 생성한다.
      * 주 사용처: U3dObject, U3DTileset, UFileLoader, geometry, select, quadtree 계열 객체의 식별자 생성에 사용한다.
@@ -651,7 +651,7 @@ declare class UDEF {
      *
      * @ignore
      */
-    static "__#11504@#textDecoder": TextDecoder;
+    static "__#11661@#textDecoder": TextDecoder;
     /**
      * UByteBuffer에서 지정 길이만큼 byte array를 읽어 문자열로 변환한다.
      * 주 사용처: UI3FParser, U3FParser, U3FPackageParser, U3FParser2 계열에서 바이너리 헤더와 문자열 필드 파싱에 사용한다.
@@ -886,20 +886,17 @@ declare class UDEF {
         value: number;
     };
     /**
-     * cloud image URL 경로를 설정한다.
-     * 주 사용처: 쓰이지 않음.
-     * 사용처 점검: 입력값을 검증하지 않고 저장하므로 getCloudImgUrl 반환 경로는 UDEF.path와 저장된 값의 단순 결합 결과가 된다.
-     * @param {string} val 설정할 cloud image URL 경로.
+     * 구름 이미지 경로를 그대로 저장한다. 실제 배포 주소는 getCloudImgUrl에서 조회한다.
+     * @param {string} val 제품 루트 뒤에 붙일 이미지 경로.
      * @returns {void}
      *
      * @ignore
      */
     static setCloudImgUrl(val: string): void;
     /**
-     * GeOnDT 기본 경로와 cloud image URL 경로를 결합해 반환한다.
-     * 주 사용처: U3dCloud와 UParticleEngine에서 rain cloud와 particle 기본 이미지 경로를 가져올 때 사용한다.
-     * 사용처 점검: UDEF.path 또는 UDEF.cloudImgUrl의 slash 포함 여부에 따라 결합 문자열이 달라질 수 있는 현재 동작이 유지된다.
-     * @returns {string} cloud image 전체 URL 경로.
+     * U3dCloud와 UParticleEngine에서 읽을 기본 이미지 주소를 반환한다.
+     * 제품 루트와 이미지 경로를 그대로 이어 붙여 등록된 배포 주소를 찾는다.
+     * @returns {string} 등록된 파일 또는 Blob의 URL. 등록되지 않은 경우 결합한 경로를 그대로 반환한다.
      *
      * @ignore
      */

@@ -1,4 +1,5 @@
 //@ts-check
+import {ULocalFileResources} from '@union3d/core/loader/ULocalFileResources';
 import * as THREE from 'three';
 import { INTERNAL } from '@union3d/3dLayer/U3dModelBasicLayer.internal';
 import { U3dLayer } from '@union3d/3dLayer/U3dLayer';
@@ -111,7 +112,7 @@ class U3dModelBasicLayer extends U3dModelLayer {
         }
         self._object._nodeID = opt.node; // TODO : 사용 없음(확인 후 제거)
         self._center = new THREE.Vector3(0, 0, 0);
-        /**@type {Array<string>} */
+        /** @type {Array<Document>} */
         self._xmlList = [];
         // /**@type {Array<import('three').AnimationMixer>} */
         // self._mixers = [];
@@ -485,6 +486,20 @@ class U3dModelBasicLayer extends U3dModelLayer {
     }
 
     /**
+     * FBX를 읽어 기존 모델 등록·배치 후처리에 전달합니다.
+     * 하위 레이어는 파일 읽기만 재정의하고 공통 완료·후처리는 그대로 사용합니다.
+     *
+     * @param {ModelInfo & KeyValue} model 원본 파일명과 기준 폴더를 가진 모델 정보
+     * @returns {Promise<ModelObject3D>} FBX 로더가 반환한 모델 객체
+     *
+     * @protected
+     * @ignore
+     */
+    _loadFbx(model) {
+        return loadFBXLoader.call(this, model);
+    }
+
+    /**
      * 파일 확장자로 로더를 선택하고 형식별 후처리 결과를 전달합니다.
      * 입력 항목을 목록과 공유하고 파일 이름을 보완합니다. 모델 정보의 ready에는 이 호출과 같은 Promise를 기록합니다.
      * 로딩 성공 값은 반환 Promise와 모델의 성공 콜백에, 로더·후처리 실패는 반환 Promise와 모델의 실패 콜백에 전달합니다.
@@ -604,7 +619,7 @@ class U3dModelBasicLayer extends U3dModelLayer {
                     loadU3FLoader.call(self, model).then(afterLoadU3F.bind(self, promiseObj)).catch(promiseObj.reject);
                     break;
                 case self.modelType.FBX:
-                    loadFBX.call(self, model).then(afterLoadFBX.bind(self, promiseObj, model)).catch(promiseObj.reject);
+                    self._loadFbx(model).then(afterLoadFBX.bind(self, promiseObj, model)).catch(promiseObj.reject);
                     break;
                 case self.modelType.JPG:
                     loadJPG.call(self, model).then(afterLoadJPG.bind(self, promiseObj)).catch(promiseObj.reject);
@@ -768,12 +783,25 @@ class U3dModelBasicLayer extends U3dModelLayer {
     }
 
     /**
-     * 앱과 장면이 연결되어 있으면 표시 객체를 추가하거나 분리합니다.
-     * 기즈모 UI를 정리한 뒤 부모의 표시 상태를 반영하며 부모 반환값은 전달하지 않습니다.
+     * 표시 객체와 공유하는 원본 그룹은 재표시할 때 다시 사용하므로 비우지 않습니다.
+     * 자원 해제는 dispose에서 수행합니다.
+     *
+     * @override
+     *
+     * @returns {void}
+     *
+     * @protected
+     */
+    _clearGroupOnHide() {}
+
+    /**
+     * 앱과 장면이 연결되어 있으면 메시를 보존한 표시 객체를 추가하거나 분리합니다.
+     * 기즈모 UI를 정리한 뒤 표시 상태·윤곽선 선택·작업 취소·화면 갱신은 부모 show()에 위임합니다.
      *
      * @override
      *
      * @param {boolean} show true이면 표시, false이면 장면에서 분리
+     * @returns {void}
      */
     show(show) {
         const self = this;
@@ -1061,7 +1089,7 @@ function initWithXML() {
         req.onerror = () => reject(new Error('모델 정보 XML을 불러오지 못했습니다.'));
         req.onabort = () => reject(new DOMException('모델 정보 XML 요청이 취소되었습니다.', 'AbortError'));
         req.ontimeout = () => reject(new Error('모델 정보 XML 요청 시간이 초과되었습니다.'));
-        req.open('GET', xmlUrl, true);
+        req.open('GET', ULocalFileResources.resolve(xmlUrl), true);
         req.send();
     });
 }
@@ -1156,7 +1184,10 @@ function loadMTLLoader(model) {
         if (defined(model.localmtldata)) {
             setTimeout(function () {
                 try {
-                    const materials = mtlLoader.parse(model.localmtldata);
+                    const baseUrl = model.materialBaseUrl || model.baseurl || self._baseUrl || '';
+                    const local = ULocalFileResources.isLocal(baseUrl);
+                    if (local) mtlLoader.manager = ULocalFileResources.getLoadingManager(baseUrl, mtlLoader.manager);
+                    const materials = local ? mtlLoader.parse(model.localmtldata, baseUrl) : mtlLoader.parse(model.localmtldata);
                     if (defined(materials)) {
                         materials.preload();
                         resolve(materials);
@@ -1244,9 +1275,10 @@ function loadOBJLoader(promise, model, materials) {
             url = /** @type {string} */ (self._baseUrl);
         }
         loader.setPath(url);
-        // 로드할 OBJ 파일 명을 입력합니다.
-        const fileNameNotExt = model.fileName.substring(0, model.fileName.lastIndexOf("."));
-        loader.load(fileNameNotExt + '.obj', function (/** @type {ModelMesh} */ object) {
+        // 로컬 파일만 대소문자를 보존하고 HTTP의 기존 확장자 규칙은 유지합니다.
+        const fileName = ULocalFileResources.isLocal(url) ? model.fileName
+            : model.fileName.substring(0, model.fileName.lastIndexOf('.')) + '.obj';
+        loader.load(fileName, function (/** @type {ModelMesh} */ object) {
             __GInfo__(self, 'OBJ 로드가 완료 되었습니다.', '7044770');
             promise.resolve(object);
         }, function (/** @type {ProgressEvent} */ xhr) {
@@ -1260,16 +1292,6 @@ function loadOBJLoader(promise, model, materials) {
         });
     }
     return promise;
-}
-
-/**
- * FBX 로더의 성공·실패를 별도 완료 객체에 전달합니다.
- *
- * @this {U3dModelBasicLayer}
- * @param {ModelInfo & KeyValue} model
- */
-function loadFBX(model) {
-    return loadFBXLoader.call(this, model);
 }
 
 /**
@@ -1322,6 +1344,7 @@ function loadJPGLoader(model) {
         url = model.baseurl;
     else
         url = self._baseUrl + "/";
+    textureLoader.manager = ULocalFileResources.getLoadingManager(url, textureLoader.manager);
     textureLoader.load(url + model.fileName, function (texture) {
         try {
             if (self._disposed) {
@@ -1391,6 +1414,7 @@ function loadPNGLoader(model) {
         url = model.baseurl;
     else
         url = /** @type {string} */ (self._baseUrl);
+    textureLoader.manager = ULocalFileResources.getLoadingManager(url, textureLoader.manager);
     textureLoader.load(url + model.fileName, function (texture) {
         try {
             if (self._disposed) {
@@ -1567,16 +1591,38 @@ function afterLoadGLB(promise, model) {
 }
 
 /**
- * 원격 UMESH 파일을 요청하여 파서 결과를 읽습니다.
+ * 원격 UMESH 파일 또는 로컬 UMESH·보조 파일 묶음을 읽어 기존 모델 구성 경로에 전달합니다.
  *
  * @this {U3dModelBasicLayer}
- * @param {ModelInfo & KeyValue} model
+ * @param {ModelInfo & KeyValue} model 모델 주소 또는 로컬 UMESH 파일 목록
+ * @returns {DeferredPromise<Array<ModelMesh>>} 모델 배열을 전달하며 파일 읽기와 파싱 실패 시 거부되는 완료 객체
  */
 function loadUMESHLoader(model) {
     const self = this;
     /** @type {DeferredPromise<Array<ModelMesh>>} */
     const promise = deferredPromise();
     const loader = /** @type {any} */ (new UMeshParser());
+    if(model.localumeshfiles !== undefined){
+        const files = model.localumeshfiles;
+        if(!Array.isArray(files) || files.filter(file => /\.umesh$/i.test(file.name)).length !== 1){
+            promise.reject(new Error('로컬 모델 입력에는 UMESH 파일 한 개와 필요한 보조 파일을 전달해주세요.'));
+            return promise;
+        }
+        const resourceNames = new Set();
+        for(const file of files){
+            const dot = file.name.lastIndexOf('.');
+            const ext = file.name.slice(dot + 1).toLowerCase();
+            if(!['png', 'jpg', 'mtl', 'obj'].includes(ext)) continue;
+            const key = (ext === 'png' || ext === 'jpg' ? 'image' : ext) + ':' + file.name.slice(0, dot);
+            if(resourceNames.has(key)){
+                promise.reject(new Error('UMESH 보조 파일 이름이 중복되었습니다. 필요한 파일만 선택해주세요: ' + file.name));
+                return promise;
+            }
+            resourceNames.add(key);
+        }
+        Promise.resolve().then(() => loader.parse(files, (/** @type {Array<ModelMesh>} */ umesh) => promise.resolve(umesh))).catch(error => promise.reject(error));
+        return promise;
+    }
     let url;
     if (defined(model.baseurl)) {
         url = model.baseurl;
@@ -1913,7 +1959,8 @@ function afterLoadDAE(promise, model, object) {
 
 /**
  * 3DS 모델을 요청하고 선택적으로 메타데이터를 병행 요청합니다.
- * XML을 사용하거나 생성 옵션에 geoLocation을 명시하면 첫 메시의 청크 위치를 공통 기준으로 빼고 메시 사이의 상대 위치·회전·크기는 유지합니다.
+ * XML 위치를 기준으로 여러 3DS 파일을 배치할 때는 파일 간 상대 위치를 유지하기 위해 원본 청크 위치를 보존합니다.
+ * 그 외에 XML을 사용하거나 생성 옵션에 geoLocation을 명시한 경우에는 파일의 첫 메시 위치를 기준으로 청크 위치를 보정합니다.
  * 메타데이터의 완료를 기다리지 않으며 첫 파일의 기준 위치를 별도로 보관할 수 있습니다.
  *
  * @this {U3dModelBasicLayer}
@@ -1965,9 +2012,12 @@ function load3DS(model, textureUrl) {
                 }
             });
         }
+        const preserveFilePositions = self._needXml && !self._setAveragePosition &&
+            self._xmlList.some(xml => Array.from(xml.getElementsByTagName('file'))
+                .filter(file => /\.3ds$/i.test(file.textContent ?? '')).length > 1);
         loader.loadAsync(model.fileName).then(function (/** @type {ModelMesh} */ object) {
             loader.dispose();
-            if (self._needXml || self._hasGeoLocation) {
+            if (!preserveFilePositions && (self._needXml || self._hasGeoLocation)) {
                 /** @type {import('three').Vector3 | undefined} */
                 let chunkOrigin;
                 // 모든 메시에서 같은 기준점만 빼야 외부 좌표로 옮겨도 부품의 상대 배치가 유지됩니다.
@@ -2108,7 +2158,7 @@ function readJsonFile(file, callback) {
     try {
         const rawFile = new XMLHttpRequest();
         rawFile.overrideMimeType("application/json");
-        rawFile.open("GET", file, true);
+        rawFile.open("GET", ULocalFileResources.resolve(file), true);
         rawFile.onreadystatechange = function () {
             if (rawFile.readyState === 4 && rawFile.status === 200) {
                 callback(rawFile.responseText);

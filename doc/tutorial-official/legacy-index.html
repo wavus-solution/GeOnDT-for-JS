@@ -292,9 +292,10 @@
 
 </div>
 </body>
+<script src="../common/proxy-prefix.js"></script>
 <script src="../common/jquery/jquery-3.7.1.min.js"></script>
 <script>
-    const dataServerUrl = 'https://dt-data.mappick.co.kr/ServiceData/';
+    const dataServerUrl = `${GeOnDT_Proxy_Prefix}/dt-data/`;
     $(document).ready(function () {
         let $catagorey = $(".navigation").children('ul');
 

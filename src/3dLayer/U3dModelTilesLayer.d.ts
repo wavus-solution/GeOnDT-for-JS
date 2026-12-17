@@ -1,6 +1,6 @@
 // 참조용 타입 선언입니다. 실행 시에는 dist/GeOnDT.modules.js에서 import하십시오.
 import * as three from "../../dist/types/three/build/three.module.js";
-import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, ShaderMaterial, Mesh, Quaternion, Frustum, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, Matrix4, EventDispatcher, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
+import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, Mesh, Quaternion, Frustum, EventDispatcher, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, ShaderMaterial, Matrix4, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
 import * as three_examples_jsm_lines_LineSegments2_js from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import { LineSegments2 } from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import GUI from "../../dist/types/three/examples/jsm/libs/lil-gui.module.min.js";
@@ -105,7 +105,7 @@ declare class U3dModelTilesLayer extends U3dModelLayer {
     _bimLevelLengthList: any;
     _makeLevel: any;
     _rotation: DegreeEulerLike;
-    _heightOffset: number;
+    _heightOffset: any;
     _updateId: string;
     _textDecoder: TextDecoder;
     _updateCycleTime: any;
@@ -233,8 +233,9 @@ declare class U3dModelTilesLayer extends U3dModelLayer {
     get contentOffsetBoundsDirty(): boolean;
     /**
      * 자동 타일 갱신의 중지 여부를 설정합니다.
+     * 앱의 갱신 중지와 별도로 이 레이어의 탐색·신규 요청을 보류하며 진행 중 작업은 완료할 수 있습니다.
      *
-     * @param {boolean} [stop=false] true이면 이후 update 호출에서 탐색을 건너뜁니다.
+     * @param {boolean} [stop=false] true이면 이후 탐색과 신규 요청을 보류합니다.
      */
     setStopUpdate(stop?: boolean): void;
     /**
@@ -254,6 +255,7 @@ declare class U3dModelTilesLayer extends U3dModelLayer {
     /**
      * 매 프레임 타일셋의 가시 범위와 갱신 주기를 확인해 3D Tiles 트리를 탐색·갱신합니다. <br>
      * 앱은 `drawArg` 하나만 넘기며, 내부에서 갱신 주기를 무시해야 할 때 `force`를 `true`로 호출합니다.
+     * 앱 또는 레이어의 갱신 중지 중에는 현재 타일을 유지하고 재개할 다음 선택을 남깁니다.
      *
      * @override
      *
@@ -382,7 +384,7 @@ declare class U3dModelTilesLayer extends U3dModelLayer {
     viewSizeOffset(offset?: number | viewSizeOffsetFunction): void;
     /**
      * 초기화된 레이어의 높이 이동량(offset)을 바꾸고 표시 경계를 이동합니다. <br>
-     * 0은 적용하지 않으며 초기화 전에는 오류 로그를 남기고 끝냅니다.
+     * 직접 GLB는 로드된 콘텐츠와 선택 경계를 함께 이동하며 0으로 복원할 수 있습니다.
      *
      * @param {number} offset 높이 이동량(미터)
      */
@@ -442,10 +444,24 @@ declare class U3dModelTilesLayer extends U3dModelLayer {
      */
     clear(): Promise<void>;
     /**
-     * 캐시(cache)의 메시 자원을 삭제하고 저장 목록을 비웁니다.
+     * 메시 자원을 삭제하고 외부 JSON 원본과 용량 집계를 함께 비웁니다.
      *
      */
     clearCache(): void;
+    /**
+     * 화면 이탈·숨김 때 캐시, 진행 요청, 캐시에서 밀려난 루트 메시까지 정리 대상으로 확인합니다.
+     * @returns {boolean} 정리할 자원의 존재 여부
+     * @ignore
+     */
+    _hasTileResources(): boolean;
+    /**
+     * 표시 범위를 벗어나면 마지막 탐색에서 선택한 하위 트리를 한 번 정리합니다.
+     * @param {boolean} outside 화면·거리 범위 밖이거나 레이어를 명시적으로 숨겼으면 true
+     * @param {boolean} [keepReplaceRoot=false] 화면 복귀에 사용할 모델의 다중 REPLACE 루트를 보관할지 여부
+     * @returns {boolean} 범위 안으로 들어와 다시 표시할 시점이면 true
+     * @ignore
+     */
+    _updateTileView(outside: boolean, keepReplaceRoot?: boolean): boolean;
     /**
      * 타일(tile)을 선택하여 콘텐츠 로딩과 부모·자식 표시 전환을 연결합니다. <br>
      * 반환값은 현재 타일의 요청이며 자손 전체의 완료를 뜻하지 않습니다.
@@ -489,9 +505,7 @@ declare class U3dModelTilesLayer extends U3dModelLayer {
     /**
      * 원본 콘텐츠 URL에 현재 레이어의 프록시와 API 키를 결합합니다.
      *
-     * 다운로드를 시작할 때 만든 이 값을 요청 상태에 저장하고, `disposeTile()`에서도 동일한 값을 사용합니다. <br>
-     * 원본 URL로 요청하고 다른 URL로 취소를 조회하던 기존 불일치를 제거하며, 하위 레이어가 별도의 URL <br>
-     * 조합 규칙이 필요할 때 오버라이드할 수 있도록 `_` 메서드로 제공합니다.
+     * 로더에 전달할 주소와 외부 JSON 원본의 캐시 키로 사용합니다.
      *
      * @param {string} sourceUrl 타일 JSON에서 계산한 원본 콘텐츠 URL
      * @returns {string} UFileLoader에 전달할 최종 요청 URL
@@ -530,7 +544,7 @@ declare class U3dModelTilesLayer extends U3dModelLayer {
      *
      * 오래된 callback이 같은 타일의 후속 상태를 지우지 않도록 Map과 `tile.work`는 객체 identity가 <br>
      * 일치할 때만 제거합니다. <br>
-     * 네트워크 오류는 타일 dispose와 구분하며 여기에서 `abort()`를 호출하지 <br>
+     * 네트워크 오류는 타일 dispose와 구분하며 여기에서 소비자를 취소하지 <br>
      * 않습니다. <br>
      * 실제 네트워크 중단 권한은 `_cancelTileContentRequest()`에만 둡니다.
      *
@@ -542,11 +556,8 @@ declare class U3dModelTilesLayer extends U3dModelLayer {
     /**
      * 타일이 실제로 폐기되는 시점에 해당 타일의 다운로드·파싱 파이프라인을 취소합니다.
      *
-     * 큐에 대기 중인 work는 비활성화하고, 다운로드 중이면 요청 상태에 저장한 최종 `requestUrl`로 <br>
-     * `UFileLoader.abort()`를 호출합니다. <br>
-     * 이 abort는 UFileLoader의 URL 공유 callback 전체를 중단하므로 <br>
-     * 카메라 세대 변경에서는 절대 호출하지 않고 `disposeTile()`·clear·refresh·dispose 수명주기에서만 <br>
-     * 호출합니다. <br>
+     * 대기 중인 작업은 비활성화하고, 다운로드 중이면 이 요청의 콜백 ID로 구독을 해제합니다. <br>
+     * 로더는 같은 다운로드의 마지막 소비자가 사라질 때 네트워크를 중단합니다. <br>
      * 진행 중인 파서는 즉시 중단할 수 없지만 `cancelled` 표시와 Map 제거로 완료 결과 적용을 <br>
      * 차단합니다.
      *
@@ -565,6 +576,7 @@ declare class U3dModelTilesLayer extends U3dModelLayer {
     _cancelAllTileContentRequests(): void;
     /**
      * 타일 콘텐츠 다운로드·파싱 작업을 예약하거나 동일 타일의 기존 작업을 새 탐색 세대에 연결합니다.
+     * 갱신 중지 중 새 호출은 취소 결과로 끝내며 이미 실행 중인 다운로드·파싱은 취소하지 않습니다.
      *
      * @param {import('@U3DTileset').U3DTileset} tile 대상 타일
      * @param {string | number} updateId 현재 탐색 세대 ID
@@ -801,9 +813,8 @@ declare class U3dModelTilesLayer extends U3dModelLayer {
      * 타일, URL, 현재 소유 세대와 WorkProcess 작업을 한 객체에 모아 관리합니다.
      *
      * `sourceUrl`은 타일 JSON에 기록된 원본 콘텐츠 URL이고, `requestUrl`은 프록시와 API 키까지 <br>
-     * 결합하여 `UFileLoader.load()`에 실제 전달한 URL입니다. <br>
-     * 요청 취소는 반드시 `requestUrl`을 <br>
-     * 사용해야 프록시 사용 여부와 관계없이 같은 다운로드를 정확히 찾을 수 있습니다.
+     * 결합하여 `UFileLoader.load()`에 전달한 URL입니다. 로더가 주소를 변환하거나 다운로드를 공유할 수 있으므로 <br>
+     * 구독을 취소할 때는 이 작업이 등록한 `callbackId`를 사용합니다.
      */
     type ModelTileContentRequestPhase = "queued" | "downloading" | "parser-queued" | "parsing";
 

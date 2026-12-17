@@ -1,6 +1,6 @@
 // 참조용 타입 선언입니다. 실행 시에는 dist/GeOnDT.modules.js에서 import하십시오.
 import * as three from "../../dist/types/three/build/three.module.js";
-import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, ShaderMaterial, Mesh, Quaternion, Frustum, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, Matrix4, EventDispatcher, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
+import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, Mesh, Quaternion, Frustum, EventDispatcher, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, ShaderMaterial, Matrix4, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
 import * as three_examples_jsm_lines_LineSegments2_js from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import { LineSegments2 } from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import GUI from "../../dist/types/three/examples/jsm/libs/lil-gui.module.min.js";
@@ -11,17 +11,24 @@ import type { DeferredPromise } from "../util/deferredPromise.js";
 import type { U3dView } from "./U3dView.js";
 
 /**
- * @summary `광원뷰` 오버레이 클래스. 광원뷰 생성, 삭제, show, hide 등의 기능을 제공
- * @classdesc
- * `광원뷰` 오버레이 클래스. 광원뷰 생성, 삭제, show, hide 등의 기능을 제공
- * @memberOf GeOnDT.view
- * @constructor
- * @param {object} opt 생성자 옵션
- * @param {object} [opt.far=250] 광원뷰 최대 거리
+ * ~extends import('@union3d/view/U3dView').U3dView <br>
+ *
+ * 광원뷰의 생성, 제거 및 표시 상태 변경 기능을 제공합니다.
+ * 생성 시 폐기 예정과 대체 구성을 알리는 경고를 최초 한 번 출력합니다.
+ *
+ * @summary 광원과 카메라 뷰를 결합한 기존 광원뷰 오버레이 클래스입니다.
+ * @memberof GeOnDT.view
+ * @inner
  * @extends {U3dView}
+ * @deprecated 향후 제거될 예정입니다. 광원은 {@link USpotLight}, 카메라 뷰는 {@link U3dView}로 구성하십시오. 제거 버전은 정해지지 않았습니다.
+ *
+ * @param {object} [opt={}] 생성자 옵션
+ * @param {number} [opt.far=250] 광원뷰 최대 거리
+ *
  * @tutorial {@link http://geon.kr:14144/doc/tutorial-official/clickViewLight.html}
  */
 declare class U3dViewLight extends U3dView {
+    static "__#11809@#deprecationWarningShown": boolean;
     constructor(opt?: {});
     light: three.SpotLight;
     lightHelper: three.SpotLightHelper;

@@ -35,7 +35,7 @@
             </details>
             <details class="a3f-help">
                 <summary class="a3f-icon-button" aria-label="사용 방법" title="사용 방법"><svg class="a3f-icon" aria-hidden="true"><use href="#a3f-icon-help"></use></svg></summary>
-                <div><strong>자료 연결부터 재생까지</strong><ol><li>페이지를 열면 메타정보를 읽고 지반 표고 + 수심으로 자동 표시합니다.</li><li>다른 자료는 자료 설정에서 주소를 바꾸고 메타정보 읽기·분석 자료 표시를 누릅니다.</li><li>하단에서 재생하거나 시간축을 움직입니다.</li></ol><p>기본 설정은 전체 입자 상한 10,000개 · 배속 1 · 실제 1초당 원본 시간량 1입니다. 프레임을 같은 간격으로 배치하고 원본 시각과 시간 단위는 메타정보를 따릅니다. 단위가 미확정인 자료는 미확정으로 표시합니다.</p></div>
+                <div><strong>자료 연결부터 재생까지</strong><ol><li>페이지를 열면 메타정보를 읽고 지반 표고 + 수심으로 자동 표시합니다.</li><li>다른 자료는 자료 설정에서 주소를 바꾸고 메타정보 읽기·분석 자료 표시를 누릅니다.</li><li>하단에서 재생하거나 시간축을 움직입니다.</li></ol><p>기본 설정은 전체 입자 상한 10,000개 · 배속 1 · 실제 1초당 시뮬레이션 1초입니다. 시간축은 원본 시각의 간격을 반영합니다. 시간 단위가 미확정이면 재생 전에 단위를 선택하세요.</p></div>
             </details>
         </div>
     </header>
@@ -129,7 +129,7 @@
         <section id="a3f-source-panel" class="a3f-panel a3f-settings-page a3f-source" role="tabpanel" aria-labelledby="a3f-source-tab" hidden>
             <h2>자료 연결</h2>
             <div id="a3f-source-panel-content" class="a3f-settings-fields">
-                <label class="a3f-url-label" for="a3f-metadata-url">metadata.json 주소<input id="a3f-metadata-url" type="url" value="https://3d-dev.geon.kr/data/a3f/sample/metadata.json" placeholder="https://서버/자료/metadata.json" spellcheck="false"></label>
+                <label class="a3f-url-label" for="a3f-metadata-url">metadata.json 주소<input id="a3f-metadata-url" type="url" placeholder="https://서버/자료/metadata.json" spellcheck="false"></label>
                 <button id="a3f-read" class="a3f-secondary" type="button">메타정보 읽기</button>
                 <label class="a3f-field" for="a3f-budget-mib">전체 프레임 버퍼 예산 <span class="a3f-unit">MiB</span><input id="a3f-budget-mib" type="number" min="0" step="any" value="256" placeholder="빈 값: 추가 제한 없음" aria-describedby="a3f-budget-help"></label>
                 <p id="a3f-budget-help" class="a3f-muted">분석 자료 표시에 적용합니다. 정적 형상·GPU 메모리는 별도입니다.</p>

@@ -1,6 +1,6 @@
 // 참조용 타입 선언입니다. 실행 시에는 dist/GeOnDT.modules.js에서 import하십시오.
 import * as three from "../../dist/types/three/build/three.module.js";
-import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, ShaderMaterial, Mesh, Quaternion, Frustum, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, Matrix4, EventDispatcher, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
+import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, Mesh, Quaternion, Frustum, EventDispatcher, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, ShaderMaterial, Matrix4, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
 import * as three_examples_jsm_lines_LineSegments2_js from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import { LineSegments2 } from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import GUI from "../../dist/types/three/examples/jsm/libs/lil-gui.module.min.js";
@@ -924,7 +924,7 @@ declare class U3dLayer extends U3dObject {
     /**
      * 타일 결과물(메시)이 모이는 레이어의 그룹 객체를 반환합니다. <br>
      * `UGroup`은 three.js `Group`을 확장한 컨테이너로 레이어 Scene 안에 있으며, 캐시된 타일 메시가 여기에 추가·제거됩니다.
-     * `show(false)`나 `refresh()`가 호출되면 비워지므로 자식 목록을 오래 보관하지 않아야 합니다.
+     * 기본 구현의 `show(false)`나 `refresh()`에서 비워지므로 자식 목록을 오래 보관하지 않아야 합니다. 일반 모델은 숨길 때 원본 그룹을 보존합니다.
      *
      * @returns {import('@UGroup').UGroup} 타일 메시 컨테이너(레이어 내부 객체)
      */
@@ -1107,9 +1107,18 @@ declare class U3dLayer extends U3dObject {
      */
     render(drawArg?: UDrawArg): void;
     /**
-     * 레이어의 가시화(show/hide) 여부를 설정합니다. <br>
-     * 상태가 바뀔 때만 동작하며 `SHOW`/`HIDE` 이벤트를 dispatch합니다. 숨길 때는 타일 그룹을 비우고 타일 상태를 초기화하며
-     * 진행 중인 타일 작업을 모두 취소합니다. 보이게 하면 다음 `LOADED` 이벤트까지 초기 로딩 상태로 표시됩니다.
+     * 숨길 때 타일 표시 그룹의 자식 연결을 비웁니다.
+     * 원본 모델을 보관하는 하위 레이어는 이 동작을 재정의합니다.
+     *
+     * @protected
+     */
+    protected _clearGroupOnHide(): void;
+    /**
+     * 레이어를 표시하거나 숨깁니다. 표시 상태가 바뀔 때만 `SHOW` 또는 `HIDE` 이벤트가 발생합니다.<br>
+     * 첫 화면을 그리기 전에도 레이어를 숨길 수 있습니다. 숨길 때는 후처리 설정과 관계없이
+     * 이 레이어의 그룹에 등록된 객체의 선택 윤곽선만 해제합니다.<br>
+     * 이어서 레이어 종류에 맞게 그룹을 정리하고 타일 상태를 초기화한 뒤 진행 중인 타일 작업을 취소합니다.<br>
+     * 표시하면 다음 `LOADED` 이벤트까지 초기 로딩 상태가 유지됩니다.
      *
      * @param {boolean} show true면 표시하고 false면 숨깁니다
      * @param {boolean} [refresh=true] true면 앱에 즉시 다시 그리기(`forceUpdate`)를 요청합니다
@@ -1429,6 +1438,10 @@ declare class U3dLayer extends U3dObject {
          * 레이어 작업 완료 시 호출 layer-loaded
          */
         LOADED: string;
+        /**
+         * 현재 원본 요청 실패 시 호출하며 data에 stage와 원본 error를 전달합니다. 취소와 정상 빈 타일은 제외합니다.
+         */
+        LOAD_ERROR: string;
         /**
          * 레이어 update 실행 시 호출 layer-update
          */

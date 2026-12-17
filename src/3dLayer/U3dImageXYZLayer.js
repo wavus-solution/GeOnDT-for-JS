@@ -1,4 +1,5 @@
 //@ts-check
+import {ULocalFileResources} from '@union3d/core/loader/ULocalFileResources';
 import {INTERNAL} from '@union3d/3dLayer/U3dImageXYZLayer.internal';
 import {Box3, Vector3} from 'three';
 import {defined} from '@util/defined';
@@ -92,9 +93,11 @@ class U3dImageXYZLayer extends U3dImageLayer {
         if (self._needXml === true) {
             // needXml 레이어는 기반 클래스가 ready를 자동 완료하지 않으므로 XML 적용 뒤 직접 완료합니다.
             self.readXml().then(() => {
+                if (self._disposed) return;
                 self.#computeRectangle();
                 self._resolveReady();
             }).catch(error => {
+                if (self._disposed) return;
                 const message = error instanceof Error ? error.message : String(error);
                 // 메타데이터 한 건의 오류가 전역 비동기 오류로 전파되어 다른 이미지 타일 작업까지 방해하지
                 // 않도록 이 레이어의 XML 적용만 중단하고 생성 옵션의 기본 범위를 유지합니다.
@@ -110,18 +113,24 @@ class U3dImageXYZLayer extends U3dImageLayer {
     /**
      * 추가적인 xml 데이터를 읽어 레이어 속성에 적용하는 함수입니다. <br>
      * xml 파일에서 좌표계(SRS/PROJ), 타일 포맷, 타일 크기, BoundingBox 등의 정보를 읽어옵니다.
+     * 파일 조회나 응답 본문을 기다리는 동안 해제된 레이어에는 요청과 설정을 적용하지 않습니다.
      *
      * @returns {Promise<void>} xml 로드/적용 완료 시 resolve 되는 promise
      */
     async readXml() {
+        if (this._disposed) return;
         const xmlUrl = this._xmlUrl;
         if(!xmlUrl || !xmlUrl.includes('.xml')){
             __GError__(this._classtype,`XML Url을 인식할 수 없습니다. ${xmlUrl}`, '6223054');
             return;
         }
 
-        const response = await fetch(xmlUrl);
+        const target = ULocalFileResources.isDirectory(xmlUrl)
+            ? await ULocalFileResources.resolveAsync(xmlUrl) : ULocalFileResources.resolve(xmlUrl);
+        if (this._disposed) return;
+        const response = await fetch(target);
         const text = await response.text();
+        if (this._disposed) return;
 
         const parser = new DOMParser();
         const xmlDoc = parser.parseFromString(text, "application/xml");

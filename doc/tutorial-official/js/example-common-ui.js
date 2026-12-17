@@ -267,7 +267,7 @@ export function normalizeExampleCommonUiConfig(runtime = {}, commonUi = {}) {
             .filter(entry => entry && Object.hasOwn(MODEL_LAYER_PRESETS, entry.preset))
             .map(entry => ({
                 name: MODEL_LAYER_PRESETS[entry.preset].name,
-                title: entry.preset === 'seoul_u3f' ? '서울 건물' : entry.preset,
+                title: MODEL_LAYER_PRESETS[entry.preset].title ?? entry.preset,
                 description: 'U3F 모델 레이어',
                 visible: entry.visible !== false
             })),
@@ -276,6 +276,7 @@ export function normalizeExampleCommonUiConfig(runtime = {}, commonUi = {}) {
             ? [{...TERRAIN_LAYER_DETAILS, visible: terrainVisible}]
             : [],
         mapTools,
+        trackCamera: runtime.trackCamera === true,
         cameraStatus: runtime.cameraStatus !== false
     };
 }
@@ -354,6 +355,12 @@ export function createExampleCommonUiMarkup(config) {
                 ${createLayerRows(config.modelLayers)}
             </div>
         </aside>`);
+    }
+
+    if (config.trackCamera) {
+        railParts.push(`<button class="rail-button" type="button" data-common-track-camera disabled>
+            <span class="rail-icon" aria-hidden="true">◉</span><span>촬영</span>
+        </button>`);
     }
 
     const mapButtons = config.mapTools.map(name => {
@@ -543,6 +550,7 @@ export function mountExampleCommonUi(options = {}) {
         ...renderSlot(toolsSlot, markup.toolsHtml),
         ...renderSlot(statusSlot, markup.statusHtml)
     ];
+    const trackCameraButton = railSlot?.querySelector('[data-common-track-camera]');
     const syncTimers = new Set();
     const inputOperations = new WeakMap();
     let activeApp;
@@ -1106,6 +1114,10 @@ export function mountExampleCommonUi(options = {}) {
      */
     function handleClick(event) {
         if (disposed || !event.target || typeof event.target.closest !== 'function') return;
+        if (trackCameraButton?.contains(event.target) && !trackCameraButton.disabled) {
+            if (!activeApp.isDisposed?.()) activeApp.setCameraTrackMode(true);
+            return;
+        }
         const selectToggle = event.target.closest('[data-common-select-toggle]');
         if (selectToggle && toolsSlot?.contains(selectToggle)) {
             setSelectActive(!selectState.on);
@@ -1187,6 +1199,10 @@ export function mountExampleCommonUi(options = {}) {
             activeApp = app;
             imageTransparencyPercent = undefined;
             activeApp.on?.('change', synchronizeCameraStatus);
+        }
+        if (trackCameraButton) {
+            trackCameraButton.disabled = typeof app.setCameraTrackMode !== 'function'
+                || !app.isInitialized?.() || !!app.isDisposed?.();
         }
         // 예제가 미리 켜 둔 경우가 있으므로 실제 상태를 읽어 버튼에 맞춘다.
         const heightAnalysis = activeApp.getAnalysis?.('Height');

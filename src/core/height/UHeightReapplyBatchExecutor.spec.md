@@ -111,11 +111,11 @@ UHeightReapplyBatchExecutor 클래스 정의
             수집 조건을 만족하지 않거나 기존 요청과 현재 단일 레이어 참조가 다르면 기존 대기 요청을 먼저 실행하고 _isCollecting을 false로 바꾼 뒤 false를 반환한다.
             위 경로에서 사용한 flush의 오류는 그대로 전달한다.
             수집할 때 box의 XY를 각각 100씩 확장하고 레이어의 truthy _minlevel 또는 minLevel과 확정 maxLevel을 검증한 일반 객체에 복사하여 배열 끝에 추가한 뒤 true를 반환한다. 요청 순서는 배열의 인덱스로 유지하고 별도 순번을 저장하지 않는다.
-    static applyImmediate(layer: U3dHeightLayer, minX: number, minY: number, maxX: number, maxY: number, minLevel: number, maxLevel: number) -> void
+    static applyImmediate(layer: U3dHeightLayer, minX: number, minY: number, maxX: number, maxY: number, minLevel: number, maxLevel: number, addition: CustomLand | null = null) -> void
         의존: UMathEngine — 원래 타일 좌표 범위; 정적 함수: {MetersToTile()}
         동작:
             레이어의 truthy _minlevel 또는 minLevel부터 maxLevel까지 원래 for 조건으로 순회한다. 입력을 추가 검증·정상화하지 않는다.
-            확장 XY의 최소·최대 타일 인덱스를 구하고 X 바깥·Y 안쪽의 포함 범위를 순서대로 호출한다.
+            확장 XY의 최소·최대 타일 인덱스를 구하고 X 바깥·Y 안쪽의 포함 범위를 순서대로 호출하며 선택적 addition을 전달한다.
             사용자 재정의 함수도 그대로 실행하며 중복·false 결과를 생략하지 않는다.
     flush(app: U3dApp) -> void
         의존: U3dApp — 종료 상태 판정; 함수: {isDisposed()}
@@ -148,11 +148,14 @@ canCollect(box: Box3, minLevel: number, maxLevel: number, layers: Array<U3dHeigh
 copyRequest(request: UHeightReapplyRequest) -> UHeightReapplyRequest
     동작: 레이어 참조와 모든 숫자 필드를 검증한 새 일반 객체로 반환한다. 원본은 변경하지 않는다.
 
-applyTile(layer: U3dHeightLayer, x: number, y: number, level: number) -> boolean
+applyTile(layer: U3dHeightLayer, x: number, y: number, level: number, addition: CustomLand | null = null) -> boolean
     의존:
         UMathEngine — 타일 경계 계산; 정적 함수: {TileBounds()}
-        U3dHeightLayer — 원래 레이어 갱신; 함수: {updateHeightByUser()}
-    동작: 기존 순회의 x·y·level과 경계 배열의 minx·maxx·miny·maxy를 새 info 객체에 담아 레이어에 전달하고 실제 결과를 반환한다.
+        U3dHeightLayer — 증분 추가 또는 원본 복원; 함수: {_tryApplyFlatEditAddition(), updateHeightByUser()}
+    동작:
+        기존 순회의 x·y·level과 경계 배열의 minx·maxx·miny·maxy를 새 info 객체에 담는다.
+        addition이 있고 증분 함수가 제공되며 해당 함수가 처리 완료하면 true를 반환한다.
+        그 밖에는 기존 updateHeightByUser에 info를 전달하고 실제 결과를 반환한다. 명시적 배치 실행은 addition을 전달하지 않아 원본 복원을 유지한다.
 
 observeCancellation() -> void
     역할: 이미 경쟁이 끝난 취소 Promise도 거절이 관찰되도록 catch에 연결하는 콜백이다.

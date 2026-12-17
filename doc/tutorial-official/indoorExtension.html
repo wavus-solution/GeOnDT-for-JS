@@ -169,6 +169,7 @@
 </div>
 
 
+<script src="../common/proxy-prefix.js"></script>
 <script src="../common/jquery/jquery-3.7.1.min.js"></script>
 <script src="../common/jquery/jquery-ui.min.js"></script>
 <script src="../common/bootstrap/bootstrap.min.js"></script>
@@ -179,7 +180,7 @@
 <script src="../common/dateformat.js"></script>
 <script src="../common/license.js"></script>
 <script src="js/layerInfo.js"></script>
-<script id="GeOnDT" src="../dist/GeOnDT.min.js"></script>
+<script id="GeOnDT" src="../../dist/GeOnDT.min.js"></script>
 <script id="execute-event">
     var strings = document.location.href.split('/');
     $('.execute-popup').click(function () {
@@ -732,10 +733,9 @@
             var promise = $.Deferred();
             getRegisteredIndoor(name).then((result) => {
                 const info = result.params.data;
-                let metaPath = info.metaPath;
-                let xmlUrl = dataServerUrl + "/" + metaPath;
-                let indoorName = info.name;
-                let baseUrl = info.baseUrl;
+                const baseUrl = `${GeOnDT_Proxy_Prefix}/dt-data/space/KTX_kwangmeong/TEST2/`;
+                const xmlUrl = baseUrl + info.metaPath.split('/').pop();
+                const indoorName = info.name;
 
                 app._mapControl.minDistance = 0;
                 var opt = {

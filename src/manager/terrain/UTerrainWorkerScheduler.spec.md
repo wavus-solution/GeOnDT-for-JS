@@ -14,6 +14,11 @@ UTerrainWorkerScheduler
         새 generation은 revision이 낮아도 이전 generation 대기 작업을 교체한다.
         동일 generation과 revision이 Required Coverage로 승격되면 기존 background 작업을 교체한다.
         Worker별 live 대기 Queue는 Soft Limit 8, Hard Limit 16으로 제한한다.
+    _recordPreparationTime(elapsed):
+        화면 갱신이 가능한 열린 탭에서는 도형 변경과 모든 Worker 대기열의 메인 스레드 동기 준비 시간을 합산한다.
+        누적 6ms 이상이면 다음 작업을 꺼내기 전에 yieldForRendering으로 화면 갱신 기회를 주고 시간을 초기화한다.
+        대기 중 최신 요청 병합·취소·우선순위 조정을 허용하며 재개 시 해제 여부와 예산을 다시 확인한다.
+        이미 시작한 단일 작업은 중단하지 않는다. 비동기 응답 대기는 합산하지 않으며 숨은 탭에서는 새 화면 대기를 시작하지 않는다.
 ```
 
 ## 공개 계약과 제약

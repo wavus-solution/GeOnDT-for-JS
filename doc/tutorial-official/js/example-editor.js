@@ -1,4 +1,5 @@
 import {parseExampleCodeTokens} from './example-source-token.js';
+import {monacoTypescript} from './monaco-entry.js';
 
 const MOBILE_EDITOR_WIDTH = 760;
 const DEFAULT_EDITOR_RATIO = 0.42;
@@ -76,18 +77,14 @@ export function initializeExampleEditor(context) {
  * ESM Contribution은 monaco 객체에 자기를 연결하지 않고, monaco 0.55의 `languages.typescript`는
  * deprecated이면서 readonly로 선언돼 있어 외부에서 채워 넣을 대상이 아닙니다.
  *
- * Entry Module은 이미 Page가 불러온 상태라 여기서의 `import()`는 Module Cache 조회로 끝납니다.
- * Page가 넘겨주는 값에 의존하지 않는 이유는 `js/example-page.js`와 이 파일에 버전 쿼리가 없어서
- * 한쪽만 갱신된 캐시 상태에서 두 파일 사이의 계약이 깨질 수 있기 때문입니다.
+ * 편집기의 정적 의존성으로 연결해 초기화 순서를 보장하고, 배포 빌드가 같은 버전의 모듈을 연결하게 합니다.
  * @returns {Promise<void>} 등록 완료
  */
 async function registerGeOnDTTypeDefinitions() {
     const typesUrl = editorContext?.config?.monacoTypesUrl;
-    const monacoModuleUrl = editorContext?.config?.monacoModuleUrl;
-    if (!typesUrl || !monacoModuleUrl) return;
+    if (!typesUrl) return;
 
-    const monacoModule = await import(new URL(monacoModuleUrl, document.baseURI).href);
-    const typescriptSupport = monacoModule.monacoTypescript;
+    const typescriptSupport = monacoTypescript;
     if (!typescriptSupport?.javascriptDefaults) {
         throw new Error('Monaco Entry Module에서 TypeScript 언어 API를 찾을 수 없습니다.');
     }

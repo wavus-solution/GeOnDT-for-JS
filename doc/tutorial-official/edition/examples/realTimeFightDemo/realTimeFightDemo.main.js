@@ -1,11 +1,9 @@
 /** 로컬에서는 Vite 프록시를 사용하고 배포 환경에서는 항공 API를 직접 호출합니다. */
-const FLIGHT_API_BASE_URL = ['localhost', '127.0.0.1', '[::1]'].includes(globalThis.location?.hostname)
-    ? '/flight/'
-    : 'https://3d-api.geon.kr/flight/';
+const FLIGHT_API_BASE_URL = `${GeOnDT_Proxy_Prefix}/flight/`;
 /** 다중 시설물 레이어에 사용할 UAM 모델 정보입니다. */
 const MODEL_INFO = Object.freeze({
     name: 'uam_01',
-    baseurl: 'https://3d-dev.geon.kr/data/component/DroneShow/UAM/',
+    baseurl: `${GeOnDT_Proxy_Prefix}/data/component/DroneShow/UAM/`,
     fileName: 'UAM_A_Anim_WA_001',
     ext: 'fbx',
     rotation: {x: 90, y: 0, z: 0},

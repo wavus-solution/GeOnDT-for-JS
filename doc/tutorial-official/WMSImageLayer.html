@@ -144,6 +144,7 @@
     </div>
 </div>
 
+<script src="../common/proxy-prefix.js"></script>
 <script src="../common/jquery/jquery-3.7.1.min.js"></script>
 <script src="../common/jquery/jquery-ui.min.js"></script>
 <script src="../common/bootstrap/bootstrap.min.js"></script>
@@ -154,7 +155,7 @@
 <script src="../common/dateformat.js"></script>
 <script src="../common/license.js"></script>
 <script src="js/layerInfo.js"></script>
-<script id="GeOnDT" src="../dist/GeOnDT.min.js"></script>
+<script id="GeOnDT" src="../../dist/GeOnDT.min.js"></script>
 <script id="execute-event">
     var strings = document.location.href.split('/');
     $('.execute-popup').click(function () {
@@ -388,6 +389,11 @@
     }
 </script>
 <script id="layer-setting">
+    const vworldKey = "CEB52025-E065-364C-9DBA-44880E3B02B8";
+    const vworldRegisteredDomain = ''; // VWorld 인증키에 등록한 도메인이 필요한 경우 입력합니다.
+    const vworldAuthParams = new URLSearchParams({KEY: vworldKey});
+    if (vworldRegisteredDomain) vworldAuthParams.set('domain', vworldRegisteredDomain);
+    const vworldAuthQuery = '&' + vworldAuthParams.toString();
     const LAYER_OPT = {
         satellite: {
             name: 'satellite',  //+ 레이어 이름, defaultValue(opt.naem, Guid()) : 임의의 문자열을 생성하는 함수. @return {string}
@@ -406,27 +412,27 @@
         },
         vworld_wms_1: {
             name: 'vworld_wms_1',  //+ 레이어 이름, defaultValue(opt.naem, Guid()) : 임의의 문자열을 생성하는 함수. @return {string}
-            baseurl: 'https://api.vworld.kr/req/wms',  //+ 이미지 데이터 URL, *필수 입력
+            baseurl: `${GeOnDT_Proxy_Prefix}/vworld/req/wms`,  //+ 이미지 데이터 URL, *필수 입력
             layername: 'lp_pa_cbnd_bubun', //+ layer 이름
             ext: 'image/png', //+ 파일 확장자
             reverseY: false, //+ osm은 reverseY: false
             minlevel: 18, //+ 가시화 최소레벨, defaultValue(opt.minlevel, 17)
-            key: "CEB52025-E065-364C-9DBA-44880E3B02B8&domain=http://localhost:8080",
+            appendQuery: vworldAuthQuery,
             styles: "lp_pa_cbnd_bubun_webgl",
             opacity: 0.7,
-            useproxy: (window.location.hostname !== 'localhost')
+            useproxy: false
         },
 
         vworld_wms_2: {
             name: 'vworld_wms_2',  //+ 레이어 이름, defaultValue(opt.naem, Guid()) : 임의의 문자열을 생성하는 함수. @return {string}
-            baseurl: 'https://api.vworld.kr/req/wms',  //+ 이미지 데이터 URL, *필수 입력
+            baseurl: `${GeOnDT_Proxy_Prefix}/vworld/req/wms`,  //+ 이미지 데이터 URL, *필수 입력
             layername: 'lp_pa_cbnd_bonbun', //+ layer 이름
             ext: 'image/png', //+ 파일 확장자
             reverseY: false, //+ osm은 reverseY: false
             minlevel: 18, //+ 가시화 최소레벨, defaultValue(opt.minlevel, 17)
-            key: "CEB52025-E065-364C-9DBA-44880E3B02B8&domain=http://localhost:8080", //API 키, 미입력시 적용x
+            appendQuery: vworldAuthQuery,
             styles: "lp_pa_cbnd_bonbun_webgl",  //스타일 문자열, 미입력시 적용x
-            useproxy: (window.location.hostname !== 'localhost')
+            useproxy: false
         },
         korea_terrain: {
             name: 'korea_terrain', //+ 레이어 이름, defaultValue(opt.name, Guid()) : 임의의 문자열을 생성하는 함수. @return {string}, *필수 입력

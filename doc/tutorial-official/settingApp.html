@@ -632,6 +632,7 @@ app.getPostOption(); // U3dApp 생성 후, 확인 </pre>
 </div>
 </div>
 
+<script src="../common/proxy-prefix.js"></script>
 <script src="../common/jquery/jquery-3.7.1.min.js"></script>
 <script src="../common/jquery/jquery-ui.min.js"></script>
 <script src="../common/bootstrap/bootstrap.min.js"></script>
@@ -642,7 +643,7 @@ app.getPostOption(); // U3dApp 생성 후, 확인 </pre>
 <script src="../common/dateformat.js"></script>
 <script src="../common/license.js"></script>
 <script src="js/layerInfo.js"></script>
-<script id="GeOnDT" src="../dist/GeOnDT.min.js"></script>
+<script id="GeOnDT" src="../../dist/GeOnDT.min.js"></script>
 <script>
     let app;
     //라이센스 인증
@@ -836,7 +837,8 @@ app.getPostOption(); // U3dApp 생성 후, 확인 </pre>
                     error: function (e) {
                         console.info(e);
                     }
-                }).then(function (result) {
+                }).then(async function (result) {
+                    const {resolveDataProxyOptions} = globalThis.GeOnDT_Proxy;
                     let infos = result.params.data;
 
                     for (let i = 0; i < infos.length; i++) {
@@ -846,7 +848,7 @@ app.getPostOption(); // U3dApp 생성 후, 확인 </pre>
                             let baseName = info.fileName;
                             if(!baseName || baseName ==='')
                                 baseName = info.name;
-                            let options = {
+                            let options = resolveDataProxyOptions({
                                 name: info.name,
                                 basename: baseName,
                                 baseurl: info.baseUrl,
@@ -856,7 +858,7 @@ app.getPostOption(); // U3dApp 생성 후, 확인 </pre>
                                 compressmodel: true,
                                 isShareMaterial: false,
                                 makeU3FPackage: 1
-                            };
+                            }, window.location.origin);
                             let subLayer = app.create3DFModelLayer(options);
                             if(subLayer){
                                 subLayer.ready.then(function (layer) {

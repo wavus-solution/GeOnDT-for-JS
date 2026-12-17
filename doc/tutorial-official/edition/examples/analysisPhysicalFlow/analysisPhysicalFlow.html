@@ -1,0 +1,66 @@
+<nav class="analysisPhysicalFlow-rail" data-example-rail aria-label="물리 흐름 분석 도구">
+    <button id="analy-bnt" class="rail-button" type="button" data-legacy-toggle-state aria-pressed="false">
+        <span class="rail-icon" aria-hidden="true">▦</span><span>분석</span>
+    </button>
+</nav>
+
+<div id="analy-popup" class="legacy-floating-panel legacy-main-feature-panel legacy-migration-panel physical-flow-panel"
+     role="region" aria-labelledby="physical-flow-title" oncontextmenu="return false;" style="display:none;">
+    <div class="div-popup">
+        <div class="div-popup-control physical-flow-header">
+            <div>
+                <h2 id="physical-flow-title">물리 흐름 분석</h2>
+                <p>분석 영역을 지정하고 입자의 흐름을 확인하세요.</p>
+            </div>
+            <button class="label-popup-control popup-exit physical-flow-close" type="button" aria-label="물리 흐름 분석 패널 닫기">×</button>
+        </div>
+
+        <div class="div-popup-content physical-flow-content">
+            <section class="physical-flow-section" aria-labelledby="physical-flow-area-title">
+                <div class="physical-flow-section-heading">
+                    <span class="physical-flow-step" aria-hidden="true">01</span>
+                    <h3 id="physical-flow-area-title">분석 영역 준비</h3>
+                </div>
+                <p class="physical-flow-description">분석 시작 후 지도에서 꼭짓점을 클릭하고 마지막 점을 더블클릭하세요.</p>
+                <div class="physical-flow-actions">
+                    <button id="btn-active" class="physical-flow-button physical-flow-button--primary" type="button">분석 시작</button>
+                </div>
+            </section>
+
+            <section class="physical-flow-section" aria-labelledby="physical-flow-simulation-title">
+                <div class="physical-flow-section-heading">
+                    <span class="physical-flow-step" aria-hidden="true">02</span>
+                    <h3 id="physical-flow-simulation-title">시뮬레이션 실행</h3>
+                </div>
+                <p class="physical-flow-description">분석 영역이 준비되면 산사태 발생 지점을 지정하거나 물 흐름을 실행할 수 있습니다.</p>
+                <div class="physical-flow-actions">
+                    <button id="btn-flow" class="physical-flow-button" type="button" style="display: none;">산사태 지점 그리기</button>
+                    <button id="btn-rain" class="physical-flow-button" type="button" style="display: none;">물 흐름 시뮬레이션</button>
+                </div>
+            </section>
+
+            <section class="physical-flow-section" aria-labelledby="physical-flow-terrain-title">
+                <div class="physical-flow-section-heading">
+                    <span class="physical-flow-step" aria-hidden="true">03</span>
+                    <h3 id="physical-flow-terrain-title">지형 확인</h3>
+                </div>
+                <div class="physical-flow-switches">
+                    <button id="btn-height" class="map-switch" type="button" role="switch" aria-checked="false">
+                        <span class="map-switch-label">고도 범례</span>
+                        <span class="map-switch-track" aria-hidden="true"></span>
+                    </button>
+                    <button id="btn-slope" class="map-switch" type="button" role="switch" aria-checked="false">
+                        <span class="map-switch-label">경사도</span>
+                        <span class="map-switch-track" aria-hidden="true"></span>
+                    </button>
+                </div>
+                <p id="physical-flow-slope-hint" class="physical-flow-description" role="status" hidden>지도에서 경사도를 확인할 지점을 클릭하세요.</p>
+            </section>
+
+            <div class="physical-flow-reset">
+                <p>분석 영역과 표시된 입자를 모두 지웁니다.</p>
+                <button id="btn-clear" class="physical-flow-button physical-flow-button--reset" type="button">초기화</button>
+            </div>
+        </div>
+    </div>
+</div>

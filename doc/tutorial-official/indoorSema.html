@@ -111,6 +111,7 @@
 </div>
 
 
+<script src="../common/proxy-prefix.js"></script>
 <script src="../common/jquery/jquery-3.7.1.min.js"></script>
 <script src="../common/jquery/jquery-ui.min.js"></script>
 <script src="../common/bootstrap/bootstrap.min.js"></script>
@@ -121,7 +122,7 @@
 <script src="../common/dateformat.js"></script>
 <script src="../common/license.js"></script>
 <script src="js/layerInfo.js"></script>
-<script id="GeOnDT" src="../dist/GeOnDT.min.js"></script>
+<script id="GeOnDT" src="../../dist/GeOnDT.min.js"></script>
 <script id="execute-event">
     var strings = document.location.href.split('/');
     $('.execute-popup').click(function () {
@@ -316,14 +317,15 @@
 
             function setRoadUrl(name) {
                 var promise = $.Deferred();
-                getRegisteredComponent(name).then((result) => {
+                getRegisteredComponent(name).then(async (result) => {
+                    const {resolveDataProxyUrl} = globalThis.GeOnDT_Proxy;
                     const info = result.params.data;
                     //  let joinList=[info.baseUrl,info.fileName];
                     let metaPath = info.metaPath;
                     let xmlUrl = dataServerUrl +"/"+ metaPath;
                     let indoorName = info.name;
                     //  let roadImageURL = joinList.join('/');
-                    let baseUrl = info.baseUrl;
+                    let baseUrl = resolveDataProxyUrl(info.baseUrl, window.location.origin);
                     app._mapControl.minDistance = 0;
                     var opt = {
                         baseurl: baseUrl,

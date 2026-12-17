@@ -236,6 +236,7 @@ U3dModelU3FLayer extends U3dModelLayer 클래스 정의
             U3FParser — 모델 복원; 생성자: {new U3FParser()}; 함수: {parse()}
             U3FPackageParser — 패키지 복원; 생성자: {new U3FPackageParser()}; 함수: {parse()}
             UDEF — 패키지 구분; 상수: {PACKAGED_MODEL}
+            TileInfo — 개별 파일의 독립 병합 정보; 생성자: {new TileInfo()}
             Yield — 파싱·변환 전 양보; 함수: {Yield()}
             U3dMessage — 일부 모델 실패; 정적 함수: {error()}
             Web API — 전역 압축 도구; 속성 읽기: {globalThis.__UNION3D__}; 함수: {pako.inflate()}
@@ -247,9 +248,10 @@ U3dModelU3FLayer extends U3dModelLayer 클래스 정의
             직접 로딩은 UFileLoader 콜백을 Promise로 연결하고 다운로드·Yield 뒤 반영 권한을 확인한다. 권한이 없으면 undefined로 거부하고, 있으면 압축 설정에 따라 inflate한 뒤 패키지 또는 단일 파서를 선택한다.
             Worker 또는 직접 파싱 결과를 받은 뒤 반영 권한을 다시 확인한다. 권한이 없거나 Worker 경로에서 부모 타일의 갱신이 불가능하면 undefined로 거부하며 같은 키의 새 타일·그룹은 해제하지 않는다.
             비어 있지 않은 파싱 결과의 URL을 캐시에 등록한다. undefined 또는 빈 결과는 false로 거부한다.
+            패키지는 원래 TileInfo를 사용한다. 개별 파일은 원래 설정을 새 TileInfo에 복사하고 mergeInfos를 빈 목록으로 만들어 같은 타일의 다른 파일과 병합 입력을 공유하지 않는다.
             단일 모델과 패키지 하위 모델은 공통 변환 함수에서 Yield 뒤 소유권을 확인하고 빈 첫 항목을 false로 거부한다. 텍스처 변환에도 같은 소유권 판정을 전달한다.
             첫 항목에 modelurl·baseurl·index를 기록하고 변환 결과를 기다린다.
-            단일 모델은 변환 결과를 그대로 반환한다. 패키지는 완료된 순서로 정상 결과를 모으고 Promise.all로 모든 비치명 실패의 정리까지 기다린다.
+            단일 모델은 변환 완료 후 반영 권한을 다시 확인하며 없으면 true로 거부한다. 자기 mergeInfos에 대기 입력이 있으면 병합을 기다린 뒤 변환 결과를 반환한다. 패키지는 완료된 순서로 정상 결과를 모으고 Promise.all로 모든 비치명 실패의 정리까지 기다린다.
             패키지의 truthy 실패는 전체 작업을 거부하고, falsy 실패는 로그를 남기고 해당 모델을 건너뛴다. 전체 정상 결과가 없으면 undefined로 거부한다.
             패키지 변환 완료 후 반영 권한을 다시 확인하며 없으면 true로 거부한다. mergeInfos가 있으면 마지막 개별 작업의 성공 여부와 관계없이 병합을 한 번 기다린다. mergeInfos가 없고 Worker와 V25_TEST가 모두 참이면 캐시 그룹을 숨긴다.
             Worker 예약 실패와 직접 다운로드의 오류 콜백은 false로 거부한다. 직접 로더의 별도 onAbort 인수는 전달하지 않으며 UFileLoader가 취소를 onError로 전달하므로 같은 false 경로를 사용한다. 파싱·변환·병합의 실패는 반환 Promise로 전파하며 현재 요청만 자기 URL 표식을 제거한다.
@@ -271,7 +273,7 @@ U3dModelU3FLayer extends U3dModelLayer 클래스 정의
             UCache — URL 및 타일 기록 제거; 함수: {get(), remove()}
             THREE — 그룹 판정; 상속: {Group}
             USharedMesh — 공유 컨테이너 제외; 상속: {USharedMesh}
-            Object3D — 하위 메시 순회; 함수: {traverse()}
+            Object3D — 하위 메시 순회와 UUID 조회; 함수: {traverse(), getObjectByProperty()}
             ModelMesh — 렌더 반영; 함수: {setManualUpdate()}
             BufferGeometry — 공간 탐색 자원 해제; 함수: {disposeBoundsTree()}
             Gizmo — 연결 해제; 함수: {detach()}
@@ -280,13 +282,13 @@ U3dModelU3FLayer extends U3dModelLayer 클래스 정의
         동작:
             먼저 modelRequests의 해당 키 모델 요청을 취소하여 false로 거부하고, tileRequests에서도 해당 키의 요청을 제거하여 false로 완료한다. 늦은 응답의 반영 권한을 먼저 없앤다.
             편집 이벤트의 _isAdd를 false로 바꾸고 해당 타일의 기록된 모든 URL에 Worker abort를 보낸 뒤 URL 목록을 삭제한다.
-            캐시가 Group이면 자식 모델 URL 표식·기즈모 연결·boundsTree를 정리한다.
+            캐시 그룹 UUID를 수집하고 Group이면 형상 유무와 관계없이 모든 하위 객체 UUID도 수집한다. 자식 모델 URL 표식·기즈모 연결·boundsTree를 정리한다.
             캐시 그룹이 REPLACE이면 같은 키의 ADD 범위 materialIndex를 originIndex로 복원한다. 분할된 childMeshId는 중복 제거한다.
-                대응 그룹과 색상 편집 정보가 있는 각 분할 범위에서 비공유 메시의 재질과 isSetColor가 있으면 색상을 적용하고 수동 갱신한다.
+                UUID로 중첩 하위 그룹까지 조회하여 대응 그룹과 색상 편집 정보가 있는 각 분할 범위에서 비공유 메시의 재질과 isSetColor가 있으면 색상을 적용하고 수동 갱신한다.
                 그 외 color와 afterFunction이 있으면 그 이벤트 객체를 this로 하여 mesh·drawArg·childMeshId를 전달한다.
                 REPLACE 캐시 표식을 삭제한다.
-            캐시 그룹이 ADD이고 _tileMaxKeys가 있으면 같은 gid의 범위를 제거하고 키별 수를 감소시키며 빈 ADD 목록을 삭제한다. 종료 비교는 _tileMaxKeys 객체 자체와 0을 비교한다. [확인 Q-006]
-            해당 그룹의 합성 캐시, 타일 정보 URL 캐시, 타일별 모델 URL 및 모델 식별자를 제거한다.
+            캐시 그룹이 ADD이고 _tileMaxKeys가 있으면 수집한 UUID에 속하는 gid의 범위를 제거하고 키별 수를 감소시키며 빈 ADD 목록을 삭제한다. 종료 비교는 _tileMaxKeys 객체 자체와 0을 비교한다. [확인 Q-006]
+            수집한 모든 UUID의 합성 캐시와 타일 정보 URL 캐시, 타일별 모델 URL 및 모델 식별자를 제거한다. 형상 생성 전 루트의 합성·표시 범위도 정리한다.
             부모 disposeTileByKey를 마지막에 호출하며 반환값은 전달하지 않는다.
 
     deletekeys() -> void
@@ -361,6 +363,7 @@ U3dModelU3FLayer extends U3dModelLayer 클래스 정의
             UDEF — 비동기 작업과 기준; 정적 함수: {createPromise()}; 상수: {MODEL_IMAGE_UPDATE_DISTANCE, TILE_TYPE.MODEL}
             Yield — 반복 중 양보; 함수: {Yield()}
         동작:
+            앱의 갱신 중지 중 상세 선택과 대기열 소비를 보류하고 강제 갱신을 남긴다. Yield 뒤에도 중지를 다시 확인하며 이미 시작한 작업의 완료와 finally 정리는 유지한다.
             drawArg·앱이 없거나 레이어가 숨겨졌거나 isTextureUpdate가 거짓이면 종료한다.
             drawArg가 nullish가 아니고 앱이 있으며 _visible과 _isTextureUpdate가 모두 참일 때 다음 갱신을 처리한다.
                 기본 갱신 시간이 되었거나 강제 갱신이면 부모 update를 실행한다.
@@ -386,6 +389,7 @@ U3dModelU3FLayer extends U3dModelLayer 클래스 정의
             String 확장 — 색상 비교; 함수: {equalIgnoreCase()}
             resolve — 진행 종결 통지; 콜백: {call()}
         동작:
+            타일의 앱이 갱신 중지 상태이면 새 텍스처 요청 없이 강제 갱신을 남기고 resolve를 호출해 진행 중 작업의 종결을 허용한다.
             타일 무효·해제, 부모 판정 실패, 그룹·drawArg·자식 부재이면 resolve가 있을 때 호출하고 종료한다.
             카메라 위치와 truthy 거리 설정 또는 렌더 문맥의 기본 거리 및 기본 이미지 레벨을 읽는다.
             타일별 선택 상태를 만들고 메시별 이미지 레벨을 받는다. 같은 선택 상태의 distance는 메시 순서대로 이어진다.
@@ -469,11 +473,11 @@ U3dModelU3FLayer extends U3dModelLayer 클래스 정의
             UDEF — ADD 범위; 상수: {TILE_REFINE.ADD}
             U3dModelLayer — 표시 그룹; 속성 읽기: {_group}
             USharedMesh — 공유 컨테이너 제외; 상속: {USharedMesh}
-            Object3D — 메시 순회; 함수: {traverse()}
+            Object3D — 메시 순회와 UUID 조회; 함수: {traverse(), getObjectByProperty()}
         동작:
             ADD 캐시의 키가 없으면 종료한다. gid를 중복 제거하고 해당 합성 항목 중 id가 meshId와 같은 원본 항목에 color·opacity를 저장한다.
             합성 목록이 있는 경우에만 임시 composedInfo를 초기화한다. 목록이 없는 gid는 초기화되지 않거나 이전 값을 재사용하는 경로가 있다. [확인 Q-008]
-            합성 항목과 장면 그룹이 있으면 모으고 비공유 메시마다 픽 재질을 적용한다.
+            합성 항목과 UUID로 조회한 중첩 장면 그룹이 있으면 모으고 비공유 메시마다 픽 재질을 적용한다.
             isSetOutline이 참일 때만 결과 배열에 메시를 추가한다. 처리 그룹이 있으면 배열, 없으면 undefined를 반환한다.
 
     override removeMaterialIndex(object: ModelMesh, materialIndex: number) -> any
@@ -483,13 +487,13 @@ U3dModelU3FLayer extends U3dModelLayer 클래스 정의
             UDEF — ADD 범위; 상수: {TILE_REFINE.ADD}
             ModelMesh — 모델 식별·렌더 반영; 함수: {getUid(), setManualUpdate()}
             USharedMesh — 공유 컨테이너 제외; 상속: {USharedMesh}
-            Object3D — 메시 순회; 함수: {traverse()}
+            Object3D — 메시 순회와 UUID 조회; 함수: {traverse(), getObjectByProperty()}
         동작:
             geometry 그룹이 있으면 _preTile, 편집 materialColor의 tileMaxKey, originIndex가 일치한 그룹의 tileMaxKey 순으로 키를 덮어쓴다. 최종 키가 없으면 undefined를 반환한다.
             그룹이 없으면 materialSplit의 키 목록 또는 _preTile을 사용하고 빈 목록이면 false를 반환한다.
             각 키의 ADD 캐시를 조회한다.
             각 캐시 범위 refineRange의 isDivided가 참이면 다음 처리를 실행한다.
-                대응 그룹이 없으면 건너뛴다.
+                UUID로 중첩 하위 그룹까지 조회하며 대응 그룹이 없으면 건너뛴다.
                 분리 자식과 합성 부모 재질을 복원하고 합성 항목의 color·opacity를 삭제한다.
                 비공유 메시의 originIndex 재질이 있으면 복원하고 수동 갱신한다. materialIndex가 nullish일 때 픽 목록과 materialSplit·materialColor 편집을 제거하고 빈 이벤트를 삭제한다.
                 자식 편집의 색상 표식·재질 편집을 지우고 범위의 isDivided·childMeshId를 삭제하여 removed를 true로 만든다.

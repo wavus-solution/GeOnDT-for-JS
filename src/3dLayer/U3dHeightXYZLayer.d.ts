@@ -1,6 +1,6 @@
 // 참조용 타입 선언입니다. 실행 시에는 dist/GeOnDT.modules.js에서 import하십시오.
 import * as three from "../../dist/types/three/build/three.module.js";
-import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, ShaderMaterial, Mesh, Quaternion, Frustum, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, Matrix4, EventDispatcher, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
+import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, Mesh, Quaternion, Frustum, EventDispatcher, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, ShaderMaterial, Matrix4, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
 import * as three_examples_jsm_lines_LineSegments2_js from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import { LineSegments2 } from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import GUI from "../../dist/types/three/examples/jsm/libs/lil-gui.module.min.js";
@@ -14,6 +14,7 @@ import type { U3dQuadTile } from "../quadtree/U3dQuadTile.js";
  * ~extends import('@union3d/3dLayer/U3dHeightLayer').U3dHeightLayer <br>
  *
  * XYZ/TMS 타일 주소의 고도 자료를 요청하여 지형과 좌표 조회에 제공합니다. <br>
+ * UMF 1.0·2.0·2.1을 해석하며 2.1의 고도·법선 저장 형식을 파일별로 확인합니다. <br>
  * 스커트는 서로 다른 레벨의 타일 경계가 벌어지는 현상을 보완합니다. <br>
  * 지형 높이 배율은 기반 레이어의 {@link U3dHeightLayer#setHeightScale} 계약을 그대로 사용합니다.
  *
@@ -28,10 +29,11 @@ declare class U3dHeightXYZLayer extends U3dHeightLayer {
      */
     static Retry: number;
     /**
-     * 타일 요청·자료 형식·공간 설정과 조회용 캐시를 초기화합니다.<br>
-     * 레이어의 사용 준비 완료는 initialize()가 수행하는 XML 또는 범위 초기화 결과로 전달합니다.<br>
+     * U3dHeightXYZLayer 클래스 생성자입니다. <br>
+     * 타일 요청·자료 형식·공간 설정과 조회용 캐시를 초기화합니다. <br>
+     * 레이어의 사용 준비 완료는 initialize()가 수행하는 XML 또는 범위 초기화 결과로 전달합니다.
      *
-     * @param {U3dHeightXYZLayerCO} option
+     * @param {U3dHeightXYZLayerCO} option 타일 주소·공간 범위·표본 형식과 캐시 설정
      */
     constructor(option: U3dHeightXYZLayerCO);
     /**
@@ -158,17 +160,19 @@ declare class U3dHeightXYZLayer extends U3dHeightLayer {
      * @param {number} tileX 월드 좌표(EPSG:3857) 기준 타일 X 인덱스
      * @param {number} tileY 월드 좌표(EPSG:3857) 기준 타일 Y 인덱스
      * @param {number} level 타일 레벨
+     * @param {Array<number>} [bounds] 호출부에서 이미 구한 동일 타일의 월드 XY 경계
      * @returns {Promise<U3dHeightTilePayload>}
      *
      * @ignore
      */
-    _getHeightTilePayload(tileX: number, tileY: number, level: number): Promise<U3dHeightTilePayload>;
+    _getHeightTilePayload(tileX: number, tileY: number, level: number, bounds?: Array<number>): Promise<U3dHeightTilePayload>;
     /**
      * 특정 좌표점의 고도 정보를 조회하는 메서드입니다. <br>
      * 월드 좌표(EPSG:3857) 목록의 타일 표본을 조회하여 보간한 고도를 새 결과 목록에 기록합니다.<br>
      * 비유한 좌표는 결과에 넣지 않고 건너뛰므로 입력 순서와 결과 순서가 어긋날 수 있습니다.<br>
      * 요청·파싱 실패는 해당 결과의 z와 errorMsg에 기록합니다.<br>
      * 유효 표본이 없으면 UDEF.TERRAIN_NO_DATA를 반환하며 실제 0m 높이와 구분합니다.
+     * 같은 호출의 같은 타일은 성공한 원본과 경계를 재사용하며 실패한 요청은 다음 점에서 다시 시도합니다.
      *
      * @param {Array<{x: number, y: number} & Partial<{level: number}>>} points {x, y, level} 좌표 목록
      * @param {number} [level=15] 기본 타일 레벨. <br>points.level이 없으면 이 값으로 고도를 추출합니다.
@@ -202,8 +206,10 @@ declare class U3dHeightXYZLayer extends U3dHeightLayer {
     /**
      * 추가적인 xml 데이터를 읽어 고도/지형 정보에 적용하는 메서드입니다. <br>
      * XML의 고도 형식·버전·압축·격자·바운딩 박스 설정을 읽고 레이어 범위를 초기화합니다.
+     * 해제된 레이어에는 늦은 파일 조회나 XML 응답을 적용하지 않습니다.
      *
      * @param {string | undefined} [baseUrl] xml 요청 URL
+     * @returns {void}
      */
     readXml(baseUrl?: string | undefined): void;
     /**
@@ -214,22 +220,11 @@ declare class U3dHeightXYZLayer extends U3dHeightLayer {
      */
     parseXml(xml: XMLHttpRequest): boolean;
     /**
-     * 입력 받은 타일을 제거하는 메서드입니다.
-     *
-     * @override
-     *
-     * @param {import('@U3dQuadTile').U3dQuadTile} tile 제거할 대상 타일
-     * @param {{deletefunc: function | undefined}} [opt] 삭제 옵션 <br>
-     *  - `deletefunc` : 타일 제거가 완료된 후 호출될 콜백 함수
-     */
-    override disposeTile(tile: U3dQuadTile, opt?: {
-        deletefunc: Function | undefined;
-    }): void;
-    /**
      * 타일의 중심 좌표와 레벨로 타일의 URL을 생성하는 메서드입니다.
      *
      * @param {TileUrlParam} tile 대상 타일 좌표 파라미터 (중심점 + 레벨)
      * @returns {string} 타일의 URL
+     *
      * @throws {Error} baseUrl이 설정되지 않아 URL을 만들 수 없을 때 발생합니다.
      */
     createUrl(tile: TileUrlParam): string;
@@ -368,7 +363,7 @@ declare class U3dHeightXYZLayer extends U3dHeightLayer {
          */
         header: U3dHeightTileHeader | undefined;
         /**
-         * 캐시 용량 계산에 사용하는 항목 크기
+         * 압축 해제 원본 길이(바이트); LRU 계산용 크기와 별개
          */
         byteLength: number;
     };
@@ -420,11 +415,11 @@ declare class U3dHeightXYZLayer extends U3dHeightLayer {
          */
         _unitHeight: number;
         /**
-         * 현재 자료의 주 버전이며, XML이 버전을 밝힌 상태에서 2.0이 아니면 타일 해석을 오류로 중단합니다
+         * 현재 자료의 주 버전이며, XML이 버전을 밝힌 상태에서 바이너리 버전과 다르면 타일 해석을 오류로 중단합니다
          */
         _majorVersion: number;
         /**
-         * 현재 자료의 부 버전이며, 주 버전과 함께 2.0 여부와 2 미만의 옛 형식 여부를 가릅니다
+         * 현재 자료의 부 버전이며, 주 버전과 함께 2.0·2.1과 헤더 없는 옛 형식을 구분합니다
          */
         _minorVersion: number;
         /**
@@ -493,4 +488,62 @@ declare class U3dHeightXYZLayer extends U3dHeightLayer {
         };
     };
 
-export type { TileUrlParam, U3dHeightInflatedBuffer, U3dHeightTilePayload, U3dHeightXYZFormatState, U3dHeightXYZLayer, U3dHeightXYZLayerCO, U3dHeightXYZLayerCO_Content, U3dHeightXYZParsedSettings, U3dHeightXYZSampleState };
+/**
+     * LRU 항목의 계산용 크기와 고도 자료의 실제 크기를 분리합니다.
+     */
+    type U3dHeightTileCacheEntry = {
+        /**
+         * 배열과 실제 byteLength를 변경하지 않고 공유할 고도 자료
+         */
+        payload: U3dHeightTilePayload;
+        /**
+         * 기존 타일 개수 정책을 위한 LRU 계산용 고정 크기
+         */
+        byteLength: number;
+    };
+
+/**
+     * 편집 준비 중 같은 타일의 원본 조회에 제공할 해석된 응답입니다.
+     */
+    type U3dHeightPendingPayload = {
+        /**
+         * 원본 요청의 취소 함수로 구분하는 소유자
+         */
+        owner: () => void;
+        /**
+         * 해석 완료한 원시 표본과 헤더
+         */
+        payload: U3dHeightTilePayload;
+    };
+
+/**
+     * 한 번의 좌표 묶음 조회에서 재사용하는 원본 타일입니다. 조회가 끝나면 함께 해제됩니다.
+     */
+    type U3dHeightXYZQueryTile = {
+        /**
+         * 원본 타일 X 인덱스
+         */
+        tileX: number;
+        /**
+         * 원본 타일 Y 인덱스
+         */
+        tileY: number;
+        /**
+         * 원본 조회 레벨
+         */
+        level: number;
+        /**
+         * 월드 XY 경계이며 서·남·동·북 순서
+         */
+        bounds: Array<number>;
+        /**
+         * 기존 좌표 변환기로 경계 귀속을 다시 확인할 수치 여유
+         */
+        inset: number;
+        /**
+         * 성공한 원본 표본과 헤더이며 실패는 보관하지 않음
+         */
+        payload: U3dHeightTilePayload | undefined;
+    };
+
+export type { TileUrlParam, U3dHeightInflatedBuffer, U3dHeightPendingPayload, U3dHeightTileCacheEntry, U3dHeightTilePayload, U3dHeightXYZFormatState, U3dHeightXYZLayer, U3dHeightXYZLayerCO, U3dHeightXYZLayerCO_Content, U3dHeightXYZParsedSettings, U3dHeightXYZQueryTile, U3dHeightXYZSampleState };

@@ -104,7 +104,8 @@ U3dCircle extends U3dGeometry 클래스 정의
         의존:
             THREE.MeshBasicMaterial — 원판 재질 생성; 생성자: {new MeshBasicMaterial()}
             defaultValue — 깊이 스타일 기본값; 함수: {defaultValue()}
-            U3dGeometry — 현재 도형 스타일 조회; 속성 읽기: {color, opacity, wireframe}
+            U3dGeometry — 현재 도형 스타일 조회; 속성 읽기: {color, opacity, wireframe, _outlineController}
+            U3dOutline(_outlineController) — 외곽선 갱신; 함수: {_update()}
             THREE.Object3D — 혼합된 객체의 렌더 순서 반영; 속성 쓰기: {renderOrder}
             UMesh — 혼합된 메시의 재질 교체; 속성 쓰기: {material}
         동작:
@@ -112,7 +113,7 @@ U3dCircle extends U3dGeometry 클래스 정의
             현재 color로 기본 재질을 만들고 opacity를 복사하며 opacity가 1보다 작으면 transparent를 켠다.
             wireframe이 truthy이면 와이어프레임을 켠다.
             style이 있으면 depthTest·depthWrite에 지정값 또는 true를 적용하고 renderOrder가 truthy일 때만 객체 순서를 바꾼다.
-            완성한 재질을 material에 저장한다.
+            완성한 재질을 material에 저장한 뒤 공통 외곽선 갱신을 요청한다.
 
     _updateCircleGeometry() -> void
         의존:
@@ -120,16 +121,15 @@ U3dCircle extends U3dGeometry 클래스 정의
             defined — 기존 geometry 존재 확인; 함수: {defined()}
             UBufferGeometry — 이전 geometry 해제; 함수: {dispose()}
             UMesh — 혼합된 메시의 geometry 교체; 속성 읽기: {geometry}; 속성 쓰기: {geometry}
+            U3dOutline(_outlineController) — 외곽선 갱신; 함수: {_update()}
         동작:
             radius와 _googleScale을 곱한 반지름 및 segments로 새 CircleGeometry를 만든다.
-            기존 geometry가 정의되어 있으면 dispose한 뒤 새 geometry 참조로 교체한다.
+            기존 geometry가 정의되어 있으면 dispose한 뒤 새 geometry 참조로 교체하고 공통 외곽선 갱신을 요청한다.
 
-    override _createCircleOutline(geometry: BufferGeometry, depthTest: boolean) -> UGeometryOutlineMesh
-        의존:
+    override _createOutline(geometry: BufferGeometry, material: Material | undefined, targetMesh: UGeometryOutlineTarget) -> Mesh | undefined
+        의존: U3dOutline — 기본 형상과 원판 평면 띠 생성; 함수: {INTERNAL.createDefaultOutline(), createCircleOutlineMesh()}
         동작:
-            입력 geometry·depthTest와 공통 외곽선 스타일로 전용 평면 띠 Mesh를 바로 만들어 반환한다.
-            일반 선의 인스턴스 버퍼나 선 전용 API를 생성하지 않는다. 형상·색상·좌표·AO 재질은 외곽선 수명에 따라 해제한다.
-
+            원판 형상에 본체 재질이 없으면 undefined를 반환한다.
     override updateVertex() -> void
         의존:
             defined — 정점 존재 판정; 함수: {defined()}

@@ -226,6 +226,7 @@
 </div>
 
 
+<script src="../common/proxy-prefix.js"></script>
 <script src="../common/jquery/jquery-3.7.1.min.js"></script>
 <script src="../common/jquery/jquery-ui.min.js"></script>
 <script src="../common/bootstrap/bootstrap.min.js"></script>
@@ -236,7 +237,7 @@
 <script src="../common/dateformat.js"></script>
 <script src="../common/license.js"></script>
 <script src="js/layerInfo.js"></script>
-<script id="GeOnDT" src="../dist/GeOnDT.min.js"></script>
+<script id="GeOnDT" src="../../dist/GeOnDT.min.js"></script>
 <script id="execute-event">
     var strings = document.location.href.split('/');
     $('.execute-popup').click(function () {
@@ -1007,7 +1008,8 @@
                     error: function (e) {
                         console.info(e);
                     }
-                }).then(function (result) {
+                }).then(async function (result) {
+                    const {resolveDataProxyOptions} = globalThis.GeOnDT_Proxy;
                     let maxprocess_model_ = 10;
                     let sizeblock_model_ = 10;
                     let updateimagedistance_ = 50;
@@ -1023,7 +1025,7 @@
                             let buldLayerConstruct = {};
                             Object.assign(buldLayerConstruct, {name: subLayerName});
                             Object.assign(buldLayerConstruct, {basename: subLayerName});
-                            Object.assign(buldLayerConstruct, {baseurl: info.baseUrl});
+                            Object.assign(buldLayerConstruct, resolveDataProxyOptions({baseurl: info.baseUrl}, window.location.origin));
                             Object.assign(buldLayerConstruct, {minlevel: metaData.minLevel});
                             Object.assign(buldLayerConstruct, {maxlevel: metaData.maxLevel});
                             Object.assign(buldLayerConstruct, {srs: metaData.srs});

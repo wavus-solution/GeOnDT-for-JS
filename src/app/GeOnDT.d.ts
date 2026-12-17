@@ -1,6 +1,6 @@
 // 참조용 타입 선언입니다. 실행 시에는 dist/GeOnDT.modules.js에서 import하십시오.
 import * as three from "../../dist/types/three/build/three.module.js";
-import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, ShaderMaterial, Mesh, Quaternion, Frustum, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, Matrix4, EventDispatcher, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
+import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, Mesh, Quaternion, Frustum, EventDispatcher, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, ShaderMaterial, Matrix4, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
 import * as three_examples_jsm_lines_LineSegments2_js from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import { LineSegments2 } from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import GUI from "../../dist/types/three/examples/jsm/libs/lil-gui.module.min.js";
@@ -74,6 +74,7 @@ import type { UFrustum } from "../core/UFrustum.js";
 import type { UGroup } from "../core/UGroup.js";
 import type { UDRACOLoader } from "../core/loader/UDRACOLoader.js";
 import type { UFBXLoader } from "../core/loader/UFBXLoader.js";
+import type { UFileImporter } from "../core/loader/UFileImporter.js";
 import type { UFileLoader } from "../core/loader/UFileLoader.js";
 import type { UGLTFLoader } from "../core/loader/UGLTFLoader.js";
 import type { UTDSLoader } from "../core/loader/UTDSLoader.js";
@@ -286,6 +287,7 @@ declare class GeOnDT {
         UGLTFLoader: typeof UGLTFLoader;
         UDRACOLoader: typeof UDRACOLoader;
         UFileLoader: typeof UFileLoader;
+        UFileImporter: typeof UFileImporter;
         UFBXLoader: typeof UFBXLoader;
         UTDSLoader: typeof UTDSLoader;
     };

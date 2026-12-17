@@ -3,12 +3,12 @@ const STYLE_EXAMPLES = {
     Point: '{"color":"#2b448b","shadow":false,"size":30,"img":"image/marker.png"}',
     Line: '{"color":"#2b448b","shadow":false,"lineWidth":2}',
     Cylinder: '{"color":"#2b448b","shadow":false,"radiusTop":5,"radiusBottom":5,"height":20,"radialSegments":32,"heightSegments":1,"openEnded":false,"opacity":1,"outline":true,"outlineType":"meter","lineWidth":0.3,"lineColor":"#000000","lineOpacity":1}',
-    Box: '{"color":"#2ecc71","shadow":false,"width":10,"height":10,"depth":10,"opacity":1,"outline":true,"outlineType":"meter","outlineTension":1,"lineWidth":0.3,"lineColor":"#000000","lineOpacity":1}',
+    Box: '{"color":"#2ecc71","shadow":false,"width":10,"height":10,"depth":10,"opacity":1,"outline":true,"outlineType":"meter","lineWidth":0.3,"lineColor":"#000000","lineOpacity":1}',
     Circle: '{"color":"#2b448b","shadow":false,"radius":10,"opacity":1,"outline":true,"outlineType":"meter","lineWidth":0.3,"lineColor":"#000000","lineOpacity":1}',
     Sphere: '{"color":"#f39c12","shadow":false,"radius":10,"opacity":1,"outline":true,"outlineType":"meter","lineWidth":0.3,"lineColor":"#000000","lineOpacity":1}',
     Pipe: '{"color":"#3498db","shadow":false,"piperadius":2,"pathsegments":64,"radiussegments":16,"closed":false,"tension":0.5,"opacity":1,"outline":true,"outlineType":"meter","lineWidth":0.3,"lineColor":"#000000","lineOpacity":1}',
-    UserGeometry: '{"color":"#2b448b","shadow":false,"height":100,"opacity":0.7,"outline":true,"outlineType":"meter","outlineTension":1,"usecurve":false,"lineWidth":0.3,"lineColor":"#000000","lineOpacity":1}',
-    PolygonLoftGeometry: '{"color":"#2b448b","shadow":false,"height":100,"topScale":0.7,"opacity":0.7,"outline":true,"outlineType":"meter","outlineTension":1,"lineWidth":0.3,"lineColor":"#000000","lineOpacity":1}',
+    UserGeometry: '{"color":"#2b448b","shadow":false,"height":100,"opacity":0.7,"outline":true,"outlineType":"meter","usecurve":false,"lineWidth":0.3,"lineColor":"#000000","lineOpacity":1}',
+    PolygonLoftGeometry: '{"color":"#2b448b","shadow":false,"height":100,"topScale":0.7,"opacity":0.7,"outline":true,"outlineType":"meter","lineWidth":0.3,"lineColor":"#000000","lineOpacity":1}',
     PathGeometry: '{"color":"#2b448b","shadow":false,"opacity":0.4,"height":100,"width":20,"pathheight":10,"tension":0.5,"outline":true,"outlineType":"meter","lineWidth":0.3}',
     Fault: '{"width":100,"length":100,"dip":60,"dtop":0,"strike":0,"opacity":0.7,"outline":true,"outlineType":"meter","lineWidth":0.3}',
     GIZMO: '{}'
@@ -23,7 +23,7 @@ const COMMON_DESCRIPTIONS = {
     lineColor: '외곽선 색상 (hex)',
     lineOpacity: '외곽선 투명도 0~1 (1이면 불투명). 본체 투명도와 독립적으로 적용됩니다',
     outlineType: '외곽선 두께 단위: meter(미터, 기본값) 또는 pixel(화면 픽셀)',
-    outlineTension: '외곽선 코너의 둥근 정도 0~1. 0은 각진 연결, 1은 둥근 연결이며 기본값은 1입니다',
+    outlineTension: '튜브 외곽선의 코너 둥글기 0~1. 0은 각진 연결, 1은 기존 둥근 연결입니다',
     lineWidth: '외곽선 두께. outlineType이 meter이면 미터, pixel이면 화면 픽셀. 0보다 큰 값',
     depthOffset: '깊이 보정 (미터). 0보다 크면 그만큼 카메라 쪽으로 당겨 그려 지형에 가려지는 것을 줄입니다. 0이면 보정하지 않습니다',
     wireframe: '면을 채우지 않고 삼각형 모서리만 선으로 그릴지 여부',
@@ -224,21 +224,24 @@ export function initializeUI(context, example) {
     on('#geometry-json-apply', 'click', applySideJsonStyle);
     sideJsonInput.addEventListener('input', () => { sideJsonDirty = true; }, listenerOptions);
     //+ 선택 도형 설정 폼은 선택할 때마다 새로 만들어지므로 폼을 담는 요소에 한 번만 위임해 둡니다.
-    detailForm.addEventListener('change', event => {
+    const updateDetailParam = event => {
         const input = event.target.closest('input, select');
-        if (!input || input === wireframeToggle || input.name === 'outlineTension' || !selectedGeometryId) return;
-        example.updateSelectedGeometry(collectChangedParam(input));
-        updateOutlineWidthUnit(detailForm);
+        if (!input || input === wireframeToggle || !selectedGeometryId) return;
+        if (event.type === 'input' && input.type !== 'range') return;
+        if (event.type === 'change' && input.type === 'range') return;
+        const valueLabel = input.closest('label')?.querySelector('[data-range-value]');
+        if (valueLabel) valueLabel.textContent = input.value;
+        const param = collectChangedParam(input);
+        if (input.name === 'outlineType') {
+            updateOutlineControls(detailForm);
+            param.lineWidth = Number(detailForm.querySelector('input[name="lineWidth"]').value);
+        }
+        example.updateSelectedGeometry(param);
         //+ GUI로 바꾼 값을 JSON으로 설정 창에도 반영합니다. 적용하지 않은 JSON 편집이 있으면 덮어쓰지 않습니다.
         if (!sideJsonDirty) fillSelectedStyleJson();
-    }, listenerOptions);
-    detailForm.addEventListener('input', event => {
-        const input = event.target.closest('input[name="outlineTension"]');
-        if (!input || !selectedGeometryId) return;
-        input.closest('label').querySelector('output').value = Number(input.value).toFixed(2);
-        example.updateSelectedGeometry(collectChangedParam(input));
-        if (!sideJsonDirty) fillSelectedStyleJson();
-    }, listenerOptions);
+    };
+    detailForm.addEventListener('input', updateDetailParam, listenerOptions);
+    detailForm.addEventListener('change', updateDetailParam, listenerOptions);
     // 와이어프레임은 전용 API로 전환합니다.
     wireframeToggle.addEventListener('change', () => {
         if (!selectedGeometryId) return;
@@ -442,7 +445,6 @@ export function initializeUI(context, example) {
         );
         detailTabs[0].disabled = shapeFields.length === 0;
         populateGeometryParam(detailForm, selected.type, selected.param);
-        updateOutlineWidthUnit(detailForm);
         setDetailTab(activeDetailTab);
     }
 
@@ -596,17 +598,41 @@ export function initializeUI(context, example) {
             if (input.type === 'checkbox') input.checked = !!value;
             else if (input.type === 'color') input.value = normalizeColor(value, input.value);
             else if (input.name === 'img' && typeof value !== 'string') input.value = value.src || input.value;
-            else input.value = String(value);
-            if (input.name === 'outlineTension') {
-                input.closest('label').querySelector('output').value = Number(input.value).toFixed(2);
+            else {
+                // 단위 선택값보다 두께 입력이 먼저 채워져도 해당 단위의 범위와 간격을 사용합니다.
+                if (input.type === 'range' && input.name === 'lineWidth') {
+                    const pixel = param.outlineType === 'pixel';
+                    input.min = pixel ? '1' : '0.01';
+                    input.max = pixel ? '60' : '5';
+                    input.step = pixel ? '1' : '0.01';
+                }
+                input.value = String(value);
             }
         });
+        updateOutlineControls(container);
     }
 
-    /** 선택한 외곽선 단위에 맞춰 두께 입력의 단위를 표시합니다. */
-    function updateOutlineWidthUnit(container) {
+    /**
+     * 외곽선 두께의 단위·슬라이더 범위·조절 간격과 슬라이더의 현재 값 표시를 맞춥니다.
+     *
+     * @param {HTMLElement} container 외곽선 입력이 들어 있는 요소
+     */
+    function updateOutlineControls(container) {
         const type = container.querySelector('select[name="outlineType"]')?.value || 'meter';
         container.querySelectorAll('[data-outline-width-unit]').forEach(label => { label.textContent = type === 'pixel' ? 'px' : 'm'; });
+        container.querySelectorAll('input[type="range"]').forEach(input => {
+            if (input.name === 'lineWidth') {
+                // 속성 변경 도중의 임시 범위로 값이 보정되지 않도록 새 설정을 모두 적용한 뒤 복원합니다.
+                const value = input.value;
+                const pixel = type === 'pixel';
+                input.min = pixel ? '1' : '0.01';
+                input.max = pixel ? '60' : '5';
+                input.step = pixel ? '1' : '0.01';
+                input.value = value;
+            }
+            const valueLabel = input.closest('label')?.querySelector('[data-range-value]');
+            if (valueLabel) valueLabel.textContent = input.value;
+        });
     }
 
     /**

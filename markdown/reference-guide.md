@@ -10,7 +10,7 @@ GeOnDT의 기능은 기능 안내·API 문서·공식 예제에서 발견하고,
 
 | 지금 확인할 질문 | 시작할 자료 | 찾아낼 근거 |
 |---|---|---|
-| 새 프로젝트에서 제품을 연결하고 지도를 어떻게 처음 띄우는가? | [실행 가능한 시작 예제](getting-started.md) | 라이선스 로드 순서, 배포 타입 연결, 정적 리소스 경로, 지도 생성·해제 |
+| 새 프로젝트에서 제품을 연결하고 지도를 어떻게 처음 띄우는가? | [실행 가능한 시작 예제](getting-started.md) | 설치별 라이선스 선택과 초기화 순서, 배포 타입 연결, 정적 리소스 경로, 지도 생성·해제 |
 | 어떤 기능과 개념이 있으며 내 요구에 무엇을 쓸 수 있는가? | [시작하기와 기능 안내](../doc/home/index.html), [공식 예제 목록](../doc/tutorial-official/index.html) | 관련 개념·용어, 지원 상황, 후보 기능과 API 이름 |
 | 실제로 어떻게 생성·호출하고 화면에 연결하는가? | [공식 예제](../doc/tutorial-official/index.html) | 초기화, 데이터 준비, 입력·이벤트·완료 처리의 실제 사용 흐름 |
 | 인수·옵션·결과가 무엇을 뜻하며 어떤 조건이 필요한가? | [API 문서](../doc/api/index.html) | 사용 계약, 기본값·단위·대상·제약과 관련 API |
@@ -26,12 +26,14 @@ GeOnDT의 기능은 기능 안내·API 문서·공식 예제에서 발견하고,
 
 | 확인할 내용 | JavaScript / ES 모듈 | TypeScript / Vite |
 |---|---|---|
-| 라이선스 로드, 제품 import, 준비 대기, 지도 생성·해제, 오류 표시 | [src/main.js](../starters/esm/src/main.js) | [src/main.ts](../starters/typescript-vite/src/main.ts) |
-| 초기 위치, 배경지도, 라이선스·제품 URL | [src/settings.js](../starters/esm/src/settings.js) | [src/settings.ts](../starters/typescript-vite/src/settings.ts) |
+| SDK import, 준비 대기, 지도 생성·해제, 오류 표시 | [src/main.js](../starters/esm/src/main.js) | [src/main.ts](../starters/typescript-vite/src/main.ts) |
+| 초기 위치, 배경지도, 제품 모듈 URL | [src/settings.js](../starters/esm/src/settings.js) | [src/settings.ts](../starters/typescript-vite/src/settings.ts) |
 | 실행 명령·개발 도구 | [package.json](../starters/esm/package.json) | [package.json](../starters/typescript-vite/package.json) |
 | 앱 빌드와 정적 제품 파일 복사 | 앱 빌드 없음 | [vite.config.ts](../starters/typescript-vite/vite.config.ts) |
 
-[실행 안내](getting-started.md)의 준비 명령은 제품과 기본 `localhost` 라이선스를 실행용 `static`에 복사합니다. 이 폴더와 TypeScript 예제의 `node_modules`·`build`는 로컬 명령 실행 후 생성되므로 GitHub에 없다고 누락으로 판단하지 않습니다. TypeScript의 실제 선언 연결은 `src/main.ts`의 import 경로와 준비된 제품의 `GeOnDT.modules.d.ts`에서 확인합니다.
+[실행 안내](getting-started.md)의 준비 명령은 `dist`를 예제의 `static/geondt`에 복사합니다. 이 폴더와 TypeScript 예제의 `node_modules`·`build`는 로컬 명령을 실행한 뒤 생성됩니다. TypeScript의 실제 선언 연결은 `src/main.ts`의 import 경로와 준비된 제품의 `GeOnDT.modules.d.ts`에서 확인합니다.
+
+두 예제에서 `static/geondt.license.json`은 사이트 루트에 제공됩니다. `localhost`에서는 기본적으로 내장 라이선스를 사용하므로 이 파일을 시험하려면 `static/geondt/GeOnDT.config.js`의 `licenseUrl`을 `'/geondt.license.json'`으로 지정하세요. 기존 스크립트를 사용하는 경우 `index.html`의 로드 순서를 확인하세요. [라이선스 적용 안내](license.md)
 
 시작 예제는 제품 연결과 기본 지도 동작을 보여 줍니다. 사용자 요구에 필요한 기능·데이터·이벤트는 다음 탐색 방법으로 찾아 연결하고, 사용 조건과 결과를 검증합니다.
 

@@ -106,8 +106,8 @@ UHeightFilter extends UEventDispatcher 클래스 정의
         대상 키별 결과 캐시
     _selector: U3dSelect | undefined
         병합 메시 영역 선택기
-    _mesh: UMesh | null
-        높이 판정용 돌출 메시이며 초기 생성을 건너뛰면 런타임에서는 undefined이다. [확인 Q-001]
+    _mesh: UMesh | null | undefined
+        높이 판정용 돌출 메시를 보관한다. 초기 메시 생성을 생략하여 값을 설정하지 않으면 undefined이다.
 
     constructor(options: UHeightFilterCO = {})
         의존:
@@ -129,12 +129,13 @@ UHeightFilter extends UEventDispatcher 클래스 정의
             UMesh — 대상 가시성·레이어; 함수: {getLayerName()}; 속성 읽기: {visible}
             UEventDispatcher — 결과 통지; 함수: {dispatchEvent()}
         동작:
-            mesh.visible이 false이거나 대상 레이어에 포함되지 않으면 false를 반환한다.
+            표시 메시 _mesh가 없거나 mesh.visible이 false이거나 대상 레이어에 포함되지 않으면 false를 반환한다.
             이미 결과 캐시에 있으면 추가 검사 없이 true를 반환한다.
             영역과 교차하지 않으면 false를 반환한다.
             높이 검사를 수행하여 false 또는 빈 결과이면 false를 반환한다.
             매칭 항목마다 결과를 만들고 해당 키로 _result에 저장하며 data가 그 결과인 change 이벤트를 발행한다.
-            매칭 항목이 하나 이상이면 true를 반환한다.
+            각 change 이벤트의 처리가 끝난 뒤 _mesh가 없어졌으면 삭제된 필터에 후속 결과를 저장하지 않고 false를 반환한다.
+            삭제되지 않았고 매칭 항목이 하나 이상이면 true를 반환한다.
 
     isCache(mesh: UMesh) -> boolean
         동작: 대상 키에 해당하는 _result 값의 truthy 여부를 반환한다.
@@ -145,27 +146,28 @@ UHeightFilter extends UEventDispatcher 클래스 정의
 
     setHeight(height: number) -> void
         의존:
-            UMesh — 필터 경계 중심 조회와 위치 반영; 함수: {getBoundingBox()}; 속성 쓰기: {position.z}
+            UMesh — 필터 경계 중심 조회·위치와 교차 행렬 반영; 함수: {getBoundingBox(), updateMatrixWorld()}; 속성 쓰기: {position.z}
             THREE — 경계 중심을 받을 벡터; 생성자: {new Vector3()}; 함수: {Box3.getCenter()}
             UMathEngine — 중심점의 실제 길이 배율; 정적 함수: {getRealScaleAtGoogle()}
         동작:
             height를 저장하고 extrudeOption 또는 _mesh가 없으면 종료한다.
             메시 경계 중심의 실제 길이 배율 역수를 구하고 (height - extrudeOption.depth의 nullish 기본값 0)에 곱하여 필터 메시 position.z로 저장한다.
+            updateMatrixWorld(true)로 월드 행렬을 즉시 갱신하여 다음 렌더 전 재검색에도 새 고도를 사용한다. 결과 캐시 초기화와 재검색은 실행하지 않는다.
 
-    getMesh() -> UMesh | null
-        동작: _mesh 참조를 반환하며 초기 생성을 건너뛴 경우 undefined가 반환될 수 있다. [확인 Q-001]
+    getMesh() -> UMesh | null | undefined
+        동작: _mesh에 저장된 값을 반환한다. 초기 생성을 생략해 값이 설정되지 않았으면 undefined를, 기본 메시 생성 함수가 null을 반환해 저장됐으면 null을 반환한다.
 
-    getColor() -> Color | null
+    getColor() -> Color | null | undefined
         의존: UMesh — 필터 메시 색상; 속성 읽기: {material.color}
-        동작: _mesh 또는 material이 없으면 undefined, 있으면 material.color를 반환한다. [확인 Q-001]
+        동작: _mesh 또는 material이 없으면 undefined를 반환하고, 재질이 있으면 material.color 값을 반환한다.
 
     setColor(color: ColorRepresentation) -> void
         의존: THREE.Color — 필터 재질 색 변경; 함수: {set()}
         동작: _mesh 또는 material이 없으면 호출을 건너뛰며, 있으면 material.color.set에 입력 색을 전달한다.
 
-    getOpacity() -> number
+    getOpacity() -> number | undefined
         의존: UMesh — 필터 재질 투명도; 속성 읽기: {material.opacity}
-        동작: _mesh 또는 material이 없으면 undefined, 있으면 material.opacity를 반환한다. [확인 Q-001]
+        동작: _mesh 또는 material이 없으면 undefined를 반환하고, 재질이 있으면 material.opacity 값을 반환한다.
 
     setOpacity(opacity: number) -> void
         의존:

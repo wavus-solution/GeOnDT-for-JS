@@ -136,7 +136,8 @@ export async function loadExampleModules(imports, entries, resolveUrl = entry =>
         if (!entry || entry.language !== 'javascript') throw new Error(`추가 Module Source를 찾을 수 없습니다: ${sourceId}`);
         const url = resolveUrl(entry);
         if (!url) throw new Error(`추가 Module URL을 찾을 수 없습니다: ${sourceId}`);
-        modules[sourceId] = await import(url);
+        // Manifest 파일 URL과 편집된 Blob URL은 실행 시점에 결정되므로 정적 분석에서 제외한다.
+        modules[sourceId] = await import(/* @vite-ignore */ url);
     }
     return modules;
 }
@@ -195,17 +196,69 @@ function createExampleLayerInfo() {
 }
 
 /**
+ * 이관된 대표 패널과 레일 버튼의 상태를 함께 제어합니다.
+ * @param {Readonly<Record<string, HTMLElement>>} elements 예제 UI와 레일의 컨테이너
+ * @returns {Readonly<{bind: function(Partial<{toggleButton: boolean, closeButton: boolean}>=): function(): void, setOpen: function(boolean): void}>|null} 대표 패널 제어 또는 해당 패널이 없을 때 null
+ */
+function createLegacyPanelControls(elements) {
+    const {root, rail} = elements;
+    const panel = root?.querySelector('.legacy-main-feature-panel');
+    const toggle = (rail ?? root?.ownerDocument)?.querySelector('[data-legacy-toggle-state]');
+    const view = panel?.ownerDocument.defaultView;
+    if (!view || !(panel instanceof HTMLElement) || !(toggle instanceof HTMLElement)) return null;
+
+    const isOpen = () => view.getComputedStyle(panel).display !== 'none';
+    let openDisplay = '';
+
+    function setOpen(open) {
+        if (!open && panel.contains(panel.ownerDocument.activeElement)) {
+            toggle.focus({preventScroll: true});
+        }
+
+        if (panel.style.display !== 'none') openDisplay = panel.style.display;
+        // display:none으로 숨김을 처리하면 레거시 코드가 다시 열어도 접근성 숨김 상태가 남지 않습니다.
+        panel.removeAttribute('aria-hidden');
+        panel.style.display = open ? openDisplay : 'none';
+        if (open && !isOpen()) panel.style.display = 'block';
+        toggle.classList.toggle('active', open);
+        toggle.setAttribute('aria-pressed', String(open));
+    }
+
+    function bind({toggleButton = true, closeButton = true} = {}) {
+        if (panel.id) toggle.setAttribute('aria-controls', panel.id);
+        setOpen(isOpen());
+        if (!toggleButton && !closeButton) return () => {};
+
+        const controller = new AbortController();
+        const {signal} = controller;
+        if (toggleButton) {
+            toggle.addEventListener('click', () => setOpen(!isOpen()), {signal});
+        }
+        if (closeButton) {
+            panel.addEventListener('click', event => {
+                if (event.target instanceof Element && event.target.closest('.popup-exit')) setOpen(false);
+            }, {signal});
+        }
+        return () => controller.abort();
+    }
+
+    return Object.freeze({bind, setOpen});
+}
+
+/**
  * 예제 실행 Context를 생성합니다.
  * @param {Record<string, unknown>} options Context 구성값
  * @returns {Readonly<Record<string, unknown>>} 읽기 전용 Context
  */
 export function createExampleContext(options) {
+    const elements = Object.freeze({...options.elements});
     return Object.freeze({
         app: options.app,
         config: Object.freeze({...options.config}),
         layerInfo: createExampleLayerInfo(),
         layers: Object.freeze({...options.layers}),
-        elements: Object.freeze({...options.elements}),
+        elements,
+        legacyPanel: createLegacyPanelControls(elements),
         modules: Object.freeze({...options.modules}),
         sources: Object.freeze([...(options.sources || [])]),
         sourceTokens: Object.freeze({...options.sourceTokens}),
@@ -739,7 +792,7 @@ async function createRuntimeModelLayer(app, presetName) {
             ...preset.options,
             name: `${preset.name}-${basename}`,
             basename,
-            baseurl: `${preset.baseurl}${basename}/`
+            baseurl: `${preset.baseurl}${basename}`
         });
         if (!layer) throw new Error(`${basename} U3F 서브 레이어 생성 실패`);
         await new Promise((resolve, reject) => {

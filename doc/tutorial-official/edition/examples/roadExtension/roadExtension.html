@@ -1,0 +1,183 @@
+<template data-example-rail>
+    <button class="rail-button" type="button" data-panel-target="roadExtension-panel" aria-expanded="false">
+        <span class="rail-icon" aria-hidden="true">⇅</span><span>도로</span>
+    </button>
+</template>
+
+<div id="roadExtension-overlay">
+    <div id="roadExtension-tools" class="glass-panel">
+        <div class="roadExtension-actions" role="group" aria-label="도로 선택과 파일 관리">
+            <button type="button" data-road-inspect data-api-help="road.info" aria-pressed="false" aria-controls="roadExtension-info">
+                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 3l16 8-7 2-2 7zM13 13l7 7"/></svg>
+                선택 모드
+            </button>
+            <button type="button" data-road-save data-api-help="road.export">
+                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
+                JSON 저장
+            </button>
+            <button type="button" data-road-load data-api-help="road.import">
+                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 15V3m-5 5 5-5 5 5M4 16v4h16v-4"/></svg>
+                JSON 불러오기
+            </button>
+        </div>
+        <input type="file" accept=".json,application/json" data-road-file hidden>
+        <p data-road-status role="status"></p>
+    </div>
+
+    <aside id="roadExtension-info" class="glass-panel" aria-labelledby="roadExtension-info-title" hidden>
+        <header class="panel-header">
+            <h2 id="roadExtension-info-title">도로 정보</h2>
+            <button type="button" class="panel-close" data-road-dismiss aria-label="도로 선택 해제 및 정보 창 닫기">×</button>
+        </header>
+        <div class="panel-content">
+            <div class="roadExtension-actions" role="tablist" aria-label="선택한 도로">
+                <button type="button" role="tab" id="roadExtension-info-tab" aria-controls="roadExtension-details" aria-selected="true">정보</button>
+                <button type="button" role="tab" id="roadExtension-edit-tab" aria-controls="roadExtension-edit" aria-selected="false" tabindex="-1" data-api-help="road.edit">편집</button>
+            </div>
+            <div id="roadExtension-details" role="tabpanel" aria-labelledby="roadExtension-info-tab" tabindex="0">
+                <dl data-road-info aria-live="polite" aria-atomic="true"></dl>
+                <p data-road-link-note hidden>연결부는 양쪽 도로에 맞춰 바뀝니다. 편집하거나 삭제할 도로를 지도에서 선택하세요.</p>
+            </div>
+            <div id="roadExtension-edit" role="tabpanel" aria-labelledby="roadExtension-edit-tab" hidden>
+                <strong data-road-edit-name></strong>
+                <form data-road-edit>
+                    <div class="roadExtension-fields">
+                        <label for="roadExtension-edit-lanes">차로 수</label>
+                        <select id="roadExtension-edit-lanes" name="laneCount" required></select>
+                        <label for="roadExtension-edit-width">차로 하나의 폭 (m)</label>
+                        <input id="roadExtension-edit-width" name="laneWidth" type="number" required>
+                        <label for="roadExtension-edit-scale">차선 두께</label>
+                        <select id="roadExtension-edit-scale" name="lineScale">
+                            <option value="">전체 설정 사용</option>
+                        </select>
+                        <label for="roadExtension-edit-color">노면 색상</label>
+                        <input id="roadExtension-edit-color" name="surfaceColor" type="color">
+                        <label for="roadExtension-edit-mode">교차로 방식</label>
+                        <select id="roadExtension-edit-mode" name="intersectionMode" aria-describedby="roadExtension-mode-help">
+                            <option value="">전체 설정 사용</option>
+                            <option value="signal">신호</option>
+                            <option value="priority">비신호</option>
+                        </select>
+                        <p id="roadExtension-mode-help">비신호는 주도로 우선입니다. 한쪽만 지정하면 그 방식을 따르고, 양쪽이 다르게 지정하면 신호를 우선합니다.</p>
+                        <span>왕복 도로 폭</span>
+                        <output name="totalWidth" for="roadExtension-edit-lanes roadExtension-edit-width" aria-label="왕복 도로 폭"></output>
+                    </div>
+                    <div class="roadExtension-actions">
+                        <button type="button" data-road-remove data-api-help="road.remove">선택 도로 삭제</button>
+                        <button type="submit" data-api-help="road.edit">변경 적용</button>
+                    </div>
+                </form>
+                <div data-road-confirm hidden>
+                    <p id="roadExtension-confirm-message">이 도로와 연결부를 삭제할까요? 다른 도로는 그대로 남습니다.</p>
+                    <div class="roadExtension-actions">
+                        <button type="button" data-road-cancel>취소</button>
+                        <button type="button" data-road-delete aria-describedby="roadExtension-confirm-message">삭제 확인</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </aside>
+</div>
+
+<aside class="glass-panel example-panel example-option-panel" id="roadExtension-panel" aria-hidden="true">
+    <header class="panel-header">
+        <div>
+            <span class="eyebrow">ROAD ANALYSIS</span>
+            <h2>도로 연결과 교차로</h2>
+        </div>
+        <button class="panel-close" type="button" data-panel-close="roadExtension-panel" aria-label="도로 패널 닫기">×</button>
+    </header>
+    <div class="panel-content">
+        <p class="panel-description">왼쪽에서 선택 모드를 켜고 도로를 클릭하세요. 도로 정보 창의 편집 탭에서 선택한 도로를 수정하거나 삭제할 수 있습니다.</p>
+
+        <section class="roadExtension-section" aria-labelledby="roadExtension-scenes">
+            <h3 id="roadExtension-scenes">도로 예시</h3>
+            <div class="roadExtension-actions">
+                <button type="button" data-road-scene="cross" data-api-help="road.cross" aria-pressed="true">여의도역 사거리</button>
+                <button type="button" data-road-scene="join" data-api-help="road.join" aria-pressed="false">1 → 2차로 연결</button>
+                <button type="button" data-road-scene="tee" data-api-help="road.tee" aria-pressed="false">T자 교차로</button>
+            </div>
+            <p class="roadExtension-note">예시를 바꿔도 직접 그린 도로는 남습니다. 도로를 그리는 중에는 마지막 점을 더블클릭한 뒤 예시를 바꿀 수 있습니다.</p>
+        </section>
+
+        <section class="roadExtension-section" aria-labelledby="roadExtension-signal-title" data-road-signals hidden>
+            <h3 id="roadExtension-signal-title">차량 신호등</h3>
+            <div class="roadExtension-actions">
+                <select data-road-junction aria-label="신호 교차로 선택"></select>
+            </div>
+            <div class="roadExtension-actions">
+                <select data-road-approach aria-label="신호등 진입 방향"></select>
+                <button type="button" data-road-focus-signal>신호등 확대</button>
+            </div>
+            <div class="roadExtension-actions" role="group" aria-label="선택한 교차로의 신호 제어 방식">
+                <button type="button" data-road-signal-mode="auto" data-api-help="road.cycle">자동</button>
+                <button type="button" data-road-signal-mode="manual">수동</button>
+            </div>
+            <div class="roadExtension-phase">
+                <strong data-road-current-phase></strong>
+                <span data-road-countdown></span>
+            </div>
+            <div class="roadExtension-actions" data-road-phases role="group" aria-label="신호 상태" data-api-help="road.signal">
+                <button type="button" data-road-phase="red">정지</button>
+                <button type="button" data-road-phase="yellow">황색</button>
+                <button type="button" data-road-phase="left">좌회전</button>
+                <button type="button" data-road-phase="green">직진</button>
+                <button type="button" data-road-phase="both">동시 신호</button>
+                <button type="button" data-road-phase="off">소등</button>
+            </div>
+            <p class="roadExtension-note">자동·수동은 선택한 교차로에만 적용됩니다. 진입 방향을 바꾸면 해당 신호등을 확대합니다.</p>
+        </section>
+        <p class="roadExtension-note" data-road-signal-error role="alert" hidden></p>
+
+        <section class="roadExtension-section" aria-labelledby="roadExtension-mode-title">
+            <h3 id="roadExtension-mode-title">교차로 기본 방식</h3>
+            <div class="roadExtension-actions">
+                <button type="button" data-road-mode="signal" data-api-help="road.intersectionMode" aria-pressed="true">신호 교차로</button>
+                <button type="button" data-road-mode="priority" data-api-help="road.intersectionMode" aria-pressed="false">비신호 교차로(주도로 우선)</button>
+            </div>
+            <p class="roadExtension-note" data-road-mode-note></p>
+        </section>
+
+        <section class="roadExtension-section" aria-labelledby="roadExtension-width-title">
+            <h3 id="roadExtension-width-title">
+                <label for="roadExtension-width">차로 하나의 폭</label>
+                <output for="roadExtension-width" data-road-meters></output>
+            </h3>
+            <input id="roadExtension-width" type="range" min="3" max="5" step="0.25" value="3.5" data-api-help="road.width">
+            <p class="roadExtension-note" data-road-width-note>이 값을 바꾸면 개별 편집한 도로를 포함해 예시의 모든 도로에 같은 차로 폭이 적용됩니다.</p>
+        </section>
+
+        <section class="roadExtension-section" aria-labelledby="roadExtension-lineWidth-title">
+            <h3 id="roadExtension-lineWidth-title">
+                <label for="roadExtension-lineWidth">차선 두께</label>
+                <output for="roadExtension-lineWidth" data-road-scale></output>
+            </h3>
+            <input id="roadExtension-lineWidth" type="range" min="0.5" max="2" step="0.1" value="1"
+                   aria-describedby="roadExtension-lineWidth-note" data-api-help="road.lineWidth">
+            <p class="roadExtension-note" id="roadExtension-lineWidth-note">전체 설정을 사용하는 도로의 중앙선, 점선, 가장자리선, 정지선이 함께 바뀝니다. 두께를 따로 지정한 도로는 유지됩니다.</p>
+        </section>
+
+        <section class="roadExtension-section" aria-labelledby="roadExtension-drawing">
+            <h3 id="roadExtension-drawing">직접 그리기</h3>
+            <div class="roadExtension-actions">
+                <select data-road-lanes aria-label="새 도로의 편도 차로 수" data-api-help="road.draw">
+                    <option value="1">편도 1차로</option>
+                    <option value="2" selected>편도 2차로</option>
+                    <option value="3">편도 3차로</option>
+                    <option value="4">편도 4차로</option>
+                    <option value="5">편도 5차로</option>
+                    <option value="6">편도 6차로</option>
+                </select>
+                <button type="button" data-road-draw data-api-help="road.draw">그리기 시작</button>
+                <button type="button" data-road-reset data-api-help="road.reset">전체 초기화</button>
+            </div>
+            <p class="roadExtension-note">한 도로 안에서는 점을 20 m 이상 띄우고 마지막 점을 더블클릭하세요. 지도를 다시 클릭하면 새 도로가 시작됩니다. 그 전에 차로 수와 폭을 바꿀 수 있습니다.</p>
+            <p class="roadExtension-note">두 도로 끝이 떨어져 있으면 8 m 이내, 같은 방향으로 겹쳐 있으면 16 m 이내에서 자동 연결을 시도합니다. 옆으로 진입하면 T자 교차로가 됩니다.</p>
+        </section>
+
+        <section class="roadExtension-section" aria-labelledby="roadExtension-result">
+            <h3 id="roadExtension-result">왕복 도로 폭 미리보기</h3>
+            <dl data-road-dimensions></dl>
+        </section>
+    </div>
+</aside>

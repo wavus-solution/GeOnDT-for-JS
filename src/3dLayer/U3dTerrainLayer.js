@@ -24,6 +24,16 @@ class U3dTerrainLayer extends U3dModelLayer{
 
     }
 
+    /**
+     * 앱에 지형 장면을 연결하면 사용할 수 있다. 각 타일 메시 로드는 이후에 진행한다.
+     * @override
+     * @ignore
+     */
+    initialize() {
+        super.initialize();
+        this._resolveReady();
+    }
+
     debugBound(isDebug,color = 0x00ff00){
         //이미 작업 했으면 리턴값이 false가 나온다. => 다시 작업 할 필요 없다.
         if(!super.debugBound(isDebug,color))

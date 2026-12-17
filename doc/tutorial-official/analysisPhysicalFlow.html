@@ -266,6 +266,7 @@
     </div>
 </div>
 
+<script src="../common/proxy-prefix.js"></script>
 <script src="../common/jquery/jquery-3.7.1.min.js"></script>
 <script src="../common/jquery/jquery-ui.min.js"></script>
 <script src="../common/bootstrap/bootstrap.min.js"></script>
@@ -276,7 +277,7 @@
 <script src="../common/dateformat.js"></script>
 <script src="../common/license.js"></script>
 <script src="js/layerInfo.js"></script>
-<script id="GeOnDT" src="../dist/GeOnDT.min.js"></script>
+<script id="GeOnDT" src="../../dist/GeOnDT.min.js"></script>
 <script id="execute-event">
     var strings = document.location.href.split('/');
     $('.execute-popup').click(function () {
@@ -535,20 +536,20 @@
         },
         google: {
             name: 'google',  //+ 레이어 이름, defaultValue(opt.naem, Guid()) : 임의의 문자열을 생성하는 함수. @return {string}
-            baseurl: layerInfo.image.googleurl, //+ 이미지 데이터 URL, *필수 입력
+            baseurl: "https://mt0.google.com/vt/lyrs=m&hl=en&x={x}&y={-y}&z={z}", //+ 이미지 데이터 URL, *필수 입력
             reverseY: true, //+ Y축 반전 여부, defaultValue(opt.reverseY, false)
             transparent: true,  //+ layer 투명화 여부
         },
         emapsat: {
             name: 'emapsat',  //+ 레이어 이름, defaultValue(opt.naem, Guid()) : 임의의 문자열을 생성하는 함수. @return {string}
-            url: layerInfo.image.emapsaturl, //+ 레이어 url, defaultValue(opt.url, 'http://210.117.198.120:8081/o2map/services');
+            url: layerInfo.image.emapsaturl, // JSP 프록시가 위성 지도 원본에 요청합니다.
             reverseY: true, //+ Y축 반전 여부, defaultValue(opt.reverseY, false)
             useProxy: true, //+ 프록시 사용 여부, defaultValue(opt.useproxy, faLse)
             xyorder: "xy" //+ Col Row 순서, defaultValue(opt.xyorder, 'xy');
         },
         emapbase: {
             name: 'emapbase', //+ 레이어 이름, defaultValue(opt.naem, Guid()) : 임의의 문자열을 생성하는 함수. @return {string}
-            url: layerInfo.image.emapbaseurl, //+ 레이어 url, defaultValue(opt.url, 'http://mapapi.ngii.go.kr:8013/openapi/Gettile.do');
+            url: layerInfo.image.emapbaseurl, // JSP 프록시가 기본 지도 원본에 요청합니다.
             reverseY: true, //+ Y축 반전 여부, defaultValue(opt.reverseY, false)
             useProxy: true, //+ 프록시 사용 여부, defaultValue(opt.useproxy, faLse)
             xyorder: "xy", //+ Col Row 순서, defaultValue(opt.xyorder, 'xy');
@@ -564,13 +565,13 @@
         },
         mountainRoad: {
             name: 'mountainRoad',  //+ 레이어 이름, defaultValue(opt.naem, Guid()) : 임의의 문자열을 생성하는 함수. @return {string}
-            baseurl: 'https://3d.geon.kr/geoserver/digitaltwin/ows',  //+ 이미지 데이터 URL, *필수 입력
+            baseurl: '/geoserver/digitaltwin/ows',  //+ 이미지 데이터 URL, *필수 입력
             layername: 'digitaltwin:mountainRoad', //+ layer 이름
             ext: 'image/png', //+ 파일 확장자
             reverseY: false, //+ osm은 reverseY: false
             minlevel: 10, //+ 가시화 최소레벨, defaultValue(opt.minlevel, 17)
             styles: "mountainRoad_gray",  //스타일 문자열, 미입력시 적용x
-            useproxy: true,
+            useproxy: false,
             transparent: true,
             opacity: 0.7
         },
@@ -892,7 +893,8 @@
                 error: function (e) {
                     console.info(e);
                 }
-            }).then(function (result) {
+            }).then(async function (result) {
+                const {resolveDataProxyOptions} = globalThis.GeOnDT_Proxy;
                 let infos = result.params.data;
                 for (let i = 0; i < infos.length; i++) {
                     let info = infos[i];
@@ -901,7 +903,7 @@
                         let baseName = info.fileName;
                         if(!baseName || baseName ==='')
                             baseName = info.name;
-                        let options = {
+                        let options = resolveDataProxyOptions({
                             name: info.name,
                             basename: baseName,
                             baseurl: info.baseUrl,
@@ -911,7 +913,7 @@
                             compressmodel: true,
                             isShareMaterial: false,
                             makeU3FPackage: 1,
-                        };
+                        }, window.location.origin);
                         let subLayer = app.create3DFModelLayer(options);
                         if(subLayer){
                             subLayer.ready.then(function (layer) {

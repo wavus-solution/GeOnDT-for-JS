@@ -215,6 +215,7 @@
 </div>
 
 
+<script src="../common/proxy-prefix.js"></script>
 <script src="../common/jquery/jquery-3.7.1.min.js"></script>
 <script src="../common/jquery/jquery-ui.min.js"></script>
 <script src="../common/bootstrap/bootstrap.min.js"></script>
@@ -225,7 +226,7 @@
 <script src="../common/dateformat.js"></script>
 <script src="../common/license.js"></script>
 <script src="js/layerInfo.js"></script>
-<script id="GeOnDT" src="../dist/GeOnDT.min.js"></script>
+<script id="GeOnDT" src="../../dist/GeOnDT.min.js"></script>
 <script id="execute-event">
     var strings = document.location.href.split('/');
     $('.execute-popup').click(function () {
@@ -710,7 +711,7 @@
     $(document).on('click', '.move', function (e) {
         //    console.info('이동');
         var layerName = $("#modellayerList").val();
-        moveLayer(layerName);
+        moveLayer(layerName).catch(error => console.error('영상 레이어를 준비하지 못했습니다.', error));
         $('.info').trigger('click');
     });
 
@@ -727,24 +728,26 @@
     $(document).on('change', '#modellayerList', function (e) {
         //   console.info('리스트 변화됨');
         var layerName = $("#modellayerList").val();
-        moveLayer(layerName);
+        moveLayer(layerName).catch(error => console.error('영상 레이어를 준비하지 못했습니다.', error));
         $('.info').trigger('click');
     });
 
     ////////////////////////////////////////////////////////////////////////////////////////////////////////
     ////////////////////////////////////////// function 선언 ///////////////////////////////////////////////
     ///////////////////////////////////////////////////////////////////////////////////////////////////////
-    function initImageLayers(layerInfo){
-        if(!defined(layerInfo) && !defined(layerInfo.metaData)){
-            return;
-        }
-        //1. 3D 서버를 통해 metadata를 가공하여 생성하는 경우
-        let image3dLayer =   app.createTMSImageLayer({
-            name: layerInfo.name,
-            baseurl: layerInfo.baseUrl,
-            metadata: layerInfo.metaData,
-            proxyurl: './proxy.jsp?url=',         // proxyurl
-            useproxy: (window.location.hostname !== 'localhost')  // useproxy
+    function initImageLayers(layerInfo, {resolveDataProxyOptions, resolveLegacyJspPrefix}){
+        if (!defined(layerInfo) || !defined(layerInfo.metaData)) return;
+
+        const info = resolveDataProxyOptions(layerInfo, window.location.origin);
+        const proxyurl = info.useproxy === false || info.useProxy === false
+            ? ''
+            : resolveLegacyJspPrefix(info.baseUrl, window.location.origin);
+        const image3dLayer = app.createTMSImageLayer({
+            name: info.name,
+            baseurl: info.baseUrl,
+            metadata: info.metaData,
+            proxyurl,
+            useproxy: Boolean(proxyurl)
         });
 
         /*
@@ -757,7 +760,7 @@
         // 2. 3D 서버를 거치지 않고 직접 XML 파일을 파싱하여 생성하는 경우createTemplateTMSImageLayer
         var image3dLayer = app.createTMSImageLayerAsXML(
             layerInfo.name,             // ex : "busan-part"
-            layerInfo.baseUrl,          // ex : "https://dt-data.mappick.co.kr/ServiceData/raster/busan-part"
+            layerInfo.baseUrl,          // ex : "/dt-proxy/dt-data/raster/busan-part"
             layerInfo.metaData.srs,                   // <SRS ... /> ex : epsg:5179
             layerInfo.metaData.boundingBox,           // <BoundingBox ... /> ex : minx="1139912.20384832425043" miny="1688750.43184322328307" maxx="1140629.15078220912255" maxy="1689418.42649712739512"
             layerInfo.metaData.profile,               // <TileSets profile ... /> ex : "raster" OR "mercator"
@@ -776,8 +779,7 @@
         image3dLayer.ready.then(function (){
             app.showLayer(image3dLayer.getName(), true);
             //+ create 2d imageLayer
-            var info = Object.assign(layerInfo);
-            create2DImageLayer(info);
+            create2DImageLayer(info, proxyurl);
         }).catch(error => {
             console.error('레이어 초기화 후 처리 중 오류가 발생했습니다.', error);
         });
@@ -786,14 +788,13 @@
     }
 
     //+ create 2D Image Layer
-    function create2DImageLayer(opt) {
+    function create2DImageLayer(opt, proxyurl) {
         if (window.olMap == null || window.olMap == undefined) {
             console.info('ol map is not intialized!');
             return;
         }
 
         var imageLayer = undefined;
-        var proxyurl = (window.location.hostname !== 'localhost') ? './proxy.jsp?url=' : '';
 
         assert(defined(opt.name), '[name]param is null!');
         assert(defined(opt.baseUrl), '[baseurl]param is null!');
@@ -895,14 +896,15 @@
         window.olMap.addLayer(imageLayer);
     }
 
-    function moveLayer(layerName) {
+    async function moveLayer(layerName) {
         var layer = app.getLayerByName(layerName);
         if (!defined(layer)) {
             let layerInfo = window.metalayers[layerName];
             if(!defined(layerInfo)){
                 return;
             }
-            layer = initImageLayers(layerInfo);
+            const dataProxy = globalThis.GeOnDT_Proxy;
+            layer = app.getLayerByName(layerName) || initImageLayers(layerInfo, dataProxy);
         }
         var bbox = layer.getBoundingBox();
         if (bbox.max.x == Infinity || bbox.max.x == -Infinity || bbox.min.x == Infinity || bbox.min.x == -Infinity) {

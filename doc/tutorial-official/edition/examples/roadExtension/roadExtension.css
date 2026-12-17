@@ -1,0 +1,295 @@
+#roadExtension-panel .panel-description,
+#roadExtension-panel .roadExtension-note,
+#roadExtension-info p,
+#roadExtension-tools [data-road-status] {
+    margin: 0;
+    color: var(--theme-muted);
+    font-size: 13px;
+    line-height: 1.6;
+    word-break: keep-all;
+}
+
+#roadExtension-panel .roadExtension-section {
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid var(--theme-line);
+}
+
+#roadExtension-panel h3,
+#roadExtension-panel dl div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 0 0 10px;
+    font-size: 14px;
+}
+
+#roadExtension-tools .roadExtension-actions,
+#roadExtension-info .roadExtension-actions,
+#roadExtension-panel .roadExtension-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+#roadExtension-tools button,
+#roadExtension-info .roadExtension-actions button,
+#roadExtension-info .roadExtension-fields :is(select, input),
+#roadExtension-panel .roadExtension-actions > * {
+    flex: 1 1 auto;
+    min-height: 38px;
+    padding: 7px 10px;
+    border: 1px solid var(--theme-line);
+    border-radius: 8px;
+    background: var(--theme-surface);
+    color: var(--theme-text);
+    font-size: 13px;
+    cursor: pointer;
+}
+
+#roadExtension-panel [data-road-signals] .roadExtension-actions + .roadExtension-actions {
+    margin-top: 8px;
+}
+
+#roadExtension-panel [data-road-signals] select {
+    min-width: 0;
+    flex: 1 1 0;
+    text-overflow: ellipsis;
+}
+
+#roadExtension-panel .roadExtension-phase {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 0 2px;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+}
+
+#roadExtension-panel [data-road-current-phase]::before {
+    content: '';
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    margin-right: 6px;
+    border-radius: 50%;
+    background: #65e6ac;
+}
+#roadExtension-panel [data-value="red"]::before { background: #ff867f; }
+#roadExtension-panel [data-value="yellow"]::before { background: #ffd15f; }
+#roadExtension-panel [data-value="off"]::before { background: #8293a2; }
+
+#roadExtension-panel [data-road-phases][hidden] { display: none; }
+#roadExtension-panel [data-road-phases]:not([hidden]) {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-top: 8px;
+}
+
+#roadExtension-panel .roadExtension-actions > [data-road-scene] {
+    padding-inline: 5px;
+    white-space: nowrap;
+}
+
+:is(#roadExtension-panel, #roadExtension-info) select { color-scheme: dark; }
+:is(#roadExtension-panel, #roadExtension-info) option { background: #17394d; }
+#roadExtension-tools button:hover:enabled,
+#roadExtension-info .roadExtension-actions button:hover:enabled,
+#roadExtension-panel .roadExtension-actions > :hover:enabled { border-color: var(--theme-accent); }
+#roadExtension-tools button[aria-pressed="true"],
+#roadExtension-info button[aria-selected="true"],
+#roadExtension-info button[type="submit"]:enabled,
+#roadExtension-panel button[aria-pressed="true"],
+#roadExtension-panel [data-road-draw]:enabled {
+    background: var(--theme-accent);
+    color: #15394b;
+    font-weight: 700;
+}
+
+#roadExtension-tools button:disabled,
+#roadExtension-info :disabled,
+#roadExtension-panel .roadExtension-actions > :disabled { cursor: default; opacity: 0.55; }
+#roadExtension-panel .roadExtension-note { margin-top: 10px; font-size: 12px; }
+#roadExtension-panel input[type="range"] { width: 100%; }
+#roadExtension-panel dl { margin: 0; }
+#roadExtension-panel dd,
+#roadExtension-info output,
+#roadExtension-panel output {
+    margin: 0;
+    color: var(--theme-accent);
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+}
+
+/* 공통 선택기와 도로 선택기가 같은 지도 클릭을 동시에 처리하지 않도록 합니다. */
+.example-app:has(#roadExtension-overlay) .map-tools > [data-common-select-toggle] {
+    display: none;
+}
+
+#roadExtension-overlay {
+    position: absolute;
+    top: 64px;
+    left: 16px;
+    z-index: 12;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: min(354px, calc(100% - var(--theme-side-panel-width) - 116px));
+    max-height: calc(100dvh - 120px);
+    pointer-events: none;
+}
+
+#roadExtension-overlay > .glass-panel {
+    border-radius: 12px;
+    pointer-events: auto;
+}
+
+#roadExtension-tools {
+    padding: 8px;
+    background: var(--theme-panel-strong);
+}
+
+#roadExtension-tools button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding-inline: 6px;
+    white-space: nowrap;
+}
+
+#roadExtension-tools svg {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+#roadExtension-tools [data-road-status] {
+    margin: 7px 4px 0;
+    max-height: 4.8em;
+    overflow: auto;
+    overflow-wrap: anywhere;
+    font-size: 12px;
+}
+
+#roadExtension-tools [data-road-status][data-error] { color: #ffb6ae; }
+
+#roadExtension-info:not([hidden]) {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+}
+
+#roadExtension-info h2::before {
+    content: "";
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    margin-right: 8px;
+    border-radius: 50%;
+    background: #fe5f55;
+    vertical-align: 1px;
+}
+
+#roadExtension-info dl { margin: 0; }
+#roadExtension-info dl div {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    font-size: 13px;
+    line-height: 1.55;
+}
+
+#roadExtension-info dl div + div { margin-top: 8px; }
+#roadExtension-info dt { flex-shrink: 0; color: var(--theme-muted); }
+#roadExtension-info dd {
+    margin: 0;
+    text-align: right;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+    word-break: keep-all;
+    font-variant-numeric: tabular-nums;
+}
+
+#roadExtension-info dl div:first-child dd {
+    color: var(--theme-accent);
+    font-weight: 700;
+}
+
+#roadExtension-info [role="tabpanel"],
+#roadExtension-info p { margin-top: 12px; }
+#roadExtension-info [data-road-edit-name] {
+    display: block;
+    color: var(--theme-accent);
+    font-size: 14px;
+    overflow-wrap: anywhere;
+}
+
+#roadExtension-info .roadExtension-fields {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(116px, 48%);
+    gap: 8px;
+    align-items: center;
+    margin: 12px 0 16px;
+    font-size: 13px;
+    word-break: keep-all;
+}
+
+#roadExtension-info #roadExtension-mode-help {
+    grid-column: 1 / -1;
+    margin: 0 0 4px;
+    font-size: 12px;
+}
+#roadExtension-info .roadExtension-fields :is(select, input) { width: 100%; min-width: 0; }
+#roadExtension-info .roadExtension-fields input[type="number"] { cursor: text; }
+#roadExtension-info .roadExtension-fields input[type="color"] { padding: 2px 5px; }
+#roadExtension-info output { text-align: right; }
+#roadExtension-info [data-road-confirm] p { margin-bottom: 12px; color: var(--theme-text); }
+#roadExtension-info .roadExtension-actions [data-road-remove],
+#roadExtension-info .roadExtension-actions [data-road-delete] {
+    color: #fff0ed;
+    background: #703c42;
+    border-color: #f2a59f;
+}
+
+@media (min-width: 761px) {
+    body.example-editor-open {
+        --editor-pane-width: min(40vw, 600px);
+    }
+
+    .example-editor-open #roadExtension-overlay {
+        left: calc(var(--editor-pane-width) + 16px);
+    }
+}
+
+@media (max-width: 850px) {
+    #roadExtension-tools svg { display: none; }
+    #roadExtension-tools .roadExtension-actions { gap: 4px; }
+    #roadExtension-tools .roadExtension-actions > button { padding-inline: 4px; font-size: 12px; }
+}
+
+@media (max-width: 760px) {
+    #roadExtension-overlay {
+        top: 118px;
+        bottom: 64px;
+        width: min(324px, calc(100% - 92px));
+        max-height: none;
+        justify-content: space-between;
+    }
+
+    #roadExtension-tools button { min-height: 44px; }
+    #roadExtension-info { max-height: 35dvh; }
+    #roadExtension-info:has(#roadExtension-edit:not([hidden])) { max-height: 52dvh; }
+}
+
+@media (max-width: 450px) {
+    /* 공통 도움말과 지도 버튼이 두 줄이 되는 공간을 확보합니다. */
+    #roadExtension-overlay { top: 168px; }
+}

@@ -276,6 +276,7 @@
     </div>
 </div>
 
+<script src="../common/proxy-prefix.js"></script>
 <script src="../common/jquery/jquery-3.7.1.min.js"></script>
 <script src="../common/jquery/jquery-ui.min.js"></script>
 <script src="../common/bootstrap/bootstrap.min.js"></script>
@@ -286,7 +287,7 @@
 <script src="../common/dateformat.js"></script>
 <script src="../common/license.js"></script>
 <script src="js/layerInfo.js"></script>
-<script id="GeOnDT" src="../dist/GeOnDT.min.js"></script>
+<script id="GeOnDT" src="../../dist/GeOnDT.min.js"></script>
 <script id="execute-event">
     var strings = document.location.href.split('/');
     $('.execute-popup').click(function () {
@@ -527,7 +528,8 @@
 </script>
 <script>
     //라이센스 인증
-    GeOnDT.ready(function () {
+    GeOnDT.ready(async function () {
+        const {resolveDataProxyOptions} = globalThis.GeOnDT_Proxy;
         const API_KEY = 'YKAFjxVvNJEA/S1xcEjprW49M6wQSAva3PC7u3KHJxrZ3ZaTVfN40QdiqzAYrFf5';
         const serverURL = 'https://3d.geon.kr/';
         //지도 초기화
@@ -645,7 +647,7 @@
             let buldLayerConstruct = {};
             Object.assign(buldLayerConstruct, {name: subLayerName});
             Object.assign(buldLayerConstruct, {basename: subLayerName});
-            Object.assign(buldLayerConstruct, {baseurl: info.baseUrl});
+            Object.assign(buldLayerConstruct, resolveDataProxyOptions({baseurl: info.baseUrl}, window.location.origin));
             Object.assign(buldLayerConstruct, {minlevel: metaData.minLevel});
             Object.assign(buldLayerConstruct, {maxlevel: metaData.maxLevel});
             Object.assign(buldLayerConstruct, {srs: metaData.srs});
@@ -895,10 +897,10 @@
 
         function setRoadUrl(name) {
             var promise = $.Deferred();
-            getRegisteredComponent(name).then((result) => {
+            getRegisteredComponent(name).then(async (result) => {
                 const info = result.params.data;
-                let joinList = [info.baseUrl, info.fileName];
-                let roadImageURL = joinList.join('/');
+                const {resolveDataProxyUrl} = globalThis.GeOnDT_Proxy;
+                const roadImageURL = resolveDataProxyUrl([info.baseUrl, info.fileName].join('/'), window.location.origin);
 
                 promise.resolve(roadImageURL);
                 console.log(roadImageURL);

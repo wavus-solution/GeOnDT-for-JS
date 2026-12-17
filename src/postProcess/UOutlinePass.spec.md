@@ -500,7 +500,7 @@ UOutlinePass extends OutlinePass 클래스 정의
             U3dOutline — 임시 재질과 스타일 연결 보관·복원; 함수: {_pushMaterialOverride(), _restoreMaterialOverrides()}
         동작:
             대상이 없으면 종료한다. 스타일 ID를 설정하고 Line2와 LineMaterial 조합이면 #lineMasks.get으로 실제 선 형상의 마스크를 선택한다. 나머지는 일반 또는 전용 인스턴스 마스크 재질로 대체한다. 인스턴스·병합 부분 선택·일반 메시를 구분해 렌더링하고 finally에서 원래 재질과 일반 재질의 defines를 복원한다.
-            U3dOutline._pushMaterialOverride로 대상과 LODinfo.objects의 _parentLOD가 object인 공식 대체 메시의 재질·이전 스타일 연결을 같은 상태 목록에 보관하고 마스크 재질로 바꾼다. 이미 연결한 색상 원본은 중첩 패스에서도 유지한다. 인스턴스 스타일 텍스처 준비와 LOD 교체도 try 안에서 실행하며, 준비·출력의 성공·실패 모두 finally에서 U3dOutline._restoreMaterialOverrides로 상태를 역순 복원한다.
+            U3dOutline._pushMaterialOverride로 대상과 LODinfo.objects의 _parentLOD가 object인 공식 대체 메시의 재질·이전 스타일 연결을 같은 상태 목록에 보관하고 마스크 재질로 바꾼다. 이미 연결한 색상 원본은 중첩 패스에서도 유지한다. 마스크를 그리는 동안 일반 자식은 잠시 숨긴다. 선택된 자식 메시는 자기 차례에 해당 스타일 ID로 그린다. 인스턴스 스타일 텍스처 준비와 LOD 교체도 try 안에서 실행하며, 준비·출력의 성공·실패 모두 finally에서 가시성과 재질을 복원한다.
 
             object가 truthy인 경우 #setCurrentStyleId 단계의 결과를 현재 흐름에 반영한다.
             object가 truthy인 경우 #getMaskMaterialFor 단계의 결과를 현재 흐름에 반영한다.

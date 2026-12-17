@@ -93,7 +93,7 @@ export async function initialize(context) {
             name: '비행금지 구역',
             vertices: BOUNDARY.map(([x, y]) => app.getGeographicToWorld(x, y, 10)),
             height: 500, topScale: 1, color: '#ffd400', opacity: 0.1,
-            useLine: true, lineColor: '#ffd400'
+            outline: true, lineColor: '#ffd400'
         });
         vectorLayer.addGeometry(zone);
         // showLayer의 Promise는 레이어 LOADED 이벤트에서 resolve되는데, 이 이벤트는 카메라 이동 등으로
@@ -116,7 +116,7 @@ export async function initialize(context) {
             name: 'collision-check-drones', type: 'model', needXml: false, drawLine: false,
             listModel: [{name: 'drone',
                 // localhost에서도 CORS가 허용되는 3D 에셋 경로 (animationComponents 예제와 동일)
-                baseurl: 'https://3d-dev.geon.kr/data/component/DroneShow/UAM/',
+                baseurl: `${GeOnDT_Proxy_Prefix}/data/component/DroneShow/UAM/`,
                 fileName: 'UAM_A_Anim_WA_001', ext: 'fbx'}]
         });
         state.modelLayer = modelLayer;
@@ -229,7 +229,7 @@ function createIntersectionDemos(app, vectorLayer) {
     const path = new GeOnDT.geom.U3dPathGeometry().createPathMesh(pathWorldPoints, {
         app, name: '교차 예제 PathGeometry', width: pathHalfWidth,
         minheight: 0, maxheight: pathHeight, color: '#38bdf8', opacity: 0.3,
-        segments: 80, edge: true
+        segments: 80, outline: true
     });
     if (!path) throw new Error('PathGeometry 교차 예제 생성에 실패했습니다.');
     path.name = '교차 예제 PathGeometry';

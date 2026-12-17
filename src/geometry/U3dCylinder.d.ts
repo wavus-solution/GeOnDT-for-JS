@@ -1,6 +1,6 @@
 // 참조용 타입 선언입니다. 실행 시에는 dist/GeOnDT.modules.js에서 import하십시오.
 import * as three from "../../dist/types/three/build/three.module.js";
-import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, ShaderMaterial, Mesh, Quaternion, Frustum, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, Matrix4, EventDispatcher, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
+import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, Mesh, Quaternion, Frustum, EventDispatcher, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, ShaderMaterial, Matrix4, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
 import * as three_examples_jsm_lines_LineSegments2_js from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import { LineSegments2 } from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import GUI from "../../dist/types/three/examples/jsm/libs/lil-gui.module.min.js";
@@ -8,7 +8,8 @@ import * as three_examples_jsm_math_ConvexHull_js from "../../dist/types/three/e
 import * as three_examples_jsm_lines_LineSegmentsGeometry_js from "../../dist/types/three/examples/jsm/lines/LineSegmentsGeometry.js";
 import type { U3dLayer } from "../3dLayer/U3dLayer.js";
 import type { DispatchInputEvent, Listeners } from "../core/UEventDispatcher.js";
-import type { U3dDepthOffsetFunction, U3dGeometry, U3dGeometryCO, U3dGeometryStyleParam, U3dOutlineCO, UGeometryOutlineLine } from "./U3dGeometry.js";
+import type { U3dDepthOffsetFunction, U3dGeometry, U3dGeometryCO, U3dGeometryStyleParam, U3dOutlineCO, UGeometryOutlineMesh } from "./U3dGeometry.js";
+import type { U3dOutline, UGeometryOutlineTarget } from "./U3dOutline.js";
 import type { UMeta } from "../meta/UMeta.js";
 import type { U3dQuadTile } from "../quadtree/U3dQuadTile.js";
 import type { EventCallBack, GeoPositionVector3, KeyValue, WorldPositionVector3 } from "../types/global.js";
@@ -16,6 +17,7 @@ import type { EventCallBack, GeoPositionVector3, KeyValue, WorldPositionVector3 
 /** subExtends/subSuper의 실제 멤버 선택을 반영한 빌드 전용 선언입니다. */
 interface GeOnDTMixedInstance_U3dCylinder {
 "outline": boolean;
+"_outlineController": U3dOutline;
 "name": any;
 "color": three.ColorRepresentation;
 "opacity": number;
@@ -52,6 +54,7 @@ interface GeOnDTMixedInstance_U3dCylinder {
 "setGeometry"(geometry: three.BufferGeometry<three.NormalBufferAttributes, three.BufferGeometryEventMap>): void;
 "getPositions"(): GeoPositionVector3[];
 "addPosition"(x: number | three.Vector3, y?: number | undefined, z?: number | undefined): void;
+"_createOutline"(geometry: three.BufferGeometry<three.NormalBufferAttributes, three.BufferGeometryEventMap>, material: three.Material<three.MaterialEventMap> | undefined, targetMesh: UGeometryOutlineTarget): three.Mesh<three.BufferGeometry<three.NormalBufferAttributes, three.BufferGeometryEventMap>, three.Material<three.MaterialEventMap> | three.Material<three.MaterialEventMap>[], three.Object3DEventMap> | undefined;
 "setLineColor"(lineColor: three.ColorRepresentation): void;
 "getLineColor"(): three.ColorRepresentation;
 "setOutline"(outline: boolean): void;
@@ -75,6 +78,8 @@ interface GeOnDTMixedInstance_U3dCylinder {
 "getLineOpacity"(): number;
 "setOutlineTension"(tension: number): void;
 "getOutlineTension"(): number;
+"_getOutlineWorldWidth"(): number;
+"_getOutlineRenderWidth"(): number;
 "addWorldPosition"(x: number, y: number, z: number): void;
 "setPosition"(x: number | three.Vector3, y?: number | undefined, z?: number | undefined): void;
 "setHeightOffset"(z?: number | undefined): void;
@@ -352,11 +357,11 @@ declare class U3dCylinder extends U3dCylinder_base {
      */
     _googleScale: number;
     /**
-     * @type {UGeometryOutlineLine | undefined}
+     * @type {UGeometryOutlineMesh | undefined}
      *
      * @ignore
      */
-    _outline: UGeometryOutlineLine | undefined;
+    _outline: UGeometryOutlineMesh | undefined;
     /**
      * @override
      *
@@ -384,14 +389,20 @@ declare class U3dCylinder extends U3dCylinder_base {
      */
     _initCylinder(): void;
     /**
-     * 위·아래 원둘레와 옆면 경계선으로 원기둥의 테두리를 하나의 U3dLine으로 표시합니다. <br>
-     * 원둘레와 옆면 윤곽 모두 실제 경계 중심에 지정한 전체 두께를 표시합니다. <br>
-     * 16분할 이상의 완전한 원둘레는 경계 표본을 보강하고 공통 라인의 연결부 처리를 사용합니다. <br>
-     * 부분 원호와 낮은 분할 수의 다각형 단면은 원래 모서리를 유지합니다. <br>
+     * 지원하는 원형 단면은 기존 원둘레·옆면 접선을 안쪽 경계로 두고 바깥에 둥근 단면의 외곽선 메시를 배치합니다. <br>
+     * 미터 모드는 지정 선폭으로, 픽셀 모드는 기존 경계의 카메라 거리에 맞춘 반지름으로 두께를 정합니다. <br>
+     * 외곽선의 실제 표면을 본체·지형과 깊이 비교하며 장식 외곽선은 AO 계산에서 제외합니다. <br>
+     * 부분 원호·낮은 분할 형상은 기존 모서리와 시점별 접선을 실제 캡슐 튜브로 표시합니다. <br>
+     * 외부에서 교체한 형상도 기존 임계각의 추출 모서리를 같은 실제 튜브로 표시합니다. <br>
+     *
+     * @override
+     *
+     * @param {import('three').BufferGeometry} geometry 현재 본체 형상
+     * @returns {UGeometryOutlineMesh | undefined} 원기둥 또는 추출 모서리의 튜브 외곽선
      *
      * @ignore
      */
-    _updateOutline(): void;
+    override _createOutline(geometry: three.BufferGeometry): UGeometryOutlineMesh | undefined;
     /**
      * geometry 업데이트 함수 <br>
      *

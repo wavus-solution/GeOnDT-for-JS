@@ -1,12 +1,65 @@
 // 참조용 타입 선언입니다. 실행 시에는 dist/GeOnDT.modules.js에서 import하십시오.
 import * as three from "../../dist/types/three/build/three.module.js";
-import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, ShaderMaterial, Mesh, Quaternion, Frustum, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, Matrix4, EventDispatcher, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
+import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, Mesh, Quaternion, Frustum, EventDispatcher, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, ShaderMaterial, Matrix4, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
 import * as three_examples_jsm_lines_LineSegments2_js from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import { LineSegments2 } from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import GUI from "../../dist/types/three/examples/jsm/libs/lil-gui.module.min.js";
 import * as three_examples_jsm_math_ConvexHull_js from "../../dist/types/three/examples/jsm/math/ConvexHull.js";
 import * as three_examples_jsm_lines_LineSegmentsGeometry_js from "../../dist/types/three/examples/jsm/lines/LineSegmentsGeometry.js";
 import type { UMesh } from "../core/mesh/UMesh.js";
+
+/**
+     * 2D 지도와 수직으로 내려다보는 3D 지도가 교환하는 화면 정보입니다.<br>
+     * 모든 좌표는 WGS84 경위도(도)이며 lon은 경도, lat은 위도입니다.
+     * 픽셀은 지도 표시 영역의 CSS 픽셀입니다. 기기 픽셀 비율이나 렌더링 배율을 곱하지 않습니다.<br>
+     * GeOnDT는 중심 지형의 표시 높이를 지나는 수평면에서 범위를 계산합니다.
+     * 해당 위치의 높이 자료가 없으면 높이 0을 사용합니다. 건물이나 지형 기복은 모서리에 반영하지 않습니다.
+     */
+    type ViewState = {
+        /**
+         * 화면 정중앙의 경위도
+         */
+        center: {
+            lon: number;
+            lat: number;
+        };
+        /**
+         * 중심에서 CSS 1픽셀에 해당하는 수평 지상 거리(m). 반지름 6,371,000m인 구를 기준으로 하며 값이 작을수록 확대됩니다.
+         */
+        resolution: number;
+        /**
+         * 화면 위쪽이 가리키는 방향(도). 정북 0부터 시계 방향으로 증가하며 동쪽은 90입니다. 조회 범위는 0 이상 360 미만입니다.
+         */
+        rotation: number;
+        /**
+         * 조회한 지도 영역의 가로·세로 크기(CSS 픽셀). 복원할 때는 대상 지도의 현재 크기를 사용합니다.
+         */
+        size: {
+            width: number;
+            height: number;
+        };
+        /**
+         * 화면의 네 모서리입니다. 회전된 지도에서도 화면을 보는 사람 기준이며 동서남북 순서와 다를 수 있습니다.
+         */
+        corners: {
+            topLeft: {
+                lon: number;
+                lat: number;
+            };
+            topRight: {
+                lon: number;
+                lat: number;
+            };
+            bottomRight: {
+                lon: number;
+                lat: number;
+            };
+            bottomLeft: {
+                lon: number;
+                lat: number;
+            };
+        };
+    };
 
 /**
      * `위경도` 좌표계 (EPSG:4326)
@@ -215,4 +268,4 @@ type Common_Material = three.Material & Common_Material_Content;
      */
     type Quad_Array<T = unknown> = Array<Array<Array<Array<T>>>>;
 
-export type { AnyCallBack, ColorLike, Common_Material, Common_Material_Content, Common_Mesh, Degree, DegreeEuler, DegreeEulerLike, Double_Array, EventCallBack, GeoPosition, GeoPositionVector3, GooglePosition, GooglePositionVector3, KeyValue, ListenerMeta, ModelMesh, Quad_Array, Radian, RadianEuler, RadianEulerLike, SimpleRect, Triple_Array, WorldPosition, WorldPositionVector3 };
+export type { AnyCallBack, ColorLike, Common_Material, Common_Material_Content, Common_Mesh, Degree, DegreeEuler, DegreeEulerLike, Double_Array, EventCallBack, GeoPosition, GeoPositionVector3, GooglePosition, GooglePositionVector3, KeyValue, ListenerMeta, ModelMesh, Quad_Array, Radian, RadianEuler, RadianEulerLike, SimpleRect, Triple_Array, ViewState, WorldPosition, WorldPositionVector3 };

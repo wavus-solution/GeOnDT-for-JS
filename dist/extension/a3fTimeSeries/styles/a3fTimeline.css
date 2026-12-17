@@ -16,6 +16,10 @@
 .a3f-timeline-dock .a3f-toolbar [data-action=retry]:disabled { display: none; }
 .a3f-timeline-dock .a3f-toolbar input[type=number], .a3f-timeline-dock .a3f-toolbar select { height: 30px; padding: 0 7px; border-color: var(--a3f-timeline-border, #3e5b76); background: var(--a3f-timeline-surface, #14283d); font-size: var(--a3f-timeline-font-size, 11px); font-variant-numeric: tabular-nums; }
 .a3f-timeline-dock .a3f-toolbar input[type=number] { width: 60px; }
+.a3f-timeline-dock .a3f-toolbar input[type=datetime-local] { width: 210px; max-width: 100%; height: 30px; padding: 0 7px; color-scheme: dark; font-variant-numeric: tabular-nums; }
+.a3f-timeline-dock [data-role=date-range] { min-width: 0; overflow-wrap: anywhere; }
+.a3f-timeline-dock[data-calendar=true] [data-timeline-labels] > span { flex: 1; min-width: 0; white-space: pre-line; overflow-wrap: anywhere; text-align: center; line-height: 1.2; }
+.a3f-timeline-dock[data-calendar=true] :is(.a3f-time-axis, .u-timeline-range) { height: 78px; }
 .a3f-timeline-dock .a3f-toolbar input[type=checkbox] { width: 14px; height: 14px; margin: 0; accent-color: var(--a3f-timeline-accent, #29a9e9); }
 .a3f-timeline-dock .a3f-toolbar select { width: 123px; }
 .a3f-timeline-dock .a3f-note { color: var(--a3f-timeline-muted, #9bb3ca); font-size: calc(var(--a3f-timeline-font-size, 11px) - 1px); white-space: nowrap; margin: 0; flex-shrink: 0; border-left: 1px solid var(--a3f-timeline-border, #4a6580); padding-left: 12px; }

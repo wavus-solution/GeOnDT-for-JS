@@ -1,6 +1,6 @@
 // 참조용 타입 선언입니다. 실행 시에는 dist/GeOnDT.modules.js에서 import하십시오.
 import * as three from "../../dist/types/three/build/three.module.js";
-import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, ShaderMaterial, Mesh, Quaternion, Frustum, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, Matrix4, EventDispatcher, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
+import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, Mesh, Quaternion, Frustum, EventDispatcher, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, ShaderMaterial, Matrix4, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
 import * as three_examples_jsm_lines_LineSegments2_js from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import { LineSegments2 } from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import GUI from "../../dist/types/three/examples/jsm/libs/lil-gui.module.min.js";
@@ -9,7 +9,8 @@ import * as three_examples_jsm_lines_LineSegmentsGeometry_js from "../../dist/ty
 import type { U3dLayer } from "../3dLayer/U3dLayer.js";
 import type { U3dApp } from "../app/U3dApp.js";
 import type { DispatchInputEvent, Listeners } from "../core/UEventDispatcher.js";
-import type { U3dDepthOffsetFunction, U3dGeometry, U3dGeometryCO, U3dGeometryStyleParam, U3dOutlineCO, UGeometryOutlineLine } from "./U3dGeometry.js";
+import type { U3dDepthOffsetFunction, U3dGeometry, U3dGeometryCO, U3dGeometryStyleParam, U3dOutlineCO, UGeometryOutlineMesh } from "./U3dGeometry.js";
+import type { U3dOutline, UGeometryOutlineTarget } from "./U3dOutline.js";
 import type { UMeta } from "../meta/UMeta.js";
 import type { U3dQuadTile } from "../quadtree/U3dQuadTile.js";
 import type { Double_Array, EventCallBack, GeoPositionVector3, KeyValue, WorldPositionVector3 } from "../types/global.js";
@@ -17,6 +18,7 @@ import type { Double_Array, EventCallBack, GeoPositionVector3, KeyValue, WorldPo
 /** subExtends/subSuper의 실제 멤버 선택을 반영한 빌드 전용 선언입니다. */
 interface GeOnDTMixedInstance_U3dPolygonLoftGeometry {
 "outline": boolean;
+"_outlineController": U3dOutline;
 "name": any;
 "color": three.ColorRepresentation;
 "opacity": number;
@@ -53,6 +55,7 @@ readonly "type": string;
 "setGeometry"(geometry: three.BufferGeometry<three.NormalBufferAttributes, three.BufferGeometryEventMap>): void;
 "getPositions"(): GeoPositionVector3[];
 "addPosition"(x: number | three.Vector3, y?: number | undefined, z?: number | undefined): void;
+"_createOutline"(geometry: three.BufferGeometry<three.NormalBufferAttributes, three.BufferGeometryEventMap>, material: three.Material<three.MaterialEventMap> | undefined, targetMesh: UGeometryOutlineTarget): three.Mesh<three.BufferGeometry<three.NormalBufferAttributes, three.BufferGeometryEventMap>, three.Material<three.MaterialEventMap> | three.Material<three.MaterialEventMap>[], three.Object3DEventMap> | undefined;
 "setLineColor"(lineColor: three.ColorRepresentation): void;
 "getLineColor"(): three.ColorRepresentation;
 "setOutline"(outline: boolean): void;
@@ -76,6 +79,8 @@ readonly "type": string;
 "getLineOpacity"(): number;
 "setOutlineTension"(tension: number): void;
 "getOutlineTension"(): number;
+"_getOutlineWorldWidth"(): number;
+"_getOutlineRenderWidth"(): number;
 "addWorldPosition"(x: number, y: number, z: number): void;
 "setPosition"(x: number | three.Vector3, y?: number | undefined, z?: number | undefined): void;
 "setHeightOffset"(z?: number | undefined): void;
@@ -273,7 +278,8 @@ declare const U3dPolygonLoftGeometry_base: Omit<typeof U3dGeometry, "prototype">
  * 윗면은 `topVertices`로 지정합니다. <br>
  * 지정하지 않으면 바닥면을 정점 평균 중심 기준으로 `topScale`만큼 확대·축소하고 `height`만큼 올린 형태를 윗면으로 사용합니다. <br>
  * 외곽선은 기본으로 표시하며, 윗면·아랫면 테두리와 실제 측면 모서리를 표시합니다. <br>
- * 측면 패널 내부의 삼각분할선은 평면 여부와 관계없이 표시하지 않습니다. <br>
+ * 같은 평면의 내부 삼각분할선은 표시하지 않으며, 측면이 실제로 꺾인 모서리는 유지합니다. <br>
+ * 윗면·아랫면 내부에서는 실제 높이 변화로 꺾인 모서리를 유지합니다. <br>
  *
  * @group geometry
  *
@@ -291,11 +297,11 @@ declare class U3dPolygonLoftGeometry extends U3dPolygonLoftGeometry_base {
     constructor(opt?: U3dPolygonLoftGeometryCO);
     /** @type {boolean} */ _disposed: boolean;
     /**
-     * @type {UGeometryOutlineLine | undefined}
+     * @type {UGeometryOutlineMesh | undefined}
      *
      * @ignore
      */
-    _outline: UGeometryOutlineLine | undefined;
+    _outline: UGeometryOutlineMesh | undefined;
     color: any;
     opacity: any;
     /**
@@ -420,15 +426,20 @@ declare class U3dPolygonLoftGeometry extends U3dPolygonLoftGeometry_base {
      */
     getTopArea(): number;
     /**
-     * 현재 형상으로 외곽선을 생성해 도형의 자식 객체로 추가합니다. <br>
-     * 본체에서 면 사이 각도가 1도 이상인 모서리를 추출합니다. 같은 평면의 삼각분할선은 제외합니다. <br>
-     * 이 도형이 생성한 기존 외곽선만 제거하며, 다른 자식 선 객체는 유지합니다. <br>
-     * 선 색상은 `lineColor`, 월드 두께(미터)는 `lineWidth`를 사용합니다. <br>
-     * 외곽선 표시 여부는 변경하지 않습니다. <br>
-     * @protected
+     * 현재 형상으로 실제 튜브 외곽선 객체를 생성합니다. <br>
+     * 단면 테두리와 원본 좌표에서 선별한 실제 모서리를 표시하며 같은 평면의 내부 삼각분할선은 제외합니다. <br>
+     * 직접 교체한 일반 형상에는 공통 모서리 추출 규칙을 적용합니다. <br>
+     * 선 색상은 `lineColor`, 두께는 `outlineType`의 미터·픽셀 단위로 `lineWidth`를 사용합니다. <br>
+     * 등록·자식 연결·기존 외곽선 해제는 공통 컨트롤러가 담당합니다. <br>
+     *
+     * @override
+     *
+     * @param {import('three').BufferGeometry} geometry 현재 본체 형상
+     * @returns {UGeometryOutlineMesh | undefined} 모서리 튜브 외곽선. 모서리가 없으면 undefined
+     *
      * @ignore
      */
-    protected _updateLoftOutline(): void;
+    override _createOutline(geometry: three.BufferGeometry): UGeometryOutlineMesh | undefined;
     /**
      * 이 도형이 생성한 외곽선(`_outline`)을 제거하고 자원을 해제합니다. <br>
      * 사용자가 추가한 다른 자식 선 객체는 유지합니다. <br>
@@ -559,6 +570,28 @@ declare class U3dPolygonLoftGeometry extends U3dPolygonLoftGeometry_base {
     };
 
 /**
+     * 로프트 외곽선 판정 중 공유 변의 첫 인접면을 보관합니다.
+     */
+    type U3dLoftOutlineEdge = {
+        /**
+         * 본체 position의 시작 정점 인덱스
+         */
+        startIndex: number;
+        /**
+         * 본체 position의 끝 정점 인덱스
+         */
+        endIndex: number;
+        /**
+         * 원본 좌표로 계산한 단위 면 법선
+         */
+        normal: three.Vector3;
+        /**
+         * 공유 변 반대편의 원본 월드 좌표 정점
+         */
+        opposite: WorldPositionVector3;
+    };
+
+/**
      * ~extends U3dGeometryStyleParam <br>
      *
      * `U3dPolygonLoftGeometry.getParam`이 반환하는 현재 속성입니다. <br>
@@ -591,4 +624,4 @@ declare class U3dPolygonLoftGeometry extends U3dPolygonLoftGeometry_base {
      */
     type U3dPolygonLoftGeometryParam = U3dPolygonLoftGeometryParam_Content & U3dGeometryStyleParam;
 
-export type { GeOnDTMixedInstance_U3dPolygonLoftGeometry, Loft_Bridge, Loft_Geom_Slices, U3dPolygonLoftGeometry, U3dPolygonLoftGeometryCO, U3dPolygonLoftGeometryCO_Content, U3dPolygonLoftGeometryParam, U3dPolygonLoftGeometryParam_Content, U3dPolygonLoftGeometry_base };
+export type { GeOnDTMixedInstance_U3dPolygonLoftGeometry, Loft_Bridge, Loft_Geom_Slices, U3dLoftOutlineEdge, U3dPolygonLoftGeometry, U3dPolygonLoftGeometryCO, U3dPolygonLoftGeometryCO_Content, U3dPolygonLoftGeometryParam, U3dPolygonLoftGeometryParam_Content, U3dPolygonLoftGeometry_base };

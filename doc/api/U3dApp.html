@@ -15,7 +15,7 @@
     <!-- 한글 본문용 가변 서체입니다. 내려받지 못해도 styles/jaguar.css의 대체 서체로 그대로 표시됩니다. -->
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-    <link type="text/css" rel="stylesheet" href="styles/jaguar.css?v=mwkfcrzx">
+    <link type="text/css" rel="stylesheet" href="styles/jaguar.css?v=mxraeol5">
     <script>
         // 화면이 그려지기 전에 테마를 정해 화면이 한 번 번쩍이는 것을 막습니다.
         // 상단 전환 버튼으로 직접 고른 적이 없으면 운영체제 설정을 따릅니다.
@@ -59,13 +59,18 @@
         <a href="../home/index.html">Home</a>
         <a href="./index.html" class="active" aria-current="page">API</a>
         <a href="../tutorial-official/index.html">Examples</a>
-        <a href="../dataGuide/index.html">Guide</a>
-        <details class="more-menu">
-            <summary>더보기</summary>
+        <details class="more-menu data-guide-menu" name="docs-nav">
+            <summary>Data Resources</summary>
+            <div>
+                <a href="../dataGuide/index.html">Data Format Guide</a>
+                <a href="../tutorial-official/edition/data-viewer.html">3D Data Viewer</a>
+            </div>
+        </details>
+        <details class="more-menu" name="docs-nav">
+            <summary>More</summary>
             <div>
                 <a class="mobile-nav-link" href="../home/index.html">Home</a>
                 <a class="mobile-nav-link" href="../tutorial-official/index.html">Examples</a>
-                <a class="mobile-nav-link" href="../dataGuide/index.html">Guide</a>
                 <a href="../media/index.html">Media</a>
                 <a href="../integration/index.html" target="_blank" rel="noopener">Integration</a>
                 <a href="../service/index.html">Service Ex</a>
@@ -97,7 +102,7 @@
         <li class="navigation-global">
             <a href="global.html">
                 <span>Global</span>
-                <span class="navigation-badge" data-total-count="17">17</span>
+                <span class="navigation-badge" data-total-count="18">18</span>
             </a>
         </li>
         
@@ -141,6 +146,10 @@
                     <a href="U3dApp.html#_stopMapRegionMotion">_stopMapRegionMotion</a>
                 </li>
             
+                <li data-name="_updateheightlayersforaddition">
+                    <a href="U3dApp.html#_updateHeightLayersForAddition">_updateHeightLayersForAddition</a>
+                </li>
+            
                 <li data-name="activeanalysis">
                     <a href="U3dApp.html#activeAnalysis">activeAnalysis</a>
                 </li>
@@ -155,6 +164,10 @@
             
                 <li data-name="addautoheightupdate">
                     <a href="U3dApp.html#addAutoHeightUpdate">addAutoHeightUpdate</a>
+                </li>
+            
+                <li data-name="addcameratrackevent">
+                    <a href="U3dApp.html#addCameraTrackEvent">addCameraTrackEvent</a>
                 </li>
             
                 <li data-name="addlayer">
@@ -227,6 +240,10 @@
             
                 <li data-name="clearanalysis">
                     <a href="U3dApp.html#clearAnalysis">clearAnalysis</a>
+                </li>
+            
+                <li data-name="clearcameratrackevents">
+                    <a href="U3dApp.html#clearCameraTrackEvents">clearCameraTrackEvents</a>
                 </li>
             
                 <li data-name="clearclippingaxis">
@@ -485,6 +502,10 @@
                     <a href="U3dApp.html#endloadingBar">endloadingBar</a>
                 </li>
             
+                <li data-name="exportcameratrack">
+                    <a href="U3dApp.html#exportCameraTrack">exportCameraTrack</a>
+                </li>
+            
                 <li data-name="findlightbyname">
                     <a href="U3dApp.html#findLightByName">findLightByName</a>
                 </li>
@@ -587,6 +608,26 @@
             
                 <li data-name="getcameratargetposition">
                     <a href="U3dApp.html#getCameraTargetPosition">getCameraTargetPosition</a>
+                </li>
+            
+                <li data-name="getcameratrackcamera">
+                    <a href="U3dApp.html#getCameraTrackCamera">getCameraTrackCamera</a>
+                </li>
+            
+                <li data-name="getcameratrackduration">
+                    <a href="U3dApp.html#getCameraTrackDuration">getCameraTrackDuration</a>
+                </li>
+            
+                <li data-name="getcameratrackevents">
+                    <a href="U3dApp.html#getCameraTrackEvents">getCameraTrackEvents</a>
+                </li>
+            
+                <li data-name="getcameratrackoffset">
+                    <a href="U3dApp.html#getCameraTrackOffset">getCameraTrackOffset</a>
+                </li>
+            
+                <li data-name="getcameratrackspeed">
+                    <a href="U3dApp.html#getCameraTrackSpeed">getCameraTrackSpeed</a>
                 </li>
             
                 <li data-name="getcameratype">
@@ -945,6 +986,14 @@
                     <a href="U3dApp.html#getTerrainDecalManager">getTerrainDecalManager</a>
                 </li>
             
+                <li data-name="getterraineditor">
+                    <a href="U3dApp.html#getTerrainEditor">getTerrainEditor</a>
+                </li>
+            
+                <li data-name="getterrainheightatpoints">
+                    <a href="U3dApp.html#getTerrainHeightAtPoints">getTerrainHeightAtPoints</a>
+                </li>
+            
                 <li data-name="getterrainlayer">
                     <a href="U3dApp.html#getTerrainLayer">getTerrainLayer</a>
                 </li>
@@ -1009,6 +1058,10 @@
                     <a href="U3dApp.html#getViewList">getViewList</a>
                 </li>
             
+                <li data-name="getviewstate">
+                    <a href="U3dApp.html#getViewState">getViewState</a>
+                </li>
+            
                 <li data-name="getworking">
                     <a href="U3dApp.html#getWorking">getWorking</a>
                 </li>
@@ -1037,6 +1090,10 @@
                     <a href="U3dApp.html#hideDevToolView">hideDevToolView</a>
                 </li>
             
+                <li data-name="importcameratrack">
+                    <a href="U3dApp.html#importCameraTrack">importCameraTrack</a>
+                </li>
+            
                 <li data-name="intersectatpixel">
                     <a href="U3dApp.html#intersectAtPixel">intersectAtPixel</a>
                 </li>
@@ -1063,6 +1120,10 @@
             
                 <li data-name="isautoclear">
                     <a href="U3dApp.html#isAutoClear">isAutoClear</a>
+                </li>
+            
+                <li data-name="iscameratrackmode">
+                    <a href="U3dApp.html#isCameraTrackMode">isCameraTrackMode</a>
                 </li>
             
                 <li data-name="isdebug">
@@ -1167,6 +1228,10 @@
             
                 <li data-name="removeautoheightupdatebyid">
                     <a href="U3dApp.html#removeAutoHeightUpdateById">removeAutoHeightUpdateById</a>
+                </li>
+            
+                <li data-name="removecameratrackevent">
+                    <a href="U3dApp.html#removeCameraTrackEvent">removeCameraTrackEvent</a>
                 </li>
             
                 <li data-name="removecloud">
@@ -1319,6 +1384,22 @@
             
                 <li data-name="setcameratargetzeroz">
                     <a href="U3dApp.html#setCameraTargetZeroZ">setCameraTargetZeroZ</a>
+                </li>
+            
+                <li data-name="setcameratrackduration">
+                    <a href="U3dApp.html#setCameraTrackDuration">setCameraTrackDuration</a>
+                </li>
+            
+                <li data-name="setcameratrackmode">
+                    <a href="U3dApp.html#setCameraTrackMode">setCameraTrackMode</a>
+                </li>
+            
+                <li data-name="setcameratrackoffset">
+                    <a href="U3dApp.html#setCameraTrackOffset">setCameraTrackOffset</a>
+                </li>
+            
+                <li data-name="setcameratrackspeed">
+                    <a href="U3dApp.html#setCameraTrackSpeed">setCameraTrackSpeed</a>
                 </li>
             
                 <li data-name="setcameratype">
@@ -1581,6 +1662,14 @@
                     <a href="U3dApp.html#setUndergroundFogStartHeight">setUndergroundFogStartHeight</a>
                 </li>
             
+                <li data-name="setundergroundmindepth">
+                    <a href="U3dApp.html#setUndergroundMinDepth">setUndergroundMinDepth</a>
+                </li>
+            
+                <li data-name="setviewstate">
+                    <a href="U3dApp.html#setViewState">setViewState</a>
+                </li>
+            
                 <li data-name="setvisibleloading">
                     <a href="U3dApp.html#setVisibleLoading">setVisibleLoading</a>
                 </li>
@@ -1741,6 +1830,10 @@
                     <a href="CustomLand.html#fillVolume">fillVolume</a>
                 </li>
             
+                <li data-name="geovertex">
+                    <a href="CustomLand.html#geoVertex">geoVertex</a>
+                </li>
+            
                 <li data-name="geometry">
                     <a href="CustomLand.html#geometry">geometry</a>
                 </li>
@@ -1828,6 +1921,10 @@
                     <a href="CustomLand.html#getDifference">getDifference</a>
                 </li>
             
+                <li data-name="geteditdefinition">
+                    <a href="CustomLand.html#getEditDefinition">getEditDefinition</a>
+                </li>
+            
                 <li data-name="getheight">
                     <a href="CustomLand.html#getHeight">getHeight</a>
                 </li>
@@ -1902,29 +1999,6 @@
             
                 <li data-name="setlandheight">
                     <a href="CustomLand.html#setLandHeight">setLandHeight</a>
-                </li>
-            
-            </ul>
-        </section>
-
-        <section class="navigation-member-list" data-type="typedefs">
-            <h3>Type Definitions</h3>
-            <ul>
-            
-                <li data-name="customlandco">
-                    <a href="CustomLand.html#~CustomLandCO">CustomLandCO</a>
-                </li>
-            
-                <li data-name="demmask">
-                    <a href="CustomLand.html#~DemMask">DemMask</a>
-                </li>
-            
-                <li data-name="demtile">
-                    <a href="CustomLand.html#~DemTile">DemTile</a>
-                </li>
-            
-                <li data-name="volumeresult">
-                    <a href="CustomLand.html#~VolumeResult">VolumeResult</a>
                 </li>
             
             </ul>
@@ -2722,6 +2796,10 @@
                     <a href="UAnalyCustomLand.html#addEditLand">addEditLand</a>
                 </li>
             
+                <li data-name="cancelbrushinput">
+                    <a href="UAnalyCustomLand.html#cancelBrushInput">cancelBrushInput</a>
+                </li>
+            
                 <li data-name="checkheightbylayer">
                     <a href="UAnalyCustomLand.html#checkHeightByLayer">checkHeightByLayer</a>
                 </li>
@@ -2736,6 +2814,14 @@
             
                 <li data-name="editcustomland">
                     <a href="UAnalyCustomLand.html#editCustomLand">editCustomLand</a>
+                </li>
+            
+                <li data-name="finishbrushinput">
+                    <a href="UAnalyCustomLand.html#finishBrushInput">finishBrushInput</a>
+                </li>
+            
+                <li data-name="finishdynamiceditinput">
+                    <a href="UAnalyCustomLand.html#finishDynamicEditInput">finishDynamicEditInput</a>
                 </li>
             
                 <li data-name="getcustomland">
@@ -2762,6 +2848,10 @@
                     <a href="UAnalyCustomLand.html#getParam">getParam</a>
                 </li>
             
+                <li data-name="getterraineditor">
+                    <a href="UAnalyCustomLand.html#getTerrainEditor">getTerrainEditor</a>
+                </li>
+            
                 <li data-name="getvolume">
                     <a href="UAnalyCustomLand.html#getVolume">getVolume</a>
                 </li>
@@ -2786,12 +2876,20 @@
                     <a href="UAnalyCustomLand.html#setApp">setApp</a>
                 </li>
             
+                <li data-name="setbrushinput">
+                    <a href="UAnalyCustomLand.html#setBrushInput">setBrushInput</a>
+                </li>
+            
                 <li data-name="setcustomlandtoapp">
                     <a href="UAnalyCustomLand.html#setCustomLandToApp">setCustomLandToApp</a>
                 </li>
             
                 <li data-name="setdrawstyle">
                     <a href="UAnalyCustomLand.html#setDrawStyle">setDrawStyle</a>
+                </li>
+            
+                <li data-name="setdynamiceditinput">
+                    <a href="UAnalyCustomLand.html#setDynamicEditInput">setDynamicEditInput</a>
                 </li>
             
                 <li data-name="setparam">
@@ -2808,29 +2906,6 @@
             
                 <li data-name="stopdraw">
                     <a href="UAnalyCustomLand.html#stopDraw">stopDraw</a>
-                </li>
-            
-            </ul>
-        </section>
-
-        <section class="navigation-member-list" data-type="typedefs">
-            <h3>Type Definitions</h3>
-            <ul>
-            
-                <li data-name="customlandstyleco">
-                    <a href="UAnalyCustomLand.html#~CustomLandStyleCO">CustomLandStyleCO</a>
-                </li>
-            
-                <li data-name="dataopt">
-                    <a href="UAnalyCustomLand.html#~DataOPT">DataOPT</a>
-                </li>
-            
-                <li data-name="dataopt_input">
-                    <a href="UAnalyCustomLand.html#~DataOPT_Input">DataOPT_Input</a>
-                </li>
-            
-                <li data-name="uanalycustomlandco">
-                    <a href="UAnalyCustomLand.html#~UAnalyCustomLandCO">UAnalyCustomLandCO</a>
                 </li>
             
             </ul>
@@ -4533,6 +4608,10 @@
             <h3>Methods</h3>
             <ul>
             
+                <li data-name="_refreshroadlayout">
+                    <a href="UAnalyRoad.html#_refreshRoadLayout">_refreshRoadLayout</a>
+                </li>
+            
                 <li data-name="active">
                     <a href="UAnalyRoad.html#active">active</a>
                 </li>
@@ -4577,6 +4656,10 @@
                     <a href="UAnalyRoad.html#getGrid">getGrid</a>
                 </li>
             
+                <li data-name="getintersectionmode">
+                    <a href="UAnalyRoad.html#getIntersectionMode">getIntersectionMode</a>
+                </li>
+            
                 <li data-name="getintersections">
                     <a href="UAnalyRoad.html#getIntersections">getIntersections</a>
                 </li>
@@ -4585,8 +4668,16 @@
                     <a href="UAnalyRoad.html#getLayer">getLayer</a>
                 </li>
             
-                <li data-name="getroadbyname">
-                    <a href="UAnalyRoad.html#getRoadByName">getRoadByName</a>
+                <li data-name="getlinewidthscale">
+                    <a href="UAnalyRoad.html#getLineWidthScale">getLineWidthScale</a>
+                </li>
+            
+                <li data-name="getroad">
+                    <a href="UAnalyRoad.html#getRoad">getRoad</a>
+                </li>
+            
+                <li data-name="getroadinfo">
+                    <a href="UAnalyRoad.html#getRoadInfo">getRoadInfo</a>
                 </li>
             
                 <li data-name="getroads">
@@ -4609,6 +4700,10 @@
                     <a href="UAnalyRoad.html#isDrawRoad">isDrawRoad</a>
                 </li>
             
+                <li data-name="load">
+                    <a href="UAnalyRoad.html#load">load</a>
+                </li>
+            
                 <li data-name="removeclickedroad">
                     <a href="UAnalyRoad.html#removeClickedRoad">removeClickedRoad</a>
                 </li>
@@ -4629,8 +4724,8 @@
                     <a href="UAnalyRoad.html#revertRoad">revertRoad</a>
                 </li>
             
-                <li data-name="saveroad">
-                    <a href="UAnalyRoad.html#saveRoad">saveRoad</a>
+                <li data-name="save">
+                    <a href="UAnalyRoad.html#save">save</a>
                 </li>
             
                 <li data-name="setapp">
@@ -4641,8 +4736,16 @@
                     <a href="UAnalyRoad.html#setDrawGridImage">setDrawGridImage</a>
                 </li>
             
+                <li data-name="setintersectionmode">
+                    <a href="UAnalyRoad.html#setIntersectionMode">setIntersectionMode</a>
+                </li>
+            
                 <li data-name="setlayer">
                     <a href="UAnalyRoad.html#setLayer">setLayer</a>
+                </li>
+            
+                <li data-name="setlinewidthscale">
+                    <a href="UAnalyRoad.html#setLineWidthScale">setLineWidthScale</a>
                 </li>
             
                 <li data-name="setroad">
@@ -4676,12 +4779,24 @@
                     <a href="UAnalyRoad.html#~UAnalyRoadCO">UAnalyRoadCO</a>
                 </li>
             
+                <li data-name="uanalyroadconnection">
+                    <a href="UAnalyRoad.html#~UAnalyRoadConnection">UAnalyRoadConnection</a>
+                </li>
+            
                 <li data-name="uanalyroaddata">
                     <a href="UAnalyRoad.html#~UAnalyRoadData">UAnalyRoadData</a>
                 </li>
             
+                <li data-name="uanalyroadinfo">
+                    <a href="UAnalyRoad.html#~UAnalyRoadInfo">UAnalyRoadInfo</a>
+                </li>
+            
                 <li data-name="uanalyroadintersection">
                     <a href="UAnalyRoad.html#~UAnalyRoadIntersection">UAnalyRoadIntersection</a>
+                </li>
+            
+                <li data-name="uanalyroadnetwork">
+                    <a href="UAnalyRoad.html#~UAnalyRoadNetwork">UAnalyRoadNetwork</a>
                 </li>
             
                 <li data-name="ugizmocontrolsex">
@@ -5227,12 +5342,20 @@
                     <a href="UAnalySlopeAspect.html#max">max</a>
                 </li>
             
+                <li data-name="maxlevel">
+                    <a href="UAnalySlopeAspect.html#maxLevel">maxLevel</a>
+                </li>
+            
                 <li data-name="mesh">
                     <a href="UAnalySlopeAspect.html#mesh">mesh</a>
                 </li>
             
                 <li data-name="min">
                     <a href="UAnalySlopeAspect.html#min">min</a>
+                </li>
+            
+                <li data-name="minlevel">
+                    <a href="UAnalySlopeAspect.html#minLevel">minLevel</a>
                 </li>
             
                 <li data-name="mode">
@@ -5427,6 +5550,10 @@
             
                 <li data-name="clear">
                     <a href="UAnalySun.html#clear">clear</a>
+                </li>
+            
+                <li data-name="clearsunamountpass">
+                    <a href="UAnalySun.html#clearSunAmountPass">clearSunAmountPass</a>
                 </li>
             
                 <li data-name="deactive">
@@ -8108,12 +8235,35 @@
             <span class="navigation-primary-link"><a href="U3dHeightLayer.html">U3dHeightLayer</a></span>
         </summary>
         <div class="navigation-symbol-details">
+        <section class="navigation-member-list" data-type="members">
+            <h3>Members</h3>
+            <ul>
+            
+                <li data-name="g_taskprocessor">
+                    <a href="U3dHeightLayer.html#.g_taskProcessor">g_taskProcessor</a>
+                </li>
+            
+                <li data-name="terrains">
+                    <a href="U3dHeightLayer.html#.terrains">terrains</a>
+                </li>
+            
+            </ul>
+        </section>
+
         <section class="navigation-member-list" data-type="methods">
             <h3>Methods</h3>
             <ul>
             
+                <li data-name="_tryapplyflateditaddition">
+                    <a href="U3dHeightLayer.html#_tryApplyFlatEditAddition">_tryApplyFlatEditAddition</a>
+                </li>
+            
                 <li data-name="changeheight">
                     <a href="U3dHeightLayer.html#changeHeight">changeHeight</a>
+                </li>
+            
+                <li data-name="checkdembufvalidation">
+                    <a href="U3dHeightLayer.html#checkDEMBufValidation">checkDEMBufValidation</a>
                 </li>
             
                 <li data-name="createheight">
@@ -8134,6 +8284,14 @@
             
                 <li data-name="getheightscale">
                     <a href="U3dHeightLayer.html#getHeightScale">getHeightScale</a>
+                </li>
+            
+                <li data-name="getworkinglevel2">
+                    <a href="U3dHeightLayer.html#getWorkingLevel2">getWorkingLevel2</a>
+                </li>
+            
+                <li data-name="getworkinglevel3">
+                    <a href="U3dHeightLayer.html#getWorkingLevel3">getWorkingLevel3</a>
                 </li>
             
                 <li data-name="setheightscale">
@@ -8178,6 +8336,10 @@
         <section class="navigation-member-list" data-type="typedefs">
             <h3>Type Definitions</h3>
             <ul>
+            
+                <li data-name="u3dheighteditappliedstate">
+                    <a href="U3dHeightLayer.html#~U3dHeightEditAppliedState">U3dHeightEditAppliedState</a>
+                </li>
             
                 <li data-name="u3dheightlayerco">
                     <a href="U3dHeightLayer.html#~U3dHeightLayerCO">U3dHeightLayerCO</a>
@@ -8239,16 +8401,16 @@
                     <a href="U3dHeightXYZLayer.html#dispose">dispose</a>
                 </li>
             
-                <li data-name="disposetile">
-                    <a href="U3dHeightXYZLayer.html#disposeTile">disposeTile</a>
-                </li>
-            
                 <li data-name="getboundingbox">
                     <a href="U3dHeightXYZLayer.html#getBoundingBox">getBoundingBox</a>
                 </li>
             
                 <li data-name="getheightatpoints">
                     <a href="U3dHeightXYZLayer.html#getHeightAtPoints">getHeightAtPoints</a>
+                </li>
+            
+                <li data-name="getmetadata">
+                    <a href="U3dHeightXYZLayer.html#getMetaData">getMetaData</a>
                 </li>
             
                 <li data-name="initialize">
@@ -8265,6 +8427,10 @@
             
                 <li data-name="readxml">
                     <a href="U3dHeightXYZLayer.html#readXml">readXml</a>
+                </li>
+            
+                <li data-name="setapp">
+                    <a href="U3dHeightXYZLayer.html#setApp">setApp</a>
                 </li>
             
             </ul>
@@ -8952,6 +9118,10 @@
             <h3>Methods</h3>
             <ul>
             
+                <li data-name="_cleargrouponhide">
+                    <a href="U3dLayer.html#_clearGroupOnHide">_clearGroupOnHide</a>
+                </li>
+            
                 <li data-name="add">
                     <a href="U3dLayer.html#add">add</a>
                 </li>
@@ -9564,6 +9734,10 @@
         <section class="navigation-member-list" data-type="methods">
             <h3>Methods</h3>
             <ul>
+            
+                <li data-name="_cleargrouponhide">
+                    <a href="U3dModelBasicLayer.html#_clearGroupOnHide">_clearGroupOnHide</a>
+                </li>
             
                 <li data-name="_ismodelloadready">
                     <a href="U3dModelBasicLayer.html#_isModelLoadReady">_isModelLoadReady</a>
@@ -14393,6 +14567,10 @@
                     <a href="U3dFlowPipe.html#setFlowOpacity">setFlowOpacity</a>
                 </li>
             
+                <li data-name="setflowoptions">
+                    <a href="U3dFlowPipe.html#setFlowOptions">setFlowOptions</a>
+                </li>
+            
                 <li data-name="setloop">
                     <a href="U3dFlowPipe.html#setLoop">setLoop</a>
                 </li>
@@ -15228,10 +15406,6 @@
         <section class="navigation-member-list" data-type="methods">
             <h3>Methods</h3>
             <ul>
-            
-                <li data-name="_getoutlineworldwidth">
-                    <a href="U3dPathGeometry.html#_getOutlineWorldWidth">_getOutlineWorldWidth</a>
-                </li>
             
                 <li data-name="addpoint">
                     <a href="U3dPathGeometry.html#addPoint">addPoint</a>
@@ -18853,6 +19027,21 @@
             <span class="navigation-primary-link"><a href="URaycaster.html">URaycaster</a></span>
         </summary>
         <div class="navigation-symbol-details">
+        <section class="navigation-member-list" data-type="members">
+            <h3>Members</h3>
+            <ul>
+            
+                <li data-name="firsthitonly">
+                    <a href="URaycaster.html#firstHitOnly">firstHitOnly</a>
+                </li>
+            
+                <li data-name="iscameraanchor">
+                    <a href="URaycaster.html#isCameraAnchor">isCameraAnchor</a>
+                </li>
+            
+            </ul>
+        </section>
+
         <section class="navigation-member-list" data-type="methods">
             <h3>Methods</h3>
             <ul>
@@ -18890,10 +19079,6 @@
             
                 <li data-name="uintersectpoint">
                     <a href="URaycaster.html#~UIntersectPoint">UIntersectPoint</a>
-                </li>
-            
-                <li data-name="uraycasterco">
-                    <a href="URaycaster.html#~URaycasterCO">URaycasterCO</a>
                 </li>
             
             </ul>
@@ -19429,6 +19614,78 @@
             </details>
         </li>
         
+        <li class="navigation-group-shell" data-group-key="loader">
+            <details class="navigation-group" id="nav-group-loader-nixb84">
+                <summary class="navigation-group-summary">
+                    <span class="navigation-group-label">Loader</span>
+                    <span class="navigation-badge" data-total-count="1">1</span>
+                </summary>
+                <ul class="navigation-group-items">
+                
+                    
+<li class="navigation-item item-class" data-longname="UFileImporter" data-name="UFileImporter" data-group-key="loader">
+    
+    <details class="navigation-symbol">
+        <summary class="navigation-symbol-summary">
+            <span class="navigation-kind" aria-hidden="true">C</span>
+            <span class="navigation-primary-link"><a href="UFileImporter.html">UFileImporter</a></span>
+        </summary>
+        <div class="navigation-symbol-details">
+        <section class="navigation-member-list" data-type="members">
+            <h3>Members</h3>
+            <ul>
+            
+                <li data-name="analysis">
+                    <a href="UFileImporter.html#Analysis">Analysis</a>
+                </li>
+            
+                <li data-name="definition">
+                    <a href="UFileImporter.html#Definition">Definition</a>
+                </li>
+            
+                <li data-name="directory">
+                    <a href="UFileImporter.html#Directory">Directory</a>
+                </li>
+            
+                <li data-name="display">
+                    <a href="UFileImporter.html#Display">Display</a>
+                </li>
+            
+                <li data-name="placement">
+                    <a href="UFileImporter.html#Placement">Placement</a>
+                </li>
+            
+                <li data-name="sourcetypes">
+                    <a href="UFileImporter.html#sourceTypes">sourceTypes</a>
+                </li>
+            
+            </ul>
+        </section>
+
+        <section class="navigation-member-list" data-type="methods">
+            <h3>Methods</h3>
+            <ul>
+            
+                <li data-name="createlayeradapters">
+                    <a href="UFileImporter.html#.createLayerAdapters">createLayerAdapters</a>
+                </li>
+            
+                <li data-name="createruntime">
+                    <a href="UFileImporter.html#.createRuntime">createRuntime</a>
+                </li>
+            
+            </ul>
+        </section>
+</div>
+    </details>
+    
+</li>
+
+                
+                </ul>
+            </details>
+        </li>
+        
     </ul>
 </nav>
 
@@ -19700,6 +19957,118 @@ opt.containername으로 지정한 div 엘리먼트를 지도 화면 영역으로
     
     
     
+    
+    
+    
+<dl class="details">
+    
+        
+    
+    
+    
+
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+</dl>
+
+    
+    
+
+    
+
+    
+    
+    
+    
+    
+    
+    
+</dd>
+
+        
+            
+<dt>
+    <div class="nameContainer">
+        <h4 class="name" id="_updateHeightLayersForAddition">
+            
+             _updateHeightLayersForAddition<span class="signature">(customLand)</span>
+        </h4>
+    
+    </div>
+
+    
+</dt>
+<dd>
+    
+    
+    <div class="description">
+        <p>새 평탄 사각 편집을 기존 타일 결과에 추가하고, 준비되지 않은 타일은 원본에서 복원합니다. <br>
+복수 고도 레이어·명시적 배치·재정의된 높이 갱신은 기존 전체 재적용을 사용합니다.</p>
+    </div>
+    
+
+    
+    
+    
+    
+    
+        
+
+<table class="params">
+    <thead>
+	<tr>
+		
+		<th>Name</th>
+		
+		
+		<th>Type</th>
+		
+		
+		
+		<th class="last">Description</th>
+	</tr>
+	</thead>
+	
+	<tbody>
+	
+	
+        <tr>
+            
+                <td class="name"><code>customLand</code></td>
+            
+            
+            <td class="type">
+            
+                
+<span class="param-type"><a href="CustomLand.html#~CustomLand">CustomLand</a></span>
+
+
+            
+            </td>
+            
+            
+            
+            <td class="description last">
+                
+                <p>최신 순서로 등록한 편집</p></td>
+        </tr>
+	
+	
+	</tbody>
+</table>
     
     
     
@@ -20316,6 +20685,237 @@ opt.containername으로 지정한 div 엘리먼트를 지도 화면 영역으로
 
     
     
+    
+</dd>
+
+        
+            
+<dt>
+    <div class="nameContainer">
+        <h4 class="name" id="addCameraTrackEvent">
+            
+             addCameraTrackEvent<span class="signature">(options)</span><span class="returns-arrow" aria-hidden="true"></span><span class="type-signature returnType">string</span>
+        </h4>
+    
+    </div>
+
+    
+</dt>
+<dd>
+    
+    
+    <div class="description">
+        <p>카메라 트랙의 진행률에 지점 이벤트를 등록합니다. <br>
+재생 중 지점을 통과하면 on('camera-track-event', listener)로 등록한 함수에 U3dAppCameraTrackEventPayload를 전달합니다. <br>
+0은 시작점, 1은 끝점이며 반복 재생에서는 매 회차 다시 발생합니다. <br>
+슬라이더로 이동하면 그 위치부터 이후 재생의 지점 통과를 판정합니다. <br>
+트랙 카메라 모드 종료 또는 트랙 비우기는 지점 등록을 제거하며 off·unkey는 수신 함수를 해제합니다. <br>
+수신 함수는 동기 호출됩니다. <br>
+수신 함수가 예외를 던지면 재생을 일시정지하고 그 예외를 호출 경로에 전달합니다.</p>
+    </div>
+    
+
+    
+    
+    
+    
+    
+        
+
+<table class="params">
+    <thead>
+	<tr>
+		
+		<th>Name</th>
+		
+		
+		<th>Type</th>
+		
+		
+		
+		<th class="last">Description</th>
+	</tr>
+	</thead>
+	
+	<tbody>
+	
+	
+        <tr>
+            
+                <td class="name"><code>options</code></td>
+            
+            
+            <td class="type">
+            
+                
+<span class="param-type"><a href="global.html#U3dAppCameraTrackEventOptions">U3dAppCameraTrackEventOptions</a></span>
+
+
+            
+            </td>
+            
+            
+            
+            <td class="description last">
+                
+                <p>지점 식별자·진행률·사용자 데이터</p></td>
+        </tr>
+	
+	
+	</tbody>
+</table>
+    
+    
+    
+<dl class="details">
+    
+        
+    
+    
+    
+
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+</dl>
+
+    
+    
+
+    
+
+    
+    
+    
+    <h5>Throws:</h5>
+    <ul>
+            <li>
+
+<dl>
+    <dt>
+        <div class="param-desc">
+        <p>options가 객체가 아니거나 progress가 숫자가 아니거나 id가 비어 있는 문자열 또는 문자열 이외의 값인 경우</p>
+        </div>
+    </dt>
+    <dt>
+        <dl>
+            <dt>
+                Type
+            </dt>
+            <dd>
+                
+<span class="param-type">TypeError</span>
+
+
+            </dd>
+        </dl>
+    </dt>
+</dl>
+
+</li>
+        
+            <li>
+
+<dl>
+    <dt>
+        <div class="param-desc">
+        <p>progress가 유한한 0 이상 1 이하의 값이 아닌 경우</p>
+        </div>
+    </dt>
+    <dt>
+        <dl>
+            <dt>
+                Type
+            </dt>
+            <dd>
+                
+<span class="param-type">RangeError</span>
+
+
+            </dd>
+        </dl>
+    </dt>
+</dl>
+
+</li>
+        
+            <li>
+
+<dl>
+    <dt>
+        <div class="param-desc">
+        <p>트랙 카메라 모드가 꺼져 있거나 같은 id가 이미 등록된 경우</p>
+        </div>
+    </dt>
+    <dt>
+        <dl>
+            <dt>
+                Type
+            </dt>
+            <dd>
+                
+<span class="param-type">Error</span>
+
+
+            </dd>
+        </dl>
+    </dt>
+</dl>
+
+</li>
+        </ul>
+    
+    
+    <h5>Returns:</h5>
+    
+
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Type</th>
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+    <tbody>
+    
+        <tr>
+            
+            <td class="type">
+            
+                        string
+                        
+                    
+            </td>
+            <td class="description last">등록한 지점의 식별자</td>
+        </tr>
+    
+    </tbody>
+</table>
+
+    
+    
+    
+        <h5>Example</h5>
+        
+
+    
+    <pre class="language-javascript"><code>app.setCameraTrackMode(true);const eventId = app.addCameraTrackEvent({id: 'show-building', progress: 1 / 4});const key = app.on('camera-track-event', (event) => {    if (event.id === eventId) console.log('건물 표시 지점에 도착했습니다.', event.position);});// 지점 도착 알림이 더 이상 필요하지 않을 때 수신 함수를 해제합니다.app.unkey('camera-track-event', key);</code></pre>
+    
+
     
 </dd>
 
@@ -22732,6 +23332,73 @@ DOM 합성에 실패하면 WebGL 화면만 반환합니다. (리소스 제약은
     </tbody>
 </table>
 
+    
+    
+    
+</dd>
+
+        
+            
+<dt>
+    <div class="nameContainer">
+        <h4 class="name" id="clearCameraTrackEvents">
+            
+             clearCameraTrackEvents<span class="signature">()</span>
+        </h4>
+    
+    </div>
+
+    
+</dt>
+<dd>
+    
+    
+    <div class="description">
+        <p>활성 카메라 트랙에서 등록한 지점 이벤트를 모두 제거합니다. <br>
+작성한 트랙에 지점을 다시 등록하면 기존 on 수신 함수로 알림을 받을 수 있습니다.</p>
+    </div>
+    
+
+    
+    
+    
+    
+    
+    
+    
+<dl class="details">
+    
+        
+    
+    
+    
+
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+</dl>
+
+    
+    
+
+    
+
+    
+    
+    
+    
     
     
     
@@ -27057,7 +27724,7 @@ DOM 합성에 실패하면 WebGL 화면만 반환합니다. (리소스 제약은
     <div class="nameContainer">
         <h4 class="name" id="createPointerLockFlyControls">
             
-             createPointerLockFlyControls<span class="signature">(option)</span><span class="returns-arrow" aria-hidden="true"></span><span class="type-signature returnType"><a href="UPointLockFlyControls.html">UPointLockFlyControls</a></span>
+             createPointerLockFlyControls<span class="signature">(option)</span><span class="returns-arrow" aria-hidden="true"></span><span class="type-signature returnType"><a href="UPointLockFlyControls.html#~UPointLockFlyControls">UPointLockFlyControls</a></span>
         </h4>
     
     </div>
@@ -27068,7 +27735,8 @@ DOM 합성에 실패하면 WebGL 화면만 반환합니다. (리소스 제약은
     
     
     <div class="description">
-        <p>자유 비행 컨트롤러를 생성하는 함수</p>
+        <p>포인터 잠금(Pointer Lock)을 요청하고 자유 비행 컨트롤러를 생성합니다. <br>
+생성한 컨트롤러는 getFreeFlyControl()로 다시 조회할 수 있습니다.</p>
     </div>
     
 
@@ -27115,7 +27783,7 @@ DOM 합성에 실패하면 WebGL 화면만 반환합니다. (리소스 제약은
             
             <td class="description last">
                 
-                <p>컨트롤러 생성 정보</p>
+                <p>비행 대상과 포인터·수평선·속도·고도 표시 요소를 담은 필수 설정</p>
                 
 
 <table class="params">
@@ -27146,7 +27814,7 @@ DOM 합성에 실패하면 WebGL 화면만 반환합니다. (리소스 제약은
             <td class="type">
             
                 
-<span class="param-type"><a href="UCamera.html">UCamera</a></span>
+<span class="param-type"><a href="UCamera.html#~UCamera">UCamera</a></span>
 
 
             
@@ -27161,11 +27829,13 @@ DOM 합성에 실패하면 WebGL 화면만 반환합니다. (리소스 제약은
             <td class="description last">
                 
                     
+                        <span class="optional">optional</span>
+                    
                     
                         
                     
                 
-                <p>컨트롤러가 제어할 카메라 객체</p></td>
+                <p>비행 중 제어할 카메라로, 값이 없으면 앱의 카메라를 이 속성에 저장합니다.</p></td>
         </tr>
 	
 	
@@ -27193,11 +27863,13 @@ DOM 합성에 실패하면 WebGL 화면만 반환합니다. (리소스 제약은
             <td class="description last">
                 
                     
+                        <span class="optional">optional</span>
+                    
                     
                         
                     
                 
-                <p>컨트롤러가 제어할 DOM 요소를 찾기위한 렌더러 객체</p></td>
+                <p>포인터를 잠글 화면의 렌더러로, 값이 없으면 앱의 렌더러를 이 속성에 저장합니다.</p></td>
         </tr>
 	
 	
@@ -27229,7 +27901,7 @@ DOM 합성에 실패하면 WebGL 화면만 반환합니다. (리소스 제약은
                         
                     
                 
-                <p>컨트롤러가 제어할 컴포넌트포지션 객체</p></td>
+                <p>카메라를 따라 이동할 객체의 위치와 자세를 제어하는 컴포넌트</p></td>
         </tr>
 	
 	
@@ -27242,7 +27914,7 @@ DOM 합성에 실패하면 WebGL 화면만 반환합니다. (리소스 제약은
             <td class="type">
             
                 
-<span class="param-type">Number</span>
+<span class="param-type">number</span>
 
 
             
@@ -27265,7 +27937,7 @@ DOM 합성에 실패하면 WebGL 화면만 반환합니다. (리소스 제약은
                         
                     
                 
-                <p>이동 최대속도</p></td>
+                <p>전진·후진 속도의 상한으로, 0을 입력하면 기본값 400을 사용합니다.</p></td>
         </tr>
 	
 	
@@ -27278,7 +27950,7 @@ DOM 합성에 실패하면 WebGL 화면만 반환합니다. (리소스 제약은
             <td class="type">
             
                 
-<span class="param-type">Number</span>
+<span class="param-type">number</span>
 
 
             
@@ -27301,7 +27973,7 @@ DOM 합성에 실패하면 WebGL 화면만 반환합니다. (리소스 제약은
                         
                     
                 
-                <p>이동 최저속도</p></td>
+                <p>S키로 가속 입력을 줄일 때의 하한으로, 실제 비행 속도의 최솟값을 보장하지 않습니다.</p></td>
         </tr>
 	
 	
@@ -27314,7 +27986,7 @@ DOM 합성에 실패하면 WebGL 화면만 반환합니다. (리소스 제약은
             <td class="type">
             
                 
-<span class="param-type">Number</span>
+<span class="param-type">number</span>
 
 
             
@@ -27337,7 +28009,7 @@ DOM 합성에 실패하면 WebGL 화면만 반환합니다. (리소스 제약은
                         
                     
                 
-                <p>가속 속도</p></td>
+                <p>W키와 S키로 가속 입력을 조절하는 단위로, 0을 입력하면 기본값 10을 사용합니다.</p></td>
         </tr>
 	
 	
@@ -27350,7 +28022,7 @@ DOM 합성에 실패하면 WebGL 화면만 반환합니다. (리소스 제약은
             <td class="type">
             
                 
-<span class="param-type">Number</span>
+<span class="param-type">number</span>
 
 
             
@@ -27373,7 +28045,7 @@ DOM 합성에 실패하면 WebGL 화면만 반환합니다. (리소스 제약은
                         
                     
                 
-                <p>회전 속도</p></td>
+                <p>비행 중 회전량을 조절하는 배율로, 0을 입력하면 기본값 0.001을 사용합니다.</p></td>
         </tr>
 	
 	
@@ -27386,7 +28058,7 @@ DOM 합성에 실패하면 WebGL 화면만 반환합니다. (리소스 제약은
             <td class="type">
             
                 
-<span class="param-type">Number</span>
+<span class="param-type"><a href="Object.html">Object</a></span>
 
 
             
@@ -27401,11 +28073,14 @@ DOM 합성에 실패하면 WebGL 화면만 반환합니다. (리소스 제약은
             <td class="description last">
                 
                     
+                        <span class="optional">optional</span>
+                    
                     
                         
                     
                 
-                <p>컴포넌트 포지션 객체와 카메라 사이의 시프트 이동값 {front: 10, up: 0}</p></td>
+                <p>카메라에서 비행 객체를 앞뒤와 위아래로 이동할 거리로, 생략하면 두 값 모두 0입니다. <br>
+front가 양수이면 카메라가 바라보는 방향으로, up이 양수이면 아래쪽으로 이동합니다.</p></td>
         </tr>
 	
 	
@@ -27418,7 +28093,7 @@ DOM 합성에 실패하면 WebGL 화면만 반환합니다. (리소스 제약은
             <td class="type">
             
                 
-<span class="param-type">Number</span>
+<span class="param-type"><a href="Object.html">Object</a></span>
 
 
             
@@ -27433,11 +28108,13 @@ DOM 합성에 실패하면 WebGL 화면만 반환합니다. (리소스 제약은
             <td class="description last">
                 
                     
+                        <span class="optional">optional</span>
+                    
                     
                         
                     
                 
-                <p>컴포넌트 포지션 객체의 기본 회전 값 {x:0, y:0, z:0}</p></td>
+                <p>비행 객체의 축별 기본 회전 각도(도)로, 생략하면 세 값 모두 0입니다.</p></td>
         </tr>
 	
 	
@@ -27450,7 +28127,13 @@ DOM 합성에 실패하면 WebGL 화면만 반환합니다. (리소스 제약은
             <td class="type">
             
                 
-<span class="param-type">Element</span>
+<span class="param-type">HTMLElement</span>
+|
+
+<span class="param-type">SVGElement</span>
+|
+
+<span class="param-type">MathMLElement</span>
 
 
             
@@ -27469,7 +28152,7 @@ DOM 합성에 실패하면 WebGL 화면만 반환합니다. (리소스 제약은
                         
                     
                 
-                <p>마우스 이동 표현 돔객체</p></td>
+                <p>포인터 위치를 표시할 화면 요소로, 스타일을 통해 위치를 변경합니다.</p></td>
         </tr>
 	
 	
@@ -27482,7 +28165,13 @@ DOM 합성에 실패하면 WebGL 화면만 반환합니다. (리소스 제약은
             <td class="type">
             
                 
-<span class="param-type">Element</span>
+<span class="param-type">HTMLElement</span>
+|
+
+<span class="param-type">SVGElement</span>
+|
+
+<span class="param-type">MathMLElement</span>
 
 
             
@@ -27501,7 +28190,7 @@ DOM 합성에 실패하면 WebGL 화면만 반환합니다. (리소스 제약은
                         
                     
                 
-                <p>수평선 표현 돔객체</p></td>
+                <p>비행 자세에 따라 스타일을 변경하여 수평선을 표시할 화면 요소</p></td>
         </tr>
 	
 	
@@ -27533,7 +28222,7 @@ DOM 합성에 실패하면 WebGL 화면만 반환합니다. (리소스 제약은
                         
                     
                 
-                <p>속도 표현 돔객체</p></td>
+                <p>현재 속도를 표시할 화면 요소</p></td>
         </tr>
 	
 	
@@ -27565,7 +28254,7 @@ DOM 합성에 실패하면 WebGL 화면만 반환합니다. (리소스 제약은
                         
                     
                 
-                <p>고도 표현 돔객체</p></td>
+                <p>현재 고도를 표시할 화면 요소</p></td>
         </tr>
 	
 	
@@ -27578,7 +28267,7 @@ DOM 합성에 실패하면 WebGL 화면만 반환합니다. (리소스 제약은
             <td class="type">
             
                 
-<span class="param-type">Number</span>
+<span class="param-type">number</span>
 
 
             
@@ -27593,11 +28282,13 @@ DOM 합성에 실패하면 WebGL 화면만 반환합니다. (리소스 제약은
             <td class="description last">
                 
                     
+                        <span class="optional">optional</span>
+                    
                     
                         
                     
                 
-                <p>고도 제한 높이</p></td>
+                <p>컨트롤러에 전달하지만 현재 비행 고도를 제한하지 않는 값</p></td>
         </tr>
 	
 	
@@ -27664,11 +28355,11 @@ DOM 합성에 실패하면 WebGL 화면만 반환합니다. (리소스 제약은
             
             <td class="type">
             
-                        <a href="UPointLockFlyControls.html">UPointLockFlyControls</a>
+                        <a href="UPointLockFlyControls.html#~UPointLockFlyControls">UPointLockFlyControls</a>
                         
                     
             </td>
-            <td class="description last">생성된 컨트롤러</td>
+            <td class="description last">앱에 저장한 자유 비행 컨트롤러</td>
         </tr>
     
     </tbody>
@@ -33084,6 +33775,166 @@ true로 설정하면 지도 화면에 광원에 따른 지형 및 모델의 그�
             
 <dt>
     <div class="nameContainer">
+        <h4 class="name" id="exportCameraTrack">
+            
+             exportCameraTrack<span class="signature">()</span><span class="returns-arrow" aria-hidden="true"></span><span class="type-signature returnType"><a href="global.html#U3dAppCameraTrack">U3dAppCameraTrack</a></span>
+        </h4>
+    
+    </div>
+
+    
+</dt>
+<dd>
+    
+    
+    <div class="description">
+        <p>작성한 카메라 트랙·재생 설정·지점 이벤트를 JSON 저장용 객체로 내보냅니다. <br>
+좌표와 이벤트 데이터(data)를 깊이 복사하며 반환값은 JSON.stringify로 저장할 수 있습니다. <br>
+구간 속도나 정차는 버전 2, 시선 키프레임이나 카메라 오프셋은 버전 3 이상, 명시한 위치 기준은 버전 4로 내보냅니다. <br>
+시선 구간이 있거나 시선 전환 길이가 기본값(10%)에서 바뀌었으면 위치 기준을 포함한 버전 5로 내보냅니다. <br>
+트랙 점의 기본 반경과 기본값(100%)에서 바꾼 표시 비율을 함께 저장합니다. <br>
+이벤트 데이터는 JSON 호환 값으로 구성하며 데이터가 미지정이면 해당 속성을 생략합니다.</p>
+    </div>
+    
+
+    
+    
+    
+    
+    
+    
+    
+<dl class="details">
+    
+        
+    
+    
+    
+
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+</dl>
+
+    
+    
+
+    
+
+    
+    
+    
+    <h5>Throws:</h5>
+    <ul>
+            <li>
+
+<dl>
+    <dt>
+        <div class="param-desc">
+        <p>트랙 카메라 모드가 꺼져 있는 경우</p>
+        </div>
+    </dt>
+    <dt>
+        <dl>
+            <dt>
+                Type
+            </dt>
+            <dd>
+                
+<span class="param-type">Error</span>
+
+
+            </dd>
+        </dl>
+    </dt>
+</dl>
+
+</li>
+        
+            <li>
+
+<dl>
+    <dt>
+        <div class="param-desc">
+        <p>이벤트 data를 JSON으로 손실 없이 저장할 수 없는 경우</p>
+        </div>
+    </dt>
+    <dt>
+        <dl>
+            <dt>
+                Type
+            </dt>
+            <dd>
+                
+<span class="param-type">TypeError</span>
+
+
+            </dd>
+        </dl>
+    </dt>
+</dl>
+
+</li>
+        </ul>
+    
+    
+    <h5>Returns:</h5>
+    
+
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Type</th>
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+    <tbody>
+    
+        <tr>
+            
+            <td class="type">
+            
+                        <a href="global.html#U3dAppCameraTrack">U3dAppCameraTrack</a>
+                        
+                    
+            </td>
+            <td class="description last">현재 트랙의 독립적인 저장 객체이며 기본 트랙은 버전 1</td>
+        </tr>
+    
+    </tbody>
+</table>
+
+    
+    
+    
+        <h5>Example</h5>
+        
+
+    
+    <pre class="language-javascript"><code>const json = JSON.stringify(app.exportCameraTrack(), null, 2);localStorage.setItem('camera-track', json);</code></pre>
+    
+
+    
+</dd>
+
+        
+            
+<dt>
+    <div class="nameContainer">
         <h4 class="name" id="findLightByName">
             
              findLightByName<span class="signature">(lightName)</span><span class="returns-arrow" aria-hidden="true"></span><span class="type-signature returnType"><a href="USpotLight.html#~USpotLight">USpotLight</a><span class="returns-or">|</span>undefined</span>
@@ -36915,6 +37766,495 @@ z를 생략하거나 0을 넣으면 높이 0으로 처리합니다.<br>
             
 <dt>
     <div class="nameContainer">
+        <h4 class="name" id="getCameraTrackCamera">
+            
+             getCameraTrackCamera<span class="signature">()</span><span class="returns-arrow" aria-hidden="true"></span><span class="type-signature returnType"><a href="global.html#PerspectiveCamera">PerspectiveCamera</a><span class="returns-or">|</span><a href="global.html#OrthographicCamera">OrthographicCamera</a><span class="returns-or">|</span>null</span>
+        </h4>
+    
+    </div>
+
+    
+</dt>
+<dd>
+    
+    
+    <div class="description">
+        <p>트랙 위치에 배치된 카메라를 반환합니다. <br>
+앱이 소유하고 트랙 카메라 모드 중에만 유지되며, 메인 카메라와 같은 투영 방식을 사용합니다. <br>
+편집 UI와 재생이 카메라 위치·회전을 갱신하므로 조회 용도로 사용하십시오.</p>
+    </div>
+    
+
+    
+    
+    
+    
+    
+    
+    
+<dl class="details">
+    
+        
+    
+    
+    
+
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+</dl>
+
+    
+    
+
+    
+
+    
+    
+    
+    
+    
+    <h5>Returns:</h5>
+    
+
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Type</th>
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+    <tbody>
+    
+        <tr>
+            
+            <td class="type">
+            
+                        <a href="global.html#PerspectiveCamera">PerspectiveCamera</a>
+                         | 
+                    
+                        <a href="global.html#OrthographicCamera">OrthographicCamera</a>
+                         | 
+                    
+                        null
+                        
+                    
+            </td>
+            <td class="description last">트랙 카메라. 트랙 카메라 모드가 꺼져 있으면 null</td>
+        </tr>
+    
+    </tbody>
+</table>
+
+    
+    
+    
+</dd>
+
+        
+            
+<dt>
+    <div class="nameContainer">
+        <h4 class="name" id="getCameraTrackDuration">
+            
+             getCameraTrackDuration<span class="signature">()</span><span class="returns-arrow" aria-hidden="true"></span><span class="type-signature returnType">number<span class="returns-or">|</span>null</span>
+        </h4>
+    
+    </div>
+
+    
+</dt>
+<dd>
+    
+    
+    <div class="description">
+        <p>구간별 이동과 감속·가속, 포인트 정차를 포함한 카메라 트랙의 전체 재생 시간을 반환합니다.</p>
+    </div>
+    
+
+    
+    
+    
+    
+    
+    
+    
+<dl class="details">
+    
+        
+    
+    
+    
+
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+</dl>
+
+    
+    
+
+    
+
+    
+    
+    
+    
+    
+    <h5>Returns:</h5>
+    
+
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Type</th>
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+    <tbody>
+    
+        <tr>
+            
+            <td class="type">
+            
+                        number
+                         | 
+                    
+                        null
+                        
+                    
+            </td>
+            <td class="description last">초 단위 재생 시간. 속도 기준의 빈 트랙은 0이며 트랙 카메라 모드가 꺼져 있으면 null</td>
+        </tr>
+    
+    </tbody>
+</table>
+
+    
+    
+    
+</dd>
+
+        
+            
+<dt>
+    <div class="nameContainer">
+        <h4 class="name" id="getCameraTrackEvents">
+            
+             getCameraTrackEvents<span class="signature">()</span><span class="returns-arrow" aria-hidden="true"></span><span class="type-signature returnType">Array.&lt;<a href="global.html#U3dAppCameraTrackEvent">U3dAppCameraTrackEvent</a>></span>
+        </h4>
+    
+    </div>
+
+    
+</dt>
+<dd>
+    
+    
+    <div class="description">
+        <p>등록한 카메라 트랙 지점을 진행률 순으로 반환하며 같은 진행률에서는 등록 순서를 사용합니다. <br>
+배열과 각 지점 정보는 복사하며 객체인 이벤트 데이터(data)는 등록 시 전달한 객체를 참조합니다.</p>
+    </div>
+    
+
+    
+    
+    
+    
+    
+    
+    
+<dl class="details">
+    
+        
+    
+    
+    
+
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+</dl>
+
+    
+    
+
+    
+
+    
+    
+    
+    
+    
+    <h5>Returns:</h5>
+    
+
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Type</th>
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+    <tbody>
+    
+        <tr>
+            
+            <td class="type">
+            
+                        Array.&lt;<a href="global.html#U3dAppCameraTrackEvent">U3dAppCameraTrackEvent</a>>
+                        
+                    
+            </td>
+            <td class="description last">트랙 지점 이벤트 목록. 트랙 카메라 모드가 꺼져 있으면 빈 배열</td>
+        </tr>
+    
+    </tbody>
+</table>
+
+    
+    
+    
+</dd>
+
+        
+            
+<dt>
+    <div class="nameContainer">
+        <h4 class="name" id="getCameraTrackOffset">
+            
+             getCameraTrackOffset<span class="signature">()</span><span class="returns-arrow" aria-hidden="true"></span><span class="type-signature returnType"><a href="global.html#U3dAppCameraTrackOffset">U3dAppCameraTrackOffset</a><span class="returns-or">|</span>null</span>
+        </h4>
+    
+    </div>
+
+    
+</dt>
+<dd>
+    
+    
+
+    
+    
+    
+    
+    
+    
+    
+<dl class="details">
+    
+        
+    
+    
+    
+
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+</dl>
+
+    
+    
+
+    
+
+    
+    
+    
+    
+    
+    <h5>Returns:</h5>
+    
+
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Type</th>
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+    <tbody>
+    
+        <tr>
+            
+            <td class="type">
+            
+                        <a href="global.html#U3dAppCameraTrackOffset">U3dAppCameraTrackOffset</a>
+                         | 
+                    
+                        null
+                        
+                    
+            </td>
+            <td class="description last">위치·회전 오프셋의 복사본. 트랙 카메라 모드가 꺼져 있으면 null</td>
+        </tr>
+    
+    </tbody>
+</table>
+
+    
+    
+    
+</dd>
+
+        
+            
+<dt>
+    <div class="nameContainer">
+        <h4 class="name" id="getCameraTrackSpeed">
+            
+             getCameraTrackSpeed<span class="signature">()</span><span class="returns-arrow" aria-hidden="true"></span><span class="type-signature returnType">number<span class="returns-or">|</span>null</span>
+        </h4>
+    
+    </div>
+
+    
+</dt>
+<dd>
+    
+    
+    <div class="description">
+        <p>속도 기준에서는 기본 순항 속도, 시간 기준에서는 정차를 포함한 전체 경로의 평균 속도를 반환합니다.</p>
+    </div>
+    
+
+    
+    
+    
+    
+    
+    
+    
+<dl class="details">
+    
+        
+    
+    
+    
+
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+</dl>
+
+    
+    
+
+    
+
+    
+    
+    
+    
+    
+    <h5>Returns:</h5>
+    
+
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Type</th>
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+    <tbody>
+    
+        <tr>
+            
+            <td class="type">
+            
+                        number
+                         | 
+                    
+                        null
+                        
+                    
+            </td>
+            <td class="description last">m/s 단위 속도. 시간 기준의 빈 트랙은 0이며 트랙 카메라 모드가 꺼져 있으면 null</td>
+        </tr>
+    
+    </tbody>
+</table>
+
+    
+    
+    
+</dd>
+
+        
+            
+<dt>
+    <div class="nameContainer">
         <h4 class="name" id="getCameraType">
             
              getCameraType<span class="signature">()</span><span class="returns-arrow" aria-hidden="true"></span><span class="type-signature returnType">'perspective'<span class="returns-or">|</span>'orthographic'</span>
@@ -38174,7 +39514,7 @@ z를 생략하거나 0을 넣으면 높이 0으로 처리합니다.<br>
     <div class="nameContainer">
         <h4 class="name" id="getFreeFlyControl">
             
-             getFreeFlyControl<span class="signature">()</span><span class="returns-arrow" aria-hidden="true"></span><span class="type-signature returnType"><a href="UPointLockFlyControls.html">UPointLockFlyControls</a></span>
+             getFreeFlyControl<span class="signature">()</span><span class="returns-arrow" aria-hidden="true"></span><span class="type-signature returnType"><a href="UPointLockFlyControls.html#~UPointLockFlyControls">UPointLockFlyControls</a><span class="returns-or">|</span>undefined</span>
         </h4>
     
     </div>
@@ -38185,7 +39525,7 @@ z를 생략하거나 0을 넣으면 높이 0으로 처리합니다.<br>
     
     
     <div class="description">
-        <p>자유 비행 컨트롤러를 반환하는 함수</p>
+        <p>이 앱에서 마지막으로 생성한 자유 비행 컨트롤러를 조회합니다.</p>
     </div>
     
 
@@ -38248,11 +39588,14 @@ z를 생략하거나 0을 넣으면 높이 0으로 처리합니다.<br>
             
             <td class="type">
             
-                        <a href="UPointLockFlyControls.html">UPointLockFlyControls</a>
+                        <a href="UPointLockFlyControls.html#~UPointLockFlyControls">UPointLockFlyControls</a>
+                         | 
+                    
+                        undefined
                         
                     
             </td>
-            <td class="description last">자유비행 컨트롤러</td>
+            <td class="description last">마지막으로 생성한 컨트롤러 또는 아직 생성하지 않은 경우 undefined</td>
         </tr>
     
     </tbody>
@@ -39057,7 +40400,8 @@ z를 생략하거나 0을 넣으면 높이 0으로 처리합니다.<br>
     
     
     <div class="description">
-        <p>월드 좌표(EPSG:3857)를 입력받아 해당 좌표의 높이(m)를 반환하는 함수</p>
+        <p>월드 좌표(EPSG:3857)의 높이를 미터 단위로 반환합니다.
+Raycaster를 사용하는 정밀 조회는 기본 조회보다 처리 비용이 큽니다.</p>
     </div>
     
 
@@ -39151,7 +40495,7 @@ z를 생략하거나 0을 넣으면 높이 0으로 처리합니다.<br>
                         
                     
                 
-                <p>Raycaster를 사용하여 높이를 정밀하게 측정할건지의 여부, 사용시 API 성능이 떨어질 수 있습니다.</p></td>
+                <p>Raycaster를 사용하는 정밀 높이 조회 여부</p></td>
         </tr>
 	
 	
@@ -39187,7 +40531,7 @@ z를 생략하거나 0을 넣으면 높이 0으로 처리합니다.<br>
                         
                     
                 
-                <p>근접 좌표 height cache 사용 옵션.</p></td>
+                <p>근접 좌표 높이 캐시 설정</p></td>
         </tr>
 	
 	
@@ -39252,7 +40596,7 @@ z를 생략하거나 0을 넣으면 높이 0으로 처리합니다.<br>
                         
                     
             </td>
-            <td class="description last">height 높이(m)</td>
+            <td class="description last">미터 높이 또는 지형 자료 없음 값</td>
         </tr>
     
     </tbody>
@@ -45335,7 +46679,8 @@ z를 생략하거나 0을 넣으면 높이 0으로 처리합니다.<br>
     
     
     <div class="description">
-        <p>월드 좌표(EPSG:3857)를 입력받아 해당 좌표의 구글 스케일이 적용된 z 값을 반환하는 함수</p>
+        <p>월드 좌표(EPSG:3857)의 투영 높이를 반환합니다.
+Raycaster를 사용하는 정밀 조회는 기본 조회보다 처리 비용이 큽니다.</p>
     </div>
     
 
@@ -45429,7 +46774,7 @@ z를 생략하거나 0을 넣으면 높이 0으로 처리합니다.<br>
                         
                     
                 
-                <p>Raycaster를 사용하여 높이를 정밀하게 측정할건지의 여부, 사용시 API 성능이 떨어질 수 있습니다.</p></td>
+                <p>Raycaster를 사용하는 정밀 높이 조회 여부</p></td>
         </tr>
 	
 	
@@ -45465,7 +46810,7 @@ z를 생략하거나 0을 넣으면 높이 0으로 처리합니다.<br>
                         
                     
                 
-                <p>근접 좌표 height cache 사용 옵션.</p></td>
+                <p>근접 좌표 높이 캐시 설정</p></td>
         </tr>
 	
 	
@@ -45530,7 +46875,7 @@ z를 생략하거나 0을 넣으면 높이 0으로 처리합니다.<br>
                         
                     
             </td>
-            <td class="description last">z 값(구글 스케일이 적용, m가 아님)</td>
+            <td class="description last">투영 높이 또는 지형 자료 없음 값</td>
         </tr>
     
     </tbody>
@@ -46866,7 +48211,7 @@ WebGL 컨텍스트(context)를 잃으면 앱이 렌더러를 새로 만들어 �
     <div class="nameContainer">
         <h4 class="name" id="getTerrainDecalManager">
             
-             getTerrainDecalManager<span class="signature">()</span><span class="returns-arrow" aria-hidden="true"></span><span class="type-signature returnType"><a href="UShaderTerrainDecalManager.js.html#~UShaderTerrainDecalManager">UShaderTerrainDecalManager.js~UShaderTerrainDecalManager</a></span>
+             getTerrainDecalManager<span class="signature">()</span><span class="returns-arrow" aria-hidden="true"></span><span class="type-signature returnType"><a href="UShaderTerrainDecalManager.html#~UShaderTerrainDecalManager">UShaderTerrainDecalManager</a></span>
         </h4>
     
     </div>
@@ -46941,11 +48286,299 @@ WebGL 컨텍스트(context)를 잃으면 앱이 렌더러를 새로 만들어 �
             
             <td class="type">
             
-                        <a href="UShaderTerrainDecalManager.js.html#~UShaderTerrainDecalManager">UShaderTerrainDecalManager.js~UShaderTerrainDecalManager</a>
+                        <a href="UShaderTerrainDecalManager.html#~UShaderTerrainDecalManager">UShaderTerrainDecalManager</a>
                         
                     
             </td>
-            <td class="description last">앱 단위 공유 manager입니다.</td>
+            <td class="description last">앱 단위 공유 manager</td>
+        </tr>
+    
+    </tbody>
+</table>
+
+    
+    
+    
+</dd>
+
+        
+            
+<dt>
+    <div class="nameContainer">
+        <h4 class="name" id="getTerrainEditor">
+            
+             getTerrainEditor<span class="signature">(<span class="optional">options</span>)</span><span class="returns-arrow" aria-hidden="true"></span><span class="type-signature returnType"><a href="UTerrainEditor.html#~UTerrainEditor">UTerrainEditor</a></span>
+        </h4>
+    
+    </div>
+
+    
+</dt>
+<dd>
+    
+    
+    <div class="description">
+        <p>앱에서 공유하는 지표면 편집 문서를 반환합니다. 기본 분석보다 먼저 설정하려면 앱 생성 시 terrainEditor를 지정하십시오.
+편집 좌표는 EPSG:3857이며 높이·브러시 반경은 미터입니다.</p>
+    </div>
+    
+
+    
+    
+    
+    
+    
+        
+
+<table class="params">
+    <thead>
+	<tr>
+		
+		<th>Name</th>
+		
+		
+		<th>Type</th>
+		
+		
+		
+		<th class="last">Description</th>
+	</tr>
+	</thead>
+	
+	<tbody>
+	
+	
+        <tr>
+            
+                <td class="name"><code>options</code></td>
+            
+            
+            <td class="type">
+            
+                
+<span class="param-type"><a href="global.html#U3dAppTerrainEditorOption">U3dAppTerrainEditorOption</a></span>
+
+
+            
+            </td>
+            
+            
+            
+            <td class="description last">
+                
+                    
+                        <span class="optional">optional</span>
+                    
+                    
+                        
+                    
+                
+                <p>최초 생성 설정</p></td>
+        </tr>
+	
+	
+	</tbody>
+</table>
+    
+    
+    
+<dl class="details">
+    
+        
+    
+    
+    
+
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+</dl>
+
+    
+    
+
+    
+
+    
+    
+    
+    
+    
+    <h5>Returns:</h5>
+    
+
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Type</th>
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+    <tbody>
+    
+        <tr>
+            
+            <td class="type">
+            
+                        <a href="UTerrainEditor.html#~UTerrainEditor">UTerrainEditor</a>
+                        
+                    
+            </td>
+            <td class="description last">편집·미리보기·이력·저장 진입점</td>
+        </tr>
+    
+    </tbody>
+</table>
+
+    
+    
+    
+</dd>
+
+        
+            
+<dt>
+    <div class="nameContainer">
+        <h4 class="name" id="getTerrainHeightAtPoints">
+            
+             getTerrainHeightAtPoints<span class="signature">(points)</span><span class="returns-arrow" aria-hidden="true"></span><span class="type-signature returnType">Promise.&lt;UHeightSurfaceSamples></span>
+        </h4>
+    
+    </div>
+
+    
+</dt>
+<dd>
+    
+    
+    <div class="description">
+        <p>화면 LOD와 독립적인 편집 기준 표면의 높이를 준비하여 조회합니다.</p>
+    </div>
+    
+
+    
+    
+    
+    
+    
+        
+
+<table class="params">
+    <thead>
+	<tr>
+		
+		<th>Name</th>
+		
+		
+		<th>Type</th>
+		
+		
+		
+		<th class="last">Description</th>
+	</tr>
+	</thead>
+	
+	<tbody>
+	
+	
+        <tr>
+            
+                <td class="name"><code>points</code></td>
+            
+            
+            <td class="type">
+            
+                
+<span class="param-type">Array.&lt;UTerrainPoint></span>
+
+
+            
+            </td>
+            
+            
+            
+            <td class="description last">
+                
+                <p>EPSG:3857 좌표 목록</p></td>
+        </tr>
+	
+	
+	</tbody>
+</table>
+    
+    
+    
+<dl class="details">
+    
+        
+    
+    
+    
+
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+</dl>
+
+    
+    
+
+    
+
+    
+    
+    
+    
+    
+    <h5>Returns:</h5>
+    
+
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Type</th>
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+    <tbody>
+    
+        <tr>
+            
+            <td class="type">
+            
+                        Promise.&lt;UHeightSurfaceSamples>
+                        
+                    
+            </td>
+            <td class="description last">상태·물리 높이·선택 여부·버전</td>
         </tr>
     
     </tbody>
@@ -48700,6 +50333,137 @@ WebGL 컨텍스트(context)를 잃으면 앱이 렌더러를 새로 만들어 �
             
 <dt>
     <div class="nameContainer">
+        <h4 class="name" id="getViewState">
+            
+             getViewState<span class="signature">()</span><span class="returns-arrow" aria-hidden="true"></span><span class="type-signature returnType"><a href="global.html#ViewState">ViewState</a></span>
+        </h4>
+    
+    </div>
+
+    
+</dt>
+<dd>
+    
+    
+    <div class="description">
+        <p>수직으로 내려다보는 현재 화면을 다른 지도에 전달할 수 있는 값으로 읽습니다.<br>
+기울어진 화면은 먼저 set2DMode()의 완료를 기다려 주세요. 조회 자체는 카메라를 움직이지 않습니다.</p>
+    </div>
+    
+
+    
+    
+    
+    
+    
+    
+    
+<dl class="details">
+    
+        
+    
+    
+    
+
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+</dl>
+
+    
+    
+
+    
+
+    
+    
+    
+    <h5>Throws:</h5>
+    
+            
+
+<dl>
+    <dt>
+        <div class="param-desc">
+        <p>표시 크기가 없거나 수직 시점의 지면 범위를 계산할 수 없는 경우</p>
+        </div>
+    </dt>
+    <dt>
+        <dl>
+            <dt>
+                Type
+            </dt>
+            <dd>
+                
+<span class="param-type">Error</span>
+
+
+            </dd>
+        </dl>
+    </dt>
+</dl>
+
+
+        
+    
+    
+    <h5>Returns:</h5>
+    
+
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Type</th>
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+    <tbody>
+    
+        <tr>
+            
+            <td class="type">
+            
+                        <a href="global.html#ViewState">ViewState</a>
+                        
+                    
+            </td>
+            <td class="description last">중심 경위도, 지상 해상도, 방향, 표시 크기와 네 모서리</td>
+        </tr>
+    
+    </tbody>
+</table>
+
+    
+    
+    
+        <h5>Example</h5>
+        
+
+    
+    <pre class="language-javascript"><code>await app.set2DMode();const state = app.getViewState();</code></pre>
+    
+
+    
+</dd>
+
+        
+            
+<dt>
+    <div class="nameContainer">
         <h4 class="name" id="getWorking">
             
              getWorking<span class="signature">(<span class="optional">name</span>)</span><span class="returns-arrow" aria-hidden="true"></span><span class="type-signature returnType">boolean</span>
@@ -49519,6 +51283,237 @@ WebGL 컨텍스트(context)를 잃으면 앱이 렌더러를 새로 만들어 �
             
 <dt>
     <div class="nameContainer">
+        <h4 class="name" id="importCameraTrack">
+            
+             importCameraTrack<span class="signature">(track)</span>
+        </h4>
+    
+    </div>
+
+    
+</dt>
+<dd>
+    
+    
+    <div class="description">
+        <p>JSON 문자열 또는 저장 객체로 카메라 트랙을 교체하고 편집 시작 위치로 돌아갑니다. <br>
+버전 1~5의 자료·시선·오프셋·곡선·실제 거리·재생 시간을 검증한 뒤 적용하며 검증 실패 시 기존 트랙과 재생 상태를 유지합니다. <br>
+성공하면 트랙 카메라 모드를 켜고 재생·미리보기를 종료하며 진행률을 0으로 초기화합니다. <br>
+입력과 이벤트 데이터(data)를 깊이 복사하여 기존 트랙과 지점 등록을 교체합니다. <br>
+on으로 등록한 수신 함수는 교체한 트랙의 지점을 재생으로 통과할 때 알림을 받을 수 있습니다. <br>
+파일에 시선 지점이나 구간이 있으면 복원합니다. 시선 설정을 모두 생략하면 카메라는 진행 방향을 바라봅니다. <br>
+시선 전환 길이는 버전 5의 선택 설정입니다. 전체 트랙 호 길이의 5~30%를 정수로 지정하며 생략하면 10%를 적용합니다. <br>
+저장한 기본 반경과 표시 비율을 복원합니다. 반경이 없으면 편집 카메라에서 가장 가까운 트랙 점의 화면 구도를 쓰며 표시 비율이 없으면 100%를 적용합니다.</p>
+    </div>
+    
+
+    
+    
+    
+    
+    
+        
+
+<table class="params">
+    <thead>
+	<tr>
+		
+		<th>Name</th>
+		
+		
+		<th>Type</th>
+		
+		
+		
+		<th class="last">Description</th>
+	</tr>
+	</thead>
+	
+	<tbody>
+	
+	
+        <tr>
+            
+                <td class="name"><code>track</code></td>
+            
+            
+            <td class="type">
+            
+                
+<span class="param-type"><a href="global.html#U3dAppCameraTrack">U3dAppCameraTrack</a></span>
+|
+
+<span class="param-type">string</span>
+
+
+            
+            </td>
+            
+            
+            
+            <td class="description last">
+                
+                <p>exportCameraTrack의 반환 객체 또는 이를 저장한 JSON 문자열</p></td>
+        </tr>
+	
+	
+	</tbody>
+</table>
+    
+    
+    
+<dl class="details">
+    
+        
+    
+    
+    
+
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+</dl>
+
+    
+    
+
+    
+
+    
+    
+    
+    <h5>Throws:</h5>
+    <ul>
+            <li>
+
+<dl>
+    <dt>
+        <div class="param-desc">
+        <p>JSON 문자열의 문법이 잘못된 경우</p>
+        </div>
+    </dt>
+    <dt>
+        <dl>
+            <dt>
+                Type
+            </dt>
+            <dd>
+                
+<span class="param-type">SyntaxError</span>
+
+
+            </dd>
+        </dl>
+    </dt>
+</dl>
+
+</li>
+        
+            <li>
+
+<dl>
+    <dt>
+        <div class="param-desc">
+        <p>저장 객체의 구조·속성 타입 또는 이벤트 data가 올바르지 않은 경우</p>
+        </div>
+    </dt>
+    <dt>
+        <dl>
+            <dt>
+                Type
+            </dt>
+            <dd>
+                
+<span class="param-type">TypeError</span>
+
+
+            </dd>
+        </dl>
+    </dt>
+</dl>
+
+</li>
+        
+            <li>
+
+<dl>
+    <dt>
+        <div class="param-desc">
+        <p>지원하지 않는 버전·좌표계, 잘못된 시선 진행률·구간·전환 길이, 수치 범위 초과 또는 중복 이벤트 id인 경우</p>
+        </div>
+    </dt>
+    <dt>
+        <dl>
+            <dt>
+                Type
+            </dt>
+            <dd>
+                
+<span class="param-type">RangeError</span>
+
+
+            </dd>
+        </dl>
+    </dt>
+</dl>
+
+</li>
+        
+            <li>
+
+<dl>
+    <dt>
+        <div class="param-desc">
+        <p>트랙 카메라 모드를 시작할 앱의 초기화가 끝나지 않았거나 앱이 해제된 경우</p>
+        </div>
+    </dt>
+    <dt>
+        <dl>
+            <dt>
+                Type
+            </dt>
+            <dd>
+                
+<span class="param-type">Error</span>
+
+
+            </dd>
+        </dl>
+    </dt>
+</dl>
+
+</li>
+        </ul>
+    
+    
+    
+    
+        <h5>Example</h5>
+        
+
+    
+    <pre class="language-javascript"><code>const json = localStorage.getItem('camera-track');if (json !== null) app.importCameraTrack(json);</code></pre>
+    
+
+    
+</dd>
+
+        
+            
+<dt>
+    <div class="nameContainer">
         <h4 class="name" id="intersectAtPixel">
             
              intersectAtPixel<span class="signature">(e, <span class="optional">onlyTerrain</span>, <span class="optional">recursive</span>, <span class="optional">appendScenes</span>, <span class="optional">params</span>)</span><span class="returns-arrow" aria-hidden="true"></span><span class="type-signature returnType">Array.&lt;<a href="global.html#Intersection">Intersection</a>.&lt;<a href="global.html#Object3D">Object3D</a>>></span>
@@ -49722,7 +51717,7 @@ WebGL 컨텍스트(context)를 잃으면 앱이 렌더러를 새로 만들어 �
             <td class="type">
             
                 
-<span class="param-type"><a href="URaycaster.html#~URaycasterCO">URaycaster~URaycasterCO</a></span>
+<span class="param-type">URaycasterCO</span>
 
 
             
@@ -49982,7 +51977,7 @@ WebGL 컨텍스트(context)를 잃으면 앱이 렌더러를 새로 만들어 �
             <td class="type">
             
                 
-<span class="param-type"><a href="URaycaster.html#~URaycasterCO">URaycaster~URaycasterCO</a></span>
+<span class="param-type">URaycasterCO</span>
 
 
             
@@ -51056,6 +53051,101 @@ WebGL 컨텍스트(context)를 잃으면 앱이 렌더러를 새로 만들어 �
                     
             </td>
             <td class="description last">AutoClear 여부</td>
+        </tr>
+    
+    </tbody>
+</table>
+
+    
+    
+    
+</dd>
+
+        
+            
+<dt>
+    <div class="nameContainer">
+        <h4 class="name" id="isCameraTrackMode">
+            
+             isCameraTrackMode<span class="signature">()</span><span class="returns-arrow" aria-hidden="true"></span><span class="type-signature returnType">boolean</span>
+        </h4>
+    
+    </div>
+
+    
+</dt>
+<dd>
+    
+    
+    <div class="description">
+        <p>이 앱에서 트랙 편집 UI와 카메라를 사용하는지 반환합니다.</p>
+    </div>
+    
+
+    
+    
+    
+    
+    
+    
+    
+<dl class="details">
+    
+        
+    
+    
+    
+
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+</dl>
+
+    
+    
+
+    
+
+    
+    
+    
+    
+    
+    <h5>Returns:</h5>
+    
+
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Type</th>
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+    <tbody>
+    
+        <tr>
+            
+            <td class="type">
+            
+                        boolean
+                        
+                    
+            </td>
+            <td class="description last">트랙 카메라 모드 활성 여부</td>
         </tr>
     
     </tbody>
@@ -54125,6 +56215,174 @@ drawArg는 현재 app의 drawArg로 자동 주입된다.</p>
             
 <dt>
     <div class="nameContainer">
+        <h4 class="name" id="removeCameraTrackEvent">
+            
+             removeCameraTrackEvent<span class="signature">(id)</span><span class="returns-arrow" aria-hidden="true"></span><span class="type-signature returnType">boolean</span>
+        </h4>
+    
+    </div>
+
+    
+</dt>
+<dd>
+    
+    
+    <div class="description">
+        <p>식별자에 해당하는 카메라 트랙 지점을 제거합니다. <br>
+on으로 등록한 수신 함수는 다른 지점의 통과 알림을 계속 받을 수 있습니다.</p>
+    </div>
+    
+
+    
+    
+    
+    
+    
+        
+
+<table class="params">
+    <thead>
+	<tr>
+		
+		<th>Name</th>
+		
+		
+		<th>Type</th>
+		
+		
+		
+		<th class="last">Description</th>
+	</tr>
+	</thead>
+	
+	<tbody>
+	
+	
+        <tr>
+            
+                <td class="name"><code>id</code></td>
+            
+            
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+
+
+            
+            </td>
+            
+            
+            
+            <td class="description last">
+                
+                <p>addCameraTrackEvent가 반환한 지점 식별자</p></td>
+        </tr>
+	
+	
+	</tbody>
+</table>
+    
+    
+    
+<dl class="details">
+    
+        
+    
+    
+    
+
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+</dl>
+
+    
+    
+
+    
+
+    
+    
+    
+    <h5>Throws:</h5>
+    
+            
+
+<dl>
+    <dt>
+        <div class="param-desc">
+        <p>id가 문자열이 아니거나 비어 있는 경우</p>
+        </div>
+    </dt>
+    <dt>
+        <dl>
+            <dt>
+                Type
+            </dt>
+            <dd>
+                
+<span class="param-type">TypeError</span>
+
+
+            </dd>
+        </dl>
+    </dt>
+</dl>
+
+
+        
+    
+    
+    <h5>Returns:</h5>
+    
+
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Type</th>
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+    <tbody>
+    
+        <tr>
+            
+            <td class="type">
+            
+                        boolean
+                        
+                    
+            </td>
+            <td class="description last">지점을 제거했으면 true. 해당 지점이 없거나 트랙 카메라 모드가 꺼져 있으면 false</td>
+        </tr>
+    
+    </tbody>
+</table>
+
+    
+    
+    
+</dd>
+
+        
+            
+<dt>
+    <div class="nameContainer">
         <h4 class="name" id="removeCloud">
             
              removeCloud<span class="signature">()</span>
@@ -56254,9 +58512,11 @@ drawArg는 현재 app의 drawArg로 자동 주입된다.</p>
     <div class="description">
         <p>같은 앱의 높이 편집을 모아 마지막에 고도 타일을 재적용합니다. <br>
 중간 지형 값을 읽거나 레이어 설정을 바꾸는 작업은 배치 밖에서 실행하십시오. <br>
-기본 고도 레이어 하나일 때만 중복 타일을 생략하며 다른 조건은 기존 즉시 실행을 유지합니다. <br>
+새 편집 체계는 영향 타일을 합치며 기존 경로는 기본 고도 레이어 하나일 때 중복 타일을 생략합니다. <br>
 활성 범위에서 같은 앱의 수집 가능한 갱신 요청을 모두 모으므로 동시 편집은 호출자가 조정하십시오. <br>
-최종 재적용이 끝나면 살아 있는 앱에 갱신 신호를 반영합니다.</p>
+최종 재적용이 끝나면 살아 있는 앱에 갱신 신호를 반영합니다. <br>
+공통 편집 경로의 updateHeightLayers()는 action에서 접수 완료를 반환합니다. 수집된 갱신의 최종 반영은 이 배치의 Promise로 기다립니다. <br>
+새 편집기의 receipt.applied는 배치 종료 때 완료되므로 action 안에서 기다리지 마십시오.</p>
     </div>
     
 
@@ -59173,9 +61433,791 @@ durationTime이 0이거나 카메라의 3차원 이동 거리가 월드 좌표 �
             
 <dt>
     <div class="nameContainer">
+        <h4 class="name" id="setCameraTrackDuration">
+            
+             setCameraTrackDuration<span class="signature">(seconds)</span>
+        </h4>
+    
+    </div>
+
+    
+</dt>
+<dd>
+    
+    
+    <div class="description">
+        <p>카메라 트랙의 기본 이동 시간을 설정하고 시간 기준 재생으로 전환합니다. <br>
+구간 속도와 정차가 설정되면 기본 이동 시간으로 기본 속도를 계산하고 실제 재생 시간을 별도로 구합니다. <br>
+트랙을 수정하면 기본 이동 시간을 유지합니다. <br>
+재생 중 변경하면 현재 위치와 회차를 이어서 사용합니다.</p>
+    </div>
+    
+
+    
+    
+    
+    
+    
+        
+
+<table class="params">
+    <thead>
+	<tr>
+		
+		<th>Name</th>
+		
+		
+		<th>Type</th>
+		
+		
+		
+		<th class="last">Description</th>
+	</tr>
+	</thead>
+	
+	<tbody>
+	
+	
+        <tr>
+            
+                <td class="name"><code>seconds</code></td>
+            
+            
+            <td class="type">
+            
+                
+<span class="param-type">number</span>
+
+
+            
+            </td>
+            
+            
+            
+            <td class="description last">
+                
+                <p>기본 이동 시간(초)이며 유한한 양수</p></td>
+        </tr>
+	
+	
+	</tbody>
+</table>
+    
+    
+    
+<dl class="details">
+    
+        
+    
+    
+    
+
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+</dl>
+
+    
+    
+
+    
+
+    
+    
+    
+    <h5>Throws:</h5>
+    <ul>
+            <li>
+
+<dl>
+    <dt>
+        <div class="param-desc">
+        <p>seconds가 숫자가 아닌 경우</p>
+        </div>
+    </dt>
+    <dt>
+        <dl>
+            <dt>
+                Type
+            </dt>
+            <dd>
+                
+<span class="param-type">TypeError</span>
+
+
+            </dd>
+        </dl>
+    </dt>
+</dl>
+
+</li>
+        
+            <li>
+
+<dl>
+    <dt>
+        <div class="param-desc">
+        <p>seconds가 유한한 양수가 아니거나 계산한 재생 시간이 수치 범위를 벗어난 경우</p>
+        </div>
+    </dt>
+    <dt>
+        <dl>
+            <dt>
+                Type
+            </dt>
+            <dd>
+                
+<span class="param-type">RangeError</span>
+
+
+            </dd>
+        </dl>
+    </dt>
+</dl>
+
+</li>
+        
+            <li>
+
+<dl>
+    <dt>
+        <div class="param-desc">
+        <p>트랙 카메라 모드가 꺼져 있는 경우</p>
+        </div>
+    </dt>
+    <dt>
+        <dl>
+            <dt>
+                Type
+            </dt>
+            <dd>
+                
+<span class="param-type">Error</span>
+
+
+            </dd>
+        </dl>
+    </dt>
+</dl>
+
+</li>
+        </ul>
+    
+    
+    
+    
+</dd>
+
+        
+            
+<dt>
+    <div class="nameContainer">
+        <h4 class="name" id="setCameraTrackMode">
+            
+             setCameraTrackMode<span class="signature">(<span class="optional">enabled</span>)</span>
+        </h4>
+    
+    </div>
+
+    
+</dt>
+<dd>
+    
+    
+    <div class="description">
+        <p>카메라 트랙을 그리고 편집하는 패널을 설정 UI 위에 표시하거나 제거합니다. <br>
+패널의 트랙 그리기 도구에서 장면을 클릭하여 점을 추가합니다. <br>
+포인트 편집 도구에서 트랙 점·시선 지점·축 기즈모(gizmo)를 드래그하여 위치를 조정합니다. <br>
+선택한 트랙 점은 X·Y·Z 좌표를 입력하여 조정할 수도 있습니다. <br>
+두 도구에서 빈 장면을 드래그하면 화면이 이동하고 휠로 확대·축소할 수 있습니다. <br>
+점이나 기즈모를 잡은 동안 카메라를 고정하고 드래그가 끝나거나 취소되면 지도 조작을 복원합니다. <br>
+지정한 시선 지점은 카메라가 트랙을 따라 이동할 때 바라보는 기준이 됩니다. <br>
+미리보기를 닫거나 재생을 정지하면 편집 시점을 복원합니다. <br>
+이미 모드가 켜져 있으면 현재 패널을 사용하며 false로 종료하면 작성한 트랙과 지점 이벤트를 제거합니다.</p>
+    </div>
+    
+
+    
+    
+    
+    
+    
+        
+
+<table class="params">
+    <thead>
+	<tr>
+		
+		<th>Name</th>
+		
+		
+		<th>Type</th>
+		
+		
+		<th>Default</th>
+		
+		
+		<th class="last">Description</th>
+	</tr>
+	</thead>
+	
+	<tbody>
+	
+	
+        <tr>
+            
+                <td class="name"><code>enabled</code></td>
+            
+            
+            <td class="type">
+            
+                
+<span class="param-type">boolean</span>
+
+
+            
+            </td>
+            
+            
+                <td class="default">
+                
+                    true
+                
+                </td>
+            
+            
+            <td class="description last">
+                
+                    
+                        <span class="optional">optional</span>
+                    
+                    
+                        
+                    
+                
+                <p>true이면 트랙 카메라 모드 시작, false이면 종료</p></td>
+        </tr>
+	
+	
+	</tbody>
+</table>
+    
+    
+    
+<dl class="details">
+    
+        
+    
+    
+    
+
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+</dl>
+
+    
+    
+
+    
+
+    
+    
+    
+    <h5>Throws:</h5>
+    <ul>
+            <li>
+
+<dl>
+    <dt>
+        <div class="param-desc">
+        <p>기본값 적용 후 enabled가 boolean이 아닌 경우</p>
+        </div>
+    </dt>
+    <dt>
+        <dl>
+            <dt>
+                Type
+            </dt>
+            <dd>
+                
+<span class="param-type">TypeError</span>
+
+
+            </dd>
+        </dl>
+    </dt>
+</dl>
+
+</li>
+        
+            <li>
+
+<dl>
+    <dt>
+        <div class="param-desc">
+        <p>시작 시 앱 초기화가 끝나지 않았거나 앱이 해제된 경우</p>
+        </div>
+    </dt>
+    <dt>
+        <dl>
+            <dt>
+                Type
+            </dt>
+            <dd>
+                
+<span class="param-type">Error</span>
+
+
+            </dd>
+        </dl>
+    </dt>
+</dl>
+
+</li>
+        </ul>
+    
+    
+    
+    
+        <h5>Example</h5>
+        
+
+    
+    <pre class="language-javascript"><code>app.setCameraTrackMode();// 트랙 편집과 미리보기를 마친 뒤 종료합니다.app.setCameraTrackMode(false);</code></pre>
+    
+
+    
+</dd>
+
+        
+            
+<dt>
+    <div class="nameContainer">
+        <h4 class="name" id="setCameraTrackOffset">
+            
+             setCameraTrackOffset<span class="signature">(options)</span>
+        </h4>
+    
+    </div>
+
+    
+</dt>
+<dd>
+    
+    
+    <div class="description">
+        <p>트랙 카메라에 위치와 로컬 회전 오프셋을 적용합니다. <br>
+위치 오프셋은 기본적으로 이동 전 촬영 카메라의 로컬 축을 따르며 positionSpace로 월드 기준을 지정할 수 있습니다. <br>
+이동한 위치에서 기본 시선을 계산한 뒤 카메라 로컬 XYZ 회전을 추가합니다. 설정한 기준과 축은 재생 중에도 즉시 적용합니다.</p>
+    </div>
+    
+
+    
+    
+    
+    
+    
+        
+
+<table class="params">
+    <thead>
+	<tr>
+		
+		<th>Name</th>
+		
+		
+		<th>Type</th>
+		
+		
+		
+		<th class="last">Description</th>
+	</tr>
+	</thead>
+	
+	<tbody>
+	
+	
+        <tr>
+            
+                <td class="name"><code>options</code></td>
+            
+            
+            <td class="type">
+            
+                
+<span class="param-type"><a href="global.html#U3dAppCameraTrackOffsetOptions">U3dAppCameraTrackOffsetOptions</a></span>
+
+
+            
+            </td>
+            
+            
+            
+            <td class="description last">
+                
+                <p>위치 기준, 위치 오프셋과 로컬 회전 각도(도)</p></td>
+        </tr>
+	
+	
+	</tbody>
+</table>
+    
+    
+    
+<dl class="details">
+    
+        
+    
+    
+    
+
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+</dl>
+
+    
+    
+
+    
+
+    
+    
+    
+    <h5>Throws:</h5>
+    <ul>
+            <li>
+
+<dl>
+    <dt>
+        <div class="param-desc">
+        <p>옵션 구조가 올바르지 않거나 지정한 축 값이 숫자가 아닌 경우</p>
+        </div>
+    </dt>
+    <dt>
+        <dl>
+            <dt>
+                Type
+            </dt>
+            <dd>
+                
+<span class="param-type">TypeError</span>
+
+
+            </dd>
+        </dl>
+    </dt>
+</dl>
+
+</li>
+        
+            <li>
+
+<dl>
+    <dt>
+        <div class="param-desc">
+        <p>위치 기준이 local 또는 world가 아니거나 지정한 축 값이 유한하지 않은 경우</p>
+        </div>
+    </dt>
+    <dt>
+        <dl>
+            <dt>
+                Type
+            </dt>
+            <dd>
+                
+<span class="param-type">RangeError</span>
+
+
+            </dd>
+        </dl>
+    </dt>
+</dl>
+
+</li>
+        
+            <li>
+
+<dl>
+    <dt>
+        <div class="param-desc">
+        <p>트랙 카메라 모드가 꺼져 있는 경우</p>
+        </div>
+    </dt>
+    <dt>
+        <dl>
+            <dt>
+                Type
+            </dt>
+            <dd>
+                
+<span class="param-type">Error</span>
+
+
+            </dd>
+        </dl>
+    </dt>
+</dl>
+
+</li>
+        </ul>
+    
+    
+    
+    
+        <h5>Example</h5>
+        
+
+    
+    <pre class="language-javascript"><code>app.setCameraTrackMode(true);app.setCameraTrackOffset({position: {x: 50}, positionSpace: 'local'});</code></pre>
+    
+
+    
+</dd>
+
+        
+            
+<dt>
+    <div class="nameContainer">
+        <h4 class="name" id="setCameraTrackSpeed">
+            
+             setCameraTrackSpeed<span class="signature">(speed)</span>
+        </h4>
+    
+    </div>
+
+    
+</dt>
+<dd>
+    
+    
+    <div class="description">
+        <p>카메라 트랙의 기본 순항 속도를 설정하고 속도 기준 재생으로 전환합니다. <br>
+경로를 표본화한 3차원 실제 거리(m)를 사용하며, 트랙을 수정하면 속도를 유지하고 총 재생 시간을 다시 계산합니다. <br>
+별도 속도가 설정된 구간은 해당 속도를 사용하며 총 재생 시간에는 가·감속과 정차가 포함됩니다. <br>
+재생 중 변경해도 현재 위치와 회차를 유지하며, 설정 변경 자체는 지점 이벤트를 발생시키지 않습니다.</p>
+    </div>
+    
+
+    
+    
+    
+    
+    
+        
+
+<table class="params">
+    <thead>
+	<tr>
+		
+		<th>Name</th>
+		
+		
+		<th>Type</th>
+		
+		
+		
+		<th class="last">Description</th>
+	</tr>
+	</thead>
+	
+	<tbody>
+	
+	
+        <tr>
+            
+                <td class="name"><code>speed</code></td>
+            
+            
+            <td class="type">
+            
+                
+<span class="param-type">number</span>
+
+
+            
+            </td>
+            
+            
+            
+            <td class="description last">
+                
+                <p>초당 이동 거리(m/s)이며 유한한 양수</p></td>
+        </tr>
+	
+	
+	</tbody>
+</table>
+    
+    
+    
+<dl class="details">
+    
+        
+    
+    
+    
+
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+</dl>
+
+    
+    
+
+    
+
+    
+    
+    
+    <h5>Throws:</h5>
+    <ul>
+            <li>
+
+<dl>
+    <dt>
+        <div class="param-desc">
+        <p>speed가 숫자가 아닌 경우</p>
+        </div>
+    </dt>
+    <dt>
+        <dl>
+            <dt>
+                Type
+            </dt>
+            <dd>
+                
+<span class="param-type">TypeError</span>
+
+
+            </dd>
+        </dl>
+    </dt>
+</dl>
+
+</li>
+        
+            <li>
+
+<dl>
+    <dt>
+        <div class="param-desc">
+        <p>speed가 유한한 양수가 아니거나 계산한 재생 시간이 수치 범위를 벗어난 경우</p>
+        </div>
+    </dt>
+    <dt>
+        <dl>
+            <dt>
+                Type
+            </dt>
+            <dd>
+                
+<span class="param-type">RangeError</span>
+
+
+            </dd>
+        </dl>
+    </dt>
+</dl>
+
+</li>
+        
+            <li>
+
+<dl>
+    <dt>
+        <div class="param-desc">
+        <p>트랙 카메라 모드가 꺼져 있는 경우</p>
+        </div>
+    </dt>
+    <dt>
+        <dl>
+            <dt>
+                Type
+            </dt>
+            <dd>
+                
+<span class="param-type">Error</span>
+
+
+            </dd>
+        </dl>
+    </dt>
+</dl>
+
+</li>
+        </ul>
+    
+    
+    
+    
+        <h5>Example</h5>
+        
+
+    
+    <pre class="language-javascript"><code>app.setCameraTrackMode(true);app.setCameraTrackSpeed(10); // 초당 10m로 이동합니다.</code></pre>
+    
+
+    
+</dd>
+
+        
+            
+<dt>
+    <div class="nameContainer">
         <h4 class="name" id="setCameraType">
             
-             setCameraType<span class="signature">(type)</span><span class="returns-arrow" aria-hidden="true"></span><span class="type-signature returnType"><a href="UCamera.html">UCamera</a><span class="returns-or">|</span>UOrthographicCamera<span class="returns-or">|</span>undefined</span>
+             setCameraType<span class="signature">(type)</span><span class="returns-arrow" aria-hidden="true"></span><span class="type-signature returnType"><a href="UCamera.html#~UCamera">UCamera</a><span class="returns-or">|</span><a href="UOrthographicCamera.html#~UOrthographicCamera">UOrthographicCamera</a><span class="returns-or">|</span>undefined</span>
         </h4>
     
     </div>
@@ -59299,17 +62341,17 @@ durationTime이 0이거나 카메라의 3차원 이동 거리가 월드 좌표 �
             
             <td class="type">
             
-                        <a href="UCamera.html">UCamera</a>
+                        <a href="UCamera.html#~UCamera">UCamera</a>
                          | 
                     
-                        UOrthographicCamera
+                        <a href="UOrthographicCamera.html#~UOrthographicCamera">UOrthographicCamera</a>
                          | 
                     
                         undefined
                         
                     
             </td>
-            <td class="description last">호출 후 앱에서 사용하는 카메라 또는 카메라가 없을 때 <code>undefined</code></td>
+            <td class="description last">전환 후 사용하는 카메라 또는 카메라가 없을 때의 undefined</td>
         </tr>
     
     </tbody>
@@ -61397,7 +64439,7 @@ durationTime이 0이거나 카메라의 3차원 이동 거리가 월드 좌표 �
     <div class="nameContainer">
         <h4 class="name" id="setFrustumHelper">
             
-             setFrustumHelper<span class="signature">(frustum, <span class="optional">options</span>)</span><span class="returns-arrow" aria-hidden="true"></span><span class="type-signature returnType"><a href="UFrustumHelper.html">UFrustumHelper</a><span class="returns-or">|</span>undefined</span>
+             setFrustumHelper<span class="signature">(frustum, <span class="optional">options</span>)</span><span class="returns-arrow" aria-hidden="true"></span><span class="type-signature returnType"><a href="UFrustumHelper.html#~UFrustumHelper">UFrustumHelper</a><span class="returns-or">|</span>undefined</span>
         </h4>
     
     </div>
@@ -61408,7 +64450,7 @@ durationTime이 0이거나 카메라의 3차원 이동 거리가 월드 좌표 �
     
     
     <div class="description">
-        <p>입력받은 Frustum으로 UFrustumHelper를 생성합니다.</p>
+        <p>카메라의 가시 범위인 절두체(Frustum)를 표시할 도우미를 생성합니다.</p>
     </div>
     
 
@@ -61428,6 +64470,8 @@ durationTime이 0이거나 카메라의 3차원 이동 거리가 월드 좌표 �
 		
 		<th>Type</th>
 		
+		
+		<th>Default</th>
 		
 		
 		<th class="last">Description</th>
@@ -61452,6 +64496,10 @@ durationTime이 0이거나 카메라의 3차원 이동 거리가 월드 좌표 �
             </td>
             
             
+                <td class="default">
+                
+                </td>
+            
             
             <td class="description last">
                 
@@ -61460,7 +64508,7 @@ durationTime이 0이거나 카메라의 3차원 이동 거리가 월드 좌표 �
                         
                     
                 
-                </td>
+                <p>화면에 표시할 절두체</p></td>
         </tr>
 	
 	
@@ -61480,6 +64528,12 @@ durationTime이 0이거나 카메라의 3차원 이동 거리가 월드 좌표 �
             </td>
             
             
+                <td class="default">
+                
+                    {}
+                
+                </td>
+            
             
             <td class="description last">
                 
@@ -61490,7 +64544,7 @@ durationTime이 0이거나 카메라의 3차원 이동 거리가 월드 좌표 �
                         
                     
                 
-                </td>
+                <p>절두체 표시 옵션</p></td>
         </tr>
 	
 	
@@ -61551,14 +64605,14 @@ durationTime이 0이거나 카메라의 3차원 이동 거리가 월드 좌표 �
             
             <td class="type">
             
-                        <a href="UFrustumHelper.html">UFrustumHelper</a>
+                        <a href="UFrustumHelper.html#~UFrustumHelper">UFrustumHelper</a>
                          | 
                     
                         undefined
                         
                     
             </td>
-            <td class="description last"></td>
+            <td class="description last">생성한 도우미 또는 절두체를 전달하지 않은 경우 undefined</td>
         </tr>
     
     </tbody>
@@ -68024,6 +71078,369 @@ fxaaSharpness는 이 호출로 값만 저장되고 화면 크기를 다시 계�
             
 <dt>
     <div class="nameContainer">
+        <h4 class="name" id="setUndergroundMinDepth">
+            
+             setUndergroundMinDepth<span class="signature">(depth)</span>
+        </h4>
+    
+    </div>
+
+    
+</dt>
+<dd>
+    
+    
+    <div class="description">
+        <p>지표를 고정한 채 지하 배경의 바닥과 벽을 함께 늘립니다. 0이면 기본 깊이로 복원합니다.</p>
+    </div>
+    
+
+    
+    
+    
+    
+    
+        
+
+<table class="params">
+    <thead>
+	<tr>
+		
+		<th>Name</th>
+		
+		
+		<th>Type</th>
+		
+		
+		
+		<th class="last">Description</th>
+	</tr>
+	</thead>
+	
+	<tbody>
+	
+	
+        <tr>
+            
+                <td class="name"><code>depth</code></td>
+            
+            
+            <td class="type">
+            
+                
+<span class="param-type">number</span>
+
+
+            
+            </td>
+            
+            
+            
+            <td class="description last">
+                
+                <p>지하 객체를 표시하는 데 필요한 최소 월드 깊이(양수 또는 0)</p></td>
+        </tr>
+	
+	
+	</tbody>
+</table>
+    
+    
+    
+<dl class="details">
+    
+        
+    
+    
+    
+
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+</dl>
+
+    
+    
+
+    
+
+    
+    
+    
+    
+    
+    
+    
+</dd>
+
+        
+            
+<dt>
+    <div class="nameContainer">
+        <h4 class="name" id="setViewState">
+            
+            <span class="type-signature ">async</span> setViewState<span class="signature">(state, <span class="optional">options</span>)</span><span class="returns-arrow" aria-hidden="true"></span><span class="type-signature returnType">Promise.&lt;void></span>
+        </h4>
+    
+    </div>
+
+    
+</dt>
+<dd>
+    
+    
+    <div class="description">
+        <p>지정한 중심을 수직으로 내려다보도록 카메라를 즉시 이동합니다.<br>
+2D 모드의 각도 고정을 풀어 이동 후 사용자가 지도를 기울일 수 있습니다.
+중심의 현재 지형 높이를 사용하며 아직 높이 자료가 없으면 0을 사용합니다.<br>
+대상 지도에 실제 표시 크기가 잡힌 뒤 호출하세요. 원본 화면 크기와 기기 픽셀 비율은 적용하지 않습니다.</p>
+    </div>
+    
+
+    
+    
+    
+    
+    
+        
+
+<table class="params">
+    <thead>
+	<tr>
+		
+		<th>Name</th>
+		
+		
+		<th>Type</th>
+		
+		
+		
+		<th class="last">Description</th>
+	</tr>
+	</thead>
+	
+	<tbody>
+	
+	
+        <tr>
+            
+                <td class="name"><code>state</code></td>
+            
+            
+            <td class="type">
+            
+                
+<span class="param-type">Pick.&lt;<a href="global.html#ViewState">ViewState</a>, ('center'|'resolution')></span>
+|
+
+<span class="param-type">Partial.&lt;<a href="global.html#ViewState">ViewState</a>></span>
+
+
+            
+            </td>
+            
+            
+            
+            <td class="description last">
+                
+                    
+                    
+                        
+                    
+                
+                <p>중심 경위도와 지상 해상도(m/CSS 픽셀)는 필수입니다. 방향을 생략하면 정북입니다.</p></td>
+        </tr>
+	
+	
+	
+        <tr>
+            
+                <td class="name"><code>options</code></td>
+            
+            
+            <td class="type">
+            
+                
+<span class="param-type"><a href="object_.html">object</a></span>
+
+
+            
+            </td>
+            
+            
+            
+            <td class="description last">
+                
+                    
+                        <span class="optional">optional</span>
+                    
+                    
+                        
+                    
+                
+                <p>화면 복원 방법</p>
+                
+
+<table class="params">
+    <thead>
+	<tr>
+		
+		<th>Name</th>
+		
+		
+		<th>Type</th>
+		
+		
+		<th>Default</th>
+		
+		
+		<th class="last">Description</th>
+	</tr>
+	</thead>
+	
+	<tbody>
+	
+	
+        <tr>
+            
+                <td class="name"><code>fit</code></td>
+            
+            
+            <td class="type">
+            
+                
+<span class="param-type">'resolution'</span>
+|
+
+<span class="param-type">'extent'</span>
+
+
+            
+            </td>
+            
+            
+                <td class="default">
+                
+                    'resolution'
+                
+                </td>
+            
+            
+            <td class="description last">
+                
+                    
+                        <span class="optional">optional</span>
+                    
+                    
+                        
+                    
+                
+                <p>resolution은 중심 해상도를 유지합니다. extent는 같은 중심과 방향에서 corners 네 점이 모두 보이도록 배율을 맞춥니다.</p></td>
+        </tr>
+	
+	
+	</tbody>
+</table>
+            </td>
+        </tr>
+	
+	
+	</tbody>
+</table>
+    
+    
+    
+<dl class="details">
+    
+        
+    
+    
+    
+
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+</dl>
+
+    
+    
+
+    
+
+    
+    
+    
+    
+    
+    <h5>Returns:</h5>
+    
+
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Type</th>
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+    <tbody>
+    
+        <tr>
+            
+            <td class="type">
+            
+                        Promise.&lt;void>
+                        
+                    
+            </td>
+            <td class="description last">카메라와 시야를 적용하고 갱신을 요청하면 완료됩니다. 타일 로딩은 기다리지 않습니다. 입력이 잘못되거나 지도 영역·거리·회전 제한을 벗어나면 거절됩니다.</td>
+        </tr>
+    
+    </tbody>
+</table>
+
+    
+    
+    
+        <h5>Example</h5>
+        
+
+    
+    <pre class="language-javascript"><code>await app.setViewState({center: {lon: 126.924, lat: 37.522}, resolution: 2, rotation: 30});const state = app.getViewState();await app.setViewState(state, {fit: 'extent'});</code></pre>
+    
+
+    
+</dd>
+
+        
+            
+<dt>
+    <div class="nameContainer">
         <h4 class="name" id="setVisibleLoading">
             
              setVisibleLoading<span class="signature">(<span class="optional">visible</span>)</span>
@@ -70049,7 +73466,7 @@ hideDevToolView로 숨긴 창은 숨기기 전의 구성 그대로 다시 표시
     <div class="nameContainer">
         <h4 class="name" id="updateHeightLayers">
             
-             updateHeightLayers<span class="signature">(<span class="optional">box</span>, <span class="optional">minlevel</span>, <span class="optional">maxlevel</span>)</span>
+             updateHeightLayers<span class="signature">(<span class="optional">box</span>, <span class="optional">minlevel</span>, <span class="optional">maxlevel</span>)</span><span class="returns-arrow" aria-hidden="true"></span><span class="type-signature returnType">Promise.&lt;void><span class="returns-or">|</span>undefined</span>
         </h4>
     
     </div>
@@ -70061,7 +73478,8 @@ hideDevToolView로 숨긴 창은 숨기기 전의 구성 그대로 다시 표시
     
     <div class="description">
         <p>지정한 영역에 고도를 다시 적용하거나 활성 고도 갱신 배치에 요청을 추가합니다. <br>
-지도 그리기 정보가 준비되지 않았거나 고도 레이어가 없으면 갱신하지 않습니다.</p>
+공통 편집을 시작하기 전에는 캐시된 원본 고도를 기존 레벨 범위에 다시 적용합니다. <br>
+공통 편집을 시작한 앱은 영역의 XY를 기준으로 편집 표면을 갱신합니다.</p>
     </div>
     
 
@@ -70157,7 +73575,7 @@ hideDevToolView로 숨긴 창은 숨기기 전의 구성 그대로 다시 표시
                         
                     
                 
-                <p>최소 타일 레벨, null·undefined이면 현재 화면의 pass 레벨 사용</p></td>
+                <p>원본 재적용의 최소 타일 레벨. null·undefined이면 현재 화면의 pass 레벨 사용</p></td>
         </tr>
 	
 	
@@ -70193,7 +73611,7 @@ hideDevToolView로 숨긴 창은 숨기기 전의 구성 그대로 다시 표시
                         
                     
                 
-                <p>최대 타일 레벨, null·undefined이면 앱의 최대 레벨 사용</p></td>
+                <p>원본 재적용의 최대 타일 레벨. null·undefined이면 앱의 최대 레벨 사용</p></td>
         </tr>
 	
 	
@@ -70235,6 +73653,38 @@ hideDevToolView로 숨긴 창은 숨기기 전의 구성 그대로 다시 표시
     
     
     
+    
+    <h5>Returns:</h5>
+    
+
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Type</th>
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+    <tbody>
+    
+        <tr>
+            
+            <td class="type">
+            
+                        Promise.&lt;void>
+                         | 
+                    
+                        undefined
+                        
+                    
+            </td>
+            <td class="description last">원본 재적용 경로는 undefined. 공통 편집 경로는 배치 안에서 접수, 배치 밖에서 반영 완료</td>
+        </tr>
+    
+    </tbody>
+</table>
+
     
     
     
@@ -70840,7 +74290,7 @@ getZoom()이 돌려주는 레벨은 이 호출이 아니라 다음 화면 갱신
 <dd>
     
     <div class="description">
-        <p>U3dApp 이벤트 인터페이스</p>
+        <p>U3dApp에서 제공하는 이벤트 이름의 인터페이스입니다.</p>
     </div>
     
     
@@ -70891,6 +74341,29 @@ getZoom()이 돌려주는 레벨은 이 호출이 아니라 다음 화면 갱신
             
             
             <td class="description last"><p>레이어 생성 시, 호출</p></td>
+        </tr>
+	
+	
+	
+        <tr>
+            
+                <td class="name"><code>CAMERA_TRACK_EVENT</code></td>
+            
+            
+            <td class="type">
+            
+                
+<span class="param-type">'camera-track-event'</span>
+
+
+            
+            </td>
+            
+            
+            
+            
+            
+            <td class="description last"><p>정방향·역방향 재생 중 등록한 카메라 트랙 지점을 통과할 때 발생하는 이벤트</p></td>
         </tr>
 	
 	
@@ -74797,7 +78270,7 @@ getZoom()이 돌려주는 레벨은 이 호출이 아니라 다음 화면 갱신
 
     </div>
 </div>
-<script src="scripts/prism.js?v=mwkfcrzx"></script>
-<script src="scripts/main.js?v=mwkfcrzx"></script>
+<script src="scripts/prism.js?v=mxraeol5"></script>
+<script src="scripts/main.js?v=mxraeol5"></script>
 </body>
 </html>

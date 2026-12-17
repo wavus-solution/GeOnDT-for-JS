@@ -1,6 +1,6 @@
 // 참조용 타입 선언입니다. 실행 시에는 dist/GeOnDT.modules.js에서 import하십시오.
 import * as three from "../../dist/types/three/build/three.module.js";
-import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, ShaderMaterial, Mesh, Quaternion, Frustum, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, Matrix4, EventDispatcher, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
+import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, Mesh, Quaternion, Frustum, EventDispatcher, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, ShaderMaterial, Matrix4, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
 import * as three_examples_jsm_lines_LineSegments2_js from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import { LineSegments2 } from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import GUI from "../../dist/types/three/examples/jsm/libs/lil-gui.module.min.js";
@@ -107,23 +107,23 @@ declare class UAnalyHeightLimit extends UAnaly {
      */
     addFilter(options?: UAnalyHeightLimitFilterOptions): UHeightFilter | null;
     /**
-     * 필터(filter) 객체 또는 ID로 등록과 영역 표시를 제거합니다. <br>
-     * 단일 제거는 필터의 결과 초기화나 자원 해제를 호출하지 않습니다.
+     * 필터(filter) 객체 또는 ID로 등록과 SDK 소유 자원을 해제합니다. <br>
+     * 결과·필터 이벤트·내부 선택기·표시 메시를 정리하며 삭제한 필터는 재사용할 수 없습니다. <br>
+     * 입력 도형·원본 모델·공유 텍스처와 앱이 별도로 만든 POI는 해제하지 않습니다.
      *
      * @param {import('@union3d/analy/UHeightFilter').UHeightFilter | string} filter 필터 객체 또는 필터 ID
      */
     removeFilter(filter: UHeightFilter | string): void;
     /**
-     * ID에 해당하는 필터(filter) 등록과 같은 UUID의 장면 객체를 제거합니다. <br>
-     * 등록되지 않은 ID는 무시하며 필터 결과나 이벤트를 별도로 초기화하지 않습니다.
+     * ID에 해당하는 필터(filter)를 영구 삭제하고 결과·이벤트·SDK 소유 자원을 정리합니다. <br>
+     * 등록되지 않은 ID의 반복 삭제는 무시하며 별도로 만든 POI는 호출자가 제거해야 합니다.
      *
      * @param {string} name 필터 ID
      */
     removeFilterById(name: string): void;
     /**
-     * 등록된 필터(filter)의 영역 표시와 분석 결과를 제거하고 등록부를 새 빈 객체로 교체합니다. <br>
-     * 표시 메시가 없는 필터는 결과 초기화를 건너뛰며 자원 dispose와 필터 이벤트 해제는 호출하지 않습니다. <br>
-     * 중간에 예외가 발생하면 나머지 제거와 최종 등록부 교체는 수행하지 않습니다.
+     * 등록된 모든 필터(filter)를 개별 삭제와 같은 방식으로 해제하고 등록부를 교체합니다. <br>
+     * 정리 중 예외가 발생하면 호출자에게 전달하고 이후 필터의 삭제를 중단합니다.
      */
     removeFilterAll(): void;
     /**
@@ -160,10 +160,10 @@ declare class UAnalyHeightLimit extends UAnaly {
     _findMeshRaw(scene: three.Object3D, filter?: UHeightFilter): void;
     /**
      * 표시된 레이어에서 허용 필터별로 일반·인스턴스 메시를 탐색합니다. <br>
-     * 다중 컴포넌트 레이어는 첫 허용 필터를 적용한 뒤 종료합니다.
+     * 다중 컴포넌트 레이어는 필터별로 컴포넌트 목록만 검사한 뒤 다음 필터로 넘어갑니다.
      *
      * @param {import('@union3d/3dLayer/U3dLayer').U3dLayer} layer 탐색 대상 레이어
-     * @param {import('@union3d/analy/UHeightFilter').UHeightFilter} [filter] 필터
+     * @param {import('@union3d/analy/UHeightFilter').UHeightFilter} [filter] 적용할 필터입니다. 생략하면 이 레이어를 허용하는 모든 등록 필터를 적용합니다.
      *
      * @ignore
      */

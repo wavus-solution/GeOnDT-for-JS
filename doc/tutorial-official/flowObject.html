@@ -2,16 +2,31 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>3D 흐름 객체 그리기 예제</title>
+    <title>PCB 전선 흐름 예제</title>
     <link rel="stylesheet" href="lib/bootstrap/bootstrap.min.css" type="text/css">
     <link rel="stylesheet" href="css/main.css" type="text/css">
     <link rel="stylesheet" href="lib/ol/ol.css" type="text/css">
     <style>
-        #analy-popup .div-popup {
-            width: 420px;
-            height: 620px;
+        #flow-tools {
+            position: absolute;
             top: 2vh;
+            left: 10px;
+            width: min(380px, calc(100% - 20px));
+            max-height: calc(100% - 4vh);
+            z-index: 10010;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            pointer-events: none;
+        }
+
+        #analy-popup .div-popup {
+            position: static;
+            display: block;
+            width: 100%;
+            height: auto;
             padding-bottom: 10px;
+            pointer-events: auto;
         }
 
         .u3-popup .u3-popup-content .modal-header {
@@ -137,6 +152,54 @@
         }
 
         .prop-panel.is-hidden{ display:none; }
+
+        #prop-panel {
+            right: 14px;
+            left: auto;
+            transform: none;
+        }
+
+        #pipe-settings {
+            position: static;
+            width: 100%;
+            min-height: 0;
+            transform: none;
+            display: flex;
+            flex-direction: column;
+            pointer-events: auto;
+        }
+
+        #pipe-settings[hidden], #pipe-settings [hidden] { display: none; }
+        #pipe-settings .prop-header { flex: none; }
+        #pipe-settings .prop-body { min-height: 0; max-height: none; }
+
+        .pipe-setting {
+            display: grid;
+            grid-template-columns: 1fr minmax(0, 120px);
+            gap: 10px;
+            align-items: center;
+            margin: 0 0 8px;
+            min-height: 28px;
+        }
+
+        .pipe-setting input, .pipe-setting select {
+            max-width: 100%;
+            min-width: 0;
+            border: 1px solid rgba(255, 255, 255, .18);
+            border-radius: 5px;
+            background: #202b3c;
+            color: #fff;
+        }
+
+        .pipe-setting input[type='checkbox'] { justify-self: start; }
+
+        @media (max-width: 920px) {
+            #flow-tools { max-height: calc(68% - 14px); }
+            #prop-panel { max-height: 30%; }
+            #prop-panel:not(.is-hidden) { display: flex; flex-direction: column; }
+            #prop-panel .prop-header { flex: none; }
+            #prop-panel .prop-body { min-height: 0; }
+        }
 
         .prop-header{
             display:flex;
@@ -316,8 +379,10 @@
 </div>
 <div class="ex-explanation" hidden>
     <p class="lead">
-        바람길, 전류처럼 경로를 따라 <strong> 흐르는 효과를 3D로 시각화 </strong>하는 예제입니다.<br>
-        바람, 전류 같은 흐름을 색상/밴드/화살표 타입으로 시각화하고, 속도·반지름을 실시간으로 변경할 수 있습니다.
+        PCB 위에 전선을 배치하고 전원에서 LED까지 흐르는 신호를 표시합니다.<br>
+        금색 패드에 전선을 맞추고 표현 방식과 색상, 속도, 반지름을 편집할 수 있습니다.
+        <br>선택 없이 시작하면 각 회로의 시작점에서 재생합니다. 패드나 전선을 선택하면 해당 선택에서 시작합니다.
+        신호가 경로 위의 패드에 도착하면 그곳에서 시작하는 전선으로 퍼집니다.
     </p>
 </div>
 <div id="map-wrapper">
@@ -352,7 +417,7 @@
         </div>
         <div class='btn-group' id='bt-bottom-bar'>
             <input type="button" class="btn btn-xs bt-bottom-tbar" id="bottom-tbar-btn-pos"
-                   value="위경도: ##.####  ###.#### ">
+                   value="PCB 440 × 288">
             <input type="button" class="btn btn-xs bt-bottom-tbar" id="bottom-tbar-btn-height"
                    value="고도:####">
             <input type="button" class="btn btn-xs bt-bottom-tbar" id="bottom-tbar-btn-angle"
@@ -367,145 +432,98 @@
         <button type="button" id="anim-stop"   class="btn btn-xs ">종료</button>
         <span id="anim-status" class="anim-status">정지</span>
     </div>
-    <div id="analy-popup" oncontextmenu='return false'>
-        <div class="div-popup">
-            <div class="div-popup-control">
-                <label class="label-popup-control btn btn-default btn-sm popup-exit">닫기</label>
-            </div>
-            <div class="div-popup-content" style="margin:0 10px;">
-                <div class="col-md-12">
-                    <div class="btn-group mode-seg">
-                        <button type="button" class="seg-btn is-active" data-mode="adapter">
-                            <span class="t">어댑터 추가</span>
-                        </button>
-                        <button type="button" class="seg-btn" data-mode="pipe">
-                            <span class="t">전선 추가</span>
-                        </button>
-                        <button type="button" class="seg-btn" data-mode="select">
-                            <span class="t">객체 선택</span>
-                        </button>
-                    </div>
+    <div id="flow-tools">
+        <div id="analy-popup" oncontextmenu='return false'>
+            <div class="div-popup">
+                <div class="div-popup-control">
+                    <label class="label-popup-control btn btn-default btn-sm popup-exit">닫기</label>
                 </div>
-                <div class="col-md-12 ">
-                    <div class="btn btn-block btn-sm btn-default" id="clear">지우기</div>
-                </div>
-                <div class="col-lg-12" style="margin-top: 20px">
-                    <div class="param" target="FlowPipe">
-                        <div class="form-group row" data-field="common">
-                            <label class="col-sm-5 control-label">타입 : </label>
-                            <div class="col-sm-4">
-                                <div class="form-inline">
-                                    <select id="flow-type" class="form-control">
-                                        <option>COLOR_BAND</option>
-                                        <option>COLOR_FILL</option>
-                                        <option>ARROW</option>
-                                    </select>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="form-group row" data-field="common">
-                            <label for="base-color" class="col-sm-4 control-label">배경 색상 : </label>
-                            <div class="col-sm-2">
-                                <input id="base-color" type="color" name="color" value="#ffffff">
-                            </div>
-                            <label for="base-opacity" class="col-sm-3  control-label">투명도 : </label>
-                            <div class="col-sm-2">
-                                <input id="base-opacity" type="number" name="opacity" value="0.1" style="width: 50px">
-                            </div>
-                        </div>
-                        <div class="form-group row" data-field="common">
-                            <label for="color" class="col-sm-4 control-label">흐름 색상 : </label>
-                            <div class="col-sm-2">
-                                <input id="color" type="color" name="flowStyle" value="#ff0000">
-                            </div>
-                            <label for="opacity" class="col-sm-3  control-label">투명도 : </label>
-                            <div class="col-sm-2">
-                                <input id="opacity" type="number" name="flowStyle" value="1" style="width: 50px">
-                            </div>
-                        </div>
-                        <div class="form-group row" data-field="isWave">
-                            <label for="softness" class="col-sm-5 control-label">웨이브 효과: </label>
-                            <div class="col-sm-4">
-                                <div class="form-inline">
-                                    <input id ="isWave" class="form-control" type="checkbox" name="flowStyle">
-                                </div>
-                            </div>
-                        </div>
-                        <div class="form-group row" data-field="softness">
-                            <label for="softness" class="col-sm-5 control-label">부드러움(0~1) : </label>
-                            <div class="col-sm-4">
-                                <div class="form-inline">
-                                    <input id ="softness" class="form-control" type="number" name="flowStyle" value="0">
-                                </div>
-                            </div>
-                        </div>
-                        <div class="form-group row" data-field="bandLength">
-                            <label for ="bandLength" class="col-sm-5 control-label">밴드 길이(m) : </label>
-                            <div class="col-sm-4">
-                                <div class="form-inline">
-                                    <input id ="bandLength" class="form-control" type="number" name="flowStyle" value="30">
-                                </div>
-                            </div>
-                        </div>
-                        <div class="form-group row" data-field="bandNum" style="display: flex">
-                            <label class="col-sm-5 control-label">밴드 수 : </label>
-                            <div class="col-sm-4">
-                                <div class="form-inline">
-                                    <input id ="bandNum" class="form-control" type="number" name="flowStyle" value="10">
-                                </div>
-                                <div class="form-inline">
-                                    autoNum : <input class="form-control" type="checkbox" id="autoNum" name="flowStyle">
-                                </div>
-                            </div>
-
-                        </div>
-                        <div class="form-group row" data-field="bandGap">
-                            <label class="col-sm-5 control-label">밴드 간격(m) : </label>
-                            <div class="col-sm-4">
-                                <div class="form-inline">
-                                    <input id ="bandGap" class="form-control" type="number" name="flowStyle" value="10">
-                                </div>
-                            </div>
-                        </div>
-                        <div class="form-group row" data-field="aroundRepeat" style="display: flex">
-                            <label for="aroundRepeat" class="col-sm-5 control-label">화살표 수 (둘레) : </label>
-                            <div class="col-sm-4">
-                                <div class="form-inline">
-                                    <input id ="aroundRepeat" class="form-control" type="number" name="flowStyle" value="1">
-                                </div>
-                            </div>
-
-                        </div>
-                        <div class="form-group row" data-field="aroundRepeat" style="display: flex">
-                            <label for="arrowWidth" class="col-sm-5 control-label">화살표 너비 : </label>
-                            <div class="col-sm-4">
-                                <div class="form-inline">
-                                    <input id ="arrowWidth" class="form-control" type="number" name="flowStyle" value="3">
-                                </div>
-                            </div>
-
-                        </div>
-                        <div class="form-group row" data-field="common">
-                            <label class="col-sm-5 control-label">흐름 속도(m/s) : </label>
-                            <div class="col-sm-4">
-                                <div class="form-inline">
-                                    <input class="form-control" type="number" name="flowSpeed" value="50">
-                                </div>
-                            </div>
-                        </div>
-                        <div class="form-group row" data-field="common">
-                            <label class="col-sm-5 control-label">반지름(m) : </label>
-                            <div class="col-sm-4">
-                                <div class="form-inline">
-                                    <input class="form-control" type="number" name="piperadius" value="5">
-                                </div>
-                            </div>
+                <div class="div-popup-content" style="margin:0 10px;">
+                    <div class="col-md-12">
+                        <div class="btn-group mode-seg">
+                            <button type="button" class="seg-btn" data-mode="adapter">
+                                <span class="t">패드 추가</span>
+                            </button>
+                            <button type="button" class="seg-btn" data-mode="pipe">
+                                <span class="t">전선 추가</span>
+                            </button>
+                            <button type="button" class="seg-btn is-active" data-mode="select">
+                                <span class="t">객체 선택</span>
+                            </button>
                         </div>
                     </div>
-                    <button id="apply" class="btn btn-default confirm">적용</button>
+                    <div class="col-md-12 ">
+                        <div class="btn btn-block btn-sm btn-default" id="clear">지우기</div>
+                        <button type="button" class="btn btn-block btn-sm btn-default" id="delete-selected" disabled>선택 객체 삭제</button>
+                        <button type="button" class="btn btn-block btn-sm btn-default" id="pipe-defaults" aria-controls="pipe-settings">새 전선 기본값</button>
+                        <button type="button" class="btn btn-block btn-sm btn-default" id="load-pcb-sample">샘플 회로</button>
+                        <p style="margin-top: 10px">기판이나 금색 패드를 클릭해 전선 경로를 그립니다. 더블클릭으로 전선 하나를 확정하고, Esc로 그리기를 취소합니다.</p>
+                    </div>
                 </div>
             </div>
         </div>
+
+        <section id="pipe-settings" class="prop-panel" aria-labelledby="pipe-settings-title" hidden>
+            <div class="prop-header">
+                <div class="prop-title">
+                    <span id="pipe-settings-title">전선 설정</span>
+                    <span id="pipe-settings-name" class="prop-sub"></span>
+                </div>
+                <button type="button" id="pipe-settings-close" class="prop-close" aria-label="전선 설정 닫기">✕</button>
+            </div>
+            <form id="pipe-settings-form" class="prop-body">
+                <label class="pipe-setting" data-field="common">표현 방식
+                    <select id="flow-type" name="flowType">
+                        <option>COLOR_BAND</option>
+                        <option>COLOR_FILL</option>
+                        <option>ARROW</option>
+                    </select>
+                </label>
+                <label class="pipe-setting" data-field="common">몸통 색상
+                    <input id="base-color" type="color" name="color" value="#b37b4b">
+                </label>
+                <label class="pipe-setting" data-field="common">몸통 투명도
+                    <input id="base-opacity" type="number" name="opacity" value="1" min="0" max="1" step="any" required>
+                </label>
+                <label class="pipe-setting" data-field="common">흐름 색상
+                    <input id="color" type="color" name="flowStyle" value="#ffe58a">
+                </label>
+                <label class="pipe-setting" data-field="common">흐름 투명도
+                    <input id="opacity" type="number" name="flowStyle" value="1" min="0" max="1" step="any" required>
+                </label>
+                <label class="pipe-setting" data-field="common">흐름 속도(m/s)
+                    <input id="flow-speed" type="number" name="flowSpeed" value="60" min="0.000001" step="any" required>
+                </label>
+                <label class="pipe-setting" data-field="common">반지름(m)
+                    <input id="pipe-radius" type="number" name="piperadius" value="1.4" min="0.000001" step="any" required>
+                </label>
+                <label class="pipe-setting" data-field="isWave">웨이브 효과
+                    <input id="isWave" type="checkbox" name="flowStyle">
+                </label>
+                <label class="pipe-setting" data-field="softness">부드러움(0~1)
+                    <input id="softness" type="number" name="flowStyle" value="0" min="0" max="1" step="any" required>
+                </label>
+                <label class="pipe-setting" data-field="bandLength">밴드 길이(m)
+                    <input id="bandLength" type="number" name="flowStyle" value="14" min="0.000001" step="any" required>
+                </label>
+                <label class="pipe-setting" data-field="bandNum">밴드 수
+                    <input id="bandNum" type="number" name="flowStyle" value="5" min="1" step="1" required>
+                </label>
+                <label class="pipe-setting" data-field="bandNum">자동 밴드 수
+                    <input id="autoNum" type="checkbox" name="flowStyle">
+                </label>
+                <label class="pipe-setting" data-field="bandGap">밴드 간격(m)
+                    <input id="bandGap" type="number" name="flowStyle" value="12" min="0" step="any" required>
+                </label>
+                <label class="pipe-setting" data-field="aroundRepeat">둘레 화살표 수
+                    <input id="aroundRepeat" type="number" name="flowStyle" value="1" min="1" step="1" required>
+                </label>
+                <label class="pipe-setting" data-field="aroundRepeat">화살표 너비
+                    <input id="arrowWidth" type="number" name="flowStyle" value="3" min="0.000001" step="any" required>
+                </label>
+                <button type="submit" id="apply" class="btn btn-primary">적용</button>
+            </form>
+        </section>
     </div>
     
     <div id="prop-panel" class="prop-panel is-hidden">
@@ -519,6 +537,7 @@
         </div>
 
         <div class="prop-body">
+            <button type="button" id="edit-selected-pipe" class="btn btn-sm btn-default" aria-controls="pipe-settings" hidden>전선 설정</button>
             <div class="io-wrap">
                 <div class="io-col">
                     <div class="io-title">IN (inputs)</div>
@@ -539,6 +558,7 @@
     </div>
 </div>
 
+<script src="../common/proxy-prefix.js"></script>
 <script src="../common/jquery/jquery-3.7.1.min.js"></script>
 <script src="../common/jquery/jquery-ui.min.js"></script>
 <script src="../common/bootstrap/bootstrap.min.js"></script>
@@ -549,7 +569,7 @@
 <script src="../common/dateformat.js"></script>
 <script src="../common/license.js"></script>
 <script src="js/layerInfo.js"></script>
-<script id="GeOnDT" src="../dist/GeOnDT.min.js"></script>
+<script id="GeOnDT" src="../../dist/GeOnDT.min.js"></script>
 <script id="execute-event">
     var strings = document.location.href.split('/');
     $('.execute-popup').click(function () {
@@ -557,7 +577,7 @@
     })
 </script>
 <script id="ui-event">
-    const homePositon = {lat: 126.9395, lon: 37.52, height: 450, left: 2, down: 60}
+    const pcbHome = {longitude: 126.9395, latitude: 37.52, distance: 630, azimuth: 0, pitch: 18};
 
     $(document).on('mouseover', '.info-box', function (e) {
         $('.ex-explanation').show();
@@ -632,7 +652,7 @@
         app.zoomOut();
     });
     $(document).on('click', "#right-tbar-btn-flyto", function () {
-        app.flyTo({x: homePositon.lat, y: homePositon.lon}, 2000);
+        app.updateHomePosition();
     });
 
     function updatePosData() {
@@ -640,9 +660,6 @@
 
         const info = app.getCameraState();
         const rad = info.azimuth;
-        app.setRotationOverviewMap(rad);
-        app.setGeoCenterToOverviewMap(info.center.x, info.center.y);
-
         //나침반 설정
         const value = 'rotate(' + -rad + 'rad)';
         $('#compass-image-id').css({transform: value});
@@ -653,9 +670,6 @@
         }
         const angle = '각도: ' + deg.toFixed(0) + '°';
         $('#bottom-tbar-btn-angle').val(angle);
-
-        const pos = '위경도: ' + parseFloat(info.center.y).toFixed(3) + '°, ' + parseFloat(info.center.x).toFixed(3) + '°';
-        $('#bottom-tbar-btn-pos').val(pos);
 
         const height = '높이: ' + parseFloat(info.camera.z).toFixed(1) + 'm';
         $('#bottom-tbar-btn-height').val(height);
@@ -696,48 +710,41 @@
     };
 
     GeOnDT.ready(function () {
-        let targetGeom;
+        let targetGeom = null;
+        let currentAddMode = 'select';
+        let previousAdapter = null;
+        let __selectedObject = null;
+        let pipeSettingsTarget = null;
+        let adapterCount = 0;
+        let pipeCount = 0;
         let PARAM = undefined;
-        const GEOM_TYPE = 'FlowPipe';
+        const pipeFlowStyles = new WeakMap();
+        const pipeSettingsForm = document.getElementById('pipe-settings-form');
+        const THREE = GeOnDT.THREE;
+        const boardCenter = GeOnDT.UMathEngine.getGeographicToGoogle(pcbHome.longitude, pcbHome.latitude, 0);
+        const boardWidth = 440;
+        const boardDepth = 288;
+        const traceHeight = 2.2;
+        const padRadius = 8;
+        const padColor = '#dbad53';
+        const pcbPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), -traceHeight);
+        const boardRaycaster = new THREE.Raycaster();
+        const litPadMaterials = new WeakMap();
+        const ledMaterials = [];
 
         ////////////////////////////////////////////////////////////////////////////////////////////////////////
-        ///////////////////////////////////////// 지도 기본세팅 /////////////////////////////////////////////////
+        ///////////////////////////////////////// PCB 기본세팅 ////////////////////////////////////////////////
         ///////////////////////////////////////////////////////////////////////////////////////////////////////
 
         const app = new GeOnDT.U3dAPP({
-            containername: 'map'
+            containername: 'map', usesky: false, usefog: false, backgroundcolor: '#141f2b',
         });
         window.app = app;
-        app.setHomePosition(126.9395, 37.52, 450, 2, 60); //경도, 위도, 높이, 방위각, 고도각
-        app.updateHomePosition();
+        app.setHomePosition(pcbHome.longitude, pcbHome.latitude, pcbHome.distance, pcbHome.azimuth, pcbHome.pitch);
+        app.updateHomePosition(0);
         app.createloadingBar('load');
         app.on('change', updatePosData);
-
-        //이미지 레이어 생성
-        const layer = new GeOnDT.image.U3dPatternXYZLayer({
-            name: 'pattern'
-        });
-        // const layer = new GeOnDT.image.U3dImageXYZLayer({
-        //     name: 'satellite',
-        //     baseurl: layerInfo.image.vworldsaturl,
-        //     reverseY: true
-        // });
-        app.addLayer(layer);
-        //APP에 배경이미지 레이어를 필수로 설정해 주어야한다.
-        app.setNameBaseLayer('pattern');
-        app.showLayer('pattern', true);
-
-        //+ 지형 생성
-        app.createHeightXYZLayer({
-            name: 'korea_terrain',
-            baseurl: layerInfo.height.url, //+ 고도 데이터 기본 URL, *필수 입력
-            ext: '.umf',
-            reverseY: true,
-            minlevel: 9,
-            maxlevel: 17,
-            useproxy: false
-        });
-        app.showLayer('korea_terrain', true);
+        createPcbBoard();
 
         //+ 3d vector layer 생성
         const vectorLayer = new GeOnDT.vector.U3dVectorLayer({
@@ -754,7 +761,8 @@
         app.addSelect(window.select);
         window.select.on('end', onSelectEnd, 'select.end');
 
-        window.nodeManager = GeOnDT.node.U3dNodeManager.Instance;
+        const nodeManager = GeOnDT.node.U3dNodeManager.Instance;
+        window.nodeManager = nodeManager;
         nodeManager.on("linkRegistered", (e) => {
             const {linkId, from, to} = e.data;
 
@@ -779,38 +787,32 @@
 
         app.endloadingBar();
 
-        activeAdd(true);
+        activeAdd(false);
 
-        getParam();
-        updateFlowPipeUI("COLOR_BAND");
-
-        // ===== 모드 상태 =====
-        let currentAddMode = 'adapter'; // 'adapter' | 'pipe'
+        PARAM = {...readPipeOptions(), tension: 0, app};
+        updateFlowPipeUI(PARAM.flowType);
 
         // ===== 모드 버튼 클릭 =====
         $(document).on('click', '.mode-seg .seg-btn', function () {
             const mode = $(this).data('mode');
+            cancelDraft();
+            setHoveredAdapter(null);
             currentAddMode = mode;
+            if (mode !== 'select') closePropPanel();
 
             // UI active 토글
             $('.mode-seg .seg-btn').removeClass('is-active');
             $(this).addClass('is-active');
 
-            // (선택) 안내 토스트
-            if (typeof toast === 'function') {
-                if(mode==='adapter' || mode==='pipe') {
-                    toast(mode === 'adapter' ? '어댑터 추가 모드' : '전선 추가 모드');
-                    activeAdd(true);
-                } else {
-                    toast('객체 선택 모드');
-                    activeAdd(false);
-                }
-            }
+            activeAdd(mode !== 'select');
+            toast(mode === 'adapter' ? '패드 추가 모드' : mode === 'pipe' ? '전선 추가 모드' : '객체 선택 모드');
         });
 
         $(document).on('keydown', function (e) {
             if (e.key === 'Escape' || e.keyCode === 27) {
-                dblClickFunction();
+                closePipeSettings();
+                cancelDraft();
+                setHoveredAdapter(null);
             }
         });
 
@@ -821,7 +823,7 @@
             const data = result.data;
             if(data && data.length !== 0) {
                 window.select.addSelected(data[0]);
-                openPropPanel(data[0]);
+                openPropPanel(data[0], true);
             } else {
                 closePropPanel();
             }
@@ -829,80 +831,146 @@
         }
 
         function activeAdd(active) {
+            // 같은 모드로 다시 들어와도 지도 이벤트를 중복 등록하지 않는다.
+            app.off('click', clickFunction);
+            app.off('dblclick', dblClickFunction);
+            app.off('mousemove', hoverAdapters);
             if (active) {
                 app.on('click', clickFunction);
                 app.on('dblclick', dblClickFunction);
                 app.on('mousemove', hoverAdapters);
                 select.deactive();
             } else {
-                app.off('click', clickFunction);
-                app.off('dblclick', dblClickFunction);
-                app.off('mousemove', hoverAdapters);
                 select.active();
             }
         }
 
 
-        //+ [적용] 버튼 클릭시 입력한 parameter 값으로 도형 세부사항 적용
-        $('#apply').on('click', getParam);
+        $('#pipe-defaults').on('click', () => openPipeSettings());
+        $('#pipe-settings-close').on('click', closePipeSettings);
+        $('#edit-selected-pipe').on('click', () => {
+            if (__selectedObject?.isFlowPipe && !__selectedObject._disposed) openPipeSettings(__selectedObject);
+        });
+        $(pipeSettingsForm).on('submit', applyPipeSettings);
 
         //+ [지우기] 버튼 클릭시 vectorLayer에 그려진 도형 전체 지우기
         $('#clear').on('click', function () {
-            if (!!window.targetGeom && !!window.targetGeom.removePathGeometry) {
-                window.targetGeom.removePathGeometry();
-            }
+            animationPlayer.stop();
+            cancelDraft();
+            setHoveredAdapter(null);
+            window.select.clearSelect();
+            closePropPanel();
             vectorLayer.clear();
-            targetGeom = undefined; //+ 작업중인 도형 지우기
-            app.setUnderGroundMode(false);
-            app.setEnableOpacityImageLayers(false);
+            window.targetGeom = null;
+            app.drawWork();
+        });
+
+        $('#delete-selected').on('click', function () {
+            const geom = __selectedObject;
+            if (!geom) return;
+            animationPlayer.stop();
+            window.select.clearSelect();
+            closePropPanel();
+            removeGeometry(geom);
         });
 
         ////////////////////////////////////////////////////////////////////////////////////////////////////////
         ///////////////////////////////////////// function 선언 ////////////////////////////////////////////////
         ///////////////////////////////////////////////////////////////////////////////////////////////////////
-        let previousAdapter;
+        function createPcbBoard() {
+            const board = new THREE.Group();
+            board.name = 'PCB';
+            board.position.set(boardCenter.x, boardCenter.y, 0);
+            function addBox(x, y, z, width, depth, height, color) {
+                const mesh = new THREE.Mesh(
+                    new THREE.BoxGeometry(width, depth, height),
+                    new THREE.MeshStandardMaterial({color, roughness: 0.68}),
+                );
+                mesh.position.set(x, y, z);
+                board.add(mesh);
+                return mesh;
+            }
+
+            addBox(0, 0, -4.5, boardWidth, boardDepth, 7, '#103b31');
+            addBox(0, 0, -0.5, boardWidth, boardDepth, 1, '#1b684d');
+            addBox(-156, 0, 9, 66, 56, 18, '#223642');
+            addBox(-163, 0, 18.4, 37, 28, 1, '#566674');
+            addBox(-122, 0, 1, 20, 16, 2, '#b37b4b');
+            addBox(-20, 24, 7, 78, 56, 14, '#212932');
+            addBox(-20, 24, 14.5, 60, 42, 1, '#323f48');
+            addBox(-20, -7, 1, 8, 16, 2, '#b37b4b');
+            for (let y = 4; y <= 44; y += 8) {
+                addBox(-63, y, 1, 12, 3, 2, '#a9afb2');
+                addBox(23, y, 1, 12, 3, 2, '#a9afb2');
+            }
+            for (const y of [68, -68]) {
+                addBox(120, y, 1, 12, 9, 2, '#b37b4b');
+                addBox(145, y, 5, 37, 27, 10, '#27323b');
+                const lens = addBox(145, y, 11.5, 23, 16, 5, '#77352c');
+                ledMaterials.push(lens.material);
+            }
+            for (const x of [-199, 199]) {
+                for (const y of [-122, 122]) {
+                    const ring = new THREE.Mesh(
+                        new THREE.RingGeometry(5, 9, 20),
+                        new THREE.MeshStandardMaterial({color: '#c59a55', side: THREE.DoubleSide}),
+                    );
+                    ring.position.set(x, y, 0.2);
+                    board.add(ring);
+                }
+            }
+            app.getExternalScene().add(board);
+        }
+
+        function pcbPoint(x, y) {
+            return new THREE.Vector3(boardCenter.x + x, boardCenter.y + y, traceHeight);
+        }
+
+        function getBoardPoint(event) {
+            if (!Number.isFinite(event.normalizedX) || !Number.isFinite(event.normalizedY)) return null;
+            const camera = app.getCamera();
+            if (!camera) return null;
+            camera.updateMatrixWorld();
+            boardRaycaster.setFromCamera({x: event.normalizedX, y: event.normalizedY}, camera);
+            // 부품 표면과 관계없이 평면에 투영해 배선 높이가 달라지지 않게 합니다.
+            const point = boardRaycaster.ray.intersectPlane(pcbPlane, new THREE.Vector3());
+            if (!point || Math.abs(point.x - boardCenter.x) > boardWidth / 2
+                || Math.abs(point.y - boardCenter.y) > boardDepth / 2) return null;
+            return point;
+        }
+
+        function setHoveredAdapter(adapter) {
+            if (previousAdapter === adapter) return;
+            if (previousAdapter && !previousAdapter._disposed) previousAdapter.setStyle({color: padColor});
+            previousAdapter = adapter;
+            if (adapter) adapter.setStyle({color: '#fff1a5'});
+            app.drawWork();
+        }
+
         function hoverAdapters(e) {
-            if (currentAddMode === 'adapter') return;
+            if (currentAddMode !== 'pipe') return;
 
-            const world = app.closestPointAtPixel(e);
-            if (!world) return;
-
-            // 월드 좌표 기준으로 가까운 어댑터 추적
-            const adapter = checkAdapters(world);
-
-            // 이전 adapter와 다르면 bounds 숨김
-            if (previousAdapter && previousAdapter !== adapter) {
-                previousAdapter.hideBounds();
-            }
-
-            // 새로운 adapter에 bounds 표시
-            if (adapter) {
-                adapter.showBounds();
-                previousAdapter = adapter;
-            } else {
-                previousAdapter = undefined;
-            }
+            const world = getBoardPoint(e);
+            const adapter = world ? checkAdapters(world) : null;
+            setHoveredAdapter(adapter);
 
             // 미리보기 파이프 추가
-            if(targetGeom && targetGeom.isFlowPipe)
-                targetGeom.previewPipe(world.x, world.y, world.z);
+            if (targetGeom && world) {
+                const point = adapter ? adapter.getPosition() : world;
+                targetGeom.previewPipe(point.x, point.y, point.z);
+            } else if (targetGeom) targetGeom.endPreviewPipe();
         }
 
         function checkAdapters(pos) {
-            if (!pos) return;
-
-            const adapters = getAdapters();
-            if (!adapters || adapters.length === 0) return;
-
-            let best;
-            let minDistance = Infinity;
-            for (const adapter of adapters) {
-                // 좌표와 어댑터가 교차되는지 검사
-                const intersect = adapter.intersectPosition(pos);
-                // 교차되면 가장 적합한 어댑터 추출
-                if (intersect?.distance !== undefined && intersect.distance < minDistance) {
-                    best = intersect.object;
-                    minDistance = intersect.distance;
+            if (!pos) return null;
+            let best = null;
+            let minDistance = (padRadius * 1.6) ** 2;
+            for (const adapter of getAdapters()) {
+                const center = adapter.getPosition();
+                const distance = (center.x - pos.x) ** 2 + (center.y - pos.y) ** 2;
+                if (distance <= minDistance) {
+                    best = adapter;
+                    minDistance = distance;
                 }
             }
             return best;
@@ -913,36 +981,62 @@
             return [...vectorLayer.getGeometries()].filter(g => g && g.isAdapter);
         }
 
-        function getAdapterKey(adapter){
-            return adapter.uuid ?? adapter.name;
-        }
-
         function getPipes() {
             if (!vectorLayer || !vectorLayer.getGeometries) return [];
-            return [...vectorLayer.getGeometries()].filter(g => g && g.isFlowPipe);
+            return [...vectorLayer.getGeometries()].filter(g => g?.isFlowPipe && g.userData?.linkId);
         }
 
-        function dblClickFunction() {
-            if (!targetGeom) return;
+        function dblClickFunction(event) {
+            if (currentAddMode !== 'pipe' || !getBoardPoint(event)) return;
+            finishPipe();
+            setHoveredAdapter(null);
+        }
 
-            targetGeom.endPreviewPipe();
-            // targetGeom.setSectionHighlightNormalized(0.4, 0.6, '#ffff00', 0.0);
-            calcPipeI(targetGeom);
-            targetGeom = undefined;
+        /** 미완성 파이프를 그래프에 남기지 않고 취소합니다. */
+        function cancelDraft() {
+            if (!targetGeom) return;
+            const draft = targetGeom;
+            targetGeom = null;
+            window.targetGeom = null;
+            draft.endPreviewPipe();
+            removeGeometry(draft);
+        }
+
+        function removeGeometry(geom) {
+            if (!geom || geom._disposed) return;
+            if (geom.isFlowPipe) geom.flowStop(true);
+            vectorLayer.removeGeometry(geom);
+            geom.dispose();
+        }
+
+        /**
+         * 어댑터 제거 시 연결된 파이프와 노드를 함께 정리합니다.
+         *
+         * @param {import('@union3d/geometry/U3dAdaptedGeometry').U3dAdaptedGeometry} adapter 제거할 어댑터
+         * @param {import('@union3d/core/U3dNode').U3dNode} node 어댑터에 연결된 노드
+         */
+        function removeAdapterNode(adapter, node) {
+            animationPlayer.stop();
+            if (targetGeom?.userData.waypoints.some(point => point.adapter === adapter)) cancelDraft();
+            if (previousAdapter === adapter) setHoveredAdapter(null);
+            if (__selectedObject === adapter) closePropPanel();
+            for (const pipe of getPipes()) {
+                if (pipe.userData.waypoints.some(point => point.adapter === adapter)) removeGeometry(pipe);
+            }
+            nodeManager.removeNode(node);
+            delete adapter.userData.node;
         }
 
         function calcPipeI(pipe) {
             const length = pipe.getLength();        // m 라고 가정(아니면 스케일 변환 필요)
             const radius = pipe.getPipeRadius();    // m 라고 가정(아니면 스케일 변환 필요)
 
-            const path = pipe.userData?.adapterPath;
-            if (!path || path.length < 2) return;
-
-            const powerInfo = path[path.length - 2].getProperties?.() ?? {};
+            const startAdapter = pipe.userData.startAdapter;
+            const powerInfo = startAdapter?.getProperties() ?? {};
             const voltage = Number(powerInfo["전압"]);
             const rSource = Number(powerInfo["저항"]); // 전원(어댑터) 내부저항(Ω)
 
-            if (!Number.isFinite(voltage) || !Number.isFinite(rSource)) return;
+            if (!Number.isFinite(length) || length <= 0 || !Number.isFinite(radius) || radius <= 0) return;
 
             // 단면적 (m^2)
             const area = Math.PI * radius * radius;
@@ -952,6 +1046,11 @@
 
             // 파이프(전선) 저항(Ω)
             const rPipe = rho * (length / area);
+
+            if (!Number.isFinite(voltage) || !Number.isFinite(rSource) || rSource < 0) {
+                pipe.setProperties({'파이프저항': rPipe});
+                return;
+            }
 
             // 전류(A)
             const I = voltage / (rSource + rPipe);
@@ -965,217 +1064,264 @@
 
 
         function clickFunction(e) {
-            const world = app.closestPointAtPixel(e);
+            const world = getBoardPoint(e);
             if (!world) return;
 
             if (currentAddMode === 'adapter') {
-                const radius = 10;
-                world.z += radius;
-                const style = {opacity: 0.7, color: "#ff8000"};
-                const properties = {'전압' : 24, '저항' : 1};
-                const adapter = createAdaptedGeometry({world, radius, style, properties}, vectorLayer);
-                if (adapter) {
-                    assignNodeToAdapter(adapter);
-                    toast('어댑터 추가 완료');
-                }
+                if (checkAdapters(world)) return;
+                createPad(world);
+                app.drawWork();
+                toast('패드 추가 완료');
                 return;
             }
 
-            if (currentAddMode === 'pipe') {
-                drawGeom(world);
-            }
+            const clickCount = e.origin?.detail ?? e.originalEvent?.detail ?? 1;
+            if (currentAddMode === 'pipe' && clickCount <= 1) addPipePoint(world, checkAdapters(world));
         }
 
-        function createAdaptedGeometry(param, layer) {
-            if (param?.position === undefined && param?.world === undefined) return;
-
-            const style = param.style;
+        function createPad(world, name = `패드 ${++adapterCount}`) {
             const adapter = new GeOnDT.geom.U3dAdaptedGeometry({
-                name: param.name ?? 'adapter_' + Math.floor(Math.random() * 1500) + 1,
-                radius: param.radius ?? 10,                // 어댑터 반경
-                buffer: param.buffer ?? 2,                 // 어댑터 인식 범위 (반경)
-                boundColor: style.boundColor ?? "#76ff00",  // 어댑터 인식 범위 표시 색상
-                lineColor: style.lineColor ?? "#e712f6",    // 어댑터 연결 선 색상
-                lineThick: 0.1,
-                widthSegments: param.widthSegments ?? 16,   // 어댑터 세밀도 ( 클수록 구에 더 가까움 : 성능 별로 조절 )
-                color: style.color,                         // 어댑터 색상
-                opacity: style.opacity ?? 1,                // 어댑터 투명도
-                properties: param.properties                // 어댑터 속성정보
+                name,
+                radius: padRadius,
+                buffer: 1.6,
+                widthSegments: 24,
+                color: padColor,
+                opacity: 1,
             });
-
-            if (layer)
-                layer.addGeometry(adapter);
-            else
-                window.vectorLayer.addGeometry(adapter);
-
-            if (param.world) {
-                const world = param.world;
-                adapter.setWorldPosition(world); // 어댑터 생성 위치 설정 (월드 좌표)
-            } else {
-                const geoPos = param.position;
-                adapter.setPosition(geoPos.x, geoPos.y, geoPos.z);  // 어댑터 생성 위치 설정 (위경도 좌표 )
-            }
-            // !! 위경도 <-> 월드 좌표 변환 오차 때문에 세밀한 위치 지정은 월드 좌표로 하는게 정확함
-
+            vectorLayer.addGeometry(adapter);
+            adapter.setWorldPosition(world);
+            adapter.scale.z = traceHeight / padRadius;
+            adapter.updateMatrixWorld(true);
+            assignNodeToAdapter(adapter);
             return adapter;
         }
 
         function assignNodeToAdapter(adapter) {
             if (!adapter) return null;
 
-            const nodeKey = adapter.name
+            const nodeKey = adapter.uuid;
             const node = nodeManager.addNode(adapter, nodeKey);
             if (!node) return;
 
             adapter.userData = adapter.userData || {};
             adapter.userData.node = node;
+            adapter.once('dispose', () => removeAdapterNode(adapter, node));
 
             return node;
         }
 
-        function hoverFunction(e) {
-            const world = app.closestPointAtPixel(e);
-            if(targetGeom) targetGeom.previewPipe(world.x, world.y, world.z);
+        /**
+         * 지도에 찍은 점을 현재 전선에 순서대로 추가합니다.
+         *
+         * @param {import('three').Vector3} world 클릭한 지도 위치 <br>
+         * @param {import('@union3d/geometry/U3dAdaptedGeometry').U3dAdaptedGeometry | null} adapter 클릭 범위에 있으면 중심 좌표를 사용할 어댑터 <br>
+         */
+        function addPipePoint(world, adapter) {
+            setHoveredAdapter(adapter);
+            if (!targetGeom) createDraftPipe();
+            const position = (adapter ? adapter.getPosition() : world).clone();
+            const waypoints = targetGeom.userData.waypoints;
+            const previous = waypoints.at(-1);
+            const stepLength = previous ? previous.position.distanceTo(position) : 0;
+            if (previous && stepLength < 0.0001) return;
+            targetGeom.addWorldPosition(position.x, position.y, position.z);
+            waypoints.push({position, adapter, distance: (previous?.distance ?? 0) + stepLength});
+            app.drawWork(20);
         }
-        //+ 선택한 type으로 도형 그리기
-        function drawGeom( world) {
-            app.drawFast();
-            if (targetGeom === undefined) createGeom();
 
-            if (targetGeom && previousAdapter) {
-                world = previousAdapter.getPosition();
-                targetGeom.userData = targetGeom.userData || {};
-                if (!targetGeom.userData.startAdapter) {
-                    targetGeom.userData.startAdapter = previousAdapter; // 첫 어댑터
+        function finishPipe(announce = true) {
+            const pipe = targetGeom;
+            if (!pipe) return false;
+            const length = pipe.getLength();
+            if (!Number.isFinite(length) || length <= 0) {
+                toast('서로 다른 두 지점 이상을 지정하십시오.');
+                return false;
+            }
+
+            animationPlayer.stop();
+            pipe.endPreviewPipe();
+            const waypoints = pipe.userData.waypoints;
+            const startAdapter = waypoints[0].adapter;
+            const endAdapter = waypoints.at(-1).adapter;
+            const startNode = getNodeFromSelected(startAdapter);
+            const endNode = getNodeFromSelected(endAdapter);
+            const ownedNodes = [];
+            function addEndpointNode(suffix) {
+                const node = nodeManager.addNode(pipe, `${pipe.uuid}:${suffix}`);
+                ownedNodes.push(node);
+                return node;
+            }
+
+            try {
+                const fromNode = startNode ?? addEndpointNode('start');
+                // 같은 어댑터로 돌아오는 경로도 하나의 전선으로 등록합니다.
+                const toNode = endNode && endNode !== fromNode ? endNode : addEndpointNode('end');
+                pipe.userData.linkId = nodeManager.registerLink(fromNode, toNode, pipe.uuid, {object: pipe});
+            } catch (error) {
+                nodeManager.unregisterLink(pipe.uuid);
+                for (const node of ownedNodes) nodeManager.removeNode(node);
+                toast(error.message || String(error));
+                return false;
+            }
+
+            pipe.userData.ownedNodes = ownedNodes;
+            pipe.userData.startAdapter = startAdapter;
+            pipe.userData.endAdapter = endAdapter;
+            pipe.userData.adapterPath = waypoints.map(point => point.adapter).filter(Boolean);
+            calcPipeI(pipe);
+            targetGeom = null;
+            window.targetGeom = null;
+            app.drawWork(20);
+            if (announce) toast('전선 추가 완료');
+            return true;
+        }
+
+        function createDraftPipe() {
+            const pipe = new GeOnDT.geom.U3dFlowPipe({...PARAM, name: `flow_${++pipeCount}`});
+            pipeFlowStyles.set(pipe, {color: PARAM.flowStyle.color, opacity: PARAM.flowStyle.opacity});
+            pipe.userData.waypoints = [];
+            pipe.setLoop(false);
+            pipe.setFlowOpacity(0);
+            vectorLayer.addGeometry(pipe);
+            targetGeom = pipe;
+            window.targetGeom = pipe;
+            pipe.once('dispose', () => {
+                const linkId = pipe.userData.linkId;
+                if (linkId) {
+                    animationPlayer.stop();
+                    nodeManager.unregisterLink(linkId);
+                    delete pipe.userData.linkId;
                 }
-
-                if(targetGeom.userData.endAdapter) {
-                    const from = targetGeom.userData.endAdapter
-                    const to = previousAdapter;
-                    const fromNode = nodeManager.getNode(from.name);
-                    const toNode = nodeManager.getNode(to.name);
-
-                    nodeManager.registerLink(fromNode, toNode, undefined, {object: targetGeom})
+                for (const node of pipe.userData.ownedNodes ?? []) nodeManager.removeNode(node);
+                if (targetGeom === pipe) {
+                    targetGeom = null;
+                    window.targetGeom = null;
                 }
-
-                targetGeom.userData.endAdapter = previousAdapter;       // 마지막 어댑터 계속 갱신
-                pushAdapterPath(targetGeom, previousAdapter);
-            }
-
-            if (targetGeom && targetGeom.isFlowPipe && world) {
-                targetGeom.addWorldPosition(world.x, world.y, world.z);
-            }
-        }
-
-
-        function pushAdapterPath(pipe, adapter){
-            if (!pipe || !adapter) return;
-            pipe.userData ||= {};
-
-            pipe.userData.adapterPath ||= [];
-
-            const list = pipe.userData.adapterPath;
-            const last = list[list.length - 1];
-
-            // 같은 어댑터 연속 중복 방지
-            if (last !== adapter) list.push(adapter);
-        }
-
-
-        function createGeom(type='FlowPipe') {
-            let geom;
-            switch (type) {
-                case 'FlowPipe':
-                    PARAM.name = `flow_${crypto.randomUUID()}`;
-                    geom = new GeOnDT.geom.U3dFlowPipe(PARAM);
-                    break;
-            }
-            if (geom) {
-                geom.setLoop(false);
-                vectorLayer.addGeometry(geom); //+ vectorLayer에 도형 추가
-                targetGeom = geom;
-                window.targetGeom = targetGeom;
-                targetGeom.on("flowUpdate", e => {
-                    const flowPipe = e.target
-                    if(!flowPipe) return;
-                    const { time, progress } = e.data;
-                    updateFunction(flowPipe, time, progress)
-                })
-
-                targetGeom.on("flowEnd", e => {
-                    const { timeSec } = e.data;
-                    console.log('흐름 종료 : ', timeSec);
-                })
-
-                // targetGeom.setProperties({
-                //     '전압' :
-                // })
-                // targetGeom.on('enter', e => {
-                //     const { timeSec, progress } = e.data;
-                //     console.log('섹션 진입', timeSec, progress);
-                // });
-                //
-                // targetGeom.on('exit', e => {
-                //     const { timeSec, progress } = e.data;
-                //     console.log('섹션 이탈', timeSec, progress);
-                // });
-            }
-        }
-
-        const testColor ="#0015ff";
-        const testColor2 ="#e600ff";
-        function updateFunction(flowPipe, time, progress) {
-            if(progress > 0.6) {
-                flowPipe.setFlowColor (testColor);
-            } else  if(progress < 0.6 && progress > 0.3) {
-                flowPipe.setFlowColor (testColor2);
-            } else {
-                const color = $("#color").val();
-                flowPipe.setFlowColor (color);
-            }
-        }
-
-        //+ parameter 저장
-        function getParam() {
-            const param = {
-                flowStyle : {} ,
-                tension: 0
-            };
-            param['flowType'] = $('#flow-type').val();
-            $('.param input').each(function (i, v) {
-                if (v.value === undefined || v.value === '') return;
-                let value;
-                if (v.type === 'number') {
-                    value = Number(v.value);
-                } else if (v.type === 'checkbox') {
-                    value = v.checked;
-                } else {
-                    value = v.value;
-                }
-
-                if(v.name === "flowStyle"){
-                    param.flowStyle[v.id] =  value;
-                }else{
-                    param[v.name] = value;
-                }
+                if (__selectedObject === pipe) closePropPanel();
+                else if (__selectedObject && !__selectedObject._disposed) openPropPanel(__selectedObject);
             });
+        }
 
-            PARAM = param;
-            PARAM.app = app
-            targetGeom = undefined;
+        function loadPcbSample() {
+            if (targetGeom || getAdapters().length || getPipes().length) {
+                toast('현재 회로를 지운 뒤 샘플을 불러올 수 있습니다.');
+                return;
+            }
+            const source = createPad(pcbPoint(-108, 0), '전원 출력');
+            source.setProperties({'전압': 5, '저항': 1});
+            const junction = createPad(pcbPoint(-20, -15), '칩 분기 패드');
+            const upperLed = createPad(pcbPoint(112, 68), 'LED A 입력');
+            const lowerLed = createPad(pcbPoint(112, -68), 'LED B 입력');
+            litPadMaterials.set(upperLed, ledMaterials[0]);
+            litPadMaterials.set(lowerLed, ledMaterials[1]);
+
+            const routes = [
+                [source, [-90, 0], [-90, -15], junction],
+                [junction, [54, -15], [54, 68], upperLed],
+                [junction, [-20, -68], lowerLed],
+            ];
+            for (const route of routes) {
+                for (const waypoint of route) {
+                    if (Array.isArray(waypoint)) addPipePoint(pcbPoint(...waypoint), null);
+                    else addPipePoint(waypoint.getPosition(), waypoint);
+                }
+                if (!finishPipe(false)) {
+                    cancelDraft();
+                    setHoveredAdapter(null);
+                    vectorLayer.clear();
+                    return;
+                }
+            }
+            setHoveredAdapter(null);
+            setAnimStatus('샘플 준비');
+        }
+
+        function lightLed(adapter) {
+            const material = litPadMaterials.get(adapter);
+            if (!material) return;
+            material.color.set('#ff7961');
+            material.emissive.set('#ff3819');
+            material.emissiveIntensity = 1.35;
+        }
+
+        function readPipeOptions() {
+            const options = {flowType: $('#flow-type').val(), flowStyle: {}};
+            for (const input of pipeSettingsForm.querySelectorAll('input')) {
+                if (input.disabled) continue;
+                const value = input.type === 'checkbox' ? input.checked
+                    : input.type === 'number' ? input.valueAsNumber : input.value;
+                if (input.name === 'flowStyle') options.flowStyle[input.id] = value;
+                else options[input.name] = value;
+            }
+            return options;
+        }
+
+        function openPipeSettings(pipe = null) {
+            pipeSettingsTarget = pipe;
+            const param = pipe ? pipe.getParam() : PARAM;
+            const body = pipe ? {...param, color: param.style.color, opacity: param.style.opcity} : param;
+            const flowStyle = pipe ? {...param.flowStyle, ...pipeFlowStyles.get(pipe)} : param.flowStyle;
+            $('#flow-type').val(param.flowType);
+            for (const input of pipeSettingsForm.querySelectorAll('input')) {
+                const value = input.name === 'flowStyle' ? flowStyle[input.id] : body[input.name];
+                if (input.type === 'checkbox') input.checked = value;
+                else if (input.type === 'color' && typeof value !== 'string') input.value = `#${value.getHexString()}`;
+                else input.value = value;
+            }
+            updateFlowPipeUI(param.flowType);
+            $('#pipe-settings-title').text(pipe ? '전선 설정' : '새 전선 기본값');
+            $('#pipe-settings-name').text(pipe?.getName() ?? '');
+            $('#pipe-settings').prop('hidden', false);
+        }
+
+        function closePipeSettings() {
+            pipeSettingsTarget = null;
+            $('#pipe-settings').prop('hidden', true);
+        }
+
+        function applyPipeSettings(event) {
+            event.preventDefault();
+            const options = readPipeOptions();
+            const pipe = pipeSettingsTarget;
+            if (!pipe) {
+                PARAM = {...PARAM, ...options, flowStyle: {...PARAM.flowStyle, ...options.flowStyle}};
+                cancelDraft();
+                closePipeSettings();
+                toast('새 전선 기본값을 적용했습니다.');
+                return;
+            }
+            if (pipe !== __selectedObject || pipe._disposed || !pipe.userData.linkId) {
+                closePipeSettings();
+                return;
+            }
+
+            try {
+                const flowStyle = {...options.flowStyle, opacity: pipe.getParam().flowStyle.opacity > 0 ? options.flowStyle.opacity : 0};
+                pipe.setBaseColor(options.color, options.opacity);
+                const radiusChanged = pipe.getPipeRadius() !== options.piperadius;
+                if (radiusChanged) pipe.setParam({piperadius: options.piperadius});
+                pipe.setFlowOptions({flowType: options.flowType, flowSpeed: options.flowSpeed, flowStyle});
+                if (radiusChanged) calcPipeI(pipe);
+                pipeFlowStyles.set(pipe, {color: options.flowStyle.color, opacity: options.flowStyle.opacity});
+                renderPropTable(pipe);
+                app.setUpdateDate();
+                app.drawWork();
+                toast('선택한 전선의 설정을 적용했습니다.');
+            } catch (error) {
+                toast(error.message || String(error));
+            }
         }
 
         $('#flow-type').on('change', function () {
             updateFlowPipeUI(this.value);
         });
 
-        function updateFlowPipeUI(type){
-            const $root = $('.param[target="FlowPipe"]');
-            const visible = new Set(showMap[type] || ['type']);
-            $root.find('.form-group.row').each(function(){
-                const key = $(this).data('field');
-                $(this).toggle(key && visible.has(key));
-            });
+        function updateFlowPipeUI(type) {
+            const fields = showMap[type] ?? ['common'];
+            for (const row of pipeSettingsForm.querySelectorAll('[data-field]')) {
+                row.hidden = !fields.includes(row.dataset.field);
+                row.querySelector('input, select').disabled = row.hidden;
+            }
         }
 
         window.testChange = () => {
@@ -1184,144 +1330,256 @@
             }
         }
 
+        /**
+         * 흐름 선두가 각 어댑터에 도착하면 그곳에서 시작하는 전선을 재생합니다.
+         * 선택 없이 시작하면 선행 전선이 없는 연결부터 재생합니다.
+         * 합류는 첫 도착을 기준으로 전달하고, 순환에서도 각 연결은 한 번만 실행합니다.
+         * 모든 파이프의 flowEnd 이후 완료하며 정지 시 이벤트와 예약 작업을 함께 취소합니다.
+         *
+         * @param {import('@union3d/core/U3dNodeManager').U3dNodeManager} nodeManager 연결 조회 관리자
+         * @returns {object} 시작·일시정지·재개·정지 기능과 현재 상태를 제공하는 재생 제어기
+         */
         function createGraphPlayer(nodeManager) {
-            let state = 'stopped';    // 'running' | 'paused' | 'stopped'
-            async function playFromNode(startNode, {
-                maxDepth = Infinity,
-                maxSteps = 100000,
-            } = {}) {
-                if (!startNode) return;
+            let state = 'stopped';
+            let currentRun = null;
 
-                const depthMap = nodeManager.computeDepthFrom(startNode, { setOnNode: true });
+            function enqueueLink(run, edge) {
+                const pipe = edge?.userData?.object;
+                if (!edge || run.scheduled.has(edge.id) || !run.available.has(pipe)
+                    || pipe._disposed || pipe.userData.linkId !== edge.id) return;
+                run.scheduled.add(edge.id);
+                run.queue.push(edge);
+            }
 
-                // 1) depth별 노드 묶기
-                const nodesByDepth = new Map(); // depth -> [node]
-                for (const [nodeId, d] of depthMap) {
-                    if (!Number.isFinite(d) || d > maxDepth) continue;
-                    const n = nodeManager.getNode(nodeId);
-                    if (!n) continue;
-                    if (!nodesByDepth.has(d)) nodesByDepth.set(d, []);
-                    nodesByDepth.get(d).push(n);
+            function enqueueNode(run, node) {
+                if (!node) return;
+                for (const edge of nodeManager.getOutLinks(node)) enqueueLink(run, edge);
+            }
+
+            function enqueueNetworkStarts(run) {
+                const graph = new Map();
+                for (const pipe of run.available) {
+                    const edge = nodeManager.getLink(pipe.userData.linkId);
+                    if (!pipe._disposed && edge?.userData?.object === pipe) {
+                        graph.set(pipe, {edge, downstream: new Set()});
+                    }
                 }
-
-                // depth 오름차순
-                const depths = [...nodesByDepth.keys()].sort((a, b) => a - b);
-
-                let steps = 0;
-
-                // 2) 레벨 순차 실행
-                for (const d of depths) {
-                    if (steps++ > maxSteps) break;
-
-                    const levelNodes = nodesByDepth.get(d) ?? [];
-                    const levelEdges = [];
-
-                    for (const node of levelNodes) {
-                        const outEdges = nodeManager.getOutLinks(node);
-
-                        for (const edge of outEdges) {
-                            const toDepth = depthMap.get(edge.to);
-
-                            // "다음 레벨로 가는" 엣지만 실행 (d -> d+1)
-                            if (toDepth !== d + 1) continue;
-
-                            const pipe = edge.userData?.object;
-                            if (!pipe) continue;
-
-                            levelEdges.push({ edge, pipe });
+                for (const [pipe, entry] of graph) {
+                    for (const {adapter} of pipe.userData.waypoints.slice(1)) {
+                        const node = getNodeFromSelected(adapter);
+                        if (!node) continue;
+                        for (const edge of nodeManager.getOutLinks(node)) {
+                            const nextPipe = edge.userData?.object;
+                            if (graph.get(nextPipe)?.edge === edge) entry.downstream.add(nextPipe);
                         }
                     }
+                }
 
-                    if (levelEdges.length === 0) continue;
+                function visit(pipe, visited, onFinish) {
+                    visited.add(pipe);
+                    const stack = [{pipe, children: graph.get(pipe).downstream.values()}];
+                    while (stack.length) {
+                        const frame = stack.at(-1);
+                        const {value: child, done} = frame.children.next();
+                        if (done) {
+                            stack.pop();
+                            onFinish?.(frame.pipe);
+                        } else if (!visited.has(child)) {
+                            visited.add(child);
+                            stack.push({pipe: child, children: graph.get(child).downstream.values()});
+                        }
+                    }
+                }
 
-                    // 3) 레벨의 모든 파이프를 동시에 시작하고, 전부 끝날 때까지 대기
-                    const tasks = levelEdges.map(async ({ pipe }) => {
-                        pipe.flowStart();
-                        await waitFlowEnd(pipe);
-                    });
+                const finishOrder = [];
+                const visited = new Set();
+                for (const pipe of graph.keys()) {
+                    if (!visited.has(pipe)) visit(pipe, visited, completed => finishOrder.push(completed));
+                }
 
-                    await Promise.all(tasks);
+                // 탐색 종료의 역순에서는 선행 연결이 없는 그룹을 먼저 처리합니다.
+                // 이미 도달 가능한 전선은 어댑터 도착 이벤트가 시작하므로 여기서는 예약하지 않습니다.
+                const reachable = new Set();
+                for (const pipe of finishOrder.reverse()) {
+                    if (reachable.has(pipe)) continue;
+                    enqueueLink(run, graph.get(pipe).edge);
+                    visit(pipe, reachable);
                 }
             }
 
-            function waitFlowEnd(pipe) {
-                return new Promise((resolve) => {
-                    const handler = (e) => {
-                        if (pipe.off) pipe.off("flowHit", handler);
-                        resolve(e);
-                    };
-                    if (pipe.once) pipe.once("flowHit", handler);
-                    else pipe.on("flowHit", handler);
-                });
+            function fail(error) {
+                stop();
+                console.error('흐름 재생 실패', error);
+                setAnimStatus('재생 오류');
+                toast(error.message || '흐름을 재생하지 못했습니다.');
+            }
+
+            function startPipe(run, edge) {
+                const pipe = edge.userData.object;
+                const speed = Number(pipe.getParam().flowSpeed);
+                if (!Number.isFinite(speed) || speed <= 0 || !(pipe.getLength() > 0)) {
+                    throw new RangeError('파이프의 속도와 길이는 0보다 커야 합니다.');
+                }
+                const waypoints = pipe.userData.waypoints;
+                // 장력이 0인 예제에서는 경유점 간 누적 거리로 같은 순서의 도착점을 구할 수 있습니다.
+                const arrivals = waypoints.slice(1).filter(point => point.adapter);
+                const totalDistance = waypoints.at(-1).distance;
+                let nextArrival = 0;
+                const updateKey = `graph_${run.id}_${edge.id}_update`;
+                const endKey = `graph_${run.id}_${edge.id}_end`;
+                const disposeKey = `graph_${run.id}_${edge.id}_dispose`;
+                function cleanup() {
+                    pipe.off('flowUpdate', updateKey);
+                    pipe.off('flowEnd', endKey);
+                    pipe.off('dispose', disposeKey);
+                    run.active.delete(pipe);
+                }
+                function advance(progress) {
+                    const distance = progress * totalDistance;
+                    if (currentRun !== run || nextArrival >= arrivals.length || arrivals[nextArrival].distance > distance) return;
+                    try {
+                        while (nextArrival < arrivals.length && arrivals[nextArrival].distance <= distance) {
+                            const adapter = arrivals[nextArrival++].adapter;
+                            lightLed(adapter);
+                            enqueueNode(run, getNodeFromSelected(adapter));
+                        }
+                        drain(run);
+                    } catch (error) { fail(error); }
+                }
+                function onUpdate(event) {
+                    if (nextArrival >= arrivals.length) return;
+                    // flowUpdate.progress는 밴드 꼬리까지 포함하므로 선두 이동 거리로 도착을 계산합니다.
+                    advance(event.data.timeSec * pipe.getParam().flowSpeed / pipe.getLength());
+                }
+                function onEnd() {
+                    if (currentRun !== run) return;
+                    advance(1);
+                    if (currentRun !== run) return;
+                    cleanup();
+                    drain(run);
+                }
+                pipe.flowStop(true);
+                const savedStyle = pipeFlowStyles.get(pipe);
+                if (savedStyle) pipe.setFlowColor(savedStyle.color, savedStyle.opacity);
+                run.pipes.add(pipe);
+                run.active.set(pipe, cleanup);
+                // 재생 시작 전에 구독하여 시작 직후 발생하는 이벤트도 같은 실행에서 처리한다.
+                pipe.on('flowUpdate', onUpdate, updateKey);
+                pipe.on('flowEnd', onEnd, endKey);
+                pipe.on('dispose', () => {
+                    if (currentRun === run) stop();
+                }, disposeKey);
+                pipe.flowStart();
+            }
+
+            function drain(run) {
+                if (currentRun !== run || run.draining || state !== 'running') return;
+                run.draining = true;
+                try {
+                    while (currentRun === run && state === 'running' && run.queueIndex < run.queue.length) {
+                        startPipe(run, run.queue[run.queueIndex++]);
+                    }
+                } catch (error) { fail(error); }
+                finally { run.draining = false; }
+                if (currentRun === run && state === 'running' && run.active.size === 0
+                    && run.queueIndex === run.queue.length) {
+                    currentRun = null;
+                    state = 'completed';
+                    setAnimStatus(run.scheduled.size ? '재생 완료' : '연결된 파이프 없음');
+                }
+            }
+
+            function stop() {
+                const run = currentRun;
+                currentRun = null;
+                state = 'stopped';
+                if (run) {
+                    for (const cleanup of [...run.active.values()]) cleanup();
+                    for (const pipe of run.pipes) pipe.flowStop(true);
+                    run.queue.length = 0;
+                }
+                for (const pipe of getPipes()) {
+                    if (!pipe._disposed) pipe.setFlowOpacity(0);
+                }
+                for (const material of ledMaterials) {
+                    material.color.set('#77352c');
+                    material.emissive.set('#000000');
+                    material.emissiveIntensity = 0;
+                }
+                app.drawWork();
+                setAnimStatus('정지');
             }
 
             return {
-                start(node, opt) { return playFromNode(node, opt); },
-                pause(){
-                    for (const geom of vectorLayer.getGeometries()) {
-                        if(geom.isFlowPipe) geom.flowPause()
-                    }
-                    state = 'paused';
-                },
-                resume(){
-                    for (const geom of vectorLayer.getGeometries()) {
-                        if(geom.isFlowPipe) geom.flowResume()
-                    }
+                start(selected = null) {
+                    stop();
+                    const selectedPipe = selected?.isFlowPipe ? selected : null;
+                    const node = selectedPipe ? null : getNodeFromSelected(selected);
+                    const run = {
+                        id: crypto.randomUUID(), available: new Set(getPipes()),
+                        scheduled: new Set(), active: new Map(), pipes: new Set(),
+                        queue: [], queueIndex: 0, draining: false
+                    };
+                    currentRun = run;
                     state = 'running';
+                    setAnimStatus(selectedPipe ? '선택 전선부터 재생' : node ? '선택 패드부터 재생' : '전체 재생');
+                    if (selectedPipe) enqueueLink(run, nodeManager.getLink(selectedPipe.userData.linkId));
+                    else if (node) enqueueNode(run, node);
+                    else enqueueNetworkStarts(run);
+                    drain(run);
                 },
-                stop(){
-                    for (const geom of vectorLayer.getGeometries()) {
-                        if(geom.isFlowPipe) geom.flowStop();
-                    }
-                    state = 'stopped';
+                pause() {
+                    if (!currentRun || state !== 'running') return;
+                    state = 'paused';
+                    for (const pipe of currentRun.active.keys()) pipe.flowPause();
+                    setAnimStatus('일시정지');
                 },
+                resume() {
+                    if (!currentRun || state !== 'paused') return;
+                    state = 'running';
+                    for (const pipe of currentRun.active.keys()) pipe.flowResume();
+                    setAnimStatus('재생 중');
+                    drain(currentRun);
+                },
+                stop,
                 get state() { return state; }
             };
         }
 
-
         const animationPlayer = createGraphPlayer(nodeManager);
 
-        function setAnimStatus(text){
-            const el = document.getElementById('anim-status');
-            if (el) el.textContent = text;
+        function setAnimStatus(text) {
+            document.getElementById('anim-status').textContent = text;
         }
 
+        $('#load-pcb-sample').on('click', loadPcbSample);
+        loadPcbSample();
 
         $(document).on('click', '#anim-start', function () {
-            const node = getNodeFromSelected(__selectedObject)
-                || getNodeFromSelected(window.targetGeom);
-
-            if (!node) {
-                // fallback: 전부 동시에(기존 방식)
-                for (const geom of vectorLayer.getGeometries()) geom.flowStart?.();
-                setAnimStatus('전체 재생');
-                return;
-            }
-
-            animationPlayer.stop();
-            animationPlayer.start(node);
-            setAnimStatus('선택 재생');
+            cancelDraft();
+            animationPlayer.start(__selectedObject);
         });
+        $('#anim-pause').on('click', () => animationPlayer.pause());
+        $('#anim-resume').on('click', () => animationPlayer.resume());
+        $('#anim-stop').on('click', () => animationPlayer.stop());
 
-        $('#anim-pause').on('click', function ()  { animationPlayer.pause();  setAnimStatus('일시정지'); });
-        $('#anim-resume').on('click', function () { animationPlayer.resume(); setAnimStatus('재생 중'); });
-        $('#anim-stop').on('click', function ()   { animationPlayer.stop();   setAnimStatus('정지'); });
-
-
-        $(document).on('click', '#prop-tbody .prop-btn', function () {
-            const name = $(this).data('geom');
-            const geom = vectorLayer.getGeometryByName(name);
+        $('#prop-panel').on('click', '.prop-btn, .io-chip', function () {
+            const uuid = $(this).attr('data-uuid');
+            const geom = [...vectorLayer.getGeometries()].find(item => item.uuid === uuid);
             if (!geom) return;
 
             window.select.clearSelect();
             window.select.addSelected(geom);
+            openPropPanel(geom, true);
         });
 
-        let __selectedObject = null;
-
-        function openPropPanel(obj){
+        function openPropPanel(obj, openSettings = false) {
+            if (!obj || obj._disposed) {
+                closePropPanel();
+                return;
+            }
             __selectedObject = obj;
+            $('#delete-selected').prop('disabled', false);
 
             $('#prop-panel').removeClass('is-hidden');
 
@@ -1331,87 +1589,46 @@
 
             renderPropTable(obj);
             renderNodeIO(obj);
+            const isPipe = obj.isFlowPipe && Boolean(obj.userData.linkId);
+            $('#edit-selected-pipe').prop('hidden', !isPipe);
+            if (openSettings) {
+                if (isPipe) openPipeSettings(obj);
+                else closePipeSettings();
+            }
         }
-
-        $("#io-in").on("click", ".io-chip", function () {
-            const id = $(this).text().trim();
-            const geom = vectorLayer.getGeometryByName(id);
-            window.select.clearSelect()
-            window.select.addSelected(geom);
-        });
-
-        $("#io-out").on("click", ".io-chip", function () {
-            const id = $(this).text().trim();
-            const geom = vectorLayer.getGeometryByName(id);
-            window.select.clearSelect()
-            window.select.addSelected(geom);
-        });
 
         function closePropPanel(){
             __selectedObject = null;
+            closePipeSettings();
+            $('#delete-selected').prop('disabled', true);
             $('#prop-panel').addClass('is-hidden');
             $('#prop-tbody').empty();
+            $('#io-in, #io-out').empty();
         }
 
-        function renderPropTable(obj){
-            const $tb = $('#prop-tbody');
-            $tb.empty();
+        function geometryButton(geom, label, className = 'prop-btn') {
+            return $('<button>', {
+                type: 'button', class: className, 'data-uuid': geom.uuid, text: label
+            });
+        }
 
+        function renderPropTable(obj) {
+            const $table = $('#prop-tbody').empty();
             const props = extractProperties(obj);
-            const keys = Object.keys(props);
-
-            if (keys.length === 0){
-                $tb.append(`<tr><td class="prop-empty" colspan="2">표시할 속성이 없습니다.</td></tr>`);
-                return;
-            }
-
-            for (const k of keys){
-                const v = props[k];
-
-                // ✅ 클릭 가능한 케이스만 버튼화
-                if (k === 'startAdapter' || k === 'endAdapter') {
-                    const id = String(v ?? '').trim();
-                    $tb.append(`
-        <tr>
-          <td class="k">${escapeHtml(k)}</td>
-          <td class="v">
-            <button type="button" class="prop-btn" data-geom="${escapeHtml(id)}">
-              <span class="tag">GO</span>
-              <span>${escapeHtml(id)}</span>
-            </button>
-          </td>
-        </tr>
-      `);
-                    continue;
-                }
-
-                if (k === 'adapterPath' && Array.isArray(v)) {
-                    const chips = v.map(id => `
-        <button type="button" class="prop-btn" data-geom="${escapeHtml(id)}">
-          <span class="tag">PATH</span>
-          <span>${escapeHtml(id)}</span>
-        </button>
-      `).join(' ');
-                    $tb.append(`
-        <tr>
-          <td class="k">${escapeHtml(k)}</td>
-          <td class="v" style="display:flex; flex-wrap:wrap; gap:6px;">${chips}</td>
-        </tr>
-      `);
-                    continue;
-                }
-
-                // 기본 렌더
-                $tb.append(`
-      <tr>
-        <td class="k">${escapeHtml(k)}</td>
-        <td class="v">${escapeHtml(formatValue(v))}</td>
-      </tr>
-    `);
+            for (const [key, value] of Object.entries(props)) {
+                const $row = $('<tr>').append($('<td>', {class: 'k', text: key}));
+                const $value = $('<td>', {class: 'v'});
+                if ((key === 'startAdapter' || key === 'endAdapter') && obj.userData?.[key]) {
+                    const adapter = obj.userData[key];
+                    $value.append(geometryButton(adapter, getAdapterId(adapter)));
+                } else if (key === 'adapterPath' && Array.isArray(obj.userData?.adapterPath)) {
+                    for (const adapter of obj.userData.adapterPath) {
+                        $value.append(geometryButton(adapter, getAdapterId(adapter)));
+                    }
+                } else $value.text(formatValue(value));
+                $table.append($row.append($value));
             }
         }
-
-
         /** 객체에서 속성정보를 최대한 뽑아내기 */
         function extractProperties(obj){
             const out = {};
@@ -1439,7 +1656,9 @@
             }
 
             if (obj.userData && typeof obj.userData === 'object'){
-                if (Array.isArray(obj.userData.adapterPath)) {
+                if (obj.userData.node) out['nodeId'] = obj.userData.node.id;
+                if (obj.userData.linkId) out['linkId'] = obj.userData.linkId;
+                if (Array.isArray(obj.userData.adapterPath) && obj.userData.adapterPath.length) {
                     out['adapterPath'] = obj.userData.adapterPath.map(getAdapterId).filter(Boolean);
                 }
 
@@ -1467,67 +1686,49 @@
             try { return JSON.stringify(v); } catch { return String(v); }
         }
 
-        function escapeHtml(str){
-            return String(str)
-                .replaceAll('&','&amp;')
-                .replaceAll('<','&lt;')
-                .replaceAll('>','&gt;')
-                .replaceAll('"','&quot;')
-                .replaceAll("'","&#039;");
-        }
+        function renderNodeIO(selectedObj) {
+            const $input = $('#io-in').empty();
+            const $output = $('#io-out').empty();
+            if (selectedObj.isFlowPipe) {
+                $('.io-wrap').css('display', 'flex');
+                const {startAdapter, endAdapter} = selectedObj.userData;
+                if (startAdapter) $input.append(geometryButton(startAdapter, `시작: ${getAdapterId(startAdapter)}`, 'io-chip'));
+                else $input.append($('<div>', {class: 'io-empty', text: '기판에서 시작'}));
+                if (endAdapter) $output.append(geometryButton(endAdapter, `도착: ${getAdapterId(endAdapter)}`, 'io-chip'));
+                else $output.append($('<div>', {class: 'io-empty', text: '기판에서 종료'}));
+                return;
+            }
 
-        function renderNodeIO(selectedObj){
             const node = getNodeFromSelected(selectedObj);
-
-            // 초기화
-            $('#io-in').empty();
-            $('#io-out').empty();
-
-            if (!node){
-                $('.io-wrap').css('display', 'none');
-                return
-            }
-            $('.io-wrap').css('display', 'flex');
-
-            const inputs  = [...(node.inputs  ?? [])];
-            const outs = [...(node.outputs ?? [])];
-
-            if (inputs.length === 0) $('#io-in').append(`<div class="io-empty">없음</div>`);
-            else {
-                for (let input of inputs) {
-                    const edges = nodeManager.getLinks();
-                    let key = input.id
-                    for(let edge of edges) {
-                        if(input.id === edge.id){
-                            const obj = edge.userData?.object;
-                            key = obj.name ?? input.id;
-                        }
-                    }    $('#io-in').append(`<span class="io-chip">${escapeHtml(key)}</span>`)
+            $('.io-wrap').css('display', node ? 'flex' : 'none');
+            if (!node) return;
+            const incoming = new Set(nodeManager.getInputLinks(node));
+            for (const pipe of getPipes()) {
+                if (pipe.userData.waypoints.slice(1).some(point => point.adapter === selectedObj)) {
+                    const link = nodeManager.getLink(pipe.userData.linkId);
+                    if (link) incoming.add(link);
                 }
             }
+            renderLinks($input, incoming, true);
+            renderLinks($output, nodeManager.getOutLinks(node), false);
+        }
 
-            if (outs.length === 0) $('#io-out').append(`<div class="io-empty">없음</div>`);
-            else {
-                for (let out of outs) {
-                    const edges = nodeManager.getLinks();
-                    let key = out.id
-                    for(let edge of edges) {
-                        if( out.id === edge.id){
-                            const obj = edge.userData?.object;
-                            key = obj.name ?? out.id;
-                        }
-                    }   $('#io-out').append(`<span class="io-chip">${escapeHtml(key)}</span>`)
-                }
+        function renderLinks($list, links, incoming) {
+            for (const link of links) {
+                const pipe = link.userData?.object;
+                if (!pipe || pipe._disposed) continue;
+                const other = nodeManager.getNode(incoming ? link.from : link.to)?.anchor;
+                const label = other?.isAdapter ? `${pipe.name} ${incoming ? '←' : '→'} ${other.name}` : pipe.name;
+                $list.append(geometryButton(pipe, label, 'io-chip'));
             }
+            if (!$list.children().length) $list.append($('<div>', {class: 'io-empty', text: '없음'}));
         }
 
-        function getNodeFromSelected(obj){
-            if (!obj) return undefined;
-            if (obj.userData?.node) return obj.userData.node;
-            if (obj.inputs && obj.outputs) return obj;
-            return undefined;
+        function getNodeFromSelected(obj) {
+            if (!obj || obj._disposed) return null;
+            const node = obj.userData?.node;
+            return node && nodeManager.getNode(node.id) === node ? node : null;
         }
-
         $(document).on('click', '#prop-close', closePropPanel);
 
 

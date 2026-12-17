@@ -50,6 +50,7 @@ const _WAIT_COUNT = 3;
 export const U3dLayerEMD = {
     CREATE: 'layer-create',
     LOADED: 'layer-loaded',
+    LOAD_ERROR: 'layer-load-error',
     /*
     주로 레이어의 update 구문에 dispatch 시킨다
     U3dLayer에서 dispatch 할수도 있겠으나, 쓸데없는 콜만 많아질까봐
@@ -1577,7 +1578,7 @@ class U3dLayer extends U3dObject {
     /**
      * 타일 결과물(메시)이 모이는 레이어의 그룹 객체를 반환합니다. <br>
      * `UGroup`은 three.js `Group`을 확장한 컨테이너로 레이어 Scene 안에 있으며, 캐시된 타일 메시가 여기에 추가·제거됩니다.
-     * `show(false)`나 `refresh()`가 호출되면 비워지므로 자식 목록을 오래 보관하지 않아야 합니다.
+     * 기본 구현의 `show(false)`나 `refresh()`에서 비워지므로 자식 목록을 오래 보관하지 않아야 합니다. 일반 모델은 숨길 때 원본 그룹을 보존합니다.
      *
      * @returns {import('@UGroup').UGroup} 타일 메시 컨테이너(레이어 내부 객체)
      */
@@ -1857,9 +1858,21 @@ class U3dLayer extends U3dObject {
     render(drawArg) {}
 
     /**
-     * 레이어의 가시화(show/hide) 여부를 설정합니다. <br>
-     * 상태가 바뀔 때만 동작하며 `SHOW`/`HIDE` 이벤트를 dispatch합니다. 숨길 때는 타일 그룹을 비우고 타일 상태를 초기화하며
-     * 진행 중인 타일 작업을 모두 취소합니다. 보이게 하면 다음 `LOADED` 이벤트까지 초기 로딩 상태로 표시됩니다.
+     * 숨길 때 타일 표시 그룹의 자식 연결을 비웁니다.
+     * 원본 모델을 보관하는 하위 레이어는 이 동작을 재정의합니다.
+     *
+     * @protected
+     */
+    _clearGroupOnHide() {
+        this._group.clear();
+    }
+
+    /**
+     * 레이어를 표시하거나 숨깁니다. 표시 상태가 바뀔 때만 `SHOW` 또는 `HIDE` 이벤트가 발생합니다.<br>
+     * 첫 화면을 그리기 전에도 레이어를 숨길 수 있습니다. 숨길 때는 후처리 설정과 관계없이
+     * 이 레이어의 그룹에 등록된 객체의 선택 윤곽선만 해제합니다.<br>
+     * 이어서 레이어 종류에 맞게 그룹을 정리하고 타일 상태를 초기화한 뒤 진행 중인 타일 작업을 취소합니다.<br>
+     * 표시하면 다음 `LOADED` 이벤트까지 초기 로딩 상태가 유지됩니다.
      *
      * @param {boolean} show true면 표시하고 false면 숨깁니다
      * @param {boolean} [refresh=true] true면 앱에 즉시 다시 그리기(`forceUpdate`)를 요청합니다
@@ -1875,18 +1888,20 @@ class U3dLayer extends U3dObject {
         self.setInitLoading(true);
 
         if (self._visible === false) {
-            if (self._group && self._group instanceof UGroup) {
-                const app = /** @type {{isPostProcess: () => boolean, getRenderer: () => {getPass: (pass: unknown) => {instance: {selectedObjects: Array<import('three').Object3D>}}}}} */ (/** @type {unknown} */ (self._app));
-                if (app.isPostProcess()) {
-                    const outlinePass = app.getRenderer().getPass(UDEF.POSTPASS.OUTLINE);
-                    const selected = outlinePass.instance.selectedObjects;
-                    self._group.traverse(/** @param {import('three').Object3D} child */ child => {
-                        if (selected.indexOf(child) > -1) {
-                            selected.splice(selected.indexOf(child), 1);
-                        }
+            if (self._group instanceof UGroup) {
+                // 첫 렌더링 전에는 윤곽선 패스가 없고, 이후에는 후처리를 꺼도 패스에 선택이 남을 수 있다.
+                // 현재 렌더러의 등록 상태를 확인하고, 선택 목록이 없으면 아래 그룹·타일 정리는 그대로 진행한다.
+                /** @type {import('@UOutlinePass').UOutlinePass | undefined} */
+                const outlinePass = self._app?.getRenderer()?.getPass(UDEF.POSTPASS.OUTLINE)?.instance;
+                const selected = outlinePass?.getSelectedObjects?.();
+                if (outlinePass && Array.isArray(selected) && selected.length > 0) {
+                    // 그룹을 비우기 전에 소속 객체만 해제한다. 간략 윤곽선 이력 정리와 마지막 선택 해제 시
+                    // 패스 비활성화는 removeSelectedObject가 담당하므로 공유 배열을 직접 수정하지 않는다.
+                    self._group.traverse(child => {
+                        if (selected.includes(child)) outlinePass.removeSelectedObject(child);
                     });
                 }
-                self._group.clear();
+                self._clearGroupOnHide();
             }
 
             self.resetStateTileAll();

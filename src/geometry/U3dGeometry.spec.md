@@ -6,8 +6,6 @@
 
 도형의 좌표·레이어 참조·스타일·속성과 렌더 직전 깊이 및 색상 보정을 제공하는 기반 클래스다. 점·선·면 도형의 공통 동작이며 실제 Three.js 객체는 하위 클래스의 상속·mixin에서 제공한다. U3dVectorLayer는 change 이벤트로 위경도 좌표를 월드 좌표로 변환한다.
 
-외곽선 색상·두께·투명도는 이 도형이 보관하고 생성·교체·등록·해제와 AO·깊이 재질 연결은 소유한 U3dOutline에 위임한다. 코너 반경 비율은 U3dOutline의 공유 uniform을 도형 API로 조회·갱신한다. 기존 protected 생성 전략과 공개 getOutlineObject·isOutline 계약을 유지한다.
-
 도형당 외곽선 렌더 객체는 최대 하나이며 _outline으로 보관한다. 외곽선 색상·불투명도·재질 보정은 이 단일 객체에 적용하고 별도 등록 집합을 순회하지 않는다.
 
 깊이·밝기·대비 보정은 U3dOutline이 제공한 실제 색상 재질에 갱신한다. AO 법선·보조 깊이·선택 마스크의 임시 재질에 동일한 보정 셰이더를 중복 주입하지 않는다.
@@ -81,6 +79,11 @@ U3dGeometry extends UEventDispatcher 클래스 정의
 
     #brightness: number = 1
     #contrast: number = 1
+    #outlineTension: number = 1
+        모서리 튜브의 코너 둥글기다. 0은 각진 연결, 1은 기존 둥근 연결이며 기본값은 1이다.
+    _outlineController: U3dOutline = new U3dOutline(this)
+        각 도형이 직접 갱신·등록·해제를 요청하는 엔진 내부 컨트롤러다. 실제 외곽선 렌더 객체는 _outline에 보관하며 생성 연산은 공통 생성 함수가 담당한다.
+        의존: U3dOutline — 도형별 외곽선 컨트롤러 생성; 생성자: {new U3dOutline()}
     #colorAdjustmentObjects: WeakSet<Object3D>
     static EVENT: U3dGeometryEMI
     name: string
@@ -122,7 +125,7 @@ U3dGeometry extends UEventDispatcher 클래스 정의
             depthOffset은 숫자 변환 후 유한하면 0 이상으로 제한하고 아니면 undefined로 둔다.
             동적 보정 함수는 함수일 때만 저장한다.
             vertices·coordinates·properties는 복사 없이 보관하고 _needTransform=true, 라벨 기본 true, 외곽선 기본 검정으로 둔다. lineWidth 생략 시 1을 사용하며 기본 단위는 pixel이다.
-            outlineTension은 기본값 1을 검증한 뒤 소유 U3dOutline에 저장한다.
+            outlineTension은 기본값 1을 검증한 뒤 #outlineTension에 저장한다.
             외곽선 색을 검증하고 isInit이면 init을 호출한다.
             _beforeRenderCallbacks에 깊이 보정 콜백을 등록하며 렌더러의 앱과 카메라를 전달한다.
 
@@ -198,7 +201,7 @@ U3dGeometry extends UEventDispatcher 클래스 정의
 
     setGeometry(geometry: BufferGeometry) -> void
         동작:
-            기존 본체 자원을 해제하지 않고 geometry를 교체하고 갱신 표식을 켠다. 소유한 U3dOutline._refresh로 현재 생성 전략의 외곽선을 갱신한다. 표시가 꺼져 있으면 다음 표시에서 새 형상을 사용하며 빈 형상이면 외곽선을 제거한다.
+            기존 본체 자원을 해제하지 않고 geometry를 교체하고 갱신 표식을 켠다. 소유한 U3dOutline._refresh가 현재 형상으로 도형의 _createOutline 훅을 호출하여 외곽선을 갱신한다. 표시가 꺼져 있으면 다음 표시에서 새 형상을 사용하며 빈 형상이면 외곽선을 제거한다.
 
     getPositions() -> Array<GeoPositionVector3>
         동작:
@@ -224,6 +227,10 @@ U3dGeometry extends UEventDispatcher 클래스 정의
             현재 형상의 생성 매개변수·경계와 외곽선 로컬 위치·배율을 함께 갱신한다. 외곽선 두께는 기존 단위별 렌더 경로에서 계산한다. 형상이 없거나 배율이 유효하지 않으면 false를 반환하여 호출부가 형상을 생성한다.
             파이프는 연결 관계가 같은 좌표 변경에서 본체 정점 버퍼와 외곽선 좌표 텍스처를 갱신한다. 반지름·분할 수·닫힘·장력 등의 명시적 형상 옵션 변경은 기존 재생성 경로를 사용한다.
 
+    _createOutline(geometry: BufferGeometry, material: Material | undefined, targetMesh: UGeometryOutlineTarget) -> Mesh | undefined
+        역할: 전용 생성 훅이 없는 도형의 기본 외곽선 생성 계약이다.
+        인터페이스: geometry·material은 실제 렌더 본체의 현재 형상·첫 재질이며 targetMesh는 그 본체다.
+        의존: U3dOutline(INTERNAL) — 기본 외곽선 선택·형상·재질 생성; 함수: {createDefaultOutline()}
     setLineColor(lineColor: ColorLike) -> void
         의존:
             checkGeometryColor — 생성·검증·자원과 상태 연결; 함수: {assertColor()}
@@ -233,7 +240,7 @@ U3dGeometry extends UEventDispatcher 클래스 정의
         동작:
             색상 검증 후 외곽선을 찾는다.
             외곽선 표시 여부와 무관하게 저장 색상을 바꾸며 THREE.Color 입력은 복사하여 보관한다. 생성 옵션의 lineColor도 같은 복사 계약을 따른다.
-            소유한 외곽선의 모든 재질에 color를 복사하고 needsUpdate를 켠다. 원기둥의 원둘레·옆면은 같은 U3dLine 재질로 갱신하며 U3dLine의 저장 색상도 맞춘다. 등록된 외곽선이 없으면 기존 단일 외곽선 조회를 사용한다.
+            현재 단일 외곽선의 색상 재질에 color를 복사하고 needsUpdate를 켠다. Line 객체의 저장 색상과 따로 동기화하지 않는다. 외곽선이 꺼졌으면 저장 색상만 유지한다.
 
     getLineColor() -> ColorLike
         동작:
@@ -245,18 +252,13 @@ U3dGeometry extends UEventDispatcher 클래스 정의
         동작: 모든 하위 도형이 함께 사용하는 outline 상태를 반환한다. 기본값은 하위 도형의 기존 기본값을 유지한다.
     getOutlineObject() -> (Mesh & {isOutline: true}) | undefined
         동작: 도형이 해제되었으면 undefined를 반환하고, 아니면 현재 생성된 _outline 객체를 반환한다. 외곽선이 없으면 undefined이다. 반환은 복사본이 아니며, 크기·좌표 변경이나 표시 전환으로 재생성되면 다시 조회해야 한다. 표시 여부를 반환하는 getOutline()과 구분한다.
-    _disposeCommonOutline() -> void
-        동작: 공통 경로가 생성한 _outline 참조를 비우고 자식에서 제거한다. U3dLine이면 dispose()에 위임하여 형상·색상 재질·좌표 출력 재질을 함께 해제하고, 일반 메시이면 소유 형상과 재질을 직접 해제한다. 사용자가 추가한 다른 자식은 보존한다.
-    _createSilhouetteOutline(geometry: BufferGeometry, depthTest: boolean = true) -> Mesh
-        동작: 기본 구현은 복제 곡면의 앞면을 반 두께만 확장하고 같은 양만큼 축소한 실루엣 마스크를 제외하여 경계 중심의 테두리를 그린다. 본체 정점은 변경하지 않고 mask source의 별도 변환 행렬에 축소 비율과 중심 이동을 적용한다. U3dPipe와 U3dFlowPipe는 각 원형 단면의 원근·직교 시선에 대한 두 접점과 열린 끝 둘레를 고정된 연결 관계의 U3dLine으로 그린다. 시점별 삼각형 모서리 선택을 하지 않으며 접점은 카메라·객체 변환에 따라 연속적으로 이동한다. 각 접점을 공유 정점의 원형 표면 띠로 연결해 개별 선분의 둥근 끝마개와 코너 돌출을 없앤다. 화면 한 픽셀 폭만큼 래스터 범위를 넓히고 실제 선의 폭에 대한 커버리지로 AA를 적용하며, 색상·좌표 출력은 같은 접점·연결 관계·깊이 검사를 사용한다. 좌표 텍스처와 형상·재질은 카메라 이동과 스타일 변경 중 재사용하고 외곽선 해제 시 함께 정리한다.
     _getOutlineRenderWidth() -> number
+        역할: 공통 외곽선 생성 함수가 상속 관계와 무관하게 호출하는 엔진 내부 두께 조회다.
         동작: meter이면 위도 보정한 _getOutlineWorldWidth()를, pixel이면 입력한 lineWidth를 반환한다. 본체 반지름이나 객체 배율을 선 두께에 더하지 않는다.
     setOutlineType(type: 'meter' | 'pixel') -> void
         동작: meter 또는 pixel만 허용하고 기본값은 pixel이다. 기존 lineWidth 숫자를 보존하며 다음 렌더부터 단위를 전환한다. 잘못된 값은 TypeError로 거부하며 setParam도 다른 속성 적용 전에 검사한다.
     getOutlineType() -> 'meter' | 'pixel'
         동작: 현재 외곽선 두께 단위를 반환한다. getParam은 outlineType을 저장하고 생성 옵션과 setParam으로 복원한다.
-    _bindOutlinePixelWidth(outline: Mesh, widthRatio: number = 1) -> void
-        동작: 메시 외곽선의 색상·좌표 출력 재질에 픽셀 두께 uniform을 연결한다. pixel 모드는 렌더 뷰포트와 DPR, 정점의 카메라 깊이 및 투영 행렬로 화면 CSS 픽셀을 환산하며 meter 모드는 기존 월드 두께를 유지한다.
     setLineWidth(width: number) -> void
         동작: 0보다 큰 유한한 숫자를 검증·보관하고 다음 렌더에서 외곽선 두께에 반영한다. meter 단위는 미터이며 위도 보정을 적용하고 pixel 단위는 화면 CSS 픽셀이다. 경로 도형은 내부 좌표가 월드 좌표이므로 경로의 _googleScale을 적용한다.
     getLineWidth() -> number
@@ -269,9 +271,9 @@ U3dGeometry extends UEventDispatcher 클래스 정의
     getLineOpacity() -> number
         동작: 본체와 독립적인 외곽선 불투명도를 반환한다. 기본값은 1이다.
     setOutlineTension(tension: number) -> void
-        동작: 0~1의 유한한 숫자만 허용하며 숫자가 아니면 TypeError, 범위 밖이나 비유한 값이면 RangeError로 거부한다. U3dOutline._tension의 값을 갱신하고 needUpdates를 설정한다. 0은 각진 연결, 1은 기존 둥근 연결이며 중간 값은 반 두께에 대한 코너 반경 비율이다. 본체·선분·기존 외곽선 객체는 유지하며 곡면 실루엣의 곡률은 바꾸지 않는다.
+        동작: 0~1의 유한한 숫자만 허용하며 숫자가 아니면 TypeError, 범위 밖이나 비유한 값이면 RangeError로 거부한다. #outlineTension에 코너 둥글기를 저장하고 needUpdates를 설정한다. 직접 외곽선을 재생성하지 않으며 모서리 튜브 생성부가 다음 렌더에서 현재 값을 조회한다. 미터·픽셀에 동일하게 적용하고 직선 선폭·본체 형상·곡면 실루엣은 유지한다.
     getOutlineTension() -> number
-        동작: 소유 U3dOutline에 저장한 코너 반경 비율을 반환한다. 기본값은 1이며 생성 옵션·setParam·getParam으로 저장과 복원을 지원한다. 외곽선을 꺼도 값을 유지한다.
+        동작: #outlineTension에 저장한 코너 둥글기를 반환한다. 기본값은 1이며 생성 옵션·setParam·getParam으로 저장과 복원을 지원한다. 외곽선을 꺼도 값을 유지한다.
     _normalizeOutlineOptions(param: object) -> object
         동작: useline·useLine·edge는 outline으로, outlineColor·outlineWidth·outlineOpacity는 lineColor·lineWidth·lineOpacity로 변환하며 이전 이름마다 변경 안내 경고를 출력한다. 공식 값이 우선하며 입력 객체는 변경하지 않는다. 내부 검증·저장에는 공식 이름만 사용한다.
     예전 속성 호환
@@ -323,14 +325,6 @@ U3dGeometry extends UEventDispatcher 클래스 정의
             재질이 없으면 종료한다.
             배열 재질에는 모두 val을 반영하고 단일 재질에는 transparent가 false일 때만 val을 반영한다.
             needUpdates를 켜고 needsTransform=false인 change 이벤트를 보낸다. 좌표 변환 필요 표식은 바꾸지 않는다.
-
-    _bindOutlineRenderOrder(outline: Object3D, offset: number = 0, owner: UGeometryOutlineTarget = this) -> void
-        동작:
-            자동 생성한 외곽선에 isOutline=true와 기존 내부 userData._u3dGeometryOutline=true를 함께 기록한다. 선택 하이라이트와 부모 투명도 갱신에서는 기존 내부 표식으로 이 객체를 제외한다.
-            모서리·원둘레·파이프 선은 실제 경계 중심에 전체 월드 폭을 그려 양쪽 표시를 허용하며 본체 보호 마스크를 생성하지 않는다. 파이프의 시점별 경계 선택과 깊이 처리는 색상·좌표 출력 재질에 동일하게 적용한다. 원기둥은 위·아래 테두리와 두 개의 연속적인 옆면 접선을 같은 U3dLine으로 그린다. 단면 중심·반지름·축과 역변환한 원근/직교 시선으로 원기둥·원뿔대의 접선 위치를 계산하며, 분할 모서리 교체 없이 카메라·객체 이동을 반영한다. 형상에 직접 적용한 회전·이동과 부분 원호도 같은 단면 기준으로 처리하며 색상·좌표 패스에서 같은 접선을 사용한다.
-            외곽선 renderOrder를 부모의 현재 renderOrder+offset을 반환하는 접근자로 연결한다.
-            부모 값을 직접 바꾸면 렌더 목록 수집 시점부터 반영된다. 외곽선에 직접 대입하면 부모 기준 offset을 변경한다.
-            도형이 생성한 외곽선에만 적용하며 사용자가 추가한 다른 자식의 렌더 순서는 변경하지 않는다.
 
     setOpacity(opacity: number) -> void
         동작:
@@ -569,7 +563,7 @@ U3dGeometry extends UEventDispatcher 클래스 정의
             param.contrast가 정의되어 있으면 대비를 적용한다.
             param.shadow가 정의되어 있으면 그림자를 적용한다.
             param.lineColor가 정의되어 있으면 외곽선을 적용한다.
-            lineWidth·lineOpacity·outlineTension은 기존 외곽선에 반영한다. outlineTension은 다른 스타일을 적용하기 전에 검증한다. outline의 지원 여부를 적용한 상태가 실제로 바뀌면 U3dOutline._refresh로 저장한 도형별 생성 전략을 실행하여 외곽선을 생성·해제한다. 같은 상태를 다시 지정하면 기존 객체를 유지한다.
+            lineWidth·lineOpacity·outlineTension은 기존 외곽선에 반영한다. outlineTension은 다른 스타일을 적용하기 전에 검증한다. outline의 지원 여부를 적용한 상태가 실제로 바뀌면 U3dOutline._refresh가 도형의 _createOutline 훅으로 외곽선을 생성하거나 기존 외곽선을 해제한다. 같은 상태를 다시 지정하면 기존 객체를 유지한다.
             param.wireframe이 정의되어 있으면 와이어프레임을 적용한다.
             param.depthOffset이 null이거나 정의되어 있으면 고정 깊이를 적용한다.
             param.dynamicDepthOffset이 정의되어 있으면 동적 모드를 적용한다.
@@ -665,7 +659,7 @@ validateGeometryStyleParam(param: U3dGeometryStyleParam) -> void
     동작:
         param.color가 정의되어 있으면 색상을 검증한다.
         param.lineColor가 정의되어 있으면 외곽선 색상을 검증한다.
-        param.outlineTension이 정의되어 있으면 적용 전에 반경 비율을 검증한다.
+        param.outlineTension이 정의되어 있으면 적용 전에 코너 둥글기를 검증한다.
         opacity는 0~1, brightness·contrast·depthOffset은 0 이상, heightOffset은 유한 숫자로 검증한다.
         shadow·wireframe·dynamicDepthOffset은 boolean으로 검증한다.
         position·rotation·scale은 유한한 xyz 객체로 검증한다.

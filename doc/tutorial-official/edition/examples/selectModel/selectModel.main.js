@@ -318,7 +318,7 @@ function createWfsLayer(app, name) {
     const layer = new GeOnDT.model.U3dModelWFSLayer({
         name,
         layername: 'z_kais_tl_spbd_buld_202007',
-        baseurl: 'https://3d.geon.kr/geoserver/digitaltwin/ows',
+        baseurl: '/geoserver/digitaltwin/ows',
         fieldfloor: 'gro_flo_co',
         fieldheightfloor: '',
         floorheight: 3,
@@ -328,7 +328,7 @@ function createWfsLayer(app, name) {
         drawline: false,
         opacity: 1,
         textureurl: './image/buld/buld_texture_1.jpg',
-        useproxy: window.location.hostname !== 'localhost'
+        useproxy: false
     });
     app.addLayer(layer);
 }
@@ -349,7 +349,8 @@ async function createU3fLayers(app, name) {
     const groupLayer = app.createGroupLayer({maxlevel: 19, minlevel: 17, name});
     const activeInfos = infos.filter(info => info.state === 'ACTIVE');
     const results = await Promise.allSettled(activeInfos.map(async info => {
-        const layer = app.create3DFModelLayer({
+        const {resolveDataProxyOptions} = globalThis.GeOnDT_Proxy;
+        const layer = app.create3DFModelLayer(resolveDataProxyOptions({
             name: info.name,
             basename: info.fileName || info.name,
             baseurl: info.baseUrl,
@@ -359,7 +360,7 @@ async function createU3fLayers(app, name) {
             compressmodel: true,
             isShareMaterial: false,
             makeU3FPackage: 1
-        });
+        }, window.location.origin));
         if (layer) {
             await layer.ready;
             groupLayer.addLayer(layer);

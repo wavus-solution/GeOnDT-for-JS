@@ -141,27 +141,32 @@ U3dHeatManager 클래스 정의
         의존:
             U3dComponentPosition — 논리 컴포넌트의 렌더 객체 조회; 함수: {getObject()}; 속성 읽기: {isComponent}
             THREE.Object3D — 렌더 객체 순회; 함수: {traverse()}
-            THREE.Material — 열원 전용 복제·컴파일 연결; 함수: {clone()}; 콜백: {onBeforeCompile(), onBeforeRender(), customProgramCacheKey()}; 속성 쓰기: {needsUpdate, userData}
-            console — 지원하지 않는 프래그먼트 셰이더 알림; 함수: {warn()}
+            THREE.Material — 열원 전용 복제와 컴파일·렌더 연결; 함수: {clone()}; 콜백: {onBeforeCompile(), onBeforeRender(), customProgramCacheKey()}; 속성 쓰기: {needsUpdate, userData}
+            THREE.Camera — 현재 렌더 뷰 행렬 제공; 속성 읽기: {matrixWorldInverse}
+            THREE.Matrix4 — 뷰 좌표에서 대상 로컬 좌표까지의 변환 합성; 함수: {copy(), invert(), premultiply()}
+            console — 지원하지 않는 재질의 셰이더 알림; 함수: {warn()}
         동작:
             target이 없으면 종료한다.
             target이 truthy이면 센서 갱신 결과 uniform 참조를 준비한다.
             target.isComponent가 truthy이면 getObject() 결과를 순회하고 아니면 target을 순회한다.
-            메시가 아니거나 material이 없거나 entry.originM에 이미 등록된 메시는 건너뛴다.
+            메시가 아니거나 material이 없거나 userData._u3dGeometryOutline 표식이 있으면 건너뛴다.
+            isLine·isLine2·isLineSegments2·isPoints 중 하나가 참이거나 entry.originM에 이미 등록된 메시는 건너뛴다.
             mesh._oriMaterial이 truthy이면 선택 강조가 복원할 재질을 원본으로 선택하고 아니면 mesh.material을 선택하여 originM에 저장한다.
             단일 재질은 1개 목록으로, 배열 재질은 각 슬롯으로 순회하며 일반 메시는 각 재질을 clone하고 인스턴스 메시는 기존 재질을 그대로 사용한다.
             일반 복제 재질의 userData는 얕은 복사로 교체하고 기존 컴파일·렌더 콜백과 프로그램 캐시 키를 유지한다. 원본 _oriMap이 truthy이면 같은 텍스처 복원 참조도 보존한다.
             기존 onBeforeCompile을 같은 this와 shader·renderer로 먼저 실행한 뒤 열원 패치를 실행하는 콜백을 만든다.
-            열원 패치는 sensor·온도·불투명도·대상 역행렬·스케일·팔레트 uniform 참조를 연결한다.
-            버텍스 셰이더에 vLocalPos가 이미 있으면 주입을 종료한다. modelPositionLow uniform이 있으면 USE_HEAT_MODEL_LOW define을 추가한다.
-            배칭·인스턴스·High/Low 좌표를 반영한 월드 위치를 대상 역행렬로 변환하여 vLocalPos를 생성한다.
+            프래그먼트에 opaque_fragment include가 없거나 버텍스에 common 또는 clipping_planes_vertex include가 없으면 경고하고 열원 uniform과 셰이더 소스를 변경하기 전에 종료한다. 버텍스에 project_vertex include와 mvPosition이 모두 없어도 같은 방식으로 종료한다.
+            열원 패치는 센서·온도·불투명도·뷰에서 대상 로컬로의 변환·대상 스케일·팔레트 uniform 참조를 연결한다.
+            버텍스 셰이더에 vLocalPos가 이미 있으면 주입을 종료한다. 그 밖에는 투영 단계가 계산한 뷰 좌표 mvPosition을 uHeatViewToTarget으로 변환하여 vLocalPos를 생성한다.
             프래그먼트에 varying과 센서·반경·팔레트 샘플링 함수를 없을 때 삽입한다.
-            opaque_fragment include가 없으면 경고하고 색상 합성을 건너뛴다. heat overlay begin 표식이 있으면 중복 합성을 건너뛴다.
+            heat overlay begin 표식이 있으면 중복 합성을 건너뛴다.
             최대 64개 센서에 대해 로컬 차이에 대상 스케일을 곱한 거리로 영향도를 계산한다. 내부 반경 이하는 1, 외부 반경 미만은 smoothstep 감쇠이며 1e-4 이하 영향은 제외한다.
             유효 온도는 최저 온도와 센서 온도의 영향도 보간값 중 최댓값을 사용하며 영향도를 합산한다.
             영향 합이 양수이면 온도 범위를 0~1로 정규화하고 지수 0.6, 채도 배율 1.5를 적용한 팔레트 RGB를 만든다.
-            영향 합을 0~1로 제한한 값에 uOpacity와 팔레트 알파를 곱해 outgoingLight와 혼합한다.
-            콜백에 원래 컴파일·캐시 키 참조를 저장하고 캐시 키에 |heat-overlay-v1을 추가한다.
+            영향 합을 0~1로 제한해 기본 혼합 비율 b를 구한다. 저온색의 대비를 높이기 위해 b × (1 - b) × (1 - t)를 더한다. t는 감마 보정한 정규화 온도이며 b가 0 또는 1이면 보정량은 0이다.
+            보정된 혼합 비율에 uOpacity와 팔레트 알파를 곱해 열원 색을 outgoingLight에 합성한다.
+            렌더 콜백은 기존 onBeforeRender를 같은 this와 인수로 실행한 뒤, 센서와 같은 좌표계의 대상 월드 역행렬에 현재 카메라의 역뷰 행렬을 오른쪽에서 곱해 uHeatViewToTarget을 갱신한다. 큰 월드 좌표를 GPU에서 더할 때 작은 범위의 정밀도를 잃지 않도록 행렬을 CPU에서 합성한다.
+            컴파일 콜백에 원래 컴파일·렌더 콜백과 캐시 키 참조를 저장하고 캐시 키에 |heat-overlay-v2를 추가한다.
             각 패치 재질의 갱신을 표시한다.
             일반 메시는 원본의 단일·배열 형태를 유지하여 패치 재질을 연결한다. mesh._oriMaterial이 truthy이면 그 복원 대상만 바꾸어 표시 중인 강조를 유지하고 아니면 mesh.material을 교체한다.
 
@@ -174,7 +179,7 @@ U3dHeatManager 클래스 정의
             U3dComponentPosition — 논리 대상의 월드 행렬; 함수: {getMatrixWorld()}; 속성 읽기: {isComponent}
             THREE.Object3D — 일반 대상의 최신 행렬; 함수: {updateMatrixWorld()}; 속성 읽기: {matrixWorld}
         동작:
-            uniforms가 없으면 센서 참조 null, 개수·너비 0, 온도 범위 0~100, opacity 1, 단위 역행렬·스케일과 공용 팔레트 참조를 생성하고 #targetUniforms에 보관한다. [확인 Q-003]
+            uniforms가 없으면 센서 참조 null, 개수·너비 0, 온도 범위 0~100, opacity 1, 대상 월드 역행렬과 뷰 변환용 단위 행렬, 단위 스케일과 공용 팔레트 참조를 생성하고 #targetUniforms에 보관한다. [확인 Q-003]
             heats 중 getAvailable()이 truthy인 열원만 선택한다.
             각 열원당 RGBA 텍셀 2개를 사용하며 최소 너비 1에서 필요한 너비를 2의 거듭제곱으로 올림한다.
             기존 버퍼 크기가 다르거나 텍스처·버퍼가 없으면 이전 텍스처를 해제하고 Float32 버퍼·텍스처를 생성하여 nearest·clamp 설정 후 uSensorTex에 연결한다.
@@ -188,7 +193,7 @@ U3dHeatManager 클래스 정의
 
     #restoreMaterials(target: Object3D, entry: HeatGroupEntry) -> void
         의존:
-            THREE.Material — 일반 복제 재질 해제·인스턴스 콜백 복원; 함수: {dispose()}; 콜백: {onBeforeCompile(), customProgramCacheKey()}; 속성 쓰기: {needsUpdate}
+            THREE.Material — 일반 복제 재질 해제·인스턴스 콜백 복원; 함수: {dispose()}; 콜백: {onBeforeCompile(), onBeforeRender(), customProgramCacheKey()}; 속성 쓰기: {needsUpdate}
             THREE.DataTexture — 대상 전용 텍스처 해제; 함수: {dispose()}
         동작:
             target·entry·originM 중 없는 값이 있으면 종료한다.
@@ -196,6 +201,7 @@ U3dHeatManager 클래스 정의
             현재 단일 재질은 1개 목록으로 바꾸며 배열은 그대로 사용하고 같은 재질 참조는 Set으로 중복을 제거한다.
             mesh.isInstancedMesh가 truthy이면:
                 mat.onBeforeCompile._originOBC가 undefined가 아니면 mat.onBeforeCompile을 저장 원본 콜백 또는 null로 복원한다.
+                컴파일 콜백에 저장한 원래 렌더 콜백이 있으면 mat.onBeforeRender를 복원한다.
                 저장 캐시 키가 truthy이면 customProgramCacheKey를 복원한다.
                 mat.needsUpdate를 true로 설정한다.
             일반 메시이면 각 mat이 truthy이고 저장 원본과 다르며 원본 배열에도 포함되지 않은 재질만 dispose한다.
@@ -227,7 +233,8 @@ HeatUniforms 부분 타입 명세
     이 명세에서 사용하는 필드:
         uSensorTex: {value: DataTexture | null}
         uSensorCount, uSensorTexSize, uTempMin, uTempMax, uOpacity: {value: number}
-        uTargetWorldInv: {value: Matrix4}
+        targetWorldInv: Matrix4
+        uHeatViewToTarget: {value: Matrix4}
         uTargetScale: {value: Vector3}
         uPaletteTex: {value: DataTexture}
 

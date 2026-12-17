@@ -1,6 +1,6 @@
 // 참조용 타입 선언입니다. 실행 시에는 dist/GeOnDT.modules.js에서 import하십시오.
 import * as three from "../../dist/types/three/build/three.module.js";
-import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, ShaderMaterial, Mesh, Quaternion, Frustum, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, Matrix4, EventDispatcher, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
+import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, Mesh, Quaternion, Frustum, EventDispatcher, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, ShaderMaterial, Matrix4, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
 import * as three_examples_jsm_lines_LineSegments2_js from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import { LineSegments2 } from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import GUI from "../../dist/types/three/examples/jsm/libs/lil-gui.module.min.js";
@@ -15,7 +15,10 @@ import type { UPlaneBufferGeometry } from "../geometry/UPlaneBufferGeometry.js";
 import type { UGeoRect } from "../math/UGeoRect.js";
 
 /**
- * ~extends U3dObject
+ * ~extends U3dObject <br>
+ *
+ * 지형 타일의 공간 경계·메시·작업·자식과 LOD 표시 전환을 관리합니다. <br>
+ * 레이어와 메시의 정리가 끝나면 등록된 공동 자원을 반환하며, 지형 순회와 고도 레이어가 이 수명을 사용합니다.
  *
  * @extends {U3dObject}
  */
@@ -64,6 +67,16 @@ declare class U3dQuadTile extends U3dObject {
      */
     _lodPresentPending: boolean;
     isU3dQuadTile: boolean;
+    /**
+     * 레이어·메시 정리가 끝난 뒤 한 번 실행할 자원 반환 콜백을 등록합니다.
+     *
+     * @param {() => void} callback 타일 종료 시 자원을 반환하는 함수입니다. 같은 함수는 한 번만 등록됩니다.
+     *
+     * @throws {Error} 이미 해제를 시작한 타일에 등록하면 발생합니다.
+     *
+     * @ignore
+     */
+    _addDisposeCallback(callback: () => void): void;
     _classtype: string;
     _scene: any;
     _quadset: any;
@@ -312,7 +325,7 @@ declare class U3dQuadTile extends U3dObject {
     /**
      * 타일과 하위 타일의 작업·자원을 한 번만 해제합니다.
      * 정리 단계가 실패해도 나머지 단계와 자식을 처리한 뒤 수집한 오류를 전달합니다.
-     * 자식 우선 해제 후 자신의 lease와 레이어 자원을 정리합니다.
+     * 자식 우선 해제 후 자신의 lease·레이어·메시를 정리하고 공동 자원의 종료 콜백을 실행합니다.
      *
      * @param {boolean | function(import('@U3dQuadTile').U3dQuadTile): void} [callback] 타일별 해제 완료 콜백
      * @throws {Error} 하나의 실패는 원래 오류를, 여러 실패는 errors 배열을 가진 오류를 전달합니다.

@@ -21,6 +21,23 @@
             height: 270px;
         }
 
+        #sun-amount-timing {
+            position: absolute;
+            top: 12px;
+            right: 54px;
+            z-index: 10;
+            padding: 7px 10px;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            border-radius: 4px;
+            background: rgba(0, 0, 0, 0.72);
+            color: #fff;
+            font-size: 12px;
+            line-height: 1.5;
+            font-variant-numeric: tabular-nums;
+            white-space: pre-line;
+            pointer-events: none;
+        }
+
     </style>
 </head>
 <body>
@@ -51,6 +68,9 @@
 <div id="map-wrapper">
     <div>
         <div id="map"></div>
+        <output id="sun-amount-timing" aria-label="일조량 분석 소요 시간">일조량 분석 · 대기
+평균 — ms / 지점
+최근 — ms · 0 / 0 지점</output>
         <div id="div-left-menu">
             <div id="left-menu-list-panel">
                 <div class="form-group div-layer">
@@ -300,6 +320,7 @@
 
 
 
+<script src="../common/proxy-prefix.js"></script>
 <script src="../common/jquery/jquery-3.7.1.min.js"></script>
 <script src="../common/jquery/jquery-ui.min.js"></script>
 <script src="../common/bootstrap/bootstrap.min.js"></script>
@@ -309,7 +330,7 @@
 <script src="../common/prism/prism.js"></script>
 <script src="../common/dateformat.js"></script>
 <script src="../common/license.js"></script>
-<script id="GeOnDT" src="../dist/GeOnDT.min.js"></script>
+<script id="GeOnDT" src="../../dist/GeOnDT.min.js"></script>
 <script src="js/layerInfo.js"></script>
 <script id="execute-event">
     let strings = document.location.href.split('/');
@@ -709,6 +730,37 @@
             $('#getfile').click();
         });
         let layerList = [];
+        const sunAnalysisPointSources = new WeakMap();
+
+        /**
+         * 분석점의 건물과 로컬 좌표를 보관합니다.
+         *
+         * @param {import('three').Mesh} mesh 분석 대상 건물
+         * @param {import('three').Vector3} point 면 콜백에서 계산한 분석점
+         */
+        function addSunAnalysisPoint(mesh, point) {
+            // 층·재질 콜백의 정점은 로컬 정점에 mesh.position을 더한 값입니다.
+            // 로컬 좌표를 보관하여 이후 지형 고도·이동·회전·스케일 변경을 반영합니다.
+            sunAnalysisPointSources.set(point, {
+                mesh,
+                localPoint: point.clone().sub(mesh.position)
+            });
+            points.push(point);
+        }
+
+        /**
+         * 현재 건물 변환을 반영한 분석점을 반환합니다.
+         *
+         * @param {import('three').Vector3} point 저장한 분석점
+         * @returns {import('three').Vector3} 분석에 사용할 월드 좌표
+         */
+        function getSunAnalysisPointWorld(point) {
+            const source = sunAnalysisPointSources.get(point);
+            if (!source) return point;
+
+            source.mesh.updateWorldMatrix(true, false, true);
+            return source.localPoint.clone().applyMatrix4(source.mesh.matrixWorld);
+        }
 
         function creatLayer(param) {
             if (param === undefined || param === null)
@@ -821,7 +873,7 @@
                         (vertices[0].y + vertices[1].y + vertices[2].y) / 3,  // y 좌표의 평균
                         (vertices[0].z + vertices[1].z + vertices[2].z) / 3   // z 좌표의 평균
                     );
-                    points.push(faceCenter); // 분석 점을 추가한다.
+                    addSunAnalysisPoint(mesh, faceCenter);
                 }
 
                 if (width >8) {
@@ -909,7 +961,7 @@
                                 (vertices[0].y + vertices[1].y + vertices[2].y + vertices[3].y) / 4,  // y 좌표의 평균
                                 (vertices[0].z + vertices[1].z + vertices[2].z + vertices[3].z) / 4   // z 좌표의 평균
                             );
-                            points.push(faceCenter); // 분석 점을 추가한다.
+                            addSunAnalysisPoint(mesh, faceCenter);
                         });
                     }
                 }
@@ -1256,7 +1308,7 @@
                                     (vertices[0].y + vertices[1].y + vertices[2].y) / 3,  // y 좌표의 평균
                                     (vertices[0].z + vertices[1].z + vertices[2].z) / 3   // z 좌표의 평균
                                 );
-                                points.push(faceCenter); // 분석 점을 추가한다.
+                                addSunAnalysisPoint(mesh, faceCenter);
                             }
                         });
                     }
@@ -1357,7 +1409,26 @@
 
 
         let now = new Date();
+        let sunAmountTimingRun = 0;
         function activeSunAmount (points) {
+            const timingRun = ++sunAmountTimingRun;
+            const timingOutput = document.getElementById('sun-amount-timing');
+            let completed = 0;
+            let totalMs = 0;
+            let lastMs = 0;
+            let timingStatus = '분석 중';
+
+            /**
+             * 현재 실행에서 완료된 분석점의 소요 시간만 표시합니다.
+             */
+            function updateSunAmountTiming() {
+                if (timingRun !== sunAmountTimingRun) return;
+                const average = completed ? (totalMs / completed).toFixed(2) : '—';
+                const latest = completed ? lastMs.toFixed(2) : '—';
+                timingOutput.textContent = `일조량 분석 · ${timingStatus}\n평균 ${average} ms / 지점\n최근 ${latest} ms · ${completed} / ${points.length} 지점`;
+            }
+
+            updateSunAmountTiming();
             app.setSunShineMode(true); //일조권 모드 Set
             app.setTimeSun(now);// 현재시간으로 세팅
             let time = app.getTimeSun();
@@ -1378,10 +1449,18 @@
                 //poiList.push(poi);
 
                 let promise = GeOnDT.UDEF.createPromise((resolve) => {
-                    let result = analy.analySunAmount(startTime, endTime, app.vector3ToGeoGraphic(points[i]), 1, {
+                    const worldPoint = getSunAnalysisPointWorld(points[i]);
+                    const geoPoint = app.vector3ToGeoGraphic(worldPoint);
+                    // 대기·좌표 변환·콘솔 출력이 분석 시간에 섞이지 않도록 호출 구간만 측정합니다.
+                    const analysisStarted = performance.now();
+                    let result = analy.analySunAmount(startTime, endTime, geoPoint, 1, {
                         isDraw : true,
                         //type:'cube'
                     });
+                    lastMs = performance.now() - analysisStarted;
+                    totalMs += lastMs;
+                    completed++;
+                    updateSunAmountTiming();
 
                     printAmount(name, result)
                     resolve(result)
@@ -1390,7 +1469,14 @@
             }
 
             Promise.all(promises).then(function () {
+                timingStatus = '완료';
+                updateSunAmountTiming();
                 console.log('분석 종료');
+                app.endloadingBar();
+            }).catch(function (error) {
+                timingStatus = '오류';
+                updateSunAmountTiming();
+                console.error('일조량 분석 실패', error);
                 app.endloadingBar();
             })
         }

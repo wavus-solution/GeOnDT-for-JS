@@ -1,6 +1,6 @@
 // 참조용 타입 선언입니다. 실행 시에는 dist/GeOnDT.modules.js에서 import하십시오.
 import * as three from "../../../dist/types/three/build/three.module.js";
-import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, ShaderMaterial, Mesh, Quaternion, Frustum, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, Matrix4, EventDispatcher, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../../dist/types/three/build/three.module.js";
+import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, Mesh, Quaternion, Frustum, EventDispatcher, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, ShaderMaterial, Matrix4, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../../dist/types/three/build/three.module.js";
 import * as three_examples_jsm_lines_LineSegments2_js from "../../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import { LineSegments2 } from "../../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import GUI from "../../../dist/types/three/examples/jsm/libs/lil-gui.module.min.js";
@@ -828,6 +828,7 @@ declare class UShaderTerrainDecalManager {
     _unobserveTerrainSource(owner: object, entry: Pick<U2dVectorSourceEntry, "changeListener">): void;
     /**
      * 등록에서 분리한 원본 자원을 기존 결과 큐로 나누어 회수합니다.
+     * 대기 중인 타일이 있으면 한 건만 회수하고, 큐가 비면 한 작업의 시간 예산 안에서 최대 32건을 처리합니다.
      *
      * @param {object} owner 자원 해제를 책임지는 등록 소유자입니다.
      * @param {string} key 대기 작업의 고유 진단 식별자입니다.
@@ -1509,6 +1510,10 @@ declare class UShaderTerrainDecalManager {
          * 등록에서 분리했지만 물리 해제가 남은 자원의 정리 작업
          */
         cleanups: Set<() => void>;
+        /**
+         * 정리 실행 도중 추가된 작업의 중복 예약 방지 여부
+         */
+        drainingCleanups: boolean;
         /**
          * 현재 적용 완료
          */

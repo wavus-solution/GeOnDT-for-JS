@@ -1298,7 +1298,7 @@ class UOutlinePass extends OutlinePass {
     // - styleId는 mask 텍스처의 B/A 채널로 기록(후속 edge shader에서 스타일 조회)
     // - instancedIndicesOverride가 주어지면 InstancedMesh에서 해당 인덱스만 렌더링(레이어별 필터)
     /**
-     * 객체별 마스크를 출력하고 표현 전환과 무관하게 공식 LOD 재질을 복원합니다.
+     * 현재 메시와 전용 LOD만 마스크에 출력하고 재질과 자식 가시성을 복원합니다.
      *
      * @param {import('three').WebGLRenderer} renderer 마스크 렌더러
      * @param {import('three').Mesh} object 출력 메시
@@ -1319,6 +1319,8 @@ class UOutlinePass extends OutlinePass {
             : this.#getMaskMaterialFor(object);
         /** @type {Array<U3dOutlineMaterialState>} */
         const materialStates = [];
+        /** @type {Array<import('three').Object3D>} */
+        const hiddenChildren = [];
 
         // 전용 material 분리 이후에도 일반 material만큼은 defines가 바뀌면 안 되므로 스냅샷으로 감시한다.
         // (인스턴스 전용 material의 인스턴싱 defines는 정상 상태이므로 되돌리지 않는다.)
@@ -1339,6 +1341,15 @@ class UOutlinePass extends OutlinePass {
                 // 미선택 형상이 원래 재질로 마스크에 남지 않도록 모든 표현에서 재질을 맞춥니다.
                 U3dOutline._pushMaterialOverride(materialStates, lod, maskMaterial);
             }
+            // renderer.render는 자식까지 그립니다. 일반 자식 메시는 자기 스타일 ID로 따로 그리므로
+            // 부모의 마스크에 자식의 화면 색상이나 깊이가 먼저 기록되지 않게 합니다.
+            for (const {object: maskedMesh} of materialStates) {
+                for (const child of maskedMesh.children) {
+                    if (!child.visible || (child._parentLOD === object && object.LODinfo?.objects.includes(child))) continue;
+                    hiddenChildren.push(child);
+                    child.visible = false;
+                }
+            }
             if (object.isInstancedMesh && object.getBarrierInstances && object.getBarrierInstances() && object.getBarrierInstances().length > 0) {
                 if (instancedIndicesOverride) {
                     this.#setInstancedMeshPrepareWithIndices(renderer, object, instancedIndicesOverride);
@@ -1351,6 +1362,7 @@ class UOutlinePass extends OutlinePass {
                 renderer.render(object, this.renderCamera);
             }
         } finally {
+            for (const child of hiddenChildren) child.visible = true;
             U3dOutline._restoreMaterialOverrides(materialStates);
 
             // ↓ 렌더링 후 defines 복원 (키 존재 여부뿐 아니라 값까지 비교)

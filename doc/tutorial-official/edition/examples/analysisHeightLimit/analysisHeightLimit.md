@@ -16,10 +16,6 @@ runtime:
   help: true
   loading: true
 verification:
-  network:
-    allowedRequestFailures:
-      - urlPrefix: https://3d.geon.kr/geoserver/digitaltwin/
-        reason: 외부 WFS 건물 서버가 localhost 요청을 허용하지 않는 환경에서는 건물 데이터를 불러오지 못합니다.
   scenarios:
     - id: initial-panel
       states:
@@ -46,6 +42,7 @@ verification:
 sources:
   - {id: main, path: ./analysisHeightLimit.main.js, language: javascript, editable: true}
   - {id: ui, path: ./analysisHeightLimit.ui.js, language: javascript, editable: true}
+  - {id: api, path: ./analysisHeightLimit.api.js, language: javascript, editable: false}
   - {id: html, path: ./analysisHeightLimit.html, language: html, editable: true}
   - {id: css, path: ./analysisHeightLimit.css, language: css, editable: true}
 featured: true
@@ -88,19 +85,41 @@ GeOnDT 라이선스와 WebGL 지원 브라우저가 필요합니다. 배경지�
 
 분석 필터는 두께가 없는 기준 평면으로 만듭니다. 표시용 두께의 아랫면이 제한 고도보다 낮아져 초과 높이 계산에 섞이는 것을 피하며, 필터 생성 후에는 공통 분석 객체의 기존 표시 설정을 복원합니다.
 
+## API Help
+
+지도 위의 `도움말(Guide)`을 켜고 그리기·분석 적용·결과·수정·삭제·초기화·건물 준비 상태에 마우스를 올리거나 키보드로 포커스하면 해당 기능과 실제 API 사용 코드를 확인할 수 있습니다. ‘분석 적용’은 새 필터 생성, ‘수정 적용’은 기존 필터의 고도 갱신·재검색 흐름을 각각 안내합니다.
+
+그리기 완료는 `UAnalyArea`의 `measureend`에서 `getFeatureResult()`로 확인합니다. 도형을 확정해도 고도제한 분석은 아직 적용되지 않으며, ‘분석 적용’을 눌러 필터를 만들어야 합니다. 필터 생성 직후에는 `result`를 읽고 이후의 `change` 알림도 반영합니다. 제한 고도 입력만 바꿔서는 기존 결과가 달라지지 않으며, 고도 수정은 `setHeight()`로 고도와 월드 행렬을 함께 갱신한 뒤 `find()`로 재검색합니다. 기존 POI를 지운 다음, 초과 건물별 `change` 이벤트의 콜백이 `updatePoi()`를 호출하여 `app.addPOI()`로 POI를 다시 추가합니다. 초과 건물이 없으면 추가하지 않습니다.
+
+‘그리기 취소’와 ‘수정 취소’는 적용 전 입력만 정리합니다. `UAnalyHeightLimit.deactive()`는 모델 로드 감시를 중단할 뿐 필터를 삭제하지 않습니다. 개별 삭제는 `removeFilter()`가 필터 소유 자원을 정리하고 예제가 별도로 만든 POI와 화면 기록을 지웁니다. 초기화도 예제가 만든 필터만 제거하며, 도움말을 꺼도 모든 조작은 그대로 동작합니다.
+
 ## 관련 API
 
 `UAnalyArea`의 `measureend` 이벤트에서 위경도 좌표를 읽어 다각형을 만듭니다. 기존 지도 오버레이의 높이 입력은 오른쪽 패널로 옮겨 입력·적용·결과를 같은 곳에서 확인할 수 있습니다.
 
+{{example-code:main:heightLimit.draw-setup}}
+
 {{example-code:main:heightLimit.draw}}
+
+{{example-code:main:heightLimit.draw-complete}}
 
 `addFilter()`가 처음 찾은 결과를 먼저 표시하고 이후의 `change`도 같은 화면에 반영합니다. 필터 생성 중 예외가 발생해 부분 등록이 남으면 해당 ID만 회수합니다.
 
 {{example-code:main:heightLimit.filter}}
 
-기존 영역은 `UHeightFilter.setHeight()`로 고도를 바꾸고 `find()`로 재검색합니다. 검색 전에 표시 메시의 월드 행렬을 갱신해 새 고도를 교차 계산에 반영하고, 기존 POI를 지워 초과 대상에서 빠진 건물의 표시도 제거합니다. 재검색이 실패하면 이전 고도로 복원을 시도하고 결과를 안내합니다.
+기존 영역은 `UHeightFilter.setHeight()`로 고도를 바꾸고 `find()`로 재검색합니다. `setHeight()`가 내부에서 표시 메시의 월드 행렬도 즉시 갱신하므로 예제에서 메시를 직접 조작할 필요가 없습니다. 기존 POI는 예제에서 지워 초과 대상에서 빠진 건물의 표시도 제거합니다. 재검색이 실패하면 이전 고도로 복원을 시도하고 결과를 안내합니다.
+
+고도 수정 Guide의 실제 구현은 `recalculate()`의 POI 제거·재검색, 필터 생성 시 호출하는 `bindPoiUpdates()`의 `change` 리스너, `updatePoi()`의 POI 생성·`app.addPOI()`까지 함께 표시합니다.
 
 {{example-code:main:heightLimit.edit}}
+
+결과 표의 초과 객체 수는 `filter.result`의 모델 객체 수입니다. 최대 초과 높이는 각 결과의 `groundHeight + meshHeight - filterHeight`로 계산하며, POI는 지면 기준으로 초과가 시작되는 높이와 초과 높이를 표시합니다. 결과가 0건이면 최대 초과 칸은 ‘—’로 표시합니다.
+
+{{example-code:main:heightLimit.results}}
+
+`removeFilter()`는 등록·결과·필터 이벤트·내부 선택기·표시 메시 자원을 정리하며, 삭제한 필터는 재사용하지 않습니다. 입력 도형·원본 건물·공유 텍스처는 해제하지 않습니다. 예제는 별도로 만든 POI와 화면 기록만 지웁니다. `removeFilterAll()`도 같은 방식으로 모든 등록 필터를 정리하지만, 이 예제의 초기화는 다른 기능의 필터를 보존하도록 개별 삭제를 사용합니다.
+
+{{example-code:main:heightLimit.remove}}
 
 WFS 건물 레이어는 예제에서 소유합니다. 종료 시 분석의 모델 감시를 해제한 뒤 그리기·필터·POI·건물 레이어를 정리하며 공통 앱·배경지도·지형은 유지합니다.
 

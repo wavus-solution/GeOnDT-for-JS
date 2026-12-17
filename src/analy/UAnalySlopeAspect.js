@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import {defined} from '@util/defined';
 import {defaultValue} from '@util/defaultValue';
+import {normalizeOptionKeys} from '@util/normalizeOptionKeys';
 import {UGroup} from '@union3d/core/UGroup';
 import {UAnaly} from '@UAnaly';
 import {U3dPOI} from '@union3d/geometry/U3dPOI';
@@ -57,6 +58,20 @@ const SAMPLING_MODE = Object.freeze({
  */
 class UAnalySlopeAspect extends UAnaly {
     /**
+     * 생성 및 분석 옵션에서 사용하는 정본 키 목록입니다.
+     *
+     * @override
+     *
+     * @ignore
+     */
+    static OPT_KEYS = [...UAnaly.OPT_KEYS,
+        'name', 'app', 'width', 'height', 'nx', 'ny', 'depthTest', 'mode',
+        'samplingMode', 'targetLayers', 'slopeLegend', 'arrowStyleFunction',
+        'arrowHeadSize', 'arrowHeadLength', 'arrowTailLength', 'arrowTailWidth',
+        'minLevel', 'maxLevel'
+    ];
+
+    /**
      * @override
      *
      * @type {string}
@@ -107,6 +122,18 @@ class UAnalySlopeAspect extends UAnaly {
     /** @type {number} */ arrowHeadLength;
     /** @type {number} */ arrowTailLength;
     /** @type {number} */ arrowTailWidth;
+    /**
+     * 화살표를 표시할 최소 지도 줌 레벨입니다. 기본값은 12이며, -Infinity이면 하한 제한이 없습니다.
+     *
+     * @type {number}
+     */
+    minLevel;
+    /**
+     * 화살표를 표시할 최대 지도 줌 레벨입니다. 기본값 Infinity는 상한 제한이 없음을 뜻합니다.
+     *
+     * @type {number}
+     */
+    maxLevel;
 
     static WIDTH = 500;
     static HEIGHT = 500;
@@ -114,11 +141,17 @@ class UAnalySlopeAspect extends UAnaly {
     static NY = 50;
 
     /**
+     * 경사도·경사향 분석과 화살표 표시에 사용할 옵션을 초기화합니다.
+     *
      * @param {UAnalySlopeAspectCO} [options={}]
-     * @throws {TypeError} 표면 샘플링 방식, 대상 레이어 목록 또는 화살표 형상 옵션 타입이 올바르지 않은 경우
-     * @throws {RangeError} 화살표 형상 옵션이 0 이하인 경우
+     * @throws {TypeError} 표면 샘플링 방식, 대상 레이어 목록, 화살표 형상 또는 표시 레벨 옵션 타입이 올바르지 않은 경우
+     * @throws {RangeError} 화살표 형상 옵션이 0 이하이거나 minLevel이 maxLevel보다 큰 경우
      */
     constructor(options = {}) {
+        options = normalizeOptionKeys(options, new.target);
+        const minLevel = defaultValue(options.minLevel, 12);
+        const maxLevel = defaultValue(options.maxLevel, Number.POSITIVE_INFINITY);
+        validateLevelRange(minLevel, maxLevel);
         super();
         const self = this;
         const typedOptions = /** @type {UAnalySlopeAspectCO} */(options);
@@ -135,6 +168,8 @@ class UAnalySlopeAspect extends UAnaly {
         self.mode = defaultValue(options.mode, 'aspect');
         self.samplingMode = validateSamplingMode(defaultValue(options.samplingMode, SAMPLING_MODE.TERRAIN));
         self.targetLayers = normalizeLayerNames(options.targetLayers);
+        self.minLevel = minLevel;
+        self.maxLevel = maxLevel;
         self.arrowHeadSize = validateArrowDimension(defaultValue(options.arrowHeadSize, CONE_RADIUS), 'arrowHeadSize');
         self.arrowHeadLength = validateArrowDimension(defaultValue(options.arrowHeadLength, CONE_HEIGHT), 'arrowHeadLength');
         self.arrowTailLength = validateArrowDimension(defaultValue(options.arrowTailLength, LINE_HEIGHT), 'arrowTailLength');
@@ -254,6 +289,7 @@ class UAnalySlopeAspect extends UAnaly {
 
     /**
      * 현재 결과 셀의 스타일을 다시 평가하고 화살표의 위치·가시성·색상·투명도를 갱신합니다.
+     * 지도 줌이 minLevel~maxLevel 범위를 벗어나면 화살표를 숨기고 셀 스타일 콜백 호출을 건너뜁니다.
      */
     onAfterRender() {
         const self = this;
@@ -269,6 +305,15 @@ class UAnalySlopeAspect extends UAnaly {
             return;
 
         if (!self._line || !self._arrow) return;
+
+        const zoom = self._app?.getZoom();
+        const visible = zoom === undefined || (self.minLevel <= zoom && zoom <= self.maxLevel);
+        const visibilityChanged = self._line.visible !== visible || self._arrow.visible !== visible;
+        self._line.visible = visible;
+        self._arrow.visible = visible;
+        // 렌더 후 바뀐 가시성이 카메라가 멈춘 뒤에도 화면에 반영되도록 다음 프레임을 요청한다.
+        if (visibilityChanged) self.update();
+        if (!visible) return;
 
         const prevLineCount = self._line.count;
         const prevArrowCount = self._arrow.count;
@@ -305,8 +350,10 @@ class UAnalySlopeAspect extends UAnaly {
     }
 
     /**
-     * 분석 옵션을 반환하는 함수.
+     * 화살표 표시 레벨을 포함한 현재 분석 옵션을 반환합니다.
+     *
      * @override
+     *
      * @returns {SlopeAspectOption} 분석 옵션
      */
     getAnalysisOption() {
@@ -316,6 +363,8 @@ class UAnalySlopeAspect extends UAnaly {
             width: this.width,
             height: this.height,
             depthTest: this.depthTest,
+            minLevel: this.minLevel,
+            maxLevel: this.maxLevel,
             samplingMode: this.samplingMode,
             targetLayers: this.targetLayers.slice(),
             arrowHeadSize: this.arrowHeadSize,
@@ -327,20 +376,34 @@ class UAnalySlopeAspect extends UAnaly {
     }
 
     /**
-     * 분석 옵션을 설정하는 함수.
-     * 화살표 형상 옵션이 변경되면 전체 화살표 지오메트리를 다시 만들어 표출 중인 결과에 즉시 반영한다.
+     * 분석 옵션을 설정합니다.
+     * 화살표 형상, 깊이 검사와 표시 레벨의 변경은 재분석 없이 표출 중인 결과에 반영합니다.
+     * 표시 레벨 범위의 양 끝값은 포함하며, 생략한 옵션은 현재 값을 유지합니다.
+     *
      * @override
+     *
      * @param {Partial<UAnalySlopeAspectCO>} [options={}]
-     * @throws {TypeError} 표면 샘플링 방식, 대상 레이어 목록 또는 화살표 형상 옵션 타입이 올바르지 않은 경우
-     * @throws {RangeError} 화살표 형상 옵션이 0 이하인 경우
+     * @throws {TypeError} 표면 샘플링 방식, 대상 레이어 목록, 화살표 형상 또는 표시 레벨 옵션 타입이 올바르지 않은 경우
+     * @throws {RangeError} 화살표 형상 옵션이 0 이하이거나 minLevel이 maxLevel보다 큰 경우
      */
     setAnalysisOption(options = {}) {
+        options = normalizeOptionKeys(options, this.constructor);
+        const minLevel = defaultValue(options.minLevel, this.minLevel);
+        const maxLevel = defaultValue(options.maxLevel, this.maxLevel);
+        validateLevelRange(minLevel, maxLevel);
+        const levelChanged = minLevel !== this.minLevel || maxLevel !== this.maxLevel;
         const typedOptions = /** @type {Partial<UAnalySlopeAspectCO>} */(options);
         this.nx = defaultValue(options.nx, this.nx);
         this.ny = defaultValue(options.ny, this.ny);
         this.width = defaultValue(options.width, this.width);
         this.height = defaultValue(options.height, this.height);
         this.depthTest = defaultValue(options.depthTest, this.depthTest);
+        if (this._lineMaterial.depthTest !== this.depthTest) {
+            this._lineMaterial.depthTest = this.depthTest;
+            if (this._line) this._line.material.depthTest = this.depthTest;
+            if (this._arrow) this._arrow.material.depthTest = this.depthTest;
+            this.update();
+        }
         this.samplingMode = validateSamplingMode(defaultValue(options.samplingMode, this.samplingMode));
         if (defined(options.targetLayers)) {
             this.targetLayers = normalizeLayerNames(options.targetLayers);
@@ -361,8 +424,11 @@ class UAnalySlopeAspect extends UAnaly {
             this.#rebuildArrowGeometry();
         }
         this.arrowStyleFunction = typeof typedOptions.arrowStyleFunction === 'function' ? typedOptions.arrowStyleFunction : this.arrowStyleFunction;
+        this.minLevel = minLevel;
+        this.maxLevel = maxLevel;
         this.needUpdate = true;
         this.#calcDxDy();
+        if (levelChanged) this.update();
     }
 
     /**
@@ -797,6 +863,26 @@ function validateArrowDimension(value, optionName) {
         throw new RangeError('경사향 화살표 형상 옵션 ' + optionName + '은(는) 0보다 큰 값이어야 합니다: ' + value);
     }
     return value;
+}
+
+/**
+ * 화살표 표시 줌 레벨의 타입과 범위 순서를 검증합니다.
+ *
+ * @param {number} minLevel 최소 줌 레벨. -Infinity이면 하한 제한 없음
+ * @param {number} maxLevel 최대 줌 레벨. Infinity이면 상한 제한 없음
+ * @throws {TypeError} 숫자가 아니거나 NaN인 경우
+ * @throws {RangeError} 최소 레벨이 최대 레벨보다 큰 경우
+ *
+ * @ignore
+ */
+function validateLevelRange(minLevel, maxLevel) {
+    if (typeof minLevel !== 'number' || Number.isNaN(minLevel)
+        || typeof maxLevel !== 'number' || Number.isNaN(maxLevel)) {
+        throw new TypeError('경사향 화살표 minLevel과 maxLevel은 NaN이 아닌 숫자로 설정해야 합니다.');
+    }
+    if (minLevel > maxLevel) {
+        throw new RangeError('경사향 화살표 minLevel은 maxLevel보다 클 수 없습니다.');
+    }
 }
 
 /**

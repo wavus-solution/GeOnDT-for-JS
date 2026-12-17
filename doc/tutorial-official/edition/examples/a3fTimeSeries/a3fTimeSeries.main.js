@@ -1,7 +1,7 @@
 //@ts-check
 import {mountA3FFlowControls} from './a3fTimeSeries.flow.js';
 import {createA3FExampleUi, readA3FBudgetOptions, beginA3FLoading, clearA3FLoading, runA3FWithLoading, readA3FDefaultColorValue, readA3FPaletteColors} from './a3fTimeSeries.ui.js';
-import {readA3FPreviewUnitsPerSecond} from './a3fTimeSeries.preview.js';
+
 const extensionSpecifier = new URL('/extension/a3fTimeSeries/a3fTimeSeries.js', document.baseURI).href;
 const {UA3FPlaybackSession, UA3FDatasetReader, UA3FDataSource, UA3FSdkAdapter, UA3FTimelineView} =
     /** @type {typeof import('../../../extension/a3fTimeSeries/a3fTimeSeries.js')} */ (await import(/* @vite-ignore */ extensionSpecifier));
@@ -16,6 +16,7 @@ function element(id) { const value = document.getElementById(id); if (!(value in
 
 /**
  * 실패·종료 때도 로딩을 해제하며 지도 수명은 호출자, 재생 시계는 세션이 소유합니다.
+ * 시간 단위·시작 일시는 자료별로 브라우저에 보관하고 같은 자료를 다시 열 때 복원합니다.
  *
  * @param {{ app: import('@union3d/app/U3dApp').U3dApp; } & Partial<{ onDisposed: function():void; }>} options 준비된 지도 필수, 선택 onDisposed는 소유자가 예제 종료 뒤 자기 자원을 정리하는 콜백, 공통 Runtime에서는 생략
  * @returns {Promise<{ dispose: function():Promise<void>; }>} 예제 수명 연결
@@ -26,6 +27,7 @@ export async function startExample(options) {
     const originalLayers = new Set(options.app.getLayers());
     const status = element('a3f-example-status'), warningStatus = element('a3f-spatial-status'), host = element('a3f-timeline-host');
     const urlInput = /** @type {HTMLInputElement} */ (element('a3f-metadata-url')), policies = /** @type {HTMLSelectElement} */ (element('a3f-height-policy'));
+    urlInput.value = new URL(urlInput.value || `${GeOnDT_Proxy_Prefix}/data/a3f/sample/metadata.json`, window.location.href).href;
     const readButton = /** @type {HTMLButtonElement} */ (element('a3f-read')), renderButton = /** @type {HTMLButtonElement} */ (element('a3f-render'));
     const statusBar = element('a3f-footer-summary'), sourceInfo = element('a3f-source-info'), ui = createA3FExampleUi();
     const dataSource = new UA3FDataSource(), reader = new UA3FDatasetReader({dataSource});
@@ -34,8 +36,8 @@ export async function startExample(options) {
     /** @type {import('../../../extension/a3fTimeSeries/a3fTimeSeries.js').UA3FDatasetInfoVo | null} */ let metadata = null;
     /** @type {import('../../../extension/a3fTimeSeries/a3fTimeSeries.js').UA3FPlaybackSession | null} */ let session = null;
     /** @type {import('../../../extension/a3fTimeSeries/a3fTimeSeries.js').UA3FTimelineView | null} */ let view = null;
-    /** @type {((() => void) & {ready: Promise<void>}) | null} */ let flowControls = null;
-    /** @type {(() => void) | null} */ let unsubscribe = null;
+    /** @type {((function():void) & {ready: Promise<void>}) | null} */ let flowControls = null;
+    /** @type {null | function():void} */ let unsubscribe = null;
     /** @type {AbortController | null} */ let previewAbort = null;
     /** @type {Promise<import('../../../extension/a3fTimeSeries/a3fTimeSeries.js').UA3FDatasetInfoVo> | null} */ let previewTask = null;
     /** @type {Promise<void> | null} */ let disposal = null;
@@ -44,6 +46,7 @@ export async function startExample(options) {
     /** @type {Set<import('../../../extension/a3fTimeSeries/a3fTimeSeries.js').UA3FPlaybackSession>} */ const retired = new Set();
     /** @type {Map<string, string>} */ const cameraKeys = new Map();
     let operation = 0, disposed = false, connected = false, cameraDirty = false, cameraTimer = 0;
+    let timelineKey = '', timelineStamp = '';
 
     // 예제 소유 참조와 공개 API만 검사·외부 화면에 제공합니다.
     function expose() { Object.assign(window, {a3fExample: {app, metadata, session, view, dataSource, dispose}}); }
@@ -77,6 +80,7 @@ export async function startExample(options) {
     // UI 구독·위젯을 먼저 해제하고 세션 종료를 직렬화합니다.
     async function clearRenderer() {
         const old = session; session = null; connected = false; cameraDirty = false; window.clearTimeout(cameraTimer); cameraTimer = 0;
+        timelineKey = ''; timelineStamp = '';
         ui.update(metadata, null);
         const errors = []; host.after(statusBar);
         try { flowControls?.(); } catch (error) { errors.push(error); } flowControls = null;
@@ -152,6 +156,7 @@ async function createMap() {
     }
 /**
  * 공개 세션 상태·자료·예산을 기존 예제 디자인에 반영합니다. <br>
+ * 적용한 시간 단위·시작 일시 변경만 브라우저 저장소에 반영합니다. <br>
  * 이 수신 함수는 세션 변경 명령으로 재진입하지 않습니다.
  *
  * @param {import('../../../extension/a3fTimeSeries/a3fTimeSeries.js').UA3FSessionStateVo} state UI 수신 독립 상태 사본
@@ -159,11 +164,20 @@ async function createMap() {
 
     function changed(state) {
         if (disposed || !session) return;
+        const timeline = state.timelineStateVo?.optionsVo;
+        if (connected && timeline && timelineKey) {
+            const saved = JSON.stringify({sourceTimeUnit: timeline.sourceTimeUnit, startDateTime: timeline.startDateTime});
+            if (saved !== timelineStamp) {
+                timelineStamp = saved;
+                // 재생 프레임마다 저장소에 접근하지 않고 적용한 시간 설정이 바뀔 때만 보관합니다.
+                try { localStorage.setItem(timelineKey, saved); } catch { /* 저장소가 차단되어도 현재 탭의 설정과 재생은 유지합니다. */ }
+            }
+        }
         ui.update(metadata, connected ? session : null); warningStatus.textContent = state.warnings.join(' · ');
         if (state.error) reportError(state.error);
         scheduleCamera(); expose();
     }
-    // 예제 지도에 공개 SDK 어댑터·세션·선택형 타임라인을 연결하고 실제 프레임 간격으로 초기 미리보기 속도를 약 1프레임/초에 맞춘 뒤 지원하는 수면과 분석 색상·범위를 적용합니다.
+    // 같은 자료의 마지막 시간 단위·시작 일시를 복원하고 공개 세션·타임라인·수면·분석 색상을 연결합니다.
     async function renderDataset() {
         if (!metadata || !policies.value) throw new Error('메타정보와 높이 정책을 먼저 선택하십시오.');
         const info = metadata, policy = policies.value, budget = readA3FBudgetOptions(), request = ++operation;
@@ -182,7 +196,13 @@ async function createMap() {
             const summaryRow = host.querySelector('.a3f-status-row'); if (summaryRow) summaryRow.prepend(statusBar);
             unsubscribe = next.subscribe(changed); expose();
             await next.open(info.metadataUrl ?? urlInput.value); current(request);
-            next.setSourceUnitsPerSecond(readA3FPreviewUnitsPerSecond(next.getFrames()));
+            timelineKey = 'geondt:a3f:timeline:' + JSON.stringify([info.metadataUrl ?? urlInput.value, info.datasetId]);
+            try {
+                const saved = JSON.parse(localStorage.getItem(timelineKey) ?? 'null');
+                if (['ms', 's', 'min', 'h', 'd'].includes(saved?.sourceTimeUnit)) next.setSourceTimeUnit(saved.sourceTimeUnit);
+                if (typeof saved?.startDateTime === 'string' || saved?.startDateTime === null) next.setStartDateTime(saved.startDateTime);
+            } catch { /* 차단된 저장소·손상된 값은 자료 연결을 막지 않으며 날짜 검증은 기존 세션이 수행합니다. */ }
+
             const capabilities = next.getDisplayCapabilities(), depth = capabilities.waterFields.find(preferredDepth) ?? capabilities.waterFields[0];
             const mask = capabilities.maskFields.find(preferredDepth);
             await next.configureDisplay({maskFieldId: mask?.fieldId ?? null, maskEnabled: !!mask, maskThreshold: 0, depthBias: 1 / 16777216,
@@ -196,7 +216,7 @@ async function createMap() {
             connected = true; ui.update(info, next);
             flowControls = mountA3FFlowControls(element('a3f-display-panel-content'), next, info, next.seekPosition.bind(next));
             await flowControls.ready; current(request);
-            ui.update(info, next); status.textContent = 'A3F 공개 세션 연결 완료 · ' + info.frameCount + '프레임 · 기본 약 1프레임/초 · 원본 시각 보존';
+            ui.update(info, next); status.textContent = 'A3F 공개 세션 연결 완료 · ' + info.frameCount + '프레임 · 원본 시각 보존 · 시간축·유속 배율 연동';
             cameraDirty = true; scheduleCamera(); expose();
         } catch (error) { if (request === operation) await clearRenderer(); throw error; }
         finally { if (!disposed && request === operation) renderButton.disabled = !policies.value; }

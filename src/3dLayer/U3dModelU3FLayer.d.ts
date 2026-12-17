@@ -1,6 +1,6 @@
 // 참조용 타입 선언입니다. 실행 시에는 dist/GeOnDT.modules.js에서 import하십시오.
 import * as three from "../../dist/types/three/build/three.module.js";
-import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, ShaderMaterial, Mesh, Quaternion, Frustum, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, Matrix4, EventDispatcher, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
+import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, Mesh, Quaternion, Frustum, EventDispatcher, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, ShaderMaterial, Matrix4, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
 import * as three_examples_jsm_lines_LineSegments2_js from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import { LineSegments2 } from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import GUI from "../../dist/types/three/examples/jsm/libs/lil-gui.module.min.js";
@@ -539,7 +539,8 @@ declare class U3dModelU3FLayer extends U3dModelLayer {
      */
     cleanMemory(): void;
     /**
-     * 레이어 업데이트 함수
+     * 상세 텍스처를 선택하고 대기 중인 타일 갱신을 처리합니다.
+     * 앱의 갱신 중지 중에는 새 상세 요청을 보류하며 재개할 때 선택을 다시 수행합니다.
      *
      * @override
      *
@@ -551,6 +552,7 @@ declare class U3dModelU3FLayer extends U3dModelLayer {
     override update(drawArg: UDrawArg, curTime?: number): void;
     /**
      * 절두체 기준 타일 상세 업데이트 함수
+     * 갱신 중지 중에는 새 텍스처 요청 대신 완료 콜백만 반환합니다.
      *
      * @override
      *

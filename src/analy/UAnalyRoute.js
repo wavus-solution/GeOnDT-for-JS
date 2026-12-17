@@ -6,6 +6,7 @@ import {UDEF} from '@union3d/core/UDEF';
 import {UTextureLoader} from '@UTextureLoader';
 import {UAnaly} from '@UAnaly';
 import {normalizeOptionKeys} from '@util/normalizeOptionKeys';
+import {applyMaterialDepthOffset} from '@union3d/util/applyMaterialDepthOffset';
 import {INTERNAL} from '@union3d/analy/UAnalyRoute.internal';
 import {U3dMouseEvent} from '@U3dMouseEvent';
 import {ULineGeometry} from '@union3d/geometry/ULineGeometry';
@@ -260,6 +261,7 @@ class UAnalyRoute extends UAnaly {
 
     /**
      * 분석을 앱에 연결하고 경로를 표시할 형상과 머터리얼을 준비합니다. <br>
+     * 경로 좌표를 유지하면서 기본 선과 이미지의 표시 깊이 보정을 설정합니다. <br>
      * 다시 연결하면 새 표시 자원을 만들며 이전 자원을 직접 해제하지 않습니다.
      *
      * @override
@@ -274,7 +276,10 @@ class UAnalyRoute extends UAnaly {
             curveType: "line",
             ground: true,
             app: app,
-            drawarg: /** @type {import('@U3dApp').U3dApp} */ (app)._drawArg,
+            drawarg: {
+                // 표시 정점도 입력·중간점과 같은 지형 조회와 실패값을 사용합니다.
+                getRenderHeightAtPoint: (x, y) => INTERNAL.getGroundHeight(this, {x, y, z: 0})
+            },
             tension: this._tension
         });
         this._lineGeom.name = this._classtype;
@@ -296,6 +301,9 @@ class UAnalyRoute extends UAnaly {
             ...Z_FIGHT_OPT
         };
         this._textureMaterial = new THREE.MeshLambertMaterial(opt2);
+
+        // 로그 깊이는 polygonOffset을 덮어쓰므로 선과 이미지에 같은 거리 보정을 적용합니다.
+        applyMaterialDepthOffset([this._lineMaterial, this._textureMaterial], 1, 'meters');
 
         this._lineMesh = new THREE.Mesh(this._lineGeom, [this._lineMaterial, this._textureMaterial]);
         return this;
@@ -359,27 +367,33 @@ class UAnalyRoute extends UAnaly {
 
     /**
      * 주행 경로에 지점 하나를 추가하고 양 끝 라벨을 갱신합니다. <br>
-     * 중간 지점의 지형 높이를 추가로 샘플링하지 않습니다.
+     * 입력 높이 대신 현재 지형 높이를 사용하며 입력 객체는 수정하지 않습니다. <br>
+     * 중간 지점은 추가하지 않습니다.
      *
      * @param {import('@U3dMouseEvent').U3dMouseEvent | import('three').Vector3 | import('three').Vector3Like} point 앱 마우스 이벤트, 월드 좌표(EPSG:3857)의 Vector3 또는 위경도 좌표계(EPSG:4326)의 일반 객체
      * @returns {this} 이 분석 객체
+     * @throws {Error} 지형 위치 또는 높이를 조회할 수 없는 경우. 경로에 지점을 추가하지 않습니다
      */
     addPointOrg(point) {
         const app = /** @type {import('@U3dApp').U3dApp} */ (this._app);
         /** @type {import('three').Vector3} */
         let position;
-        /** @type {import('three').Vector3 | undefined} */
-        let geoPosition;
         if (point instanceof U3dMouseEvent) {
             position = app.closestPointAtPixel(point, true);
-            geoPosition = app.vector3ToGeoGraphic(position);
         } else if (point instanceof THREE.Vector3) {
             position = /**@type{import('three').Vector3}*/(point);
-            geoPosition = app.vector3ToGeoGraphic(point);
         } else {
-            geoPosition = new THREE.Vector3(point.x, point.y, point.z);
-            position = app.geographicToVector3(geoPosition);
+            position = app.geographicToVector3(new THREE.Vector3(point.x, point.y, 0));
         }
+        if (!defined(position)) throw new Error('경로를 추가할 지형 위치를 찾을 수 없습니다.');
+        position = position.clone();
+        // 입력 높이가 주행 경로와 라벨에 남지 않도록 저장 전에 지형 높이로 맞춥니다.
+        const height = INTERNAL.getGroundHeight(this, position);
+        if (height === UDEF.TERRAIN_NO_DATA) {
+            throw new Error('경로 지점의 지형 높이를 조회할 수 없습니다. 지형을 불러온 뒤 다시 시도하십시오.');
+        }
+        position.z = height;
+        const geoPosition = app.vector3ToGeoGraphic(position);
 
         const lineGeom = /** @type {ULineGeometry} */ (this._lineGeom);
         lineGeom.addPoint(position);
@@ -411,28 +425,34 @@ class UAnalyRoute extends UAnaly {
 
     /**
      * 주행 경로에 지점을 추가하고 이전 지점과의 사이에 지형 높이를 반영한 중간점을 만듭니다. <br>
-     * 첫 입력은 그대로 추가하며, 이후 입력은 현재 분할 간격으로 나눈 뒤 형상을 갱신합니다.
+     * 첫 입력과 이후 구간의 양 끝점·중간점에 현재 지형 높이를 적용합니다. <br>
+     * 입력 높이는 사용하지 않으며 입력 객체는 수정하지 않습니다.
      *
      * @param {import('@U3dMouseEvent').U3dMouseEvent | import('three').Vector3 | import('three').Vector3Like} point 앱 마우스 이벤트, 월드 좌표(EPSG:3857)의 Vector3 또는 위경도 좌표계(EPSG:4326)의 일반 객체
      * @returns {this} 이 분석 객체
+     * @throws {Error} 지형 위치 또는 추가할 구간의 지형 높이를 조회할 수 없는 경우. 해당 추가 요청은 경로에 반영하지 않습니다
      */
     addPoint(point) {
         const app = /** @type {import('@U3dApp').U3dApp} */ (this._app);
         const lineGeom = /** @type {ULineGeometry} */ (this._lineGeom);
         /** @type {import('three').Vector3} */
         let position;
-        /** @type {import('three').Vector3 | undefined} */
-        let geoPosition;
         if (point instanceof U3dMouseEvent) {
             position = app.closestPointAtPixel(point, true);
-            geoPosition = app.vector3ToGeoGraphic(position);
         } else if (point instanceof THREE.Vector3) {
             position = /**@type{import('three').Vector3}*/(point);
-            geoPosition = app.vector3ToGeoGraphic(point);
         } else {
-            geoPosition = new THREE.Vector3(point.x, point.y, point.z);
-            position = app.geographicToVector3(geoPosition);
+            position = app.geographicToVector3(new THREE.Vector3(point.x, point.y, 0));
         }
+        if (!defined(position)) throw new Error('경로를 추가할 지형 위치를 찾을 수 없습니다.');
+        position = position.clone();
+        // 첫 지점도 중간점과 같은 지형 높이를 사용하며 원본 입력 높이를 보관하지 않습니다.
+        const height = INTERNAL.getGroundHeight(this, position);
+        if (height === UDEF.TERRAIN_NO_DATA) {
+            throw new Error('경로 지점의 지형 높이를 조회할 수 없습니다. 지형을 불러온 뒤 다시 시도하십시오.');
+        }
+        position.z = height;
+        const geoPosition = app.vector3ToGeoGraphic(position);
 
         if (this._geoPositions.length === 0) {
             lineGeom.addPoint(position);
@@ -443,13 +463,16 @@ class UAnalyRoute extends UAnaly {
             const ptAry = INTERNAL.splitPoints(this, p1, position, this._segment);
             const startIndex = lineGeom.getPoints().length;
             for (let i = 1; i < ptAry.length; i++) {
+                lineGeom.addPoint(ptAry[i], false);
+            }
+            // 새 제어점의 길이 캐시로 표시 정점을 샘플링해야 이전 경로의 분포가 섞이지 않습니다.
+            lineGeom.spline.updateArcLengths();
+            lineGeom.updateGeometry(startIndex);
+            for (let i = 1; i < ptAry.length; i++) {
                 const pt = ptAry[i];
-                lineGeom.addPoint(pt, false);
                 const geographicPosition = app.vector3ToGeoGraphic(pt);
                 if(geographicPosition) this._geoPositions.push(geographicPosition);
             }
-            lineGeom.updateGeometry(startIndex);
-            /** @type {ULineGeometry} */ (lineGeom).spline.updateArcLengths();
         }
         this._lineMesh?.position.copy(lineGeom?.getCenterPosition?.());
 
@@ -513,7 +536,7 @@ class UAnalyRoute extends UAnaly {
             .onUpdate(/** @type {(this: any) => void} */function () {
                 const tweenState = this;
                 route._isTween = true;
-                app.drawFast();
+                app.drawWork(20);
                 app._mapControl.setMode('route', false);
                 route.#move(tweenState.progress);
 

@@ -78,7 +78,7 @@ UAnaly extends UEventDispatcher 클래스 정의
             UGroup — 자식 목록과 그룹 정리; 속성 읽기: {children}; 함수: {clear()}
         동작:
             _app이 falsy이면 종료한다.
-            _poiGroup이 존재하고 자식 수가 0보다 크면 현재 자식 배열을 앞에서부터 순회하며 각 자식을 정리한다. [확인 Q-002]
+            _poiGroup이 존재하고 자식 수가 0보다 크면 정리 시작 시점의 자식 배열을 얕게 복사하고, 복사한 순서대로 각 자식을 정리한다.
             같은 조건에서 앱의 주석 장면에서 그룹을 제거하고 그룹을 비운다.
 
     override on(type: string, listener: EventCallBack, once?: boolean, name?: string) -> string | null
@@ -255,10 +255,10 @@ UAnaly extends UEventDispatcher 클래스 정의
         동작:
             recursive가 null·undefined이면 true로 대체한다.
             장면 순서대로 각 장면의 children을 교차 조회하여 결과 배열을 연결한다.
-            distance 오름차순으로 정렬하여 반환한다.
+            최종 교차 목록을 거리 오름차순으로 정렬하여 반환한다.
 
-    save() -> string
-        동작: 'Object'를 반환한다.
+    save() -> string | object
+        동작: 기반 구현은 'Object'를 반환한다. 하위 분석은 저장할 데이터 객체를 반환할 수 있다.
 
     load(data?: any) -> void
         동작: 인수를 사용하지 않고 undefined로 종료한다.
@@ -331,7 +331,7 @@ Ananlysis_Mesh extends Common_Mesh 부분 타입 명세
 
 UAnalyMergedMeshLayer extends U3dLayer 부분 타입 명세
     이 명세에서 사용하는 필드:
-        mergedMeshDivision: undefined | function(Object3D): (Array<Object3D> | undefined)
+        mergedMeshDivision?: function(Object3D): (Array<Object3D> | undefined)
             레이어를 this로 사용하여 병합 모델을 분할하고 분할 결과 목록을 반환하는 내부 연계 함수다.
 ```
 

@@ -171,6 +171,7 @@ USpeedModelFilter extends U3dGeometry 클래스 정의
 
     #createFilterMesh(geometry: PlaneGeometry, material: ShaderMaterial) -> USpeedModelFilterMesh
         의존:
+            U3dOutline(_outlineController) — 별도 렌더 본체의 외곽선 생성·연결; 함수: {_update()}
             THREE — 표시 메시; 생성자: {Mesh()}
             UDEF — 렌더 순서; 속성 읽기: {RENDER_ORDER.SPEED_MODEL_FILTER}
             U3dGeometry — 메시 수신 객체로 레이어 연결 및 이름 조회; 함수: {setLayer()}; 속성 읽기: {name}
@@ -179,13 +180,14 @@ USpeedModelFilter extends U3dGeometry 클래스 정의
             받은 지오메트리와 재질로 메시를 만들고 이름과 렌더 순서를 설정한다.
             메시의 setScaleRatio 콜백은 필터의 비율을 저장하고 메시 z를 이전 scale.y로 나눈 뒤 새 비율을 곱하며 scale.y도 바꾼다.
             메시의 setLayer 콜백은 메시를 this로 하여 기반 setLayer를 호출한다. layer._app이 있으면 필터 app을 저장하고 렌더 콜백을 등록하며, 없고 기존 app이 있으면 콜백을 제거하고 app을 지운다.
-            frustumCulled=false, userData.exceptAO=true로 설정한다. dummy의 위치·회전을 복사하고 위치 z와 scale.y에 verticalScale을 반영하여 반환한다.
+            frustumCulled=false, userData.exceptAO=true로 설정한다. dummy의 위치·회전을 복사하고 위치 z와 scale.y에 verticalScale을 반영한다. 컨트롤러에 이 메시를 실제 본체로 전달해 외곽선을 갱신한 뒤 반환한다.
 
     #removeFilter() -> void
         의존:
+            U3dOutline(_outlineController) — 소유 외곽선 제거·해제; 함수: {_dispose()}
             U3dApp — 렌더 연결 제거; 함수: {removeRenderBefore()}
         동작:
-            메시가 있으면 숨기고 geometry, 밀도 텍스처, 재질을 해제한다. 텍스처 uniform을 undefined로 바꾸고 부모에서 메시를 제거하며 filter를 undefined로 지운다.
+            메시가 있으면 컨트롤러에 외곽선 해제를 먼저 요청한다. 메시를 숨기고 geometry, 밀도 텍스처, 재질을 해제한다. 텍스처 uniform을 undefined로 바꾸고 부모에서 메시를 제거하며 filter를 undefined로 지운다.
             app이 있으면 UUID의 렌더 전 콜백을 제거한다.
 
     #setBeforeRender() -> void

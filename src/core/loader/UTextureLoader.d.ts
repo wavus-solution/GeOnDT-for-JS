@@ -1,6 +1,6 @@
 // 참조용 타입 선언입니다. 실행 시에는 dist/GeOnDT.modules.js에서 import하십시오.
 import * as three from "../../../dist/types/three/build/three.module.js";
-import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, ShaderMaterial, Mesh, Quaternion, Frustum, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, Matrix4, EventDispatcher, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../../dist/types/three/build/three.module.js";
+import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, Mesh, Quaternion, Frustum, EventDispatcher, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, ShaderMaterial, Matrix4, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../../dist/types/three/build/three.module.js";
 import * as three_examples_jsm_lines_LineSegments2_js from "../../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import { LineSegments2 } from "../../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import GUI from "../../../dist/types/three/examples/jsm/libs/lil-gui.module.min.js";
@@ -101,13 +101,25 @@ declare class UTextureLoader extends three.Loader<UTexture | UCanvasTexture, str
      */
     override load(url: string | Blob | ArrayBuffer, onLoad?: (arg0: (UTexture | UCanvasTexture)) => void, onProgress?: ((arg0: ProgressEvent) => void) | null, onError?: ((arg0: unknown) => void) | null, onAbort?: ((arg0: unknown) => void) | null, onParse?: undefined | null | ((arg0: ArrayBuffer) => (HTMLCanvasElement | Promise<HTMLCanvasElement | undefined> | undefined)), requestOptions?: TextureLoadRequestOptions): Promise<UCanvasTexture> | CancelableTextureRequest | HTMLImageElement | undefined;
     /**
+     * 반환할 디버그 이미지는 즉시 만들고 로컬 파일 준비 뒤에만 해당 이미지의 로딩을 시작합니다.
+     * @param {string} url 로컬 파일의 가상 주소
+     * @param {function(import('@UTexture').UTexture):void} [onLoad] 텍스처 준비 콜백
+     * @param {function(unknown):void} [onError] 파일 조회 또는 이미지 해석 실패 콜백
+     * @param {function(unknown):void} [onAbort] 취소 또는 파일 묶음 해제 콜백
+     * @returns {HTMLImageElement & {abort:()=>boolean,cancel:()=>boolean}} 준비 중에도 취소할 수 있는 디버그 이미지
+     */
+    _loadLocalDebugImage(url: string, onLoad?: (arg0: UTexture) => void, onError?: (arg0: unknown) => void, onAbort?: (arg0: unknown) => void): HTMLImageElement & {
+        abort: () => boolean;
+        cancel: () => boolean;
+    };
+    /**
      * 일반 이미지 한 건을 URL 공유 캐시 없이 fetch하고, 그 요청만 중단할 수 있는 제어 객체를 반환합니다.
      *
      * Three.js `ImageBitmapLoader`는 동일 URL의 진행 Promise를 전역 Cache에 저장합니다. 이는 일반 텍스처
      * 재사용에는 유리하지만, 화면에서 제외된 이미지 타일의 구세대 요청을 중단하고 즉시 같은 URL을 다시
      * 요청하는 경우에는 새 작업까지 이전 AbortController의 결과를 공유하게 만듭니다. 이 메서드는 WMS/XYZ
      * 등 일반 래스터 이미지의 abortable 호출에 독립 AbortController를 사용해 "타일 작업 하나 = 네트워크
-     * 요청 하나"라는 소유권을 보장합니다. PBF/MVT와 기존 비취소 로드 경로는 이 메서드를 사용하지 않습니다.
+     * 요청 하나"라는 소유권을 보장합니다. 로컬 텍스처도 파일 조회·해제 경계를 유지하기 위해 이 경로를 사용합니다.
      *
      * @param {string} url 이미지 URL
      * @param {function((import('@UTexture').UTexture | import('@UCanvasTexture').UCanvasTexture)):void} [onLoad] 성공 callback

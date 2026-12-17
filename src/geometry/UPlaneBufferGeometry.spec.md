@@ -278,13 +278,22 @@ UPlaneBufferGeometry extends UBufferGeometry 클래스 정의
         역할: 현재 전체 표면의 법선을 재계산하고 인접 표면 값을 스커트에 복사한다.
         처리 기준:
             스커트가 없으면 기반 클래스에 위임한다. 스커트가 있으면 이전 전체 XYZ를 초기화하여 법선이 누적되지 않게 한다.
-            position·normal 속성 및 배열, 높이와 bounds를 교체하거나 GPU 재업로드 표시를 하지 않는다.
-        의존: UBufferGeometry — 스커트 없는 전체 계산과 정규화; 함수: {computeVertexNormals(), normalizeNormals()}; 속성 읽기: {attributes.position.array, attributes.normal.array}
+            스커트 경로는 position·normal 속성 및 배열, 높이와 bounds를 교체하거나 GPU 재업로드 표시를 하지 않는다.
+        의존: UBufferGeometry — 스커트 없는 전체 계산; 함수: {computeVertexNormals()}; 속성 읽기: {attributes.position.array, attributes.normal.array}
         동작:
             _skirt가 false이면 UBufferGeometry.computeVertexNormals()를 호출하고 종료한다.
             position·normal 배열을 읽고 _uwidth 또는 _uheight가 undefined이면 종료한다.
             법선 배열을 모두 0으로 채우고 실제 스커트 인덱스에서 전체 셀을 누적한다.
             위·아래·왼쪽·오른쪽 순서로 스커트에 인접 표면의 정규화 전 법선을 복사한 뒤 전체 법선을 정규화한다.
+
+    override normalizeNormals() -> void
+        역할: 현재 법선 배열을 기반 클래스와 같은 수치 순서로 정규화한다.
+        의존:
+            UBufferGeometry — 기존 속성 정규화; 함수: {normalizeNormals()}; 속성 읽기: {attributes.normal}
+            Three.js — 기본 버퍼 속성과 접근 방식 확인; 속성 읽기: {BufferAttribute.prototype.getX, BufferAttribute.prototype.getY, BufferAttribute.prototype.getZ, BufferAttribute.prototype.setXYZ}
+        동작:
+            기본 접근 메서드를 쓰는 비정규화 Float32 XYZ 속성의 배열 길이가 정점 수와 맞으면 배열에서 직접 정규화한다. 기타 형식은 기반 클래스에 위임한다.
+            XYZ 제곱합의 제곱근을 구하고 길이가 falsy이면 1을 사용한다. 역수를 각 성분에 곱해 기존 배열에 기록한다.
 
     computeBoundaryVertexNormals() -> void
         역할: 실제 표면 경계 높이 한 줄만 바뀐 뒤 영향받는 표면 두 줄과 스커트의 법선을 갱신한다.
@@ -411,9 +420,15 @@ UPlaneCustomBox 타입 정의
 
 accumulatePlaneNormals(vertices: Float32Array, normals: Float32Array, width: number, height: number, skirtIndex: number, boundaryOnly: boolean) -> void
     동작:
+        전체 계산의 격자 크기와 스커트 인덱스가 유효한 정수이고, 격자 크기에 맞는 두 Float32 XYZ 배열이 서로 다른 ArrayBuffer를 쓰면 배열에서 전체 셀을 직접 누적한다.
         기존과 같은 행·열 오름차순으로 실제 표면 셀을 순회한다.
         부분 계산이면 가운데 행에서 열 3에 도달할 때 width-4까지 건너뛴다. 경계 두 줄에 기여하는 셀과 그 안쪽 한 셀의 기여를 포함하며 작은 격자는 중복 순회하지 않는다.
         각 셀을 누적한다.
+
+accumulatePackedPlaneNormals(vertices: Float32Array, normals: Float32Array, width: number, height: number, skirtIndex: number) -> void
+    동작:
+        실제 표면 셀을 행·열 오름차순으로 순회하고 배열에서 (D-B)×(A-B), (D-C)×(B-C) 외적을 계산한다. 같은 행의 다음 셀은 앞 셀의 D·C 좌표를 A·B 좌표로 재사용한다.
+        A·C에는 각각의 외적, B·D에는 두 외적의 합을 누적한다. 두 외적의 합은 Float32 배열에 쓰기 전에 계산하며 A·C·B·D 순서로 각 정점에 한 번씩 누적한다.
 
 accumulatePlaneNormalCell(vertices: Float32Array, normals: Float32Array, width: number, height: number, x: number, y: number, boundaryOnly: boolean) -> void
     의존: Three.js — 기존 공유 Vector3 연산; 함수: {Vector3.set(), Vector3.subVectors(), Vector3.cross(), Vector3.addVectors()}

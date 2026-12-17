@@ -315,7 +315,7 @@ class UAnalyParticle extends UAnaly {
     }
 
     /**
-     * 앱의 작업 렌더 주기를 요청하고 활성 파티클을 갱신합니다. <br>
+     * 앱의 유휴 렌더링 속도를 유지하면서 WORK 렌더링을 100프레임 요청하고 활성 파티클을 갱신합니다. <br>
      * 프레임 시간차가 너무 크면 갱신을 생략하며 마스크 적용과 작업권 양보의 완료는 기다리지 않습니다. <br>
      * 마스크의 타일 키를 조회하지 못하면 해당 엔진의 후속 갱신은 완료되지 않습니다.
      *
@@ -340,7 +340,6 @@ class UAnalyParticle extends UAnaly {
         super.deactive();
         if (!this._app) return;
         const app = this._app;
-        app.drawDefault(); // 다시 draw 주기 돌려놓기
 
         if (defined(this._clickId)) {
             app.unkey('click', this._clickId);
@@ -710,7 +709,6 @@ class UAnalyParticle extends UAnaly {
                 this.initialize(option);
                 this.removeParticleByName(pName, false);
             });
-            this._app?.drawFast();
         }
     }
 

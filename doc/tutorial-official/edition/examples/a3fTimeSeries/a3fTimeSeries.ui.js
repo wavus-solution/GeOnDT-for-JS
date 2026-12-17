@@ -431,8 +431,8 @@ export function createA3FExampleUi() {
         if (!response.ok) throw new Error('U3F 건물 목록 요청 실패: ' + response.status);
         const result = readA3FObject(await response.json()), infos = readA3FObject(result.params).data;
         if (!Array.isArray(infos) || infos.length === 0) throw new Error('표시할 U3F 건물 목록이 없습니다.');
-        const options = [];
-        for (const info of infos) options.push(buildingOptions(info));
+        const {resolveDataProxyOptions} = globalThis.GeOnDT_Proxy;
+        const options = infos.map(info => resolveDataProxyOptions(buildingOptions(info), window.location.origin));
         if (disposed || app !== map) return;
         const group = map.createGroupLayer({name: 'a3f-buildings', minlevel: 15, maxlevel: 15});
         if (!group) throw new Error('U3F 건물 그룹을 만들지 못했습니다.');

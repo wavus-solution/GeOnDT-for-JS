@@ -1,6 +1,6 @@
 // 참조용 타입 선언입니다. 실행 시에는 dist/GeOnDT.modules.js에서 import하십시오.
 import * as three from "../../dist/types/three/build/three.module.js";
-import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, ShaderMaterial, Mesh, Quaternion, Frustum, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, Matrix4, EventDispatcher, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
+import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, Mesh, Quaternion, Frustum, EventDispatcher, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, ShaderMaterial, Matrix4, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
 import * as three_examples_jsm_lines_LineSegments2_js from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import { LineSegments2 } from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import GUI from "../../dist/types/three/examples/jsm/libs/lil-gui.module.min.js";
@@ -8,9 +8,12 @@ import * as three_examples_jsm_math_ConvexHull_js from "../../dist/types/three/e
 import * as three_examples_jsm_lines_LineSegmentsGeometry_js from "../../dist/types/three/examples/jsm/lines/LineSegmentsGeometry.js";
 
 declare class UDefaultSource {
-    static WATER_NORMAL_IMAGE: string;
     static CLOUD_IMAGE: string;
+    static TERRAIN_NORMAL: string;
+    static BLUE_NOSIE: string;
+    static ANCHOR_POINT: string;
     static PATTERN_TILE: string;
+    static WATER_NORMAL_IMAGE: string;
     static SPRITE_GRID_IMAGE: string;
     static CURSOR_IMAGE: string;
     static PARTICLE_RAIN_IMAGE: string;
@@ -105,9 +108,6 @@ declare class UDefaultSource {
     };
     static POLLUTION_DEGREE_MAX_DATA: number[];
     static CUSTOM_LAND_IMAGE: string;
-    static TERRAIN_NORMAL: string;
-    static BLUE_NOSIE: string;
-    static ANCHOR_POINT: string;
 }
 
 export type { UDefaultSource };

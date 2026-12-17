@@ -3,7 +3,7 @@
  */
 
 /** PBF(MVT) 타일 서버의 공통 경로입니다. */
-const TILE_BASE_URL = 'https://3d-dev.geon.kr/data/pbf/osm';
+const TILE_BASE_URL = `${GeOnDT_Proxy_Prefix}/data/pbf/osm`;
 
 /**
  * 타일 서버가 제공하는 데이터 종류입니다.

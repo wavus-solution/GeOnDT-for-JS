@@ -275,6 +275,14 @@
                                 </div>
                                 <div class="checkbox">
                                     <label>
+                                        <input type="checkbox" target="yangju_test_model">
+                                        양주 Test
+                                        <div class="btn btn-xs move">이동</div>
+                                        <div class="btn btn-xs delete">삭제</div>
+                                    </label>
+                                </div>
+                                <div class="checkbox">
+                                    <label>
                                         <input type="checkbox" target="server_model">
                                         서버 (마곡) &nbsp;
                                         <div class="btn btn-xs move">이동</div>
@@ -350,6 +358,7 @@
     </div>
 </div>
 
+<script src="../common/proxy-prefix.js"></script>
 <script src="../common/jquery/jquery-3.7.1.min.js"></script>
 <script src="../common/jquery/jquery-ui.min.js"></script>
 <script src="../common/bootstrap/bootstrap.min.js"></script>
@@ -360,7 +369,7 @@
 <script src="../common/dateformat.js"></script>
 <script src="../common/license.js"></script>
 <script src="js/layerInfo.js"></script>
-<script id="GeOnDT" src="../dist/GeOnDT.min.js"></script>
+<script id="GeOnDT" src="../../dist/GeOnDT.min.js"></script>
 <script id="execute-event">
     var strings = document.location.href.split('/');
     $('.execute-popup').click(function () {
@@ -702,6 +711,14 @@
             position: {x: 126.783, y: 37.657, z: 500, rotateX: 2, rotateY: 30},
             heightOffset: 5
         },
+        yangju_test_model: {
+            name: 'yangju_test_model',
+            url: `${GeOnDT_Proxy_Prefix}/data/3dtiles/Test_3Dtiles_ECEF/Test_3Dtiles_ECEF.json`,
+            ext: '.glb',
+            position: {x: 127.10606941733896, y: 37.84537931406979, z: 500, rotateX: 0, rotateY: 70},
+            viewSizeOffset: 10,
+            maximumScreenSpaceError: 16
+        },
         server_model: {
             name: 'server_model',
             url: 'https://3d.geon.kr/v1/layer/magog-drone',
@@ -710,7 +727,7 @@
         },
         server_busan_model: {
             name: 'server_busan_model',
-            url: 'https://dt-data.mappick.co.kr/ServiceData/3dtiles/busan/tileset.json',
+            url: `${GeOnDT_Proxy_Prefix}/dt-data/3dtiles/busan/tileset.json`,
             apikey: '',
             position: positions['부산']
         },
@@ -718,7 +735,7 @@
             name: 'bim_model',
 
             // url: 'https://xdworld.vworld.kr/TDServer/services/facility_LOD4/Seoul-202107/Yeongdeungpo-gu/$S_1_3_from_tileset.json',
-            url: 'https://dt-data.mappick.co.kr/ServiceData/bim/FME_3DTiles_z100/tileset.json',
+            url: `${GeOnDT_Proxy_Prefix}/dt-data/bim/FME_3DTiles_z100/tileset.json`,
             // url: 'https://3d.geon.kr/data/bim/FME_3DTiles_z0_one_BB/tileset.json',
 
             apikey: '',
@@ -726,14 +743,14 @@
         },
         i3dm_model_1: {
             name: 'i3dm_model_1',
-            url: 'https://dt-data.mappick.co.kr/ServiceData/3dtiles/SW124_01/tileset.json',
+            url: `${GeOnDT_Proxy_Prefix}/dt-data/3dtiles/SW124_01/tileset.json`,
             ext: '.i3dm',
             apikey: '',
             position: {x: 126.4948, y: 37.2127, z: 600, rotateX: 2, rotateY: 60}
         },
         i3dm_model_2: {
             name: 'i3dm_model_2',
-            url: 'https://dt-data.mappick.co.kr/ServiceData/3dtiles/SW124_02/tileset.json',
+            url: `${GeOnDT_Proxy_Prefix}/dt-data/3dtiles/SW124_02/tileset.json`,
             ext: '.i3dm',
             apikey: '',
             position: {x: 126.4948, y: 37.2127, z: 600, rotateX: 2, rotateY: 60}
@@ -741,7 +758,7 @@
 
         cmpt_model_1: {
             name: 'cmpt_model_1',
-            url: 'https://dt-data.mappick.co.kr/ServiceData/3dtiles/gwang2_cmpt/tileset.json',
+            url: `${GeOnDT_Proxy_Prefix}/dt-data/3dtiles/gwang2_cmpt/tileset.json`,
             ext: '.cmpt',
             apikey: '',
             position: {x: 126.4948, y: 37.2127, z: 600, rotateX: 2, rotateY: 60}
@@ -925,7 +942,7 @@
                     error: function (e) {
                         console.info(e);
                     }
-                }).then(function (res) {
+                }).then(async function (res) {
                     Union3D.UDEF.assert(res.params);
                     Union3D.UDEF.assert(res.params.data);
 
@@ -936,17 +953,22 @@
                     Union3D.UDEF.assert(data.metaData.srs);
                     Union3D.UDEF.assert(data.metaData.geometricError);
                     Union3D.UDEF.assert(data.metaData.boundingVolume);
-                    Union3D.UDEF.assert(data.metaPath);
 
                     Union3D.UDEF.assert(data.type == "3dtiles");
                     Union3D.UDEF.assert(data.metaData.srs == "EPSG:4978");
                     Union3D.UDEF.assert(Array.isArray(data.metaData.boundingVolume));
                     Union3D.UDEF.assert(data.metaData.boundingVolume.length == 4);
 
-                    var spath = data.metaPath.split('/');
-                    var filename = spath[spath.length - 1];
-                    var url = data.baseUrl + '/' + filename;
-                    console.info(url);
+                    const directory = new URL(data.baseUrl, window.location.origin);
+                    directory.pathname = directory.pathname.replace(/\/+$/, '') + '/';
+                    const metadata = data.metaPath && URL.canParse(data.metaPath, directory) ? new URL(data.metaPath, directory) : null;
+                    const fileName = (typeof data.fileName === 'string' && data.fileName.trim()) || metadata?.pathname.split('/').pop();
+                    if (!fileName) throw new Error('서버 응답에 타일셋 파일명이 없습니다.');
+                    const tileset = new URL('./' + fileName, directory);
+                    tileset.search ||= metadata?.search || directory.search;
+                    tileset.hash ||= metadata?.hash || directory.hash;
+                    const {resolveDataProxyUrl} = globalThis.GeOnDT_Proxy;
+                    const url = resolveDataProxyUrl(tileset, window.location.origin);
 
                     var modellayer = new Union3D.model.U3dModelTilesLayer({
                         name: name,
@@ -981,20 +1003,35 @@
                     layers[name] = name;
 
                 });
-            } else if(LAYER_OPT_[name]){
+            } else if (LAYER_OPT_[name]) {
+                const url = LAYER_OPT_[name].url;
+                // I3DM 타일의 외부 GLB 경로를 해석하려면 기준 URL에 원점이 필요합니다.
+                const tilesetUrl = url.startsWith('/') ? new URL(url, window.location.origin).href : url;
                 var modellayer = new Union3D.model.U3dModelTilesLayer({
                     name: name,
                     useproxy: false,
-                    baseurl: LAYER_OPT_[name].url,
+                    baseurl: tilesetUrl,
                     ext: LAYER_OPT_[name].ext || '.b3dm' ,
                     apikey: LAYER_OPT_[name].apikey,
                     usebox: false,
-                    viewSizeOffset: 1.5,
+                    viewSizeOffset: LAYER_OPT_[name].viewSizeOffset ?? 1.5,
+                    maximumScreenSpaceError: LAYER_OPT_[name].maximumScreenSpaceError ?? 32,
                     heightOffset: LAYER_OPT_[name].heightOffset ?? 0,
                 });
                 app.addLayer(modellayer);
 
                 modellayer.ready.then(function () {
+                    // 초기화 대기 중 체크를 해제한 경우 완료 후에도 숨김 상태를 유지합니다.
+                    if (!$('input[type=checkbox][target="' + name + '"]').prop('checked')) {
+                        return app.showLayer(name, false);
+                    }
+                    if (name === 'server_busan_model') {
+                        const {x, y, z, rotateX, rotateY} = LAYER_OPT_[name].position;
+                        return app.showLayer(name, true).then(function () {
+                            app.setCameraGeographicPosition(x, y, z, rotateX, rotateY);
+                            app.updateFrustum();
+                        });
+                    }
                     app.fitLayerExtent(name, false, 700).then(function () {
                         console.log(name + " 이동 완료");
                     }).catch(function () {

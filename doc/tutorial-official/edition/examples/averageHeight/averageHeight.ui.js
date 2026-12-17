@@ -19,18 +19,22 @@ export function initializeUI(context, example) {
     const empty = root.querySelector('[data-average-empty]');
     let frame;
 
-    /** 객체 번호와 펼칠 수 있는 전체 식별값 및 높이를 표시합니다. */
+    /** 선택 방식의 Guide와 객체별 소속 레이어·높이 기준·개발용 식별값을 표시합니다. */
     function render() {
         const state = example.readState();
         active.checked = state.active;
         mode.value = state.mode;
+        const helpKey = mode.selectedOptions[0].dataset.apiHelp;
+        const helpChanged = mode.dataset.apiHelp !== helpKey;
+        mode.dataset.apiHelp = helpKey;
         mode.disabled = !state.active;
         calculate.disabled = !state.active || !state.items.length;
         average.textContent = state.average === null ? '—' : state.average.toFixed(3) + ' m';
         count.textContent = String(state.items.length);
         status.textContent = state.message;
         status.dataset.active = String(state.active);
-        const expanded = new Set([...results.querySelectorAll('details[open]')].map(details => details.dataset.objectId));
+        const expanded = new Set([...results.querySelectorAll('.average-object[open]')].map(details => details.dataset.objectId));
+        const expandedKeys = new Set([...results.querySelectorAll('.average-object-key[open]')].map(details => details.dataset.objectId));
         results.replaceChildren(...state.items.map((item, index) => {
             const row = document.createElement('tr');
             const object = document.createElement('td');
@@ -40,11 +44,33 @@ export function initializeUI(context, example) {
             details.open = expanded.has(item.id);
             const summary = document.createElement('summary');
             summary.textContent = '객체 ' + (index + 1);
-            summary.setAttribute('aria-label', '객체 ' + (index + 1) + ' 전체 식별값 보기');
+            summary.setAttribute('aria-label', '객체 ' + (index + 1) + ' 소속 레이어와 높이 기준 보기');
+            const info = document.createElement('dl');
+            info.className = 'average-object-info';
+            for (const [label, value] of [
+                ['소속 레이어', item.layerName || '레이어 정보 없음'],
+                ['높이 기준', '모델 중심 위도에서 미터로 환산한 수직 경계 높이']
+            ]) {
+                const term = document.createElement('dt');
+                term.textContent = label;
+                const description = document.createElement('dd');
+                description.textContent = value;
+                info.append(term, description);
+            }
+            const key = document.createElement('details');
+            key.className = 'average-object-key';
+            key.dataset.objectId = item.id;
+            key.open = expandedKeys.has(item.id);
+            const keySummary = document.createElement('summary');
+            keySummary.textContent = '개발용 식별값';
+            const note = document.createElement('p');
+            note.className = 'average-note';
+            note.textContent = '선택·중복 판별에 쓰는 내부 값이며 건물명·주소가 아닙니다.';
             const id = document.createElement('code');
             id.className = 'average-object-id';
             id.textContent = item.id;
-            details.append(summary, id);
+            key.append(keySummary, note, id);
+            details.append(summary, info, key);
             object.append(details);
             const height = document.createElement('td');
             height.textContent = item.height.toFixed(3) + ' m';
@@ -52,6 +78,7 @@ export function initializeUI(context, example) {
             return row;
         }));
         empty.hidden = state.items.length > 0;
+        if (helpChanged) context.apiHelp?.refresh();
     }
 
     /** 연속된 선택 통지의 화면 갱신을 한 프레임으로 모읍니다. */

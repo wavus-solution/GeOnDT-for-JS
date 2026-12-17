@@ -202,6 +202,7 @@
 
 </div>
 
+<script src="../common/proxy-prefix.js"></script>
 <script src="../common/jquery/jquery-3.7.1.min.js"></script>
 <script src="../common/jquery/jquery-ui.min.js"></script>
 <script src="../common/bootstrap/bootstrap.min.js"></script>
@@ -212,7 +213,7 @@
 <script src="../common/dateformat.js"></script>
 <script src="../common/license.js"></script>
 <script src="js/layerInfo.js"></script>
-<script id="GeOnDT" src="../dist/GeOnDT.min.js"></script>
+<script id="GeOnDT" src="../../dist/GeOnDT.min.js"></script>
 <script id="execute-event">
     var strings = document.location.href.split('/');
     $('.execute-popup').click(function () {
@@ -778,7 +779,7 @@
             //실제 적용은 styleFunction의 리턴값이 적용됩니다.
             textureurl: sndBuildStyle.imgurl,
             usedynamic: true,
-            useproxy: (window.location.hostname !== 'localhost')
+            useproxy: false
         };
         //적용할 스타일을 리턴해준다
         wfsOption.styleFunction = function (feature) {

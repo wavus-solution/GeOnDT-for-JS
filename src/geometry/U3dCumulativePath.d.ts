@@ -1,6 +1,6 @@
 // 참조용 타입 선언입니다. 실행 시에는 dist/GeOnDT.modules.js에서 import하십시오.
 import * as three from "../../dist/types/three/build/three.module.js";
-import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, ShaderMaterial, Mesh, Quaternion, Frustum, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, Matrix4, EventDispatcher, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
+import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, Mesh, Quaternion, Frustum, EventDispatcher, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, ShaderMaterial, Matrix4, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
 import * as three_examples_jsm_lines_LineSegments2_js from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import { LineSegments2 } from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import GUI from "../../dist/types/three/examples/jsm/libs/lil-gui.module.min.js";
@@ -21,16 +21,16 @@ import type { WorldPosition, WorldPositionVector3 } from "../types/global.js";
  */
 declare class U3dCumulativePath {
     /** @type {Set<U3dCumulativePath>} */
-    static "__#11557@#drawPaths": Set<U3dCumulativePath>;
+    static "__#11718@#drawPaths": Set<U3dCumulativePath>;
     /** @type {number | undefined} */
-    static "__#11557@#drawFrame": number | undefined;
-    static "__#11557@#tickDraw"(): void;
-    static "__#11557@#scheduleDraw"(): void;
+    static "__#11718@#drawFrame": number | undefined;
+    static "__#11718@#tickDraw"(): void;
+    static "__#11718@#scheduleDraw"(): void;
     /**
      * @param {U3dCumulativePath} path
      * @param {boolean} enabled
      */
-    static "__#11557@#watchDraw"(path: U3dCumulativePath, enabled: boolean): void;
+    static "__#11718@#watchDraw"(path: U3dCumulativePath, enabled: boolean): void;
     /**
      * @param {U3dCumulativePathStyleFunc | null | undefined} value
      * @returns {U3dCumulativePathStyleFunc | null | undefined}

@@ -60,7 +60,7 @@
                     <div class="panel panel-default">
                         <div class="panel-heading">
                             <div class="d-flex">
-                                <div>cursor 상세 옵션</div>
+                                <div>커서 상세 옵션</div>
                                 <div class="flex-1 text-right">
                                     <div class="btn-group">
                                         <div class="btn btn-default btn-xs btn-removeDetail-all">전체삭제</div>
@@ -76,3 +76,66 @@
             </div>
         </div>
     </div>
+
+<!-- 행의 구조만 선언합니다. 건물 UID와 사용자가 입력한 그룹 이름은 UI에서 DOM 값으로 연결합니다. -->
+<template id="alarm-row-template">
+    <div class="edit-item">
+        <div class="alarm-heading">
+            <strong class="alarm-name"></strong>
+            <label><input type="checkbox" name="selectBox"> 선택</label>
+        </div>
+        <div class="alarm-prop">
+            <label>알람 횟수 <input class="countResult" type="number" min="1" value="5"></label>
+            <label>알람 속도 <input class="speedResult" type="number" min="0" value="30"></label>
+        </div>
+        <div class="alarm-settings"></div>
+        <div class="text-right">
+            <div class="btn-group">
+                <button type="button" class="btn btn-xs btn-primary btn-alarm-run">알람</button>
+                <button type="button" class="btn btn-xs btn-primary btn-alarm-stop">정지</button>
+                <button type="button" class="btn btn-xs btn-danger btn-alarm-remove">삭제</button>
+            </div>
+        </div>
+    </div>
+</template>
+
+<template id="model-alarm-template">
+    <div class="model-alarm-type-prop">
+        <label>색상 <input type="color" name="stroke" value="#00ff00"></label>
+        <label>알람 타입
+            <select class="model-alarm-type">
+                <option value="color">색상</option>
+                <option value="outline">외곽선</option>
+                <option value="bounce">외곽선 파동</option>
+            </select>
+        </label>
+    </div>
+</template>
+
+<template id="poi-alarm-template">
+    <div class="alarm-type-options">
+        <strong>알람 유형</strong>
+        <label><input type="radio" class="alarm-type" value="flicker" checked> 깜박임</label>
+        <label><input type="radio" class="alarm-type" value="size"> 크기 변경</label>
+        <label><input type="radio" class="alarm-type" value="cursor"> 커서</label>
+        <button type="button" class="btn btn-default btn-xs btn-detail-cursor">옵션</button>
+    </div>
+</template>
+
+<template id="alarm-detail-template">
+    <div class="edit-detail-item">
+        <strong class="alarm-name"></strong>
+        <div class="detail-prop">
+            <label>너비 <input class="xSizeInput" type="number" value="40"></label>
+            <label>세로 <input class="ySizeInput" type="number" value="40"></label>
+            <label>높이 <input class="heightSizeInput" type="number" value="50"></label>
+        </div>
+        <label class="image-detail">이미지 <input class="imageInput" value="../../tutorial-official/image/alarmArrow.png"></label>
+        <div class="text-right">
+            <div class="btn-group">
+                <button type="button" class="btn btn-xs btn-primary btn-detail-comfirm">확인</button>
+                <button type="button" class="btn btn-xs btn-danger btn-detail-remove">삭제</button>
+            </div>
+        </div>
+    </div>
+</template>

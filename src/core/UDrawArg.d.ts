@@ -1,6 +1,6 @@
 // 참조용 타입 선언입니다. 실행 시에는 dist/GeOnDT.modules.js에서 import하십시오.
 import * as three from "../../dist/types/three/build/three.module.js";
-import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, ShaderMaterial, Mesh, Quaternion, Frustum, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, Matrix4, EventDispatcher, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
+import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, Mesh, Quaternion, Frustum, EventDispatcher, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, ShaderMaterial, Matrix4, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
 import * as three_examples_jsm_lines_LineSegments2_js from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import { LineSegments2 } from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import GUI from "../../dist/types/three/examples/jsm/libs/lil-gui.module.min.js";
@@ -14,6 +14,7 @@ import type { UCollapse } from "./UCollapse.js";
 import type { UFrustum } from "./UFrustum.js";
 import type { URenderer } from "./URenderer.js";
 import type { UScene } from "./UScene.js";
+import type { UTerrainBounds } from "./height/UTerrainEditor.js";
 import type { ULight } from "../env/ULight.js";
 import type { UGPoint } from "../math/UGPoint.js";
 import type { UGeoRect } from "../math/UGeoRect.js";
@@ -106,7 +107,8 @@ declare class UDrawArg {
      */
     _grRectangle: UGeoRect | undefined;
     /**
-     * 업데이트되어 작업이 완료된 QuadTile이 저장되는 Cache
+     * 업데이트되어 작업이 완료된 QuadTile을 키와 월드 XY 범위로 조회하는 캐시입니다.
+     *
      * @type {import('@union3d/core/UCache').UCache}
      */
     _cacheTiles: UCache;
@@ -141,10 +143,8 @@ declare class UDrawArg {
      */
     _terrainShadowLevel: number;
     /**
-     * UDrawArg가 보관한 app, scene, camera, frustum, cache 참조를 해제한다.
-     * 주 사용처: U3dApp.dispose에서 앱 종료 시 _drawArg를 정리할 때 호출한다.
-     * 사용처 점검: constructor가 app 또는 scene 누락으로 조기 return한 경우 cache가 없을 수 있으나, 현재 정상 생성된 UDrawArg를 dispose하는 흐름이 유지된다.
-     * @returns {void}
+     * 앱·렌더링 참조와 타일 캐시·terrain 공간 인덱스를 정리합니다.
+     * U3dApp.dispose()가 앱 종료 시 호출합니다.
      *
      * @ignore
      */
@@ -259,23 +259,23 @@ declare class UDrawArg {
      */
     getSceneComment(): UScene | undefined;
     /**
-     * tile type에 따라 terrain 또는 model tile cache에 tile을 추가한다.
-     * 주 사용처: UFrameState.finishWork, UModelFrameState.doWork, UModelFrameState.finishWork에서 작업 대상 child tile을 drawArg cache에 등록할 때 사용한다.
-     * 사용처 점검: tile.getType() 값이 terrain/model이 아니면 저장되지 않으며, 현재 사용처는 U3dQuadTile과 U3dQuadModelTile 흐름에서 호출된다.
+     * 종류에 맞는 타일 캐시에 등록하고 terrain 경계는 공간 인덱스에 함께 반영합니다.
+     * UFrameState와 UModelFrameState가 작업을 완료한 자식 타일을 등록할 때 사용합니다.
+     * terrain·model 이외의 종류는 저장하지 않습니다. terrain 등록 뒤 편집 보정을 알리며 완료를 기다리지 않습니다.
+     *
      * @param {string} key tile cache key.
      * @param {import('@U3dQuadTile').U3dQuadTile | import('@U3dQuadModelTile').U3dQuadModelTile} tile 저장할 tile.
-     * @returns {void}
      *
      * @ignore
      */
     addTile(key: string, tile: U3dQuadTile | U3dQuadModelTile): void;
     /**
-     * tile type에 맞는 cache에서 tile을 제거한다.
-     * 주 사용처: U3dQuadTile.dispose와 U3dQuadModelTile.dispose에서 tile 폐기 시 terrain/model cache 항목을 제거할 때 사용한다.
-     * 사용처 점검: type 기본값이 terrain이므로 model tile 제거 시 현재 사용처처럼 UDEF.TILE_TYPE.MODEL을 명시해야 한다.
+     * 종류에 맞는 캐시에서 타일을 제거하고 terrain 공간 항목도 함께 정리합니다.
+     * U3dQuadTile과 U3dQuadModelTile이 해제될 때 호출합니다.
+     * model 타일을 제거할 때는 UDEF.TILE_TYPE.MODEL을 명시하십시오.
+     *
      * @param {string} key 제거할 tile cache key.
      * @param {string} [type='terrain'] tile cache type.
-     * @returns {void}
      *
      * @ignore
      */
@@ -291,6 +291,30 @@ declare class UDrawArg {
      * @ignore
      */
     getTile(key: string, type?: string): U3dQuadTile | U3dQuadModelTile | undefined;
+    /**
+     * 편집 갱신에 사용할 terrain 캐시 목록을 복사하여 반환합니다.
+     * @returns {Array<import('@U3dQuadTile').U3dQuadTile>} 현재 캐시의 terrain 타일
+     * @ignore
+     */
+    _getTerrainTiles(): Array<U3dQuadTile>;
+    /**
+     * 월드 영역과 겹치는 현재 terrain 타일을 캐시의 공간 검색으로 조회합니다.
+     * 전체 타일 목록을 열거하지 않으며 결과 순서는 지정하지 않습니다.
+     *
+     * @param {UTerrainBounds} bounds 유한한 월드 EPSG:3857 최소·최대 XY
+     * @returns {Array<import('@U3dQuadTile').U3dQuadTile>} 현재 캐시와 같은 객체이고 해제되지 않은 후보
+     * @throws {RangeError} 경계가 유한하지 않거나 최소가 최대를 넘을 때 발생합니다.
+     *
+     * @ignore
+     */
+    _searchTerrainTiles(bounds: UTerrainBounds): Array<U3dQuadTile>;
+    /**
+     * 높이가 바뀐 타일에서 읽어 둔 근접 좌표 조회 결과를 제거합니다.
+     * @param {string} tileKey 변경된 terrain 타일 키
+     * @returns {void}
+     * @ignore
+     */
+    _invalidateTerrainHeightCache(tileKey: string): void;
     /**
      * base image layer 이름을 반환한다.
      * 주 사용처: U3dApp.getInstanceBaseLayer에서 기준 image layer를 찾을 때 U3dApp.getNameBaseLayer 래퍼 흐름으로 사용된다.

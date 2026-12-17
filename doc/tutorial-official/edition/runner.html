@@ -7,7 +7,7 @@
     <script>
 // 공통 예제의 실제 기준 URL로 배포 모듈 주소를 해석하고 모듈을 읽기 전에 Import Map을 등록합니다.
 function installExampleImportMap() {
-    const entries = {"/extension/GESpreadObject/GESpreadObject.js":"../dist/extension/GESpreadObject/GESpreadObject.min.js","/extension/sequence/sequence.js":"../dist/extension/sequence/sequence.min.js","/extension/a3fTimeSeries/a3fTimeSeries.js":"../dist/extension/a3fTimeSeries/a3fTimeSeries.min.js"}, imports = {};
+    const entries = {"/extension/GESpreadObject/GESpreadObject.js":"../../dist/extension/GESpreadObject/GESpreadObject.min.js","/extension/sequence/sequence.js":"../../dist/extension/sequence/sequence.min.js","/extension/a3fTimeSeries/a3fTimeSeries.js":"../../dist/extension/a3fTimeSeries/a3fTimeSeries.min.js"}, imports = {};
     for (const [specifier, target] of Object.entries(entries)) imports[new URL(specifier, document.baseURI).href] = new URL(target, document.baseURI).href;
     const map = document.createElement('script'); map.type = 'importmap'; map.textContent = JSON.stringify({imports});
     document.currentScript.after(map);
@@ -77,6 +77,7 @@ installExampleImportMap();
 <script>
 window.__EXAMPLE_RUNNER_CONFIG__ = {targetPrefix: 'edition/'};
 </script>
+<script src="../common/proxy-prefix.js"></script>
 <script src="../common/jquery/jquery-3.7.1.min.js"></script>
 <script src="../common/jquery/jquery-ui.min.js"></script>
 <script src="../common/jstree/jstree.min.js"></script>
@@ -88,7 +89,7 @@ window.__EXAMPLE_RUNNER_CONFIG__ = {targetPrefix: 'edition/'};
 <script src="../common/dateformat.js"></script>
 <script src="../common/license.js"></script>
 <script src="js/layerInfo.js"></script>
-<script id="GeOnDT" src="../dist/GeOnDT.min.js"></script>
+<script id="GeOnDT" src="../../dist/GeOnDT.min.js"></script>
 <script src="js/example-theme.js"></script>
 <script type="module">
 import(/* @vite-ignore */ new URL('js/example-runner.js', document.baseURI).href);

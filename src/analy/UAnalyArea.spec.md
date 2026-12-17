@@ -32,7 +32,7 @@ UAnalyArea extends UAnaly 클래스 정의
         생성 시 이 객체를 this로 묶은 _onMouseMove이며 DOM 등록·해제에서 같은 함수 참조를 사용한다.
 
     constructor(opt?: UAnalyAreaCO)
-        인터페이스: opt: 분석 이름 옵션이며 생략 시 Area를 사용한다.
+        인터페이스: opt: 분석 이름 옵션이며 name 생략 시 Area를 사용한다.
         의존:
             UAnaly — 기반 분석 초기화; 생성자: {super()}
             defaultValue — undefined 기본값; 함수: {defaultValue()}
@@ -42,7 +42,6 @@ UAnalyArea extends UAnaly 클래스 정의
             opt.name이 undefined이면 name을 Area로 하고 그 밖의 값은 그대로 저장한다. null·빈 문자열·false·0은 대체하지 않는다.
             두 클릭 식별자와 _poi를 undefined로, _poiGroup을 새 그룹으로, _features를 새 빈 배열로 초기화한다.
             _setMouseMove를 false로 하고 _onMouseMove를 현재 객체에 bind하여 _boundMouseMove에 저장한다.
-            상속 옵션 type은 부모에게 전달하지 않는다. [확인 Q-001]
 
     override active() -> void
         역할: 앱의 폴리곤 측정 모드와 입력 이벤트를 연결한다.
@@ -80,8 +79,8 @@ UAnalyArea extends UAnaly 클래스 정의
             _app이 falsy이면 종료하고 그 밖에는 app.update()를 호출한다.
             피처 정리가 완료되면 이동 안내를 false로 초기화하고 활성 상태이면 빈 그룹을 주석 장면에 다시 연결한다. 앞선 정리의 예외는 전달한다.
 
-    drawArea(coordList: Array<UGPoint>) -> void
-        인터페이스: coordList: WGS84 위경도 좌표계(EPSG:4326)의 x는 경도(도), y는 위도(도), z는 실제 높이(m)인 측정점 배열이다. 면적 수치는 반환하지 않고 결과 라벨에 표시한다. [확인 Q-002]
+    drawArea(coordList: Array<GeoPosition | UGPoint>) -> void
+        인터페이스: coordList는 순서대로 연결할 WGS84 위경도 좌표계(EPSG:4326)의 GeoPosition 또는 UGPoint 배열이며 두 종류를 섞어 전달할 수 있다. x는 경도(도), y는 위도(도), z는 실제 높이(m)이며 일반 객체에서 z를 생략하면 0을 사용한다. 면적 수치는 반환하지 않고 결과 라벨에 표시한다.
         의존:
             UAnaly — 연결 앱·실행 인자; 속성 읽기: {_drawArg, _app}
             UGPoint — 좌표 객체 보완; 생성자: {new UGPoint()}; 속성 읽기: {isGPoint, isVector3, x, y, z}
@@ -89,8 +88,8 @@ UAnalyArea extends UAnaly 클래스 정의
         동작:
             _drawArg가 falsy이면 종료하고 그 다음 _app이 falsy이면 종료한다.
             _drawArg와 _app이 모두 truthy이면 다음 측정을 진행한다.
-                coordList.forEach로 존재하는 원소를 순서대로 처리한다. 각 원소의 isGPoint 또는 isVector3가 falsy이면 x·y·z로 새 UGPoint를 만들어 추가한다. 두 표식이 모두 truthy이면 원소의 원본 참조를 그대로 추가한다.
-                입력 배열의 원소를 새 점으로 교체하지 않으며 각 addMeasurePoint 반환값은 사용하지 않는다.
+                coordList.forEach로 존재하는 원소를 순서대로 처리한다. 각 원소의 isGPoint·isVector3가 모두 truthy이면 원본 객체를 측정점으로 전달한다. 그 밖에는 같은 x·y·z를 담은 새 UGPoint를 만들어 전달하며 z가 undefined이면 생성자 기본값 0을 사용한다. 이 객체 생성은 좌표계 변환이 아니다.
+                UGPoint로 변환하더라도 입력 배열(coordList)의 원소는 변환된 객체로 교체하지 않는다. 각 addMeasurePoint 반환값은 사용하지 않는다.
                 라벨을 갱신한 뒤 측정을 확정한다.
             활성 여부나 빈 배열은 별도로 검사하지 않는다. 중간 예외가 나면 이미 추가한 점을 되돌리지 않는다.
 
@@ -189,8 +188,6 @@ UAnalyAreaCO 부분 타입 명세
     UAnalyCO와 UAnalyAreaCO_Content의 합성 타입이다.
     name?: string = 'Area'
         분석 식별 이름 옵션이다.
-    type?: string = 'analy'
-        상속 타입이 선언하는 분석 타입 옵션이지만 이 생성자는 부모에게 전달하지 않는다. [확인 Q-001]
 
 ```
 

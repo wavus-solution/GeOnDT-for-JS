@@ -120,26 +120,29 @@ UAnalyHeightLimit extends UAnaly 클래스 정의
 
     removeFilterById(name: string) -> void
         의존:
-            UAnaly — 분석 장면; 속성 읽기: {_scene}
             defined — 필터 존재 검사; 함수: {defined()}
-            Scene — UUID 검색과 분리; 함수: {getObjectByProperty(), remove()}
+            UHeightFilter — 표시 메시·결과·이벤트와 연결 해제; 함수: {getMesh(), off(), clear()}; 속성 읽기: {_selector}; 속성 쓰기: {_mesh, _selector, _app}
+            U3dSelect — 검색 전용 선택기 해제; 함수: {remove()}; 속성 쓰기: {_app, _selectLayer, _drawArg}
+            MeshLambertMaterial — 빌린 텍스처의 해제 제외; 속성 쓰기: {map}
+            UDEF — SDK 소유 표시 객체 해제; 정적 함수: {disposeObject3D()}
+            Object3D — 표시 객체의 실제 부모에서 분리; 함수: {removeFromParent()}
         동작:
             filters[name]이 null·undefined이면 종료한다.
-            필터가 있으면 분석 장면에서 uuid가 name인 객체를 찾아 있으면 분리하고 filters[name]을 삭제한다.
-            필터 결과 clear·이벤트 해제·geometry나 material 해제는 호출하지 않는다.
+            필터의 표시 메시와 내부 선택기를 보관하고 등록 키를 먼저 삭제하여 반복·동기 재진입 삭제를 차단한다.
+            필터의 _mesh는 null, _selector와 _app은 undefined로 바꿔 후속 검색과 SDK 연결을 종료한다.
+            필터 이벤트를 모두 해제하고 결과를 초기화한다.
+            결과 초기화의 성공 여부와 관계없이 다음 정리를 수행한다.
+                내부 선택기가 있으면 공용 그리기를 지우지 않도록 빌린 앱·측정 레이어·그리기 인수 연결을 끊고 remove를 호출한다.
+                선택기 해제의 성공 여부와 관계없이 표시 메시가 있으면 재질이 남아 있으면 map 참조를 null로 바꾸어 빌린 텍스처를 해제 대상에서 제외한 뒤 표시 객체를 disposeObject3D로 해제한다. 이미 해제된 표시 메시에도 재질 접근 오류를 내지 않는다.
+                표시 객체 해제의 성공 여부와 관계없이 메시를 실제 부모에서 분리한다.
+            입력 도형·분석 결과가 참조하던 원본 모델·외부 텍스처·앱이 별도로 만든 POI는 해제하지 않는다. 삭제한 필터는 재사용하지 않는다.
+            정리 중 발생한 예외는 호출자에게 전달하며 삭제한 등록 키와 필터 연결을 복원하지 않는다.
 
     removeFilterAll() -> void
-        의존:
-            UAnaly — 분석 장면; 속성 읽기: {_scene}
-            defined — 메시 존재 검사; 함수: {defined()}
-            UHeightFilter — 표시 메시·결과 초기화; 함수: {getMesh(), clear()}
-            Scene — UUID 검색과 분리; 함수: {getObjectByProperty(), remove()}
         동작:
-            시작 시점의 필터 키 목록을 순회하며 각 키의 현재 필터에서 메시를 얻는다.
-            메시가 null·undefined이면 해당 항목의 이후 처리를 건너뛴다.
-            메시가 있으면 그 uuid로 장면 객체를 찾아 있으면 분리하고 현재 키의 필터 결과를 clear한 뒤 해당 키를 삭제한다.
-            정상 순회가 끝나면 filters를 새 빈 객체로 교체한다. 메시가 없던 항목도 이 교체로 등록부에서 사라진다.
-            자원 dispose나 find 이벤트 해제는 하지 않으며 예외가 발생하면 나머지 처리와 최종 저장소 교체는 실행하지 않는다.
+            시작 시점의 필터 키를 순회하며 개별 삭제를 실행한다. 메시가 없는 필터도 결과·이벤트·선택기를 정리한다.
+            정상 순회가 끝나면 filters를 새 빈 객체로 교체한다.
+            중간에 예외가 발생하면 이후 필터의 삭제와 최종 등록부 교체를 실행하지 않는다. 이미 삭제한 필터는 복원하지 않는다.
 
     getFilters() -> Record<string, UHeightFilter>
         동작: 현재 filters 객체 자체를 반환한다.
@@ -176,7 +179,7 @@ UAnalyHeightLimit extends UAnaly 클래스 정의
             filter가 null·undefined이 아니면 단일 목록으로, 아니면 현재 filters의 값 목록으로 순회한다.
             필터가 null·undefined이거나 그 필터가 layer.getName()을 허용하지 않으면 건너뛴다.
             다중 컴포넌트 레이어이면 getComponents 결과가 falsy일 때 빈 배열로 대체한다.
-                해당 컴포넌트 목록 처리가 끝나면 메서드를 반환하여 후속 필터는 처리하지 않는다. [확인 Q-001]
+                컴포넌트 목록 처리를 마치면 같은 레이어의 장면 순회를 건너뛰고 다음 필터로 넘어간다.
             일반 레이어이면 현재 필터마다 getScene()으로 표시 장면을 얻는다.
     _addLoadEventListener() -> void
         의존:
@@ -207,7 +210,7 @@ UAnalyHeightLimit extends UAnaly 클래스 정의
 
     _loadedListener(e: DispatchInputEvent) -> void
         의존: UHeightFilter — 로드 메시 분석; 함수: {match()}
-        동작: e.data를 그대로 메시로 사용하여 시작 시점의 필터 키 목록을 순회하고 각 키의 현재 필터에 match를 호출한다. 별도 표시·레이어 검증 없이 전달하며 중간 예외는 후속 호출을 중단한다.
+        동작: e.data를 그대로 메시로 사용하여 시작 시점의 필터 키 목록을 순회하고 각 키의 현재 필터가 있으면 match를 호출한다. 앞선 결과 콜백에서 삭제된 필터는 건너뛴다. 별도 표시·레이어 검증 없이 전달하며 중간 예외는 후속 호출을 중단한다.
 
 ```
 

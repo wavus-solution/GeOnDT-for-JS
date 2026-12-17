@@ -1,0 +1,76 @@
+<template data-example-rail>
+    <button class="rail-button" type="button" data-panel-target="depth-panel" aria-expanded="false"><span class="rail-icon" aria-hidden="true">↕</span><span>고도·심도</span></button>
+    <button class="rail-button" type="button" data-panel-target="depth-model-panel" aria-expanded="false"><span class="rail-icon" aria-hidden="true">▧</span><span>모델</span></button>
+</template>
+<aside class="glass-panel example-panel example-option-panel depth-panel" id="depth-panel" aria-hidden="true">
+    <header class="panel-header"><h2>고도·심도 측정</h2><button class="panel-close" type="button" data-panel-close="depth-panel" aria-label="고도·심도 패널 닫기">×</button></header>
+    <div class="depth-actions depth-toolbar">
+        <button class="depth-button depth-primary" type="button" data-depth-start data-api-help="depth.draw">측정 시작</button>
+        <button class="depth-button" type="button" data-depth-cancel disabled>측정 취소</button>
+    </div>
+    <div class="panel-content">
+        <p class="depth-description">지점의 고도·지형과의 높이 차, 지점 사이의 직선거리를 측정합니다. 단위는 m입니다.</p>
+        <p class="depth-note">지도를 클릭하여 지점을 추가하고 더블클릭으로 마칩니다. 취소하면 완료한 결과는 유지합니다.</p>
+        <p data-depth-status role="status" aria-live="polite"></p>
+        <details class="depth-section" open>
+            <summary>측정 설정</summary>
+            <span class="depth-field" id="depth-type-label">가이드라인</span>
+            <div class="depth-type-toggle" role="group" aria-labelledby="depth-type-label" data-api-help="depth.type">
+                <button class="depth-button" type="button" data-depth-type="extensions" value="extensions" aria-pressed="true">확장형</button>
+                <button class="depth-button" type="button" data-depth-type="base" value="base" aria-pressed="false">기본형</button>
+            </div>
+            <div class="depth-target-heading">
+                <label class="depth-field" for="depth-target">클릭 대상</label>
+                <span id="depth-target-warning" class="depth-target-warning" data-depth-target-warning role="status" aria-live="polite" hidden></span>
+            </div>
+            <select id="depth-target" aria-describedby="depth-target-warning" data-depth-target data-api-help="depth.target"><option value="basic">기본 · 지형과 표시 모델</option><option value="u3f">부산 U3F 건물</option><option value="wfs">지하시설 WFS</option></select>
+            <p class="depth-note">모델 전용 대상은 모델 패널에서 표시한 레이어만 사용합니다. 대상 모델이 준비되지 않았으면 측정을 시작하지 않습니다.</p>
+            <fieldset class="depth-labels" data-api-help="depth.labels"><legend>라벨 표시</legend>
+                <label class="depth-check"><input type="checkbox" data-depth-label="0" checked>지형 고도</label>
+                <label class="depth-check"><input type="checkbox" data-depth-label="1" checked>지형과의 높이 차</label>
+                <label class="depth-check"><input type="checkbox" data-depth-label="2" checked>지점 고도</label>
+                <label class="depth-check"><input type="checkbox" data-depth-label="3" checked>구간 거리</label>
+            </fieldset>
+        </details>
+        <details class="depth-section" data-depth-coordinate-section>
+            <summary>좌표로 측정</summary>
+            <p class="depth-note">경도·위도는 EPSG:4326, 높이는 m입니다. 두 지점의 모든 값을 입력하세요.</p>
+            <form data-depth-coordinate-form data-api-help="depth.coordinates" novalidate>
+                <fieldset class="depth-coordinates"><legend>시작점</legend>
+                    <label>경도<input type="number" step="any" min="-180" max="180" data-depth-coordinate="0-x" value="129.146" required></label>
+                    <label>위도<input type="number" step="any" data-depth-coordinate="0-y" value="35.162" required></label>
+                    <label>높이 (m)<input type="number" step="any" data-depth-coordinate="0-z" value="20" required></label>
+                </fieldset>
+                <fieldset class="depth-coordinates"><legend>끝점</legend>
+                    <label>경도<input type="number" step="any" min="-180" max="180" data-depth-coordinate="1-x" value="129.146" required></label>
+                    <label>위도<input type="number" step="any" data-depth-coordinate="1-y" value="35.162" required></label>
+                    <label>높이 (m)<input type="number" step="any" data-depth-coordinate="1-z" value="-20" required></label>
+                </fieldset>
+                <button class="depth-button depth-primary" type="submit">좌표 측정 추가</button>
+            </form>
+        </details>
+        <section class="depth-section" aria-labelledby="depth-result-title">
+            <div class="depth-heading"><h3 id="depth-result-title">측정 결과 <span data-depth-count>0건</span></h3><button class="depth-button depth-quiet" type="button" data-depth-clear data-api-help="depth.remove">전체 지우기</button></div>
+            <p class="depth-note" data-depth-empty>완료한 측정이 없습니다.</p>
+            <div data-depth-results></div>
+        </section>
+    </div>
+</aside>
+<aside class="glass-panel example-panel example-option-panel depth-panel" id="depth-model-panel" aria-hidden="true">
+    <header class="panel-header"><h2>모델 레이어</h2><button class="panel-close" type="button" data-panel-close="depth-model-panel" aria-label="모델 패널 닫기">×</button></header>
+    <div class="panel-content">
+        <p class="depth-description">부산 건물과 지하시설을 생성하고 표시합니다. 확대 수준 17 이상에서 데이터를 요청합니다.</p>
+        <div data-depth-layers data-api-help="depth.layers"></div>
+        <p class="depth-note">준비됨은 레이어 설정을 읽은 상태입니다. 실제 모델 표시는 현재 지도 범위의 데이터 제공 여부에 따라 달라집니다.</p>
+        <details class="depth-section" open><summary>지하 보기와 불투명도</summary>
+            <label class="depth-check"><input type="checkbox" data-depth-underground checked>지하 보기</label>
+            <p class="depth-note">체크하면 사용합니다. 불투명도는 0%일 때 투명, 100%일 때 불투명합니다.</p>
+            <div data-api-help="depth.opacity">
+                <label class="depth-check"><input type="checkbox" data-depth-opacity-enable="image">영상 불투명도 적용</label>
+                <label class="depth-range">영상 불투명도 <output data-depth-opacity-value="image"></output><input type="range" min="0" max="100" step="1" data-depth-opacity="image" aria-label="영상 불투명도"></label>
+                <label class="depth-check"><input type="checkbox" data-depth-opacity-enable="model">모델 불투명도 적용</label>
+                <label class="depth-range">모델 불투명도 <output data-depth-opacity-value="model"></output><input type="range" min="0" max="100" step="1" data-depth-opacity="model" aria-label="모델 불투명도"></label>
+            </div>
+        </details>
+    </div>
+</aside>

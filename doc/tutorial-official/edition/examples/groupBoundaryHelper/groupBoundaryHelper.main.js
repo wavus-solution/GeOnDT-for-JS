@@ -1,6 +1,6 @@
 const MODEL_INFO = {
     name: 'uam_01',
-    baseurl: 'https://3d-dev.geon.kr/data/component/DroneShow/UAM/',
+    baseurl: `${GeOnDT_Proxy_Prefix}/data/component/DroneShow/UAM/`,
     fileName: 'UAM_A_Anim_WA_001',
     ext: 'fbx',
     rotation: {x: 90, y: 0, z: 0},

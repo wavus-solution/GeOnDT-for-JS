@@ -18,7 +18,7 @@ Source는 타일에 입력을 제공하는 한 레이어의 자료 구분이다.
 
 표시 교체는 먼저 결과를 inactiveBuffer에 준비하고 render-before에서 apply·clear한다. 여러 타일과 owner가 공유한 원자 그룹은 전체 계획의 준비·현재성을 확인한 뒤 같은 프레임에 교체하며, 실패한 적용은 이전 화면으로 되돌린다. handoff는 부모·자식이 표시 범위를 넘겨주는 과정이며 기존 화면의 제거 조건과 새 데이터의 준비 조건을 분리한다.
 
-관찰된 실행 특성: 동적 반경은 등록된 레이어를 250ms 간격으로 검사하며, 피처 편집은 microtask로 병합하고 Worker 결과·합성·표시는 각 예약기의 시간/개수 예산에서 처리한다.
+관찰된 실행 특성: 동적 반경은 레이어별 최소 검사 간격이 250ms이며 렌더 직전에는 한 레이어씩 변경한다. 피처 편집은 microtask로 병합하고 Worker 결과·합성·표시는 각 예약기의 시간/개수 예산에서 처리한다.
 
 ### 1.4 주요 사용처와 연계 대상
 
@@ -258,7 +258,7 @@ UShaderTerrainDecalManager 클래스 정의
             의존:
                 stepTerrainCompositeJobs — 프레임 예산 내 합성 진행; 함수: {stepTerrainCompositeJobs()}
             동작:
-                합성 작업을 한 단계 진행한 뒤 apply·clear를 반영하고 등록된 동적 반경을 갱신한다.
+                합성 작업을 한 단계 진행한 뒤 apply·clear를 반영하고 갱신할 수 있는 동적 반경 레이어 중 가장 오래 기다린 하나를 검사한다.
                 progressTileKeys에서 config의 개수·시간 예산 범위만 순환 검사한다. mesh 원점 대기는 유지하고 최신 dirty·pending·inactive 상태에는 ensureTileProgress를 호출한다.
                 아직 일이 남은 키만 재등록하며 빈 Set은 undefined로 돌린다. 네 단계 중 하나라도 실제 진행했으면 true다.
 
@@ -316,9 +316,13 @@ UShaderTerrainDecalManager 클래스 정의
                 숨긴 Source·제거한 피처·확정 빈 Source의 clear가 아니고 지킬 활성 화면과 handoff 대기가 있으면 clear를 보류한다. 실행한 명령만 제거·반영하며 남은 큐가 있으면 화면 갱신을 요청한다.
                 명령 하나라도 처리했으면 true를 반환하며 finally에서 flushDepth를 복원한다.
 
+        #refreshDynamicRadiusLayers(single: boolean) -> boolean
+            동작:
+                single이면 마지막 검사 후 250ms 이상 지난 항목 중 이전 편집을 마친 가장 오래된 레이어 하나만 현재 카메라와 등록 반경으로 갱신한다.
+                유휴 상태에서는 변경이 없는 항목을 같은 렌더에서 계속 검사한다. 하나가 변경되고 검사할 항목이 더 있을 때만 추가 렌더를 요청한다. single이 아니면 검사 주기가 지난 항목을 모두 확인한다.
         flushDynamicRadiusUpdates() -> boolean
             동작:
-                동적 반경 등록이 없으면 false다. 레이어·앱·카메라가 있는 항목만 Date.now 기준 250ms 간격으로 확인한다.
+                직접 호출 시 #refreshDynamicRadiusLayers(false)에 위임한다. 등록이 없으면 false다. 레이어·앱·카메라가 있는 항목만 Date.now 기준으로 확인한다.
                 검사 시각을 저장한 뒤 등록 radius와 deferFlush=false로 refreshTerrainDynamicCircleRadius를 호출한다. 하나라도 변경되었으면 true다.
         getTerrainFeatureTileKeys(scopedFeatureKey: string) -> Array<string>
             동작:
@@ -514,8 +518,8 @@ UShaderTerrainDecalManager 클래스 정의
             의존:
                 resolveTerrainTaskPriority — 실제 표시 의도에 따른 작업 우선순위; 함수: {resolveTerrainTaskPriority()}
             동작:
-                owner가 없거나 종료 중이거나 결과 예약기가 없으면 cleanup을 동기 실행한다. 그 밖에는 owner의 cleanups Set에 넣고 첫 항목에만 visibleDirty 우선순위의 drain을 예약한다.
-                drain은 작업을 Set에서 먼저 제거하고 실행하며 오류가 있어도 다음 회수를 예약한다. 예약 거절이면 남은 회수를 동기 완료하고 여러 오류는 errors 배열로 함께 전달한다.
+                owner가 없거나 종료 중이거나 결과 예약기가 없으면 cleanup을 동기 실행한다. 그 밖에는 owner의 cleanups Set에 넣고 첫 항목에만 숨은 자식 타일 결과와 같은 invisibleDirty 우선순위로 drain을 예약한다. 이후 정리를 다시 예약할 때 먼저 대기한 같은 순위의 타일 결과를 앞지르지 않는다.
+                drain은 작업을 Set에서 먼저 제거하고 실행한다. 결과 큐가 비어 있을 때만 시작 시점의 대기 작업 중 최대 32건을 묶고, 한 작업의 시간 몫(frameBudgetMs / maxTasksPerSlice, 기본 0.25ms)을 쓰거나 다른 결과가 들어오면 양보한다. 실행 도중 추가된 정리에는 별도 예약을 만들지 않으며, 오류가 발생하면 해당 묶음을 멈추고 남은 회수를 다시 예약한다. 예약 거절이면 남은 회수를 동기 완료하고 여러 오류는 errors 배열로 함께 전달한다.
 
         _flushTerrainSourceCleanups(owner: object) -> void
             동작:
@@ -543,7 +547,7 @@ UShaderTerrainDecalManager 클래스 정의
         #flushTerrainFeatureUpdates(owner: object, record: TerrainFeatureOwnerRecord) -> Promise<Array<boolean>>
             동작:
                 진행 Promise가 있으면 같은 완료 결과를 기다리고 수명이 교체되면 빈 배열이다. 대기가 없으면 빈 배열로 완료한다.
-                진행 Promise를 먼저 설치하고 sourceUpdates snapshot을 분리해 syncSource callback을 실행한다. 여기서 생성된 표시 편집까지 모은 뒤 updates를 비우고 commitUpdates의 반환값·Promise로 완료한다.
+                진행 Promise를 먼저 설치하고 sourceUpdates snapshot을 분리해 syncSource callback을 실행한다. 여기서 생성된 표시 편집까지 모은 뒤 updates를 비우고 commitUpdates의 반환값·Promise로 완료한다. Worker 예약기에 동기 호출 시간만 기록하며 Promise 대기는 제외한다.
                 실패 시 새 편집을 덮지 않고 이전 표시 변경·원본 변경을 복원한다. retryLimit을 넘었고 새 외부 편집도 없으면 자동 재예약을 멈추며 이후 편집·명시 적용으로 재개할 수 있다.
                 취소·owner 교체 뒤 이전 성공·실패는 빈 배열로 종결한다. 같은 수명의 오류는 onError에 알리고 호출 Promise에도 전달하며 남은 변경은 다음 자동 묶음에 예약한다.
 
@@ -601,7 +605,7 @@ UShaderTerrainDecalManager 클래스 정의
             동작:
                 key·entry가 없으면 false다. scoped Source가 있으면 각 Source 데이터 준비를 먼저 확인한다. 현재 GPU 실패 또는 동적 feature 표시 revision 불일치는 acceptInFlightRevision으로 우회하지 않는다.
                 Source별 숨김·허용된 빈 대기/실패 대체·최초 적용·진행 중 이전 적용을 구분하여 revision 준비를 계산한다. 그릴 Source는 실제 목표 material 적용도 필요하다. 새 부모 상속본에는 진행 중 이전 적용본의 revision 완화를 적용하지 않으며, 자체 입력의 동적 편집은 기존 재사용을 유지한다. 피처 개수 집계와 목표 적용 판정의 각 콜백은 해당 Source 상태를 한 번 조회하며, 다른 순회나 외부 콜백을 넘어 참조를 재사용하지 않는다.
-                material·mesh·owner 범위가 지정되면 같은 binding을 찾아야 한다. 실제 표시 변형의 프로그램 예열이 알려진 대기 상태이면 false다. 합성 대상이 아닌 미적용 scoped binding은 textureReady로 중립 준비를 판단한다.
+                material·mesh·owner 범위가 지정되면 같은 binding을 찾아야 한다. 실제 표시 변형의 프로그램 예열이 알려진 대기 상태이면 false다. 이미 적용된 scoped binding은 대상 재질 목록을 다시 만들지 않고 이후 준비 검사를 계속한다. 미적용 binding은 합성 대상을 조회하며 대상이 아니면 textureReady로 중립 준비를 판단한다.
                 acceptAppliedPresentation과 동적 반경의 기존 buffer 보존 경로는 texture·Source·scoped material 적용 조건으로 판정한다. 빈 결과는 texture·대표 material·요청/build·revision을, 양성 결과는 buffer 또는 최신 build와 실제 적용·요청/build·revision을 확인한다.
 
         isTerrainTileSourcePending(tileKey: string) -> boolean
@@ -660,7 +664,7 @@ UShaderTerrainDecalManager 클래스 정의
             동작:
                 key가 없으면 false다. 안정성·Source key를 정규화하고 현재 pending token과 다른 응답을 거부한다. 빈 입력은 확정된 빈 응답·LOD로 확정된 빈 표시·allowUnconfirmedEmpty 중 허용된 경우에만 처리한다.
                 권위 identity·source revision·origin·LOD·개수·목표 순서의 snapshot을 대조한다. 같으면 피처 순회를 생략하되 Source 승인·mesh·요청 종료·진행 복구를 반영하고 false다.
-                그 밖에는 피처를 정규화하여 ID Map을 만든다. 같은 승인 revision과 동등한 내용이면 요청 상태만 조정하고 false다. 빠진 피처 연결을 제거하고 바뀐 피처·기본 자료·역인덱스를 갱신한다.
+                그 밖에는 ID 중복이 제거된 정규화 목록을 입력 순서대로 사용한다. 같은 승인 revision과 동등한 내용이면 요청 상태만 조정하고 false다. 첫 등록은 삭제 검사와 이전 피처 조회를 생략한다. 기존 목록을 교체할 때만 유지할 ID를 모아 빠진 연결을 해제한다. 전체 삭제는 유지할 ID 목록을 만들지 않는다. 기존 Map과 남아 있는 피처의 순서를 유지하고 바뀐 피처·기본 자료·역인덱스를 갱신한다.
                 Source identity·개수·승인 snapshot을 반영한다. 내용·revision·목표 순서·full 사유가 바뀌면 dirty revision을 새로 만들거나 reuseDirtyRevision으로 기존 dirty를 사용한다. deferFlush이면 여기서 완료한다. 명시적 Worker·material 강제 갱신이 없고 계속 빈 Source의 확정이며 다른 표시 피처가 같은 준비 원점을 사용하고 현재 GPU 실패가 없으면 내부 raster 합성의 진행 위치를 새 revision으로 이어받는다. 이어받을 수 없거나 실제 피처 제거·원점 변경·전체 빈 입력이면 기존 immediateFlush·지연 flush를 유지한다. 변경 여부를 반환한다.
 
         markTileDirty(tileKey: string, opt: TerrainManagerOption = {}) -> number
@@ -1100,6 +1104,7 @@ UShaderTerrainDecalManager 클래스 정의
         updates: Map<string|object,object>
         sourceUpdates: Set<object>
         cleanups: Set<function():void>
+        drainingCleanups: boolean
         promise: Promise<Array<boolean>>|undefined
         scheduled: boolean
         _disposed: boolean

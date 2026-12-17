@@ -8,7 +8,7 @@ export async function initialize(context) {
         $('.execute-popup').click(function () {
             window.open('./runner.html?url=' + strings[strings.length - 1] + '&title=' + document.title);
         });
-        const serverDevUrl = 'https://3d-dev.geon.kr/data/';
+        const serverDevUrl = `${GeOnDT_Proxy_Prefix}/data/`;
         const localUrl = './';
         const kmlInfo = {
             test1 : serverDevUrl + 'sample/kml/SeoulData.kml',
@@ -41,7 +41,7 @@ export async function initialize(context) {
     
             const terrainLayer = app.createHeightXYZLayer({
                 name: 'korea_terrain',
-                baseurl: "https://dt-data.mappick.co.kr/ServiceData/dem/DEM_4/Korean_peninsula/",
+                baseurl: `${GeOnDT_Proxy_Prefix}/dt-data/dem/DEM_4/Korean_peninsula/`,
                 ext: '.umf',
                 reverseY: true,
                 minlevel: 9,

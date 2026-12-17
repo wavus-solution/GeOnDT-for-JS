@@ -1,3 +1,4 @@
+import {ULocalFileResources} from '@union3d/core/loader/ULocalFileResources';
 import * as THREE from 'three';
 import { U3dModelLayer } from '@union3d/3dLayer/U3dModelLayer';
 import { defined } from '@union3d/util/defined';
@@ -1657,7 +1658,7 @@ function loadMetaFile(metaFileUrl, object) {
     try {
         const rawFile = new XMLHttpRequest();
         rawFile.overrideMimeType("application/json");
-        rawFile.open("GET", metaFileUrl, true);
+        rawFile.open("GET", ULocalFileResources.resolve(metaFileUrl), true);
         rawFile.onreadystatechange = () => {
             if (rawFile.readyState !== 4) return;
             try {

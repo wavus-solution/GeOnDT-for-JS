@@ -167,6 +167,7 @@
     </div>
 </div>
 
+<script src="../common/proxy-prefix.js"></script>
 <script src="../common/jquery/jquery-3.7.1.min.js"></script>
 <script src="../common/jquery/jquery-ui.min.js"></script>
 <script src="../common/bootstrap/bootstrap.min.js"></script>
@@ -177,7 +178,7 @@
 <script src="../common/dateformat.js"></script>
 <script src="../common/license.js"></script>
 <script src="js/layerInfo.js"></script>
-<script id="GeOnDT" src="../dist/GeOnDT.min.js"></script>
+<script id="GeOnDT" src="../../dist/GeOnDT.min.js"></script>
 <script id="execute-event">
     var strings = document.location.href.split('/');
     $('.execute-popup').click(function () {
@@ -524,7 +525,7 @@
         const vectorLayer = new GeOnDT.vector.U2dVectorShaderLayer({
             name: 'vectorLayer',
             layername: 'z_kais_tl_spbd_buld_202007', // 건물
-            baseurl: 'https://3d.geon.kr/geoserver/digitaltwin/ows',
+            baseurl: '/geoserver/digitaltwin/ows',
             minlevel: VECTOR_FEATURE_MIN_LEVEL,
             terrainLodProfile: TERRAIN_WFS_LOD_PROFILE,
             terrainLodQuery: terrainWfsLodQuery,

@@ -408,7 +408,8 @@ async function createU3fLayers(app) {
     const groupLayer = app.createGroupLayer({...U3F_GROUP_LEVEL, name: U3F_LAYER_NAME});
 
     const results = await Promise.allSettled(activeInfos.map(async info => {
-        const layer = app.create3DFModelLayer({
+        const {resolveDataProxyOptions} = globalThis.GeOnDT_Proxy;
+        const layer = app.create3DFModelLayer(resolveDataProxyOptions({
             name: info.name,
             basename: info.fileName || info.name,
             baseurl: info.baseUrl,
@@ -418,7 +419,7 @@ async function createU3fLayers(app) {
             compressmodel: true,
             isShareMaterial: false,
             makeU3FPackage: 1
-        });
+        }, window.location.origin));
         if (layer) {
             await layer.ready;
             groupLayer.addLayer(layer);

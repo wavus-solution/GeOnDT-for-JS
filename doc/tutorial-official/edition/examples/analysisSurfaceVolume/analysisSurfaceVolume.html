@@ -1,0 +1,362 @@
+<template data-surface-action-template>
+    <button type="button" class="btn btn-primary btn-xs btn-submit" data-api-help="surface.compute">분석 실행</button>
+    <button type="button" class="btn btn-default btn-xs btn-cancel" data-api-help="surface.draw-cancel">취소</button>
+    <button type="button" class="btn btn-xs btn-primary btn-volume-update" data-api-help="surface.recompute">재분석</button>
+    <button type="button" class="btn btn-xs btn-info btn-volume-show-result" data-api-help="surface.results">결과 보기</button>
+    <button type="button" class="btn btn-xs btn-danger btn-volume-remove" data-api-help="surface.remove">삭제</button>
+    <button type="button" class="btn btn-xs btn-default btn-volume-hide-visuals" data-api-help="surface.visual-hide">전체 숨김</button>
+    <button type="button" class="btn btn-xs btn-default btn-volume-show-visuals" data-api-help="surface.visual-show">전체 표시</button>
+    <button type="button" class="btn btn-xs btn-danger btn-volume-remove-visuals" data-api-help="surface.visual-remove">전체 제거</button>
+    <button type="button" class="btn btn-xs btn-default btn-volume-visual-toggle" data-visual="boundary" aria-pressed="false" data-api-help="surface.visual-toggle">영역 외곽선<span class="surface-volume-visual-state" aria-hidden="true">꺼짐</span></button>
+    <button type="button" class="btn btn-xs btn-default btn-volume-visual-toggle" data-visual="grid" aria-pressed="false" data-api-help="surface.visual-toggle">격자<span class="surface-volume-visual-state" aria-hidden="true">꺼짐</span></button>
+    <button type="button" class="btn btn-xs btn-default btn-volume-visual-toggle" data-visual="heatmap" aria-pressed="false" data-api-help="surface.visual-toggle">Heatmap<span class="surface-volume-visual-state" aria-hidden="true">꺼짐</span></button>
+    <button type="button" class="btn btn-xs btn-default btn-volume-visual-toggle" data-visual="verticalLines" aria-pressed="false" data-api-help="surface.visual-toggle">수직선<span class="surface-volume-visual-state" aria-hidden="true">꺼짐</span></button>
+    <button type="button" class="btn btn-xs btn-default btn-volume-visual-toggle" data-visual="reference" aria-pressed="false" data-api-help="surface.visual-toggle">기준면의 점<span class="surface-volume-visual-state" aria-hidden="true">꺼짐</span></button>
+</template>
+<template data-surface-model-controls>
+    <div class="surface-volume-model-controls" data-api-help="surface.model-layers">
+        <label class="common-layer-option">
+            <input type="checkbox" data-surface-layer-name="surface_volume_target" data-surface-target-visible checked>
+            <span><strong>부피 분석 대상 (3D Tiles)</strong><small>초기 생성·표시하는 표면 체적 분석 대상</small></span>
+            <b data-common-layer-state>준비 중</b>
+        </label>
+        <div class="surface-model-actions"><button type="button" data-surface-target-move data-api-help="surface.model-view">3D Tiles 위치로 이동</button></div>
+        <label class="common-layer-option">
+            <input type="checkbox" data-surface-layer-name="WFSModelLayer_1">
+            <span><strong>WFS 모델 (전국)</strong><small>처음 켤 때 생성 · 레벨 17부터 건물 표시</small></span>
+            <b data-common-layer-state>생성 전</b>
+        </label>
+        <p data-surface-model-warning role="status" aria-live="polite" hidden></p>
+    </div>
+</template>
+<template data-example-rail><button class="rail-button" type="button" data-panel-target="surface-volume-panel" aria-expanded="false"><span class="rail-icon" aria-hidden="true">▥</span><span>표면 체적</span></button><button class="rail-button" type="button" data-panel-target="surface-volume-results" aria-expanded="false"><span class="rail-icon" aria-hidden="true">≡</span><span>체적 결과</span></button></template>
+<aside class="glass-panel example-panel example-option-panel surface-volume-example" id="surface-volume-panel" aria-hidden="true"><header class="panel-header"><h2>표면 체적 분석</h2><button class="panel-close" type="button" data-panel-close="surface-volume-panel" aria-label="표면 체적 분석 패널 닫기">×</button></header><div class="panel-content">
+                <div class="simple-mode-switch" data-api-help="surface.mode">
+                    <label><input type="radio" name="mode" value="pan" checked>기본</label>
+                    <label><input type="radio" name="mode" value="surfaceVolume">체적 분석</label>
+                </div>
+
+                <details class="surface-group" open><summary>대상 및 기준면</summary>
+
+
+                    <div class="simple-form-grid">
+                        <label for="targetType">분석 대상</label>
+                        <select id="targetType" class="form-control input-sm" data-api-help="surface.target">
+                            <option value="layer" selected>레이어</option>
+                            <option value="object3d">THREE.Object3D</option>
+                        </select>
+
+                        <label for="targetLayerName">대상 이름</label>
+                        <input id="targetLayerName"
+                               class="form-control input-sm"
+                               type="text"
+                               list="analysisTargetLayerNames"
+                               value="surface_volume_target" data-api-help="surface.target">
+                        <datalist id="analysisTargetLayerNames">
+                            <option value="surface_volume_target">부피 분석 대상 레이어 (3DTiles)</option>
+                            <option value="seoul_u3f">U3F 모델 (2.2V)</option>
+                            <option value="WFSModelLayer_1">WFS 모델 (전국)</option>
+                        </datalist>
+
+                        <p class="simple-guide" id="objectTargetGuide" hidden>
+                            Object3D 사용 시 window.surfaceVolumeTarget에 Mesh 또는 Group을 할당합니다.
+                        </p>
+
+                        <label for="referenceType">기준면</label>
+                        <select id="referenceType" class="form-control input-sm" data-api-help="surface.ref-constant">
+                            <option value="terrain" data-api-help="surface.ref-terrain">지형 레이어</option>
+                            <option value="model" data-api-help="surface.ref-model">기준 모델</option>
+                            <option value="lowest-height" data-api-help="surface.ref-lowest">영역 최저 평면</option>
+                            <option value="constant-height" selected data-api-help="surface.ref-constant">고정 고도</option>
+                        </select>
+
+                        <div class="reference-layer-row">
+                            <label for="referenceLayerName">기준 이름</label>
+                            <input id="referenceLayerName"
+                                   class="form-control input-sm"
+                                   type="text"
+                                   value="korea_terrain" data-api-help="surface.ref-constant">
+                        </div>
+
+                        <div class="reference-height-row" hidden>
+                            <label for="referenceHeight">기준 고도(m)</label>
+                            <input id="referenceHeight"
+                                   class="form-control input-sm"
+                                   type="number"
+                                   value="100"
+                                   step="0.1" data-api-help="surface.ref-constant">
+                        </div>
+                    </div>
+                </details>
+
+                <details class="surface-group"><summary>분석 품질</summary>
+
+
+                    <div class="simple-form-grid">
+                        <label for="resolution">격자 크기(m)</label>
+                        <input id="resolution"
+                               class="form-control input-sm"
+                               type="number"
+                               value="10.0"
+                               min="0.5"
+                               step="0.5" data-api-help="surface.grid">
+
+                    </div>
+                </details>
+
+                <details class="simple-details">
+                    <summary>고급 설정</summary>
+                    <div class="simple-details-content">
+                        <div class="simple-form-grid">
+                            <label for="maxGridCount">최대 격자</label>
+                            <input id="maxGridCount"
+                                   class="form-control input-sm"
+                                   type="number"
+                                   value="200000"
+                                   min="10"
+                                   step="100" data-api-help="surface.grid">
+
+                            <label for="heightTolerance">절·성토 판정 허용값</label>
+                            <input id="heightTolerance"
+                                   class="form-control input-sm"
+                                   type="number"
+                                   value="0.02"
+                                   min="0"
+                                   step="0.01" data-api-help="surface.tolerance">
+                        </div>
+                    </div>
+                </details>
+
+                <details class="simple-details" data-api-help="surface.sampling">
+                    <summary>표면 샘플 검증</summary>
+                    <div class="simple-details-content">
+                        <div class="simple-form-grid">
+                            <label for="surfaceMinFaceUpDot">Face 최소 수평성</label>
+                            <input id="surfaceMinFaceUpDot"
+                                   class="form-control input-sm"
+                                   type="number"
+                                   value="0.05"
+                                   min="0"
+                                   max="1"
+                                   step="0.01" data-api-help="surface.sampling">
+
+                            <label for="surfaceMinUpDot">Triangle 최소 수평성</label>
+                            <input id="surfaceMinUpDot"
+                                   class="form-control input-sm"
+                                   type="number"
+                                   value="0.15"
+                                   min="0"
+                                   max="1"
+                                   step="0.01" data-api-help="surface.sampling">
+
+                            <label>비정상 Surface</label>
+                            <div class="surface-style-check">
+                                <label><input id="surfaceRejectInvalid" type="checkbox" checked data-api-help="surface.sampling"> invalid 처리</label>
+                            </div>
+
+                            <p class="simple-guide">
+                                각 Grid 위치에서 기준면을 시작점으로 위(+Z)·아래(-Z)를 검사한 뒤
+                                기준면과 더 가까운 Surface를 선택합니다.<br>
+                                Face 최소 수평성은 개별 Ray Hit가 수직면에 가까운 경우를 제외하고,
+                                Triangle 최소 수평성은 최종 3개 corner가 만든 면이 지나치게 수직인 경우를 검증합니다.<br>
+                                값은 0~1 범위이며 1에 가까울수록 수평면에 가깝습니다.
+                            </p>
+                        </div>
+                    </div>
+                </details>
+
+                <details class="simple-details" data-api-help="surface.visual-options">
+                    <summary>가시화 설정</summary>
+                    <div class="simple-details-content simple-visual-grid">
+                        <label><input id="showBoundary" type="checkbox" checked data-api-help="surface.visual-options"> 영역 외곽선</label>
+                        <label><input id="showGrid" type="checkbox" checked data-api-help="surface.visual-options"> 격자</label>
+                        <label><input id="showHeatmap" type="checkbox" checked data-api-help="surface.visual-options"> 높이 Heatmap</label>
+                        <label><input id="showCutFillMap" type="checkbox" checked data-api-help="surface.visual-options"> 절토·성토 수직선</label>
+                        <label><input id="showReferenceSurface" type="checkbox" checked data-api-help="surface.visual-options"> 기준면</label>
+
+                        <div class="surface-style-panel">
+                            <details class="surface-style-group">
+                                <summary>영역 외곽선 스타일</summary>
+                                <div class="surface-style-grid">
+                                    <label for="boundaryColor">선 색상</label>
+                                    <input id="boundaryColor" type="color" value="#005bbb" data-api-help="surface.visual-options">
+                                    <label for="boundaryOpacity">선 투명도</label>
+                                    <input id="boundaryOpacity" type="number" value="0.95" min="0" max="1" step="0.05" data-api-help="surface.visual-options">
+                                    <label for="boundaryLineWidth">선 두께</label>
+                                    <input id="boundaryLineWidth" type="number" value="3" min="0.5" step="0.5" data-api-help="surface.visual-options">
+                                    <label for="boundaryFillColor">채움 색상</label>
+                                    <input id="boundaryFillColor" type="color" value="#4fc3f7" data-api-help="surface.visual-options">
+                                    <label for="boundaryFillOpacity">채움 투명도</label>
+                                    <input id="boundaryFillOpacity" type="number" value="0.08" min="0" max="1" step="0.01" data-api-help="surface.visual-options">
+                                    <label for="boundaryHiddenColor">가림 선 색상</label>
+                                    <input id="boundaryHiddenColor" type="color" value="#ffffff" data-api-help="surface.visual-options">
+                                    <label for="boundaryHiddenOpacity">가림 선 투명도</label>
+                                    <input id="boundaryHiddenOpacity" type="number" value="0.5" min="0" max="1" step="0.05" data-api-help="surface.visual-options">
+                                </div>
+                            </details>
+
+                            <details class="surface-style-group">
+                                <summary>격자 스타일</summary>
+                                <div class="surface-style-grid">
+                                    <label for="gridColor">선 색상</label>
+                                    <input id="gridColor" type="color" value="#00f0b8" data-api-help="surface.visual-options">
+                                    <label for="gridOpacity">선 투명도</label>
+                                    <input id="gridOpacity" type="number" value="0.5" min="0" max="1" step="0.05" data-api-help="surface.visual-options">
+                                    <label for="gridLineWidth">선 두께</label>
+                                    <input id="gridLineWidth" type="number" value="1.5" min="0.5" step="0.5" data-api-help="surface.visual-options">
+                                    <label for="gridHiddenColor">가림 선 색상</label>
+                                    <input id="gridHiddenColor" type="color" value="#ffffff" data-api-help="surface.visual-options">
+                                    <label for="gridHiddenOpacity">가림 선 투명도</label>
+                                    <input id="gridHiddenOpacity" type="number" value="0.15" min="0" max="1" step="0.05" data-api-help="surface.visual-options">
+                                </div>
+                            </details>
+
+                            <details class="surface-style-group">
+                                <summary>높이 Heatmap 스타일</summary>
+                                <div class="surface-style-grid">
+                                    <label for="heatmapOpacity">상단 투명도</label>
+                                    <input id="heatmapOpacity" type="number" value="0.8" min="0" max="1" step="0.05" data-api-help="surface.visual-options">
+                                    <label for="heatmapSideOpacity">측면 투명도</label>
+                                    <input id="heatmapSideOpacity" type="number" value="0.15" min="0" max="1" step="0.05" data-api-help="surface.visual-options">
+                                    <label for="heatmapOffset">표면 Offset</label>
+                                    <input id="heatmapOffset" type="number" value="0.2" step="0.05" data-api-help="surface.visual-options">
+                                    <label>색상 팔레트</label>
+                                    <div class="surface-style-check">
+                                        <label><input id="useCustomHeatmapColors" type="checkbox" data-api-help="surface.visual-options"> 사용자 색상 사용</label>
+                                    </div>
+                                    <label for="heatmapLowColor">낮은 값 색상</label>
+                                    <input id="heatmapLowColor" type="color" value="#277da1" disabled data-api-help="surface.visual-options">
+                                    <label for="heatmapMidColor">중간 값 색상</label>
+                                    <input id="heatmapMidColor" type="color" value="#f4f1de" disabled data-api-help="surface.visual-options">
+                                    <label for="heatmapHighColor">높은 값 색상</label>
+                                    <input id="heatmapHighColor" type="color" value="#d62828" disabled data-api-help="surface.visual-options">
+                                    <label>측면 표시</label>
+                                    <div class="surface-style-check"><label><input id="heatmapSideFaces" type="checkbox" checked data-api-help="surface.visual-options"> 사용</label></div>
+                                </div>
+                            </details>
+
+                            <details class="surface-style-group">
+                                <summary>절토·성토 수직선 스타일</summary>
+                                <div class="surface-style-grid">
+                                    <label for="verticalCutColor">절토 색상</label>
+                                    <input id="verticalCutColor" type="color" value="#ff6b35" data-api-help="surface.visual-options">
+                                    <label for="verticalFillColor">성토 색상</label>
+                                    <input id="verticalFillColor" type="color" value="#2980ff" data-api-help="surface.visual-options">
+                                    <label for="verticalInvalidColor">누락 색상</label>
+                                    <input id="verticalInvalidColor" type="color" value="#ff00ff" data-api-help="surface.visual-options">
+                                    <label for="verticalOpacity">선 투명도</label>
+                                    <input id="verticalOpacity" type="number" value="0.9" min="0" max="1" step="0.05" data-api-help="surface.visual-options">
+                                    <label for="verticalRadius">반지름 (0=자동)</label>
+                                    <input id="verticalRadius" type="number" value="0" min="0" step="0.01" data-api-help="surface.visual-options">
+                                    <label for="verticalHiddenColor">가림 선 색상</label>
+                                    <input id="verticalHiddenColor" type="color" value="#00ff88" data-api-help="surface.visual-options">
+                                    <label for="verticalHiddenOpacity">가림 선 투명도</label>
+                                    <input id="verticalHiddenOpacity" type="number" value="0.9" min="0" max="1" step="0.05" data-api-help="surface.visual-options">
+                                    <label for="verticalPointSize">끝점 크기 (0=자동)</label>
+                                    <input id="verticalPointSize" type="number" value="0" min="0" step="0.1" data-api-help="surface.visual-options">
+                                    <label>끝점 표시</label>
+                                    <div class="surface-style-check"><label><input id="verticalShowEndpoints" type="checkbox" checked data-api-help="surface.visual-options"> 사용</label></div>
+                                </div>
+                            </details>
+
+                            <details class="surface-style-group">
+                                <summary>기준면의 점 스타일</summary>
+                                <div class="surface-style-grid">
+                                    <label for="referenceColor">포인트 색상</label>
+                                    <input id="referenceColor" type="color" value="#ff0000" data-api-help="surface.visual-options">
+                                    <label for="referenceOpacity">포인트 투명도</label>
+                                    <input id="referenceOpacity" type="number" value="1" min="0" max="1" step="0.05" data-api-help="surface.visual-options">
+                                    <label for="referencePointSize">포인트 크기 (0=자동)</label>
+                                    <input id="referencePointSize" type="number" value="0" min="0" step="0.1" data-api-help="surface.visual-options">
+                                    <label>Depth Test</label>
+                                    <div class="surface-style-check"><label><input id="referenceDepthTest" type="checkbox" data-api-help="surface.visual-options"> 사용</label></div>
+                                </div>
+                            </details>
+                        </div>
+                    </div>
+                </details>
+                <p class="analysis-status-text" role="status" aria-live="polite">대기</p>
+                <div class="simple-action-grid">
+                    <button class="btn btn-primary btn-start-draw" type="button" data-api-help="surface.draw">영역 그리기</button>
+                    <button class="btn btn-default btn-stop-draw" type="button" data-api-help="surface.draw-stop">그리기 종료</button>
+                    <button class="btn btn-warning btn-cancel-compute" type="button" data-api-help="surface.compute-cancel">계산 취소</button>
+                    <button class="btn btn-danger btn-remove-all" type="button" data-api-help="surface.reset">전체 초기화</button>
+                    <button class="btn btn-info wide btn-open-result" type="button">결과 패널 열기</button>
+                </div>
+
+                <div class="analysis-warning simple-warning" role="status" aria-live="polite"></div>
+            </div></aside>
+<aside class="glass-panel example-panel example-option-panel surface-volume-example" id="surface-volume-results" aria-hidden="true"><header class="panel-header"><h2>표면 체적 분석 결과</h2><button class="panel-close" type="button" data-panel-close="surface-volume-results" aria-label="표면 체적 분석 결과 패널 닫기">×</button></header><div class="panel-content">
+                <div class="analysis-warning simple-warning" role="status" aria-live="polite"></div>
+                <div class="simple-progress-head">
+                    <span id="analysisProgressMessage" role="status" aria-live="polite" data-api-help="surface.compute" tabindex="0">분석을 시작하지 않았습니다.</span>
+                    <span id="analysisProgressPercent">0%</span>
+                    <button class="btn btn-default btn-cancel-compute" type="button" data-api-help="surface.compute-cancel">계산 취소</button>
+                </div>
+
+                <div class="simple-progress">
+                    <div id="analysisProgressBar" class="progress-bar surface-inline-0" role="progressbar"></div>
+                </div>
+
+                <div class="result-grid" data-api-help="surface.results" tabindex="0">
+                    <div class="result-card">
+                        <div class="title">수평 면적</div>
+                        <div class="value" id="resultProjectedArea">-</div>
+                        <div class="sub-value" id="resultSurfaceArea">표면 면적: -</div>
+                    </div>
+
+                    <div class="result-card">
+                        <div class="title">둘레</div>
+                        <div class="value" id="resultPerimeter">-</div>
+                        <div class="sub-value" id="resultEffectiveArea">유효 면적: -</div>
+                    </div>
+
+                    <div class="result-card cut">
+                        <div class="title">절토 체적</div>
+                        <div class="value" id="resultCutVolume">-</div>
+                        <div class="sub-value">기준면보다 높은 체적</div>
+                    </div>
+
+                    <div class="result-card fill">
+                        <div class="title">성토 체적</div>
+                        <div class="value" id="resultFillVolume">-</div>
+                        <div class="sub-value">기준면보다 낮은 체적</div>
+                    </div>
+
+                    <div class="result-card">
+                        <div class="title">순 체적</div>
+                        <div class="value" id="resultNetVolume">-</div>
+                        <div class="sub-value" id="resultEstimatedVolume">추정 체적: -</div>
+                    </div>
+
+                    <div class="result-card">
+                        <div class="title">평균 높이 차</div>
+                        <div class="value" id="resultAverageHeight">-</div>
+                        <div class="sub-value" id="resultHeightRange">최소/최대: -</div>
+                    </div>
+
+                    <div class="result-card">
+                        <div class="title">유효 격자</div>
+                        <div class="value" id="resultValidGrid">-</div>
+                        <div class="sub-value" id="resultInvalidGrid">누락 격자: -</div>
+                    </div>
+
+                    <div class="result-card">
+                        <div class="title">분석 커버리지</div>
+                        <div class="value" id="resultCoverage">-</div>
+                        <div class="sub-value" id="resultResolution">격자 크기: -</div>
+                    </div>
+                </div>
+
+                <div class="simple-result-toolbar">
+                    <strong>분석 목록</strong>
+                    <div>
+                        <button class="btn btn-default btn-xs btn-save-analysis" type="button" data-api-help="surface.save">저장</button>
+                        <button class="btn btn-default btn-xs btn-load-analysis" type="button" data-api-help="surface.load">불러오기</button>
+                    </div>
+                </div>
+
+                <div class="surface-volume-list">
+                    <pre class="empty-content">표면 체적 분석 내용이 없습니다.</pre>
+                </div>
+            </div></aside>

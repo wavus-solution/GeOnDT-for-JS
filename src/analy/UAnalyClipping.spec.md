@@ -100,7 +100,7 @@ UAnalyClipping extends UAnaly 클래스 정의
             falsy options를 빈 객체로 대체하되 truthy이면 원본 객체를 그대로 사용한다.
             geometry가 null·undefined이면 Error('options.geometry not defined')를 던진다.
             id가 undefined가 아니며 현재 저장소 항목이 null·undefined가 아니면 Error('duplicated id.')를 던진다.
-            type이 null·undefined이면 원본 options의 type에 'image'를 저장한다. [확인 Q-001]
+            type을 생략하거나 undefined 또는 null을 전달하면 원본 options의 type에 'image'를 저장한다.
             geometry가 OpenLayers Geometry 인스턴스가 아니면서 Array 인스턴스이면 각 점의 x·y를 좌표로 사용한 한 개 링의 Polygon으로 원본 geometry를 교체한다.
             type='image'이면 id·type·geometry·layers·style·앱을 영상 필터 생성자에 전달한다.
             type='model'이면 같은 설정에 axis·size·선택기를 더하여 모델 필터 생성자에 전달한다.
@@ -255,8 +255,8 @@ UAnalyClippingFilterParam 부분 타입 명세
     이 명세에서 사용하는 필드:
         id?: string
             필터 ID이며 실제 생성된 필터의 truthy ID만 저장한다.
-        type: string
-            공개 선언상 필수지만 addFilter의 런타임은 null·undefined를 'image'로 대체한다. [확인 Q-001]
+        type?: string
+            영상('image') 또는 모델('model') 필터를 선택한다. 분석 객체의 type과 관계없이 기본값은 'image'이다.
         geometry: OLGeometry | Array<{x: number, y: number}>
             기존 영역 또는 Polygon으로 변환할 점 목록
         layers?: Array<string>

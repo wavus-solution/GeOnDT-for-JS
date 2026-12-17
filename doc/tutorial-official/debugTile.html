@@ -179,6 +179,7 @@
 </div>
 <div id="ol-map"></div>
 
+<script src="../common/proxy-prefix.js"></script>
 <script src="../common/jquery/jquery-3.7.1.min.js"></script>
 <script src="../common/jquery/jquery-ui.min.js"></script>
 <script src="../common/bootstrap/bootstrap.min.js"></script>
@@ -190,7 +191,7 @@
 <script src="../common/license.js"></script>
 <script src="../common/ol/ol-debug.js"></script>
 <script src="js/layerInfo.js"></script>
-<script id="GeOnDT" src="../dist/GeOnDT.min.js"></script>
+<script id="GeOnDT" src="../../dist/GeOnDT.min.js"></script>
 <script id="execute-event">
     var strings = document.location.href.split('/');
     $('.execute-popup').click(function() {
@@ -467,7 +468,8 @@
 </script>
 <script>
         //라이센스 인증
-        Union3D.ready(function () {
+        Union3D.ready(async function () {
+           const {resolveDataProxyOptions} = globalThis.GeOnDT_Proxy;
 
             ////////////////////////////////////////////////////////////////////////////////////////////////////////
             ///////////////////////////////////////// 지도 기본세팅 /////////////////////////////////////////////////
@@ -572,7 +574,7 @@
             window.metalayers = {};
             var createModelLayer = function (info) {
                 let metaData = info.metaData;
-                const option ={
+                const option =resolveDataProxyOptions({
                     name: info.name,
                     basename: info.name,
                     fileName: info.fileName,
@@ -585,7 +587,7 @@
                     makeU3FPackage:1,
                     isTextureUpdate:true,
                     textureDistance:300
-                };
+                }, window.location.origin);
                 let subLayer = app.create3DFModelLayer(option);
 
                 subLayer.ready.then(function (layer) {

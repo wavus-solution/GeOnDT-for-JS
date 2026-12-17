@@ -1,7 +1,7 @@
 const MODES = {
     crossSection: '횡단면', longitudinal: '종단면', cylinder: '원통', circle: '원반경'
 };
-const DATA_URL = 'https://3d.geon.kr/geoserver/digitaltwin/ows';
+const DATA_URL = '/geoserver/digitaltwin/ows';
 const LAYERS = [
     {id: 'u3f', label: 'U3F 건물 (부산)'},
     {id: 'buildings', label: '2.5D 건물 (WFS)'},
@@ -57,8 +57,13 @@ export async function initialize(context) {
         // Section의 비활성화가 남기는 더블클릭·미리보기 입력도 함께 종료합니다.
         app.off('dblclick');
         app.off('mousemove');
-        analysis.deactive();
-        if (!keep) app.removeAnalysis(analysis.name);
+        if (keep) {
+            analysis.deactive();
+        } else {
+            // @example-code:start section.cancel
+            app.removeAnalysis(analysis.name);
+            // @example-code:end section.cancel
+        }
         app.setPanMode();
         if (underground) app.setUnderGroundMode(true);
     }
@@ -74,27 +79,29 @@ export async function initialize(context) {
         if (!Object.hasOwn(MODES, type)) throw new Error('지원하지 않는 분석 유형입니다.');
         stopDrawing();
         // 취소 시 완료 영역까지 clear()되지 않도록 영역마다 분석 객체를 소유합니다.
-        // @example-code:start section.draw
+        // @example-code:start section.create
         const analysis = new GeOnDT.analysis.UAnalySection({name: 'section-example-' + crypto.randomUUID()});
         app.addAnalysis(analysis);
+        // @example-code:end section.create
         existingSprites = new Set(app.getSceneComment().children.filter(object => object.isSprite));
         current = analysis;
         try {
+            // @example-code:start section.draw
             analysis.setGridSpriteImage(context.runtime.resolveAsset('../../image/grid2.png'), 1000, 0.7);
             analysis.setType(type);
-            analysis.active();
             analysis.on('click', () => {
-                if (!analysis.getFilteredList().length) return;
-                // 엔진이 클릭 처리의 나머지 표시 작업을 마친 뒤 입력을 종료합니다.
-                queueMicrotask(() => {
-                    if (disposed || current !== analysis) return;
-                    const id = analysis.getFilteredList()[0];
-                    records.set(id, {analysis, number: ++sequence});
-                    stopDrawing(true);
-                    message = MODES[type] + ' 영역을 생성했습니다. 현재 로드된 모델의 결과입니다.';
-                    notify();
-                });
+                if (disposed || current !== analysis) return;
+                // 입력 도중의 알림과 완료 알림을 영역 ID·결과 생성 여부로 구분합니다.
+                const [id] = analysis.getFilteredList();
+                if (id === undefined) return;
+                const result = analysis.getFilteredObject()[id];
+                if (!result) return;
+                records.set(id, {analysis, number: ++sequence});
+                stopDrawing(true);
+                message = MODES[type] + ' 영역을 생성했습니다. 현재 로드된 모델의 결과입니다.';
+                notify();
             });
+            analysis.active();
             // @example-code:end section.draw
             message = type === 'crossSection'
                 ? '세 지점 이상을 클릭하고 더블클릭하세요. 높이는 마지막 입력창에서 지정합니다.'
@@ -130,7 +137,7 @@ export async function initialize(context) {
             // @example-code:start section.layers
             if (id === 'u3f') {
                 layer = app.create3DFModelLayer({name, baseName: 'busan',
-                    baseUrl: 'https://dt-data.mappick.co.kr/ServiceData/model-2.2/busan',
+                    baseUrl: `${GeOnDT_Proxy_Prefix}/dt-data/model-2.2/busan`,
                     minLevel: 17, maxLevel: 19, useProxy: false, compressModel: true});
             } else {
                 layer = new GeOnDT.model.U3dModelWFSLayer({name, baseUrl: DATA_URL,
@@ -167,10 +174,12 @@ export async function initialize(context) {
 
     /** 모든 예제 영역을 지우고 일반 지도 조작으로 돌아갑니다. */
     function reset() {
+        // @example-code:start section.reset
         stopDrawing();
         records.forEach(record => app.removeAnalysis(record.analysis.name));
         records.clear();
         sequence = 0;
+        // @example-code:end section.reset
         message = '분석 영역과 결과를 모두 지웠습니다.';
         notify();
     }
@@ -217,10 +226,12 @@ export async function initialize(context) {
             if (!Object.hasOwn(opacity, target) || !Number.isFinite(value) || value < 0 || value > 1) {
                 throw new Error('투명도는 0부터 1 사이의 숫자로 입력하세요.');
             }
+            // @example-code:start section.opacity
             const suffix = target === 'image' ? 'ImageLayers' : 'ModelLayers';
             app['setEnableOpacity' + suffix](enabled);
             app['setOpacity' + suffix](value);
             opacity[target] = {enabled, value};
+            // @example-code:end section.opacity
             notify();
         },
         /**
@@ -231,8 +242,10 @@ export async function initialize(context) {
         setUnderground(enabled) {
             if (disposed) return;
             stopDrawing();
+            // @example-code:start section.underground
             underground = enabled;
             app.setUnderGroundMode(enabled);
+            // @example-code:end section.underground
             notify();
         },
         /** @returns {object} 입력·레이어·영역별 결과 상태 */
@@ -243,7 +256,13 @@ export async function initialize(context) {
                 results: [...records].map(([id, record]) => {
                     const result = record.analysis.getFilteredObject()[id];
                     return {id, number: record.number, type: MODES[result.type] ?? result.type, height: result.height,
-                        models: result.arr.map(model => String(model.getOid?.() ?? model.id ?? model.uuid ?? model.getUid?.() ?? '식별자 없음'))};
+                        models: result.arr.map(model => {
+                            const layerName = model.getLayerName?.() || '';
+                            const definition = LAYERS.find(item => layers.get(item.id)?.layer.getName() === layerName);
+                            const modelId = String(model.getUid?.() ?? model.uuid ?? model.id ?? '식별자 없음');
+                            return {id: modelId, url: readModelUrl(modelId),
+                                uuid: model.uuid || '', layerName, layerLabel: definition?.label || layerName || '레이어 정보 없음'};
+                        })};
                 })};
         },
         /**
@@ -278,3 +297,22 @@ export async function initialize(context) {
  * @param {{dispose: function(): void}} example 예제 동작
  */
 export function dispose(context, example) {example.dispose();}
+
+/**
+ * U3F 복합 식별값에서 원본 데이터의 HTTP(S) URL을 읽습니다.
+ * 식별값은 변경하지 않으며, URL을 확인할 수 없는 형식은 빈 문자열로 반환합니다.
+ *
+ * @param {string} id 현재 모델의 조회 식별값
+ * @returns {string} 원본 데이터 URL 또는 URL 정보가 없는 경우 빈 문자열
+ */
+function readModelUrl(id) {
+    if (!id.startsWith('[')) return '';
+    try {
+        const parts = JSON.parse(id);
+        if (!Array.isArray(parts) || parts.length !== 3 || typeof parts[1] !== 'string') return '';
+        const url = new URL(parts[1]);
+        return url.protocol === 'http:' || url.protocol === 'https:' ? parts[1] : '';
+    } catch {
+        return '';
+    }
+}

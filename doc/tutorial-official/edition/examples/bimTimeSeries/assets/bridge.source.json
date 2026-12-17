@@ -2,8 +2,8 @@
   "content": {
     "id": "bridge-taejang",
     "format": "3dtiles",
-    "uri": "https://3d-dev.geon.kr/data/bim/sample/28.2-4_%EA%B5%90%EB%9F%89%EA%B3%B5_%ED%83%9C%EC%9E%A5%EA%B5%90_%ED%86%B5%ED%95%A9%20BIM(As-Built%20BIM)_R24%20(%EC%B4%88%EC%95%88)/tileset.json",
-    "propertiesUri": "https://3d-dev.geon.kr/data/bim/sample/28.2-4_%EA%B5%90%EB%9F%89%EA%B3%B5_%ED%83%9C%EC%9E%A5%EA%B5%90_%ED%86%B5%ED%95%A9%20BIM(As-Built%20BIM)_R24%20(%EC%B4%88%EC%95%88)/14/10029/14014/m_c8c4e924c35859e7d0af7f8575f9edf2_14/model/batch.json",
+    "uri": "/dt-proxy/data/bim/sample/28.2-4_%EA%B5%90%EB%9F%89%EA%B3%B5_%ED%83%9C%EC%9E%A5%EA%B5%90_%ED%86%B5%ED%95%A9%20BIM%28As-Built%20BIM%29_R24%20%28%EC%B4%88%EC%95%88%29/tileset.json",
+    "propertiesUri": "/dt-proxy/data/bim/sample/28.2-4_%EA%B5%90%EB%9F%89%EA%B3%B5_%ED%83%9C%EC%9E%A5%EA%B5%90_%ED%86%B5%ED%95%A9%20BIM%28As-Built%20BIM%29_R24%20%28%EC%B4%88%EC%95%88%29/14/10029/14014/m_c8c4e924c35859e7d0af7f8575f9edf2_14/model/batch.json",
     "revision": "sha256:f90396040000e5ca5f249703a89f341a930efa47eec2c95eadfbe4e5c30e6f38",
     "objectIdType": "ifc-guid"
   },

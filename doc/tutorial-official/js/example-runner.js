@@ -398,11 +398,12 @@ async function runEditedManifestSource(source, cleanupTrackedResources, commonUi
         runtime,
         apiHelp
     });
+    // 편집된 코드의 Blob URL은 실행 시점에 생성되므로 브라우저에서 직접 불러온다.
     const [mainModule, uiModule, setupModule, apiModule] = await Promise.all([
-        import(mainUrl),
-        uiUrl ? import(uiUrl) : undefined,
-        setupUrl ? import(setupUrl) : undefined,
-        apiUrl ? import(apiUrl) : undefined
+        import(/* @vite-ignore */ mainUrl),
+        uiUrl ? import(/* @vite-ignore */ uiUrl) : undefined,
+        setupUrl ? import(/* @vite-ignore */ setupUrl) : undefined,
+        apiUrl ? import(/* @vite-ignore */ apiUrl) : undefined
     ]);
     lifecycle = await initializeExampleLifecycle(mainModule, uiModule, context, {setupModule, apiModule});
     await commonUi.bind(app);
@@ -422,7 +423,7 @@ async function runEditedManifestSource(source, cleanupTrackedResources, commonUi
  * 예제가 직접 선언한 기능 패널을 실행 직후에 열어 둡니다.
  *
  * Viewer는 같은 처리를 하고 Runner는 하지 않아, 실행하면 열어 두었던 패널이 사라진 것처럼 보였습니다.
- * Legacy 이관 예제의 대표 버튼은 패널 상태를 예제 코드가 직접 관리하므로 실제 클릭으로만 열 수 있습니다.
+ * 이관 예제의 레일 버튼에 연결된 부가 동작도 실행되도록 버튼의 클릭 경로를 사용합니다.
  */
 function openInitialExamplePanel() {
     const rail = document.getElementById('runner-example-rail');

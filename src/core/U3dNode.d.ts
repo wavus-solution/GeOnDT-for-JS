@@ -1,0 +1,22 @@
+// 참조용 타입 선언입니다. 실행 시에는 dist/GeOnDT.modules.js에서 import하십시오.
+import * as three from "../../dist/types/three/build/three.module.js";
+import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, Mesh, Quaternion, Frustum, EventDispatcher, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, ShaderMaterial, Matrix4, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
+import * as three_examples_jsm_lines_LineSegments2_js from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
+import { LineSegments2 } from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
+import GUI from "../../dist/types/three/examples/jsm/libs/lil-gui.module.min.js";
+import * as three_examples_jsm_math_ConvexHull_js from "../../dist/types/three/examples/jsm/math/ConvexHull.js";
+import * as three_examples_jsm_lines_LineSegmentsGeometry_js from "../../dist/types/three/examples/jsm/lines/LineSegmentsGeometry.js";
+
+declare class U3dNode {
+    constructor(anchor: any, id: any);
+    id: any;
+    anchor: any;
+    get inputs(): Set<any>;
+    get outputs(): Set<any>;
+    addInput(link: any): void;
+    addOutput(link: any): void;
+    dispose(): void;
+    #private;
+}
+
+export type { U3dNode };

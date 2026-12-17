@@ -2,6 +2,7 @@ const TREE_LAYER = 'windSimulation_trees';
 const BOUNDARY_LAYER = 'windSimulation_boundary';
 const MASK_LAYER = 'windSimulation_mask';
 const TREE_MODEL = 'tree_1';
+
 const TREE_LOD_RATIOS = [0.6, 0.1, 0.06, 0.02];
 const TREE_LOD_DISTANCES = [500, 1000, 5000, 10000];
 const MASK_LEVEL = 17;
@@ -53,14 +54,13 @@ export async function initialize(context) {
         if (!models) throw new Error('건물 모델 그룹을 생성하지 못했습니다.');
         layers.push(models);
         const active = result.params.data.filter(info => info.state === 'ACTIVE');
+        const {resolveDataProxyOptions} = globalThis.GeOnDT_Proxy;
         const loaded = await Promise.allSettled(active.map(async info => {
-            const baseUrl = local ? info.baseUrl.replace('https://dt-data.mappick.co.kr/ServiceData/model-2.2-webp/',
-                '/wind-model-assets/') : info.baseUrl;
-            const layer = app.create3DFModelLayer({
-                name: info.name, baseName: info.fileName || info.name, baseUrl, useProxy: false,
+            const layer = app.create3DFModelLayer(resolveDataProxyOptions({
+                name: info.name, baseName: info.fileName || info.name, baseUrl: info.baseUrl, useProxy: false,
                 minLevel: info.metaData.minLevel, maxLevel: info.metaData.maxLevel,
                 compressModel: true, isShareMaterial: false, makeU3FPackage: 1
-            });
+            }, window.location.origin));
             if (!layer) throw new Error(`${info.name} 모델 레이어를 생성하지 못했습니다.`);
             try {
                 await layer.ready;
@@ -125,9 +125,7 @@ export async function initialize(context) {
             name: TREE_LAYER, type: 'model', needXml: false, drawLine: false, isInitialize: false,
             listModel: [{
                 name: TREE_MODEL,
-                baseurl: globalThis.location?.hostname === 'localhost'
-                    ? '/wind-tree-assets/'
-                    : 'https://dt-data.mappick.co.kr/ServiceData/component/tree_1/',
+                baseurl: `${GeOnDT_Proxy_Prefix}/dt-data/component/tree_1/`,
                 fileName: TREE_MODEL, ext: 'glb', rotation: {x: 0, y: 90, z: 0},
                 scale: {x: 0.05, y: 0.05, z: 0.05}, intervalOffset: 50, scaleOffset: 1.5
             }]

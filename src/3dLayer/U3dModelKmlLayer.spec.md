@@ -55,7 +55,7 @@ U3dModelKmlLayer extends U3dVectorLayer 클래스 정의
     constructor(opt: U3dModelKmlLayerCO)
         의존:
             U3dVectorLayer — 기반 초기화; 생성자: {super()}
-            U3dLayer — 초기 렌더 순서 조회; 함수: {getRenderOrder()}
+            U3dLayer — 초기 렌더 순서와 로딩 완료 참조; 함수: {getRenderOrder()}; 속성 읽기: {ready}
             defaultValue — undefined 기본값; 함수: {defaultValue()}
             defined — 입력 존재 판정; 함수: {defined()}
             __GError__ — 생성 시 시작한 로딩 실패 기록; 함수: {__GError__()}
@@ -90,10 +90,11 @@ U3dModelKmlLayer extends U3dVectorLayer 클래스 정의
     async #load(path: string | undefined, signal: AbortSignal) -> Promise<this>
         의존:
             defined — 경로 존재 판정; 함수: {defined()}
+            ULocalFileResources — 로컬 경로 해석; 함수: {resolve()}
             Web API — 취소 가능한 파일 읽기; 함수: {fetch(), Response.arrayBuffer(), Headers.get()}; 속성 읽기: {Response.ok, Response.status, Response.statusText}
         동작:
             path가 정의되지 않았거나 빈 문자열이면 KML path is undefined 오류로 거부한다.
-            _baseUrl을 먼저 변경한 뒤 signal을 넘긴 fetch를 기다린다. 수신 후 요청 유효성을 확인하고 응답이 ok가 아니면 상태 번호와 상태 문구를 포함한 오류로 거부한다.
+            _baseUrl에 원래 경로를 저장한 뒤 ULocalFileResources.resolve(path) 결과와 signal로 fetch를 호출한다. 수신 후 요청 유효성을 확인하고 응답이 ok가 아니면 상태 번호와 상태 문구를 포함한 오류로 거부한다.
             응답 바이트 읽기 후에도 유효성을 확인하여 해제 후 도착한 바이트가 압축 자료와 형상을 변경하지 못하게 한다.
             응답 바이트와 content-type·path 힌트로 텍스트를 얻는다.
             얻은 텍스트와 signal의 로딩 결과를 반환하며 fetch·읽기·변환 예외도 거부로 전달한다.
@@ -156,9 +157,14 @@ U3dModelKmlLayer extends U3dVectorLayer 클래스 정의
             앱과 changeUpdate가 있으면 갱신을 요청한다.
 
     override initialize() -> void
-        의존: U3dVectorLayer — 상속 초기화; 함수: {super.initialize()}
+        의존:
+            U3dVectorLayer — 상속 초기화; 함수: {super.initialize()}
+            U3dLayer — 좌표 변환 문맥; 속성 읽기: {_drawArg}
+            U3dGeometry — 소유 레이어·변환 대기 확인과 저장 좌표 반영; 함수: {getLayer(), needTransform(), getPositions(), setPositions()}
         동작:
-            부모 initialize의 반환값을 보관하고 경계를 갱신한 뒤 그 값을 반환한다. 현재 기반 반환은 undefined다.
+            부모 initialize의 반환값을 보관한다. 문맥이 있으면 호출 시점의 _geometryIdMap 값 사본에서 이 레이어 소유이며 좌표 변환이 대기 중인 도형에 저장된 좌표를 다시 적용한다.
+            좌표 변경 이벤트 후에도 소유한 도형에는 새 외곽선을 포함해 지정된 깊이 스타일을 복원한다.
+            경계를 갱신한 뒤 부모의 반환값을 반환한다. 현재 기반 반환은 undefined다.
 
     override clear() -> void
         의존: U3dVectorLayer — 등록 형상 제거; 함수: {super.clear()}
@@ -316,6 +322,10 @@ mergeStyles(styles: Array<OLStyle>) -> any
         image·fill·stroke·text 각각 첫 nullish가 아닌 결과를 선택하며 이미 선택한 요소의 뒤쪽 getter는 호출하지 않는다.
         네 요소를 반환하는 getter 함수를 가진 새 객체를 반환하며 원본 스타일 요소는 복제하지 않는다.
 
+getDepthOption(geometry: U3dGeometry) -> boolean | undefined
+    동작:
+        도형의 userData에서 저장된 useDepth를 읽어 반환한다. 설정이 없으면 undefined다.
+
 applyDepthStyle(geometry: U3dGeometry, depth: boolean | undefined, includeChildren: boolean = false) -> void
     의존: THREE.Material — 깊이 렌더링 설정; 속성 쓰기: {depthWrite, depthTest, transparent, needsUpdate}
     동작:
@@ -329,14 +339,17 @@ KmlStyleContext 타입 정의
     name: string | undefined
         원본 피처에서 선택한 이름이다.
 
+KmlStyleFunctionResult 타입 정의
+    기반 타입: undefined | null | KmlRenderStyle
+
 KmlStyleFunction 함수 타입 정의
-    (properties: KeyValue, context: KmlStyleContext) -> KmlRenderStyle | undefined | null
+    (properties: KeyValue, context: KmlStyleContext) -> KmlStyleFunctionResult
     인터페이스: 형상별 복사 속성과 종류·이름을 받아 스타일을 반환하며 실제 receiver는 레이어다.
 
 U3dModelKmlLayerCO_Content 부분 타입 명세
     이 명세에서 사용하는 필드:
-        baseUrl: string
-            공개 선언은 필수지만 kmlText·kmlData 경로에서는 런타임 필수 검증을 하지 않는다. [확인 Q-001]
+        baseUrl?: string
+            kmlText와 kmlData가 없을 때 KML 또는 KMZ를 읽을 경로다. 세 입력을 모두 생략하면 빈 레이어로 완료된다.
         kmlText?: string
             비어 있지 않은 문자열 입력이다.
         kmlData?: ArrayBuffer | Uint8Array | Blob

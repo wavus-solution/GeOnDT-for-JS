@@ -1,4 +1,5 @@
 //@ts-check
+import {ULocalFileResources} from '@union3d/core/loader/ULocalFileResources';
 import * as THREE from 'three';
 import {defined} from '@union3d/util/defined';
 import {U3dHeightLayer} from '@union3d/3dLayer/U3dHeightLayer';
@@ -27,6 +28,7 @@ const HEIGHT_TILE_CACHE_UNIT_SIZE = 100000;
  * ~extends import('@union3d/3dLayer/U3dHeightLayer').U3dHeightLayer <br>
  *
  * XYZ/TMS 타일 주소의 고도 자료를 요청하여 지형과 좌표 조회에 제공합니다. <br>
+ * UMF 1.0·2.0·2.1을 해석하며 2.1의 고도·법선 저장 형식을 파일별로 확인합니다. <br>
  * 스커트는 서로 다른 레벨의 타일 경계가 벌어지는 현상을 보완합니다. <br>
  * 지형 높이 배율은 기반 레이어의 {@link U3dHeightLayer#setHeightScale} 계약을 그대로 사용합니다.
  *
@@ -34,6 +36,12 @@ const HEIGHT_TILE_CACHE_UNIT_SIZE = 100000;
  * @extends {U3dHeightLayer}
  */
 class U3dHeightXYZLayer extends U3dHeightLayer {
+    /**
+     * 편집 준비 중인 요청별 원본입니다. LRU에서 밀려난 표본도 요청이 끝날 때까지 참조합니다.
+     *
+     * @type {Map<string, U3dHeightPendingPayload>}
+     */
+    #pendingSourcePayloads = new Map();
     /**
      * 분석·좌표 조회에서 재사용할 타일 자료의 최대 보관 개수입니다.
      *
@@ -159,10 +167,11 @@ class U3dHeightXYZLayer extends U3dHeightLayer {
     _loader;
 
     /**
-     * 타일 요청·자료 형식·공간 설정과 조회용 캐시를 초기화합니다.<br>
-     * 레이어의 사용 준비 완료는 initialize()가 수행하는 XML 또는 범위 초기화 결과로 전달합니다.<br>
+     * U3dHeightXYZLayer 클래스 생성자입니다. <br>
+     * 타일 요청·자료 형식·공간 설정과 조회용 캐시를 초기화합니다. <br>
+     * 레이어의 사용 준비 완료는 initialize()가 수행하는 XML 또는 범위 초기화 결과로 전달합니다.
      *
-     * @param {U3dHeightXYZLayerCO} option
+     * @param {U3dHeightXYZLayerCO} option 타일 주소·공간 범위·표본 형식과 캐시 설정
      */
     constructor(option) {
         super(option);
@@ -212,23 +221,24 @@ class U3dHeightXYZLayer extends U3dHeightLayer {
     static Retry = 5;
 
     /**
-     * 레이어를 제거하는 메서드입니다.
+     * 기반 고도 레이어를 처분하고 동기 실패가 있어도 활성·원본 캐시 참조를 정리합니다.
      *
      * @override
      *
-     * @returns {Promise<boolean>} 상위 레이어의 처분 완료 결과
+     * @returns {Promise<boolean>} 반환 결과
      */
     dispose() {
-        const result = U3dHeightLayer.prototype.dispose.call(this);
-
-        this.#dataCache?.clear();
-        this.#dataCache = undefined;
-
-        this._cache = undefined;
-        this._headerCache = undefined;
-        this._disposed = true;
-
-        return result;
+        try {
+            return U3dHeightLayer.prototype.dispose.call(this);
+        } finally {
+            this.#dataCache?.clear();
+            this.#dataCache = undefined;
+            // 외부 분석 코드가 고도 배열을 계속 참조하더라도 이 레이어의 원본 연결은 끝낸다.
+            INTERNAL.releaseSources(this);
+            this._cache = undefined;
+            this._headerCache = undefined;
+            this._disposed = true;
+        }
     }
 
     /**
@@ -270,17 +280,10 @@ class U3dHeightXYZLayer extends U3dHeightLayer {
         opt.promise = promise;
 
         let level = tile._rlevel;
-        if (defined(this._burnLevels)) {
-            if (tile._rlevel > tile._drawArg.getPassLevel()) {
-                if (this._burnLevels.includes(level)) {
-                    if (!defined(tile._parent)) {
-                        promise.resolve(false);
-                        return promise;
-                    }
-                    this.createParentHeight(tile, opt);
-                    return promise;
-                }
-            }
+        if (defined(this._burnLevels) && tile._rlevel > tile._drawArg.getPassLevel() && this._burnLevels.includes(level)) {
+            if (!defined(tile._parent)) { promise.resolve(false); return promise; }
+            this.createParentHeight(tile, opt);
+            return promise;
         }
 
         // 레이어의 maxlevel 보다 타일 레벨이 큰 경우 부모타일의 값 복사.
@@ -303,6 +306,9 @@ class U3dHeightXYZLayer extends U3dHeightLayer {
 
         // 요청이 성공·실패·취소 중 어느 경로로 끝나더라도 진행 작업 수는 정확히 한 번만 줄여야 한다.
         let isLoadingCounted = true;
+        /**
+         * 현재 요청의 로딩 개수를 한 번만 감소시킵니다.
+         */
         const finishLoading = () => {
             if (!isLoadingCounted) return;
             isLoadingCounted = false;
@@ -314,11 +320,28 @@ class U3dHeightXYZLayer extends U3dHeightLayer {
         let isCancelled = false;
         /** @type {string | undefined} */
         let requestId;
+        /**
+         * 이 콜백이 같은 타일 키의 취소 등록을 여전히 소유하는지 확인합니다.
+         *
+         * @returns {boolean} 반환 결과
+         */
         const ownsRequest = () => this._cancelTiles[skey] === cancelRequest;
+        /**
+         * 결과 적용 전에 요청 소유권·취소 여부와 레이어·타일의 수명을 확인합니다.
+         *
+         * @returns {boolean} 반환 결과
+         */
         const isCurrent = () => ownsRequest() && !isCancelled && !this._disposed && !tile._disposed;
+        /**
+         * 현재 요청 소유의 취소 등록만 제거합니다.
+         */
         const releaseRequest = () => {
+            if (this.#pendingSourcePayloads.get(skey)?.owner === cancelRequest) this.#pendingSourcePayloads.delete(skey);
             if (ownsRequest()) delete this._cancelTiles[skey];
         };
+        /**
+         * 무효화된 요청을 완료하되 같은 키의 새 요청 상태는 변경하지 않습니다.
+         */
         const finishCancelled = () => {
             if (hasFinishedRequest) return;
             hasFinishedRequest = true;
@@ -328,6 +351,9 @@ class U3dHeightXYZLayer extends U3dHeightLayer {
             finishLoading();
             promise.resolve(false);
         };
+        /**
+         * 현재 소비자만 취소하고 다른 소비자가 없을 때만 공유 URL 요청을 중단합니다.
+         */
         const cancelRequest = () => {
             if (hasFinishedRequest) return;
             isCancelled = true;
@@ -335,7 +361,15 @@ class U3dHeightXYZLayer extends U3dHeightLayer {
             finishCancelled();
             if (requestId === undefined) return;
             const sharedCallbacks = this._loader.getLoading(url) ?? [];
-            const hasOtherConsumer = sharedCallbacks.some(callback =>
+            const hasOtherConsumer = sharedCallbacks.some(
+                /**
+                 * 등록된 공유 URL 콜백이 다른 유효한 소비자의 것인지 확인합니다.
+                 *
+                 * @param {import('@union3d/core/loader/UFileLoader').UFileLoaderCallback} callback string id를 가진 로더 콜백 레코드의 참조입니다. <br>
+                 * 변경하지 않습니다.
+                 * @returns {boolean} 반환 결과
+                 */
+                callback =>
                 callback.id !== requestId && defined(UFileLoader.callbackMap[callback.id]));
             this._loader.deleteCallBack(requestId);
             if (!hasOtherConsumer) this._loader.abort(url);
@@ -346,9 +380,9 @@ class U3dHeightXYZLayer extends U3dHeightLayer {
          * 원격 요청 실패를 정리하고 가능한 경우 부모 타일 고도로 대체합니다.
          * 부모 대체가 시작되면 같은 deferred를 넘기므로 여기서 먼저 false로 완료하지 않습니다.
          *
-         * @param {unknown} error
-         * @param {string} message
-         * @param {boolean} useParent
+         * @param {unknown} error 부모 대체 또는 호출자 실패 통지에 전달할 원래 오류
+         * @param {string} message 실패 원인을 설명하는 작업 메시지
+         * @param {boolean} useParent 부모 고도 대체를 시도할지 여부
          */
         const finishWithError = (error, message, useParent) => {
             if (hasFinishedRequest) return;
@@ -376,51 +410,61 @@ class U3dHeightXYZLayer extends U3dHeightLayer {
         if (cache.get(skey))
             __GInfo__(this, '이미 로드된 타일의 작업이 다시 호출되었습니다.', '0755918');
 
-        const cachedTile = /** @type {U3dHeightTilePayload | undefined} */(this.#dataCache?.get(skey));
+        const cachedCandidate = /** @type {U3dHeightTileCacheEntry | undefined} */(this.#dataCache?.get(skey))?.payload;
+        // 설정이 달라진 뒤에는 이전 자료를 지형에 적용하지 않고 다시 요청한다.
+        const cachedTile = INTERNAL.isTilePayloadCompatible(this, cachedCandidate, this.#hasDeclaredUmfVersion) ? cachedCandidate : undefined;
+        if (cachedCandidate && !cachedTile) this.#dataCache?.delete(skey);
         if (defined(cachedTile)) {
-            try {
-                // 지오메트리 반영이 끝난 뒤 활성 캐시에 기록하여 실패한 자료가 정상 캐시로 남지 않게 한다.
-                this.updateHeight(tile, cachedTile.data, cachedTile.header);
-                if (!isCurrent()) { finishCancelled(); return promise; }
-                this.changeHeight(tile);
-                if (!isCurrent()) { finishCancelled(); return promise; }
+            // 다른 타일을 준비하는 동안 LRU에서 빠져도 편집 계산과 지형 기록이 같은 원본을 사용해야 한다.
+            // 배열을 복사하지 않고 응답 경로와 동일하게 releaseRequest에서 자기 참조만 해제한다.
+            this.#pendingSourcePayloads.set(skey, {owner: cancelRequest, payload: cachedTile});
+            const applyCached = async () => {
+                try {
+                    // 편집 표본 준비 뒤 원본·편집을 함께 기록하고, 완료한 자료만 활성 캐시로 확정합니다.
+                    const writeBase = () => { this.updateHeight(tile, cachedTile.data, cachedTile.header); };
+                    if (this._app) await this._app._prepareTerrainTile(this, tile, isCurrent, writeBase);
+                    else writeBase();
+                    if (!isCurrent()) { finishCancelled(); return; }
+                    this.changeHeight(tile);
+                    if (!isCurrent()) { finishCancelled(); return; }
 
-                cache.add(skey, cachedTile.data);
-                if (defined(cachedTile.header))
-                    cacheHeader.add(skey, cachedTile.header);
-                else if (cacheHeader.has(skey))
+                    this.#storeActiveTilePayload(skey, cachedTile);
+
+                    hasFinishedRequest = true;
+                    releaseRequest();
+                    this.setStateTile(tile, UDEF.TILE_STATE._end);
+                    finishLoading();
+                    promise.resolve(true);
+                } catch (error) {
+                    if (!isCurrent()) { finishCancelled(); return; }
+                    // 한 번 실패한 LRU 항목은 다음 호출에서 반복 사용하지 않도록 제거합니다.
+                    this.#dataCache?.delete(skey);
+                    cache.remove(skey);
                     cacheHeader.remove(skey);
-
-                hasFinishedRequest = true;
-                releaseRequest();
-                this.setStateTile(tile, UDEF.TILE_STATE._end);
-                finishLoading();
-                promise.resolve(true);
-            } catch (error) {
-                if (!isCurrent()) { finishCancelled(); return promise; }
-                // 한 번 실패한 LRU 항목은 다음 호출에서 반복 사용하지 않도록 제거한다.
-                this.#dataCache?.delete(skey);
-                cache.remove(skey);
-                cacheHeader.remove(skey);
-                finishWithError(error, 'Cached height data apply fail', false);
-            }
+                    finishWithError(error, 'Cached height data apply fail', false);
+                }
+            };
+            void applyCached();
             return promise;
         }
 
         requestId = UDEF.createUUID();
         try {
             this._loader.load(url,
-                (/** @type {ArrayBuffer} */ arrayBuffer) => {
+                /**
+                 * 완료 응답을 해석하고 고도를 적용합니다. <br>
+                 * 현재 요청이 유효할 때만 원시 고도·법선 캐시를 확정합니다.
+                 *
+                 * @param {ArrayBuffer} arrayBuffer 참조로 사용하는 ArrayBuffer 응답입니다. <br>
+                 * gzip일 수 있으며 로컬 변수는 정확한 압축 해제 범위로 바뀔 수 있습니다.
+                 */
+                async (/** @type {ArrayBuffer} */ arrayBuffer) => {
                     // THREE.Cache의 비동기 callback은 callbackMap 제거로 취소되지 않으므로 취소 플래그도 확인한다.
                     if (hasFinishedRequest) return;
                     if (!isCurrent()) { finishCancelled(); return; }
 
-                /**
-                 *
-                 *
-                 * @type {U3dHeightTilePayload}
-                 */
-                let tilePayload;
+                    /** @type {U3dHeightTilePayload} */
+                    let tilePayload;
                     try {
                         if (this._compress) {
                             const inflated = (/** @type {{__UNION3D__: {pako: {inflate: (data: ArrayBuffer) => U3dHeightInflatedBuffer}}}} */(/** @type {unknown} */(globalThis))).__UNION3D__.pako.inflate(arrayBuffer);
@@ -433,8 +477,13 @@ class U3dHeightXYZLayer extends U3dHeightLayer {
                         return;
                     }
 
+                    // 편집 계산은 원시 응답을 읽을 수 있어야 하지만 타일 완료 상태는 아직 확정하지 않습니다.
+                    this.#pendingSourcePayloads.set(skey, {owner: cancelRequest, payload: tilePayload});
+
                     try {
-                        this.updateHeight(tile, tilePayload.data, tilePayload.header);
+                        const writeBase = () => { this.updateHeight(tile, tilePayload.data, tilePayload.header); };
+                        if (this._app) await this._app._prepareTerrainTile(this, tile, isCurrent, writeBase);
+                        else writeBase();
                         if (!isCurrent()) { finishCancelled(); return; }
                         this.changeHeight(tile);
                         if (!isCurrent()) { finishCancelled(); return; }
@@ -442,11 +491,7 @@ class U3dHeightXYZLayer extends U3dHeightLayer {
                         // 파싱뿐 아니라 실제 지오메트리 반영까지 성공한 타일만 재사용 캐시에 보관한다.
                         if (this._isCache)
                             this.#putDataCache(skey, tilePayload);
-                        cache.add(skey, tilePayload.data);
-                        if (defined(tilePayload.header))
-                            cacheHeader.add(skey, tilePayload.header);
-                        else if (cacheHeader.has(skey))
-                            cacheHeader.remove(skey);
+                        this.#storeActiveTilePayload(skey, tilePayload);
 
                         hasFinishedRequest = true;
                         releaseRequest();
@@ -462,6 +507,11 @@ class U3dHeightXYZLayer extends U3dHeightLayer {
                 }
                 , null
                 //+ error
+                /**
+                 * 요청 완료를 중복 실행하지 않고 로더 실패·중단을 처리합니다.
+                 *
+                 * @param {unknown} e 거부 결과 또는 부모 대체 진단에 전달할 unknown 로더 오류입니다.
+                 */
                 , (/** @type {unknown} */ e) => {
                     finishWithError(
                         e,
@@ -478,7 +528,15 @@ class U3dHeightXYZLayer extends U3dHeightLayer {
         } catch (error) {
             // UFileLoader는 callback을 정적 맵에 등록한 뒤 Request를 생성하므로, 동기 예외 시 현재 소비자 흔적을 직접 회수한다.
             const registeredCallbacks = this._loader.getLoading(url) ?? [];
-            const hasOtherRegisteredConsumer = registeredCallbacks.some((callback) =>
+            const hasOtherRegisteredConsumer = registeredCallbacks.some(
+                /**
+                 * 동기 요청 생성 실패 후 다른 등록 소비자가 있는지 확인합니다.
+                 *
+                 * @param {import('@union3d/core/loader/UFileLoader').UFileLoaderCallback} callback string id를 가진 로더 콜백 레코드의 참조입니다. <br>
+                 * 변경하지 않습니다.
+                 * @returns {boolean} 반환 결과
+                 */
+                (callback) =>
                 callback.id !== requestId && defined(UFileLoader.callbackMap[callback.id])
             );
             delete UFileLoader.callbackMap[requestId];
@@ -490,28 +548,42 @@ class U3dHeightXYZLayer extends U3dHeightLayer {
         return promise;
     }
 
+
     /**
-     * 분석 기능과 좌표 조회가 동일한 타일 데이터/헤더 묶음을 재사용할 수 있도록 캐시를 한곳에서 조회합니다.
-     * 자료 해석에 필요한 메타데이터가 누락된 항목은 재사용하지 않고 원격 조회로 넘깁니다.
+     * 적용한 고도와 복원 정보를 함께 확정합니다. 부모 보간에서 사용할 정보는 원본과 분리합니다.
      *
-     * @param {string} tileKey
-     * @returns {U3dHeightTilePayload | undefined}
+     * @param {string} tileKey 현재 요청의 타일 키
+     * @param {U3dHeightTilePayload} payload 적용에 성공한 고도 자료
+     */
+    #storeActiveTilePayload(tileKey, payload) {
+        const cache = this._cache;
+        const headers = this._headerCache;
+        if (!cache || !headers) throw new Error('Height layer cache is disposed.');
+        cache.add(tileKey, payload.data);
+        if (payload.header) headers.add(tileKey, {...payload.header});
+        else headers.remove(tileKey);
+    }
+
+    /**
+     * 현재 설정에 맞는 조회용 자료를 우선하고, 없으면 활성 표본에서 복원합니다.
      *
-     * @ignore
+     * @param {string} tileKey 조회할 타일 키
+     * @returns {U3dHeightTilePayload | undefined} 재사용할 고도 자료 또는 undefined
      */
     #getCachedTilePayload(tileKey) {
-        const lruPayload = /** @type {U3dHeightTilePayload | undefined} */(this.#dataCache?.get(tileKey));
-        if (defined(lruPayload)) return lruPayload;
-
-        const cacheLayer = /** @type {import('@union3d/core/UCache').UCache | undefined} */(this._cache);
-        if (!cacheLayer?.has(tileKey)) return undefined;
-
-        const activeData = /** @type {ArrayLike<number>} */(cacheLayer.get(tileKey));
-        const headerCacheLayer = this._headerCache;
-        const activeHeader = /** @type {U3dHeightTileHeader | undefined} */(headerCacheLayer?.get(tileKey));
-
-        // 활성 표본과 메타데이터를 함께 재사용할 수 있는지 확인한다. 복원 정보가 부족하면 캐시 미스로 처리한다.
-        return INTERNAL.restoreCachedTilePayload(this, activeData, activeHeader, this.#hasDeclaredUmfVersion);
+        // 편집 중인 응답은 같은 좌표의 이전 캐시보다 먼저 조회한다.
+        const pending = this.#pendingSourcePayloads.get(tileKey);
+        if (pending && INTERNAL.isTilePayloadCompatible(this, pending.payload, this.#hasDeclaredUmfVersion)) return pending.payload;
+        const entry = /** @type {U3dHeightTileCacheEntry | undefined} */ (this.#dataCache?.get(tileKey));
+        // 형식이 다른 항목은 다음 조회가 같은 자료를 반복해서 검사하지 않도록 제거한다.
+        if (entry?.payload && INTERNAL.isTilePayloadCompatible(this, entry.payload, this.#hasDeclaredUmfVersion)) return entry.payload;
+        if (entry?.payload) this.#dataCache?.delete(tileKey);
+        if (!this._cache?.has(tileKey)) return undefined;
+        const activeData = /** @type {ArrayLike<number>} */ (this._cache.get(tileKey));
+        const activeHeader = /** @type {U3dHeightTileHeader | undefined} */ (this._headerCache?.get(tileKey));
+        // 재사용이 불가능한 표본은 호출자가 원격 요청으로 대체한다.
+        const payload = INTERNAL.restoreCachedTilePayload(this, activeData, activeHeader, this.#hasDeclaredUmfVersion);
+        return INTERNAL.isTilePayloadCompatible(this, payload, this.#hasDeclaredUmfVersion) ? payload : undefined;
     }
 
     /**
@@ -547,11 +619,12 @@ class U3dHeightXYZLayer extends U3dHeightLayer {
      * @param {number} tileX 월드 좌표(EPSG:3857) 기준 타일 X 인덱스
      * @param {number} tileY 월드 좌표(EPSG:3857) 기준 타일 Y 인덱스
      * @param {number} level 타일 레벨
+     * @param {Array<number>} [bounds] 호출부에서 이미 구한 동일 타일의 월드 XY 경계
      * @returns {Promise<U3dHeightTilePayload>}
      *
      * @ignore
      */
-    async _getHeightTilePayload(tileX, tileY, level) {
+    async _getHeightTilePayload(tileX, tileY, level, bounds) {
         if (!Number.isInteger(tileX) || tileX < 0
             || !Number.isInteger(tileY) || tileY < 0
             || !Number.isInteger(level) || level < 0)
@@ -561,7 +634,7 @@ class U3dHeightXYZLayer extends U3dHeightLayer {
         const cachedPayload = this.#getCachedTilePayload(tileKey);
         if (defined(cachedPayload)) return cachedPayload;
 
-        const bound = HEIGHT_TILE_MERCATOR.TileBounds(tileX, tileY, level);
+        const bound = bounds ?? HEIGHT_TILE_MERCATOR.TileBounds(tileX, tileY, level);
         const url = this.createUrl({
             _centerX: (bound[0] + bound[2]) / 2,
             _centerY: (bound[1] + bound[3]) / 2,
@@ -578,6 +651,7 @@ class U3dHeightXYZLayer extends U3dHeightLayer {
      * 비유한 좌표는 결과에 넣지 않고 건너뛰므로 입력 순서와 결과 순서가 어긋날 수 있습니다.<br>
      * 요청·파싱 실패는 해당 결과의 z와 errorMsg에 기록합니다.<br>
      * 유효 표본이 없으면 UDEF.TERRAIN_NO_DATA를 반환하며 실제 0m 높이와 구분합니다.
+     * 같은 호출의 같은 타일은 성공한 원본과 경계를 재사용하며 실패한 요청은 다음 점에서 다시 시도합니다.
      *
      * @param {Array<{x: number, y: number} & Partial<{level: number}>>} points {x, y, level} 좌표 목록
      * @param {number} [level=15] 기본 타일 레벨. <br>points.level이 없으면 이 값으로 고도를 추출합니다.
@@ -605,6 +679,10 @@ class U3dHeightXYZLayer extends U3dHeightLayer {
          * @type {Array<{x: number, y: number, z: number | string, level: number, errorMsg: (string | undefined)}>}
          */
         const result = [];
+        /** @type {Map<string, U3dHeightXYZQueryTile>} */
+        const tiles = new Map();
+        /** @type {U3dHeightXYZQueryTile | null} */
+        let cursor = null;
 
         const printProgressIfNeeded = () => {
             if (!printProgress) return;
@@ -622,37 +700,51 @@ class U3dHeightXYZLayer extends U3dHeightLayer {
         for (const point of points) {
             // EPSG:3857 원점은 유효한 좌표이므로 truthy 검사가 아니라 유한수 여부로 판정한다.
             if (!Number.isFinite(point?.x) || !Number.isFinite(point?.y)) continue;
-            tx.length = 0;
-            ty.length = 0;
-
             const dataLevel = point.level ?? level;
-            HEIGHT_TILE_MERCATOR.MetersToTile(point.x, point.y, dataLevel, tx, ty);
-
-            const tileIndexX = tx[0];
-            const tileIndexY = ty[0];
-            const tileKey = tileIndexX + '_' + tileIndexY + '_' + dataLevel;
-            const bound = HEIGHT_TILE_MERCATOR.TileBounds(tileIndexX, tileIndexY, dataLevel);
-            const worldLeft = bound[0];
-            const worldBottom = bound[1];
-            const worldRight = bound[2];
-            const worldTop = bound[3];
+            let tile = /** @type {U3dHeightXYZQueryTile | null} */ (cursor);
+            // 경계 부근은 기존 변환기로 판정하여 ceil 기반의 타일 귀속과 반올림을 그대로 유지합니다.
+            if (!tile || tile.level !== dataLevel
+                || !(point.x > tile.bounds[0] + tile.inset && point.x < tile.bounds[2] - tile.inset
+                    && point.y > tile.bounds[1] + tile.inset && point.y < tile.bounds[3] - tile.inset)) {
+                tx.length = 0;
+                ty.length = 0;
+                HEIGHT_TILE_MERCATOR.MetersToTile(point.x, point.y, dataLevel, tx, ty);
+                /** @type {string} */
+                const tileKey = tx[0] + '_' + ty[0] + '_' + dataLevel;
+                tile = tiles.get(tileKey) ?? null;
+                if (!tile) {
+                    const bounds = HEIGHT_TILE_MERCATOR.TileBounds(tx[0], ty[0], dataLevel);
+                    const inset = Number.EPSILON * Math.max(1, HEIGHT_TILE_MERCATOR._originShift,
+                        Math.abs(bounds[0]), Math.abs(bounds[1]), Math.abs(bounds[2]), Math.abs(bounds[3])) * 8;
+                    tile = {tileX: tx[0], tileY: ty[0], level: dataLevel, bounds, inset, payload: undefined};
+                    tiles.set(tileKey, tile);
+                }
+                cursor = tile;
+            }
+            const worldLeft = tile.bounds[0];
+            const worldBottom = tile.bounds[1];
+            const worldRight = tile.bounds[2];
+            const worldTop = tile.bounds[3];
 
             /**
              *
              *
              * @type {U3dHeightTilePayload | undefined}
              */
-            let tilePayload;
+            let tilePayload = tile.payload;
             try {
-                tilePayload = this.#getCachedTilePayload(tileKey);
+                if (!defined(tilePayload))
+                    tilePayload = this.#getCachedTilePayload(tile.tileX + '_' + tile.tileY + '_' + dataLevel);
                 if (defined(tilePayload)) {
                     cacheCount++;
                 }
 
                 if (!defined(tilePayload)) {
-                    tilePayload = await this._getHeightTilePayload(tileIndexX, tileIndexY, dataLevel);
+                    tilePayload = await this._getHeightTilePayload(tile.tileX, tile.tileY, dataLevel, tile.bounds);
                     downloadCount++;
                 }
+                // 실패는 보관하지 않아 다음 같은 타일의 점에서도 기존처럼 다시 시도할 수 있습니다.
+                tile.payload = tilePayload;
             } catch (error) {
                 result.push({
                     x: point.x,
@@ -730,10 +822,13 @@ class U3dHeightXYZLayer extends U3dHeightLayer {
     /**
      * 추가적인 xml 데이터를 읽어 고도/지형 정보에 적용하는 메서드입니다. <br>
      * XML의 고도 형식·버전·압축·격자·바운딩 박스 설정을 읽고 레이어 범위를 초기화합니다.
+     * 해제된 레이어에는 늦은 파일 조회나 XML 응답을 적용하지 않습니다.
      *
      * @param {string | undefined} [baseUrl] xml 요청 URL
+     * @returns {void}
      */
     readXml(baseUrl) {
+        if (this._disposed) return;
         // onload의 this는 XMLHttpRequest이므로 레이어 수신자는 별도 closure로 유지한다.
         const layer = this;
         const xhr = new XMLHttpRequest();
@@ -746,6 +841,7 @@ class U3dHeightXYZLayer extends U3dHeightLayer {
         url += "tilemapresource.xml";
         xhr.overrideMimeType('application/xml');
         xhr.onload = function () {
+            if (layer._disposed) return;
             try {
                 if (this.status === 200) {
                     if (!layer.parseXml(this) || !layer.#computeRectangle()) {
@@ -770,13 +866,22 @@ class U3dHeightXYZLayer extends U3dHeightLayer {
             }
         };
         xhr.onerror = () => {
+            if (layer._disposed) return;
             layer._rejectReady(
                 new Error('Height layer XML network request failed.')
             );
         };
 
-        xhr.open("GET", /** @type {string} */(url), true);
-        xhr.send();
+        if (ULocalFileResources.isDirectory(/** @type {string} */(url))) {
+            void ULocalFileResources.resolveAsync(/** @type {string} */(url)).then(target => {
+                if (layer._disposed) return;
+                xhr.open('GET', target, true);
+                xhr.send();
+            }).catch(error => {if (!layer._disposed) layer._rejectReady(error);});
+        } else {
+            xhr.open("GET", ULocalFileResources.resolve(/** @type {string} */(url)), true);
+            xhr.send();
+        }
     }
 
     /**
@@ -825,24 +930,11 @@ class U3dHeightXYZLayer extends U3dHeightLayer {
     }
 
     /**
-     * 입력 받은 타일을 제거하는 메서드입니다.
-     *
-     * @override
-     *
-     * @param {import('@U3dQuadTile').U3dQuadTile} tile 제거할 대상 타일
-     * @param {{deletefunc: function | undefined}} [opt] 삭제 옵션 <br>
-     *  - `deletefunc` : 타일 제거가 완료된 후 호출될 콜백 함수
-     */
-    disposeTile(tile, opt) {
-        // 실제 네트워크 취소 여부는 등록된 소비자별 취소 callback이 남은 소비자 수를 확인하여 결정한다.
-        U3dHeightLayer.prototype.disposeTile.call(this, tile, opt);
-    }
-
-    /**
      * 타일의 중심 좌표와 레벨로 타일의 URL을 생성하는 메서드입니다.
      *
      * @param {TileUrlParam} tile 대상 타일 좌표 파라미터 (중심점 + 레벨)
      * @returns {string} 타일의 URL
+     *
      * @throws {Error} baseUrl이 설정되지 않아 URL을 만들 수 없을 때 발생합니다.
      */
     createUrl(tile) {
@@ -864,13 +956,11 @@ class U3dHeightXYZLayer extends U3dHeightLayer {
     }
 
     /**
-     * U3dHeightLayer에 U3dApp를 설정하는 메서드입니다.
+     * XYZ 고도 레이어를 앱에 연결하고 앱의 지형 분할값과 스커트(skirt) 사용 설정을 저장합니다.
      *
      * @override
      *
-     * @param {import('@union3d/app/U3dApp').U3dApp} app APP
-     *
-     * @ignore
+     * @param {import('@union3d/app/U3dApp').U3dApp} app 이 레이어를 사용할 앱이며 지형 분할값과 그리기 설정을 제공하는 객체
      */
     setApp(app) {
         U3dHeightLayer.prototype.setApp.call(this, app);
@@ -879,13 +969,11 @@ class U3dHeightXYZLayer extends U3dHeightLayer {
     }
 
     /**
-     * 현재 XYZ 고도 레이어의 타일 요청·자료 해석 설정을 메타데이터 자식 항목으로 추가합니다.
+     * XYZ 고도 레이어의 타일 요청·자료 해석 설정을 메타데이터(metadata) 자식 항목으로 추가합니다.
      *
      * @override
      *
-     * @returns {import('@UMeta').UMeta}
-     *
-     * @ignore
+     * @returns {import('@UMeta').UMeta} 공통 레이어 정보에 축 반전·프록시·표본 형식·XML 사용 설정을 추가한 메타데이터
      */
     getMetaData() {
         const meta = U3dHeightLayer.prototype.getMetaData.call(this);
@@ -939,8 +1027,7 @@ class U3dHeightXYZLayer extends U3dHeightLayer {
         }
 
         cache.put(tileKey, {
-            data: tilePayload.data,
-            header: defined(tilePayload.header) ? Object.assign({}, tilePayload.header) : undefined,
+            payload: tilePayload,
             byteLength: HEIGHT_TILE_CACHE_UNIT_SIZE
         });
     }
@@ -983,6 +1070,21 @@ class U3dHeightXYZLayer extends U3dHeightLayer {
         );
         return true;
     }
+
+    /**
+     * @override
+     *
+     * @param {ArrayLike<number>} ioBuf 실제 적용한 고도 배열
+     * @param {U3dHeightTileHeader | undefined} header 고도 복원에 사용한 정보
+     * @returns {UTerrainNormalSource | undefined} 동일한 원본의 방향 조회기 또는 undefined
+     *
+     * @ignore
+     */
+    _getSurfaceNormalSource(ioBuf, header) {
+        // 다른 레이어나 부모 보간에서 온 표본에는 원본 방향을 적용하지 않는다.
+        return INTERNAL.getSurfaceNormalSource(this, ioBuf, header);
+    }
+
 }
 
 /**

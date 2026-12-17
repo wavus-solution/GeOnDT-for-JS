@@ -1,6 +1,6 @@
 // 참조용 타입 선언입니다. 실행 시에는 dist/GeOnDT.modules.js에서 import하십시오.
 import * as three from "../../dist/types/three/build/three.module.js";
-import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, ShaderMaterial, Mesh, Quaternion, Frustum, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, Matrix4, EventDispatcher, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
+import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, Mesh, Quaternion, Frustum, EventDispatcher, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, ShaderMaterial, Matrix4, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
 import * as three_examples_jsm_lines_LineSegments2_js from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import { LineSegments2 } from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import GUI from "../../dist/types/three/examples/jsm/libs/lil-gui.module.min.js";
@@ -189,6 +189,7 @@ declare class UAnalyRoute extends UAnaly {
     name: any;
     /**
      * 분석을 앱에 연결하고 경로를 표시할 형상과 머터리얼을 준비합니다. <br>
+     * 경로 좌표를 유지하면서 기본 선과 이미지의 표시 깊이 보정을 설정합니다. <br>
      * 다시 연결하면 새 표시 자원을 만들며 이전 자원을 직접 해제하지 않습니다.
      *
      * @override
@@ -227,10 +228,12 @@ declare class UAnalyRoute extends UAnaly {
     override clear(): this;
     /**
      * 주행 경로에 지점 하나를 추가하고 양 끝 라벨을 갱신합니다. <br>
-     * 중간 지점의 지형 높이를 추가로 샘플링하지 않습니다.
+     * 입력 높이 대신 현재 지형 높이를 사용하며 입력 객체는 수정하지 않습니다. <br>
+     * 중간 지점은 추가하지 않습니다.
      *
      * @param {import('@U3dMouseEvent').U3dMouseEvent | import('three').Vector3 | import('three').Vector3Like} point 앱 마우스 이벤트, 월드 좌표(EPSG:3857)의 Vector3 또는 위경도 좌표계(EPSG:4326)의 일반 객체
      * @returns {this} 이 분석 객체
+     * @throws {Error} 지형 위치 또는 높이를 조회할 수 없는 경우. 경로에 지점을 추가하지 않습니다
      */
     addPointOrg(point: U3dMouseEvent | three.Vector3 | three.Vector3Like): this;
     /**
@@ -242,10 +245,12 @@ declare class UAnalyRoute extends UAnaly {
     getPoints(): Array<three.Vector3>;
     /**
      * 주행 경로에 지점을 추가하고 이전 지점과의 사이에 지형 높이를 반영한 중간점을 만듭니다. <br>
-     * 첫 입력은 그대로 추가하며, 이후 입력은 현재 분할 간격으로 나눈 뒤 형상을 갱신합니다.
+     * 첫 입력과 이후 구간의 양 끝점·중간점에 현재 지형 높이를 적용합니다. <br>
+     * 입력 높이는 사용하지 않으며 입력 객체는 수정하지 않습니다.
      *
      * @param {import('@U3dMouseEvent').U3dMouseEvent | import('three').Vector3 | import('three').Vector3Like} point 앱 마우스 이벤트, 월드 좌표(EPSG:3857)의 Vector3 또는 위경도 좌표계(EPSG:4326)의 일반 객체
      * @returns {this} 이 분석 객체
+     * @throws {Error} 지형 위치 또는 추가할 구간의 지형 높이를 조회할 수 없는 경우. 해당 추가 요청은 경로에 반영하지 않습니다
      */
     addPoint(point: U3dMouseEvent | three.Vector3 | three.Vector3Like): this;
     /**

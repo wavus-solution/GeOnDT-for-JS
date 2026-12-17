@@ -9,6 +9,10 @@ export async function initialize(context) {
 
     const INDOOR_MODEL_NAME = 'asia_mun_light';
     const SELECT_PICK_BUFFER_PX = 40;
+    const DEFAULT_HEAT_TEMPERATURE = 100;
+    const HEAT_PLACEMENT_RADIUS = 0.1;
+    const HEAT_MARKER_COLOR = '#ff8000';
+    const HEAT_TARGET_DEPTH_TOLERANCE = 0.005; // 서로 겹친 표면으로 보는 월드 좌표 거리입니다.
         let nowCameraMode = 'default';
     
         const MODEL_COLOR_LIST = {
@@ -52,12 +56,18 @@ export async function initialize(context) {
             const test = true;
             if(test) {
                 app.loadingBar();
-                await initTestComponent();
-                app.endloadingBar();
+                try {
+                    await initTestComponent();
+                } catch (error) {
+                    console.warn('초기 시설물 샘플을 불러오지 못했습니다.', error);
+                } finally {
+                    app.endloadingBar();
+                }
             }
     
             initSelector();
             initHierarchyTree();
+            updateHeatConnectionStatus();
     
         };
     
@@ -72,7 +82,7 @@ export async function initialize(context) {
             {
                 name: 'Ess_Container',
                 type: 'Component',
-                baseurl: 'https://3d-dev.geon.kr/data/component/ess/ESS_Container/',
+                baseurl: `${GeOnDT_Proxy_Prefix}/data/component/ess/ESS_Container/`,
                 fileName: 'DF_ISWL_01',
                 ext: '3ds'
             }
@@ -84,7 +94,7 @@ export async function initialize(context) {
         }
 
         async function loadTestModelData() {
-            const layer = componentLayer;
+            const layer = window.componentLayer;
             const modelInfo = getLocalModelInfo('Ess_Container');
             if (layer.getLoadedModel(modelInfo.name)) return;
             const registered = layer.getModelInfo(modelInfo.name, modelInfo.baseurl);
@@ -148,7 +158,7 @@ export async function initialize(context) {
                     try {
                         for (let saveData of data.component) {
                             // 원본 모델 데이터가 로드되지 않았으면 먼저 로드
-                            if (!componentAnaly.isLoadModel(saveData.layer)) {
+                            if (!window.componentAnaly.isLoadModel(saveData.layer)) {
                                 try {
                                     await loadComponentModel(saveData.layer);
                                 } catch (e) {
@@ -158,7 +168,7 @@ export async function initialize(context) {
                         }
     
                         let promises = data.component
-                            .filter(saveData => componentAnaly.isLoadModel(saveData.layer)) // 로드 성공한 것만
+                            .filter(saveData => window.componentAnaly.isLoadModel(saveData.layer)) // 로드 성공한 것만
                             .map(saveData => window.componentLayer.loadWork(saveData.components));
     
                         loadPromises.push(...promises);
@@ -173,7 +183,6 @@ export async function initialize(context) {
                 }
 
                 alignInitialContainers();
-                refreshAdapterSelect();
                 initHierarchyTree();
             } catch (e) {
                 console.error('Load error:', e);
@@ -479,24 +488,61 @@ export async function initialize(context) {
             return app2;
         }
 
+        const $cameraModes = $('input[name="camera-mode"]');
+        const cameraInputListeners = new AbortController();
+        const mapPressEvents = ['pointerdown', 'mousedown', 'touchstart'];
+        const mapFollowUpEvents = ['click', 'dblclick', 'auxclick', 'contextmenu', 'touchmove', 'touchend'];
+        let activeCameraMove;
+        let ignoreMapPress = false;
+        let ignoreMapDoubleClick = false;
+
+        const mapContainer = context.app.getContainer();
+        for (const type of [...mapPressEvents, ...mapFollowUpEvents]) {
+            mapContainer?.addEventListener(type, ignoreMapInputDuringCameraMove, {
+                capture: true,
+                passive: false,
+                signal: cameraInputListeners.signal
+            });
+        }
+
+        function ignoreMapInputDuringCameraMove(event) {
+            if (event.target !== context.app.getCanvas()) return;
+
+            const isMoving = activeCameraMove !== undefined;
+            // 이동 중 시작된 누름은 이동이 끝난 뒤에 발생하는 클릭까지 차단합니다.
+            if (mapPressEvents.includes(event.type)) ignoreMapPress = isMoving;
+            const ignoreInput = isMoving || ignoreMapPress;
+            if (event.type === 'click') {
+                ignoreMapDoubleClick = ignoreInput || (event.detail > 1 && ignoreMapDoubleClick);
+            }
+            if (!ignoreInput && !(event.type === 'dblclick' && ignoreMapDoubleClick)) return;
+
+            event.preventDefault();
+            event.stopImmediatePropagation();
+        }
+
         // 전경 이동
         $('#moveHome').click(() => {
+            setCameraMode('default');
             moveHome();
         });
     
         // 실내 1 이동
         $('#moveRoom1').click(() => {
+            setCameraMode('indoor');
             moveRoom1();
         });
     
         // 실내 2 이동
         $('#moveRoom2').click(() => {
+            setCameraMode('indoor');
             moveRoom2();
         });
-    
-        // 지도카메라 / 실내 카메라 / 1인칭 카메라 모드에 따른 카메라 요소(factor) 설정 .
-        $('input[name="camera-mode"]').click((e) => {
-            const mode = e.target.value;
+
+        $cameraModes.on('change', event => setCameraMode(event.target.value));
+
+        // 카메라 조작 모드와 설정에 표시되는 선택을 함께 갱신합니다.
+        function setCameraMode(mode) {
             if (nowCameraMode === mode) return;
     
             switch (mode) {
@@ -510,6 +556,7 @@ export async function initialize(context) {
                     controller.getFactor().rotateAnchorRange = GeOnDT.constant.DEFAULT_CONTROL_FACTOR.ROTATE_ANCHOR_RANGE;
     
                     controller.getFactor().zoomSpeed = GeOnDT.constant.DEFAULT_CONTROL_FACTOR.ZOOM_SPEED;
+                    controller.getFactor().interZoomSpeed = GeOnDT.constant.DEFAULT_CONTROL_FACTOR.INTER_ZOOM_SPEED;
     
                     controller.getFactor().keyPanSpeed = GeOnDT.constant.DEFAULT_CONTROL_FACTOR.KEY_MOVE_SPEED;
                     controller.getFactor().panSpeed = GeOnDT.constant.DEFAULT_CONTROL_FACTOR.MOVE_SPEED;
@@ -556,44 +603,75 @@ export async function initialize(context) {
             }
     
             nowCameraMode = mode;
-        });
+            $cameraModes.val([mode]);
+        }
     
-        // 시설물 추가 - 단일 배치
-        $('#createComponentS').click(async () => {
-            const createSingleKey = 'createSingle';
-            window.select.deactive(); // 선택 모드 off
-            deactiveGizmo();          // gizmo 모드 off
-            window.componentAnaly.unkey('create', createSingleKey);
-    
+        const FACILITY_CREATE_KEY = 'indoor-facility-placement';
+        let facilityPlacement;
+        let facilityModelLoad = Promise.resolve();
+
+        $('#createComponentS').on('click', () => startFacilityPlacement(false));
+        $('#createComponentL').on('click', () => startFacilityPlacement(true));
+
+        async function startFacilityPlacement(alongLine) {
+            const $model = $('#componentList');
+            const modelName = $model.val();
+            const modelLabel = $model.find(':selected').text();
+            if (!modelName || !window.select) return;
+
+            endWork();
+            const analysis = window.componentAnaly;
+            const placement = {analysis, alongLine};
+            facilityPlacement = placement;
+            window.select.deactive();
             toast('컴포넌트 모델을 불러오고 있습니다.');
+
+            // 모델 준비가 분석기의 현재 모델을 바꾸므로 이전 로딩과 다음 배치 시작을 겹치지 않게 합니다.
+            const load = facilityModelLoad.then(() => loadComponentModel(modelName, placement));
+            facilityModelLoad = load.catch(() => {});
+
             try {
-                // 생성할 컴포넌트 원본 모델 데이터 로드
-                await loadComponentModel($('.componentList').val());
+                await load;
+                if (facilityPlacement !== placement) return;
+                if (!analysis.isLoadModel(modelName)) throw new Error('배치할 컴포넌트 모델을 준비하지 못했습니다.');
+
                 toast('컴포넌트 모델을 불러오기가 완료되었습니다.', 2000);
-    
-                const selectItem = $('#componentList option:selected').text();
-                setAddOption(selectItem); // 생성 옵션 설정
-    
-                window.componentAnaly.addSingle(true);
-                window.componentAnaly.once('create', (data) => {
-                    window.componentAnaly.deactive(); // 컴포넌트 추가 종료
-                    window.select.active();           // 선택 모드 on
-                    //전체 계층구조 트리 새로고침
+                setAddOption(modelLabel);
+                analysis.once('create', event => {
+                    if (facilityPlacement !== placement) return;
+                    cancelFacilityPlacement();
+
+                    const components = alongLine ? event.data : [event.data];
+                    for (const component of components) {
+                        // 원점에서 떨어진 모델의 정점을 보정해 편집 경계가 과도하게 커지지 않도록 합니다.
+                        component.relocationObjects?.({x: 0, y: 0, z: 0}, true);
+                    }
+                    if (alongLine) setComponentsLODMode(components);
+                    else setLODMode(components[0]);
                     initHierarchyTree();
                     toast('컴포넌트 배치 완료');
-    
-                    const component = data.data;
-                    //출력하려는 모델의 형상정점이 x:0,y:0,z:0인 원점을 기준으로 제작되지 않았을경우 바운딩박스가 형상보다 과도하게 커질 수 있습니다.
-                    //형상 정점의 중심점을 x:0,y:0,z:0으로 옮겨서 정상적인 형상 제어 동작이 이루어 질 수 있도록 합니다.
-                    component.relocationObjects?.({x: 0, y: 0, z: 0}, true);
-                    setLODMode(component)
-                }, createSingleKey);
-    
-            } catch (e) {
+                }, FACILITY_CREATE_KEY);
+
+                if (alongLine) analysis.addInterval(3, {}, true);
+                else analysis.addSingle(true);
+            } catch (error) {
+                if (facilityPlacement !== placement) return;
+                cancelFacilityPlacement();
+                console.error('시설물 배치 준비 실패:', error);
                 toast('컴포넌트 모델을 불러오는 중 오류가 발생 하였습니다.');
             }
-        });
-    
+        }
+
+        function cancelFacilityPlacement(restoreSelection = true) {
+            if (!facilityPlacement) return;
+            const {analysis, alongLine} = facilityPlacement;
+            facilityPlacement = undefined;
+            analysis.unkey('create', FACILITY_CREATE_KEY);
+            analysis.deactive();
+            if (alongLine) analysis.clearLine();
+            if (restoreSelection) window.select.active();
+        }
+
         // 컴포넌트 분석 모드를 통해 컴포넌트 생성 시, 생성 옵션을 커스텀하게 추가/설정 하는 함수
         // 컴포넌트 생성 시 색을 임의 지정해서 생성하도록 style 옵션 추가
         function setAddOption(selectItem) {
@@ -618,7 +696,7 @@ export async function initialize(context) {
             const panel = $panel.get(0);
             const selectedModel = panel.dataset.selected;
     
-            const component = componentLayer.getComponentByName(selectedModel) ?? window.select.getSelected()[0];
+            const component = window.componentLayer.getComponentByName(selectedModel) ?? window.select.getSelected()[0];
             if (component) {
                 const jsonStr = $('#detail-properties').val();
                 component.setProperties(jsonStr);
@@ -627,42 +705,7 @@ export async function initialize(context) {
     
         // LOD 모드 설정 (LOD ON/ LOD OFF 토글)
         document.querySelector('.lod-group')?.addEventListener('change', (e) => {
-            setComponentsLODMode(componentLayer.getComponents());
-        });
-    
-        // 시설물 추가 - 라인 배치
-        $('#createComponentL').click(async () => {
-            const createLineKey = 'createLine';
-            const endLineKey = 'endLine';
-            window.select.deactive();
-            deactiveGizmo();
-            window.componentAnaly.unkey('create', createLineKey);
-    
-            toast('컴포넌트 모델을 불러오고 있습니다.');
-            try {
-                await loadComponentModel($('.componentList').val());
-                toast('컴포넌트 모델을 불러오기가 완료되었습니다.', 2000);
-    
-                const selectItem = $('#componentList option:selected').text();
-                setAddOption(selectItem);
-    
-                window.componentAnaly.addInterval(3, {}, true);
-                window.componentAnaly.once('create', (data) => {
-                    window.componentAnaly.deactive();
-                    window.select.active();
-    
-                    //전체 계층구조 트리 새로고침
-                    initHierarchyTree();
-                    toast('컴포넌트 배치 완료');
-                    const components = data.data;
-                    for (const component of components) {
-                        component.relocationObjects?.({x: 0, y: 0, z: 0}, true);
-                    }
-                    setComponentsLODMode(components);
-                }, createLineKey);
-            } catch (e) {
-                toast('컴포넌트 모델을 불러오는 중 오류가 발생 하였습니다.');
-            }
+            setComponentsLODMode(window.componentLayer.getComponents());
         });
     
         //전체 펼치기 event
@@ -702,7 +745,7 @@ export async function initialize(context) {
                         hideAlignUI(overlay, panel);
                         restoreGizmo();
                     }
-                    window.gizmo.reset();
+                    resetGizmoSelection();
                     break;
                 case 'align':  // 정렬 모드 시행
                     const panel = document.getElementById('gizmo-remote');
@@ -731,178 +774,450 @@ export async function initialize(context) {
             }
         });
     
-        function waitForAppClick() {
-            return new Promise(resolve => {
-                window.app.once('click', (e) => {
-                    resolve(e);
-                });
-            });
+        let adapterPlacementClick;
+        let heatForTargetSelection;
+        let heatPlacement;
+        const hiddenHeatEffects = new WeakSet();
+        const visibilityProperties = {facility: 'isComponent', adapter: 'isAdapter', heat: 'isHeatGeom', pipe: 'isFlowPipe'};
+        const visibilitySwitches = new Map();
+        for (const input of context.elements.root.querySelectorAll('input[data-indoor-visibility]')) {
+            visibilitySwitches.set(input.dataset.indoorVisibility, input);
+            input.addEventListener('change', updateGroupVisibility);
         }
-    
-    
-        $("#add-heat").click((e) => {
-            toast('화면을 클릭해서 열 원을 추가하세요');
-            window.select.deactive();
-            deactiveGizmo()
-    
-            waitForAppClick().then((e) => {
-                try {
-                    const radius = 0.1;
-                    const position = window.app.closestPointAtPixel(e); // 클릭 좌표를 월드좌표로 변환
-                    if (!position) return;
-                    const geoPosition = window.app.getGoogleToGeographic(position.x, position.y, position.z);
-                    const style = {opacity: 0.7, color: "#ff8000"};
-                    if (geoPosition) {
-                        const input = prompt("온도를 입력하세요 (0~100)", "100");
-                        if (input === null) return;
-                        const temperature = Number(input);
-                        if (input.trim() === '' || !Number.isFinite(temperature) || temperature < 0 || temperature > 100) {
-                            toast('온도는 0~100 사이의 숫자로 입력하세요.');
-                            return;
-                        }
-                        geoPosition.z += radius; // 바닥에 묻히지 않게 살짝 Z offset 값을 준다.
-                        const heat = createHeatGeometry({geoPosition, temperature, radius, style});
-                        if (heat) {
-                            heat.addProperties("용도", "열원");
-                            heat.addProperties("온도", heat.getTemperature());
-                            heat.addProperties("반경", heat.buffer);
-                            toast('열원 추가 완료');
-                            refreshHeatSelect(heat);
-                            allTreeRefresh();
-                        }
-                    }
-                } finally {
-                    window.select.active();
-                }
-            }).catch(error => {
-                console.error('열원 추가 실패:', error);
-                toast('열원을 추가하지 못했습니다.');
-            });
-        });
-        $("#set-heat-target").click((e) => {
-    
-            const $sel = $('#heat-select');
-            const name = $sel.val();
-    
-            if (name.length === 0) {
-                toast("선택 된 열원이 없습니다.");
+
+        $('#add-heat').on('click', () => {
+            if (heatPlacement) {
+                endHeatPlacement();
                 return;
             }
+
             endWork();
-            toast(name + " 열 원 대상 객체를 클릭하세요.");
-            $(this).html('<i class="fa fa-spinner fa-spin"></i> 대상 설정 중');
-    
-            window.select.off('end', onSelectEnd, 'select.end');
-            window.select.on('end', setTarget, 'select.end');
-        });
-    
-        function setTarget(result) {
-            const $sel = $('#heat-select');
-            const name = $sel.val();
-    
-            const heat = window.vectorLayer.getGeometryByName(name);
-            if (result.data.length > 0 && heat) {
-                const target = result.data[0];
-                const tName = target.getName() ?? '';
-                heat.setTargets(target);
-    
-                toast(tName + " 타깃 설정 완료");
-    
-                activeGizmo(heat);
-                openHierarchyPanel(heat);
-            }
-            window.select.off('end', setTarget, 'select.end');
-            window.select.on('end', onSelectEnd, 'select.end');
-        }
-    
-        $("#heat-active").click((e) => {
-            const name = $('#heat-select').val();
-            const heats = getHeats() || [];
-    
-            if (!name) return;
-    
-            const target = heats.find(a => a.name === name);
-            if (!target) return;
-    
-            if (!target.getAvailable()) target.setAvailable(true);
-        });
-    
-        $("#heat-deactive").click((e) => {
-            const name = $('#heat-select').val();
-            const heats = getHeats() || [];
-    
-            if (!name) return;
-    
-            const target = heats.find(a => a.name === name);
-            if (!target) return;
-    
-            if (target.getAvailable()) target.setAvailable(false);
-        });
-    
-        // 어댑터 추가
-        $("#addAdapter").click((e) => {
-            toast('화면을 클릭해서 어댑터를 추가하세요');
+            const app = context.app;
+            const marker = new THREE.Mesh(
+                new THREE.SphereGeometry(1, 16, 12),
+                new THREE.MeshBasicMaterial({
+                    color: HEAT_MARKER_COLOR,
+                    opacity: 0.45,
+                    transparent: true,
+                    depthWrite: false
+                })
+            );
+            marker.visible = false;
+            const scene = app.getExternalScene();
+            const canvas = app.getCanvas();
+            const overlayElement = document.createElement('div');
+            overlayElement.className = 'heat-placement-overlay';
+            overlayElement.setAttribute('aria-hidden', 'true');
+            const label = document.createElement('div');
+            label.className = 'heat-placement-label';
+            overlayElement.append(label);
+            const overlay = new GeOnDT.overlay.U3dOverlay({element: overlayElement, useAnchor: false});
+            app.addOverlay(overlay);
+            overlay.hide();
+            heatPlacement = {
+                marker, scene, canvas, label, overlay,
+                pointer: new THREE.Vector2(),
+                overlayPosition: new THREE.Vector3(),
+                invalidClick: false
+            };
+            scene.add(marker);
             window.select.deactive();
-            deactiveGizmo()
-    
-            waitForAppClick().then((e) => {
-                const radius = 0.1;  // 어댑터 반경
-                const position = window.app.closestPointAtPixel(e); // 클릭 좌표를 월드좌표로 변환
-                const geoPosition = window.app.getGoogleToGeographic(position.x, position.y, position.z); // 위경도 변환
-                const style = {opacity: 0.7, color: "#a73bff"} // 어댑터 스타일 설정
-    
-                if (geoPosition) {
-                    geoPosition.z += radius; // 바닥에 묻히지 않게 살짝 Z offset 값을 준다.
-                    const adapter = createAdaptedGeometry({geoPosition, radius, style}); // 어댑터 생성
-                    if (adapter) {
-                        // 생성 후 속성정보 저장
-                        adapter.addProperties("용도", "어댑터");
-                        adapter.addProperties("반경", 10);
-                        toast('어댑터 추가 완료');
-    
-                        // 어댑터 select 박스 리스트 갱신
-                        refreshAdapterSelect();
+            $('#map-notice').hide();
+            app.on('mousemove', previewHeatPlacement);
+            app.on('change', updateHeatPlacementOverlay);
+            app.on('click', placeHeatAtClick);
+            canvas.addEventListener('pointerleave', hideHeatPlacementPreview);
+            window.addEventListener('keydown', cancelHeatPlacementOnEscape);
+            updateHeatConnectionStatus();
+        });
+
+        /**
+         * 화면 좌표에 가장 가까운 배치 표면과 바로 연결할 수 있는 시설물을 찾습니다.
+         * @param {{normalizedX: number, normalizedY: number}} event 화면 정규 좌표를 포함한 앱 마우스 이벤트
+         */
+        function getHeatPlacementAtPixel(event) {
+            if (!Number.isFinite(event.normalizedX) || !Number.isFinite(event.normalizedY)) return;
+            const app = context.app;
+            const vectorScene = window.vectorLayer?.getScene();
+            const hits = app.intersectAtPixel(event, false, true, undefined, {noLine: true, noPoint: true});
+            const surfaces = hits.filter(hit => isHeatPlacementSurface(hit, vectorScene));
+            const closest = surfaces[0];
+            if (!closest) return;
+
+            const {point, distance} = closest;
+            const geoPosition = app.getGoogleToGeographic(point.x, point.y, point.z);
+            if (!geoPosition || ![geoPosition.x, geoPosition.y, geoPosition.z].every(Number.isFinite)) return;
+
+            geoPosition.z += HEAT_PLACEMENT_RADIUS; // 표면 위에 미리보기와 실제 열원 마커를 같은 높이로 둡니다.
+            let target = getHeatPlacementTarget(closest);
+            if (target) {
+                for (let index = 1; index < surfaces.length; index++) {
+                    const hit = surfaces[index];
+                    if (hit.distance - distance > HEAT_TARGET_DEPTH_TOLERANCE) break;
+                    // 표면이 겹치는 곳에서 연결 대상이 하나로 결정되지 않으면 직접 선택하도록 둡니다.
+                    if (getHeatPlacementTarget(hit) !== target) {
+                        target = undefined;
+                        break;
                     }
                 }
+            }
+            return {geoPosition, surfaceHeight: point.z, target};
+        }
+
+        function isHeatPlacementSurface(hit, vectorScene) {
+            const {object, point} = hit;
+            if (!object?.isMesh || !point || ![point.x, point.y, point.z].every(Number.isFinite)) return false;
+
+            for (let node = object; node; node = node.parent) {
+                const data = node.userData;
+                if (node === vectorScene || !node.visible || data?._u3dGeometryOutline || data?.type === 'trailMesh') {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        function getHeatPlacementTarget(hit) {
+            const layer = window.componentLayer;
+            if (!layer) return;
+
+            const mesh = hit.object;
+            if ((mesh.isInstancedMesh || mesh.isInstancedMesh2) &&
+                (!Number.isSafeInteger(hit.instanceId) || hit.instanceId < 0)) return;
+
+            const scene = layer.getScene();
+            for (let node = mesh; node; node = node.parent) {
+                if (node === scene) return layer.getComponentByIntersect(hit);
+            }
+        }
+
+        function previewHeatPlacement(event) {
+            if (!heatPlacement) return;
+            const placement = getHeatPlacementAtPixel(event);
+            if (!placement) {
+                hideHeatPlacementPreview();
+                return;
+            }
+
+            const {marker, label, overlay, pointer} = heatPlacement;
+            const {geoPosition, surfaceHeight, target} = placement;
+            const world = context.app.getGeographicToGoogle(geoPosition.x, geoPosition.y, geoPosition.z);
+            marker.position.set(world.x, world.y, world.z);
+            marker.scale.setScalar(Math.abs(world.z - surfaceHeight));
+            marker.visible = true;
+
+            label.textContent = target ? `${getHeatTargetName(target)}에 연결` : '배치 후 대상 선택';
+            pointer.set(event.normalizedX, event.normalizedY);
+            updateHeatPlacementOverlay();
+            if (!overlay.isShow) overlay.show();
+            if (heatPlacement.invalidClick) {
+                heatPlacement.invalidClick = false;
+                updateHeatConnectionStatus();
+            }
+            context.app.drawWork();
+        }
+
+        function updateHeatPlacementOverlay() {
+            if (!heatPlacement?.marker.visible) return;
+
+            const {canvas, label, overlay, pointer, overlayPosition} = heatPlacement;
+            const {clientWidth: width, clientHeight: height} = canvas;
+            const x = (1 + pointer.x) * width / 2;
+            const y = (1 - pointer.y) * height / 2;
+            label.style.setProperty('--heat-label-min-x', `${-x}px`);
+            label.style.setProperty('--heat-label-min-y', `${-y}px`);
+            label.style.setProperty('--heat-label-space-x', `${width - x}px`);
+            label.style.setProperty('--heat-label-space-y', `${height - y}px`);
+
+            // 카메라가 움직여도 말풍선은 마지막 마우스 위치에 남도록 화면 좌표를 다시 역투영합니다.
+            const app = context.app;
+            const camera = app.getCamera();
+            camera.updateMatrixWorld();
+            overlayPosition.set(pointer.x, pointer.y, 0).unproject(camera);
+            const geoPosition = app.getGoogleToGeographic(overlayPosition.x, overlayPosition.y, overlayPosition.z);
+            overlay.setPosition(geoPosition, overlayPosition);
+        }
+
+        function hideHeatPlacementPreview() {
+            if (!heatPlacement?.marker.visible) return;
+            heatPlacement.marker.visible = false;
+            heatPlacement.overlay.hide();
+            context.app.drawWork();
+        }
+
+        async function placeHeatAtClick(event) {
+            const activePlacement = heatPlacement;
+            if (!activePlacement) return;
+
+            // 현재 앱 클릭 전달이 끝난 뒤 일반 객체 선택을 다시 켭니다.
+            await Promise.resolve();
+            if (heatPlacement !== activePlacement) return;
+
+            let newHeat;
+            let focusTarget = 'add-heat';
+            try {
+                const placement = getHeatPlacementAtPixel(event);
+                if (!placement) {
+                    activePlacement.invalidClick = true;
+                    hideHeatPlacementPreview();
+                    updateHeatConnectionStatus();
+                    return;
+                }
+
+                const {geoPosition, target} = placement;
+                const radius = HEAT_PLACEMENT_RADIUS;
+                const style = {opacity: 0.7, color: HEAT_MARKER_COLOR};
+                const index = getAvailableObjectNumber('heat');
+                const heat = createHeatGeometry({geoPosition, radius, style, name: `heat_${index}`});
+                heat.addProperties('용도', '열원');
+                heat.addProperties('온도', heat.getTemperature());
+                heat.addProperties('반경', heat.buffer);
+                if (target) connectHeatTarget(heat, target);
+                else focusTarget = 'set-heat-target';
+
+                allTreeRefresh();
+                newHeat = heat;
+            } catch (error) {
+                console.error('열원 추가 실패:', error);
+                toast('열원을 추가하지 못했습니다.');
+            }
+            endHeatPlacement();
+            if (newHeat) selectHierarchyObject(newHeat);
+            document.getElementById(focusTarget).focus({preventScroll: true});
+        }
+
+        function cancelHeatPlacementOnEscape(event) {
+            if (event.key !== 'Escape' || !heatPlacement) return;
+            endHeatPlacement();
+            document.getElementById('add-heat').focus();
+        }
+
+        /**
+         * 배치 미리보기와 입력 연결을 해제합니다.
+         * @param {boolean} restoreSelection 일반 선택을 복구하고 화면을 갱신할지 여부
+         */
+        function endHeatPlacement(restoreSelection = true) {
+            if (!heatPlacement) return;
+            const {marker, scene, canvas, overlay} = heatPlacement;
+            heatPlacement = undefined;
+
+            const app = context.app;
+            app.off('mousemove', previewHeatPlacement);
+            app.off('change', updateHeatPlacementOverlay);
+            app.off('click', placeHeatAtClick);
+            canvas.removeEventListener('pointerleave', hideHeatPlacementPreview);
+            window.removeEventListener('keydown', cancelHeatPlacementOnEscape);
+            app.removeOverlay(overlay);
+            scene.remove(marker);
+            marker.geometry.dispose();
+            marker.material.dispose();
+
+            if (restoreSelection) {
                 window.select.active();
+                $('#map-notice').show();
+                updateHeatConnectionStatus();
+                app.drawWork();
+            }
+        }
+
+        $('#set-heat-target').on('click', () => {
+            if (heatForTargetSelection) {
+                selectHierarchyObject(heatForTargetSelection);
+                return;
+            }
+            const heat = getSelectedHeat();
+            if (!heat) return;
+            endWork();
+            heatForTargetSelection = heat;
+            window.select.off('end', onSelectEnd, 'select.end');
+            window.select.on('end', setTarget, 'select.end');
+            window.select.active();
+            window.addEventListener('keydown', cancelHeatTargetOnEscape);
+            updateHeatConnectionStatus();
+        });
+
+        function setTarget(result) {
+            const heat = heatForTargetSelection;
+            const target = result.data?.[0];
+            if (!heat || !target || target === heat) return;
+
+            if (connectHeatTarget(heat, target)) context.app.drawWork();
+            selectHierarchyObject(heat);
+        }
+
+        function connectHeatTarget(heat, target) {
+            const isNewTarget = !heat.getTargets().has(target);
+            if (isNewTarget) heat.setTargets(target);
+            if (!heat.visible) {
+                hiddenHeatEffects.add(heat);
+                return false;
+            }
+            if (!isNewTarget && heat.getAvailable()) return false;
+            heat.setAvailable(true);
+            return true;
+        }
+
+        function endHeatTargetSelection() {
+            if (!heatForTargetSelection) return;
+            heatForTargetSelection = undefined;
+            window.select.off('end', setTarget, 'select.end');
+            window.select.on('end', onSelectEnd, 'select.end');
+            window.removeEventListener('keydown', cancelHeatTargetOnEscape);
+        }
+
+        function cancelHeatTargetOnEscape(event) {
+            if (event.key !== 'Escape') return;
+            selectHierarchyObject(heatForTargetSelection);
+            document.getElementById('set-heat-target').focus();
+        }
+
+        function getSelectedHeat() {
+            const heat = heatForTargetSelection ?? getHierarchyTarget();
+            return heat?.isHeatGeom ? heat : undefined;
+        }
+
+        function getHeatTargetName(target) {
+            return target.getName?.() || target.name || '이름 없는 객체';
+        }
+
+        function updateHeatConnectionStatus() {
+            const heat = getSelectedHeat();
+            const targets = heat?.getTargets();
+            const hasTargets = Boolean(targets?.size);
+            const isPickingTarget = Boolean(heatForTargetSelection);
+            const isPlacing = Boolean(heatPlacement);
+            $('#add-heat').text(isPlacing ? '배치 취소' : '추가');
+            $('#set-heat-target')
+                .prop('disabled', !heat || isPlacing)
+                .toggleClass('is-target-needed', Boolean(heat && !hasTargets && !isPickingTarget && !isPlacing))
+                .text(isPickingTarget ? '대상 선택 취소' : '대상 선택');
+
+            const $status = $('#heat-connection-status');
+            if (isPlacing) {
+                $status.text(heatPlacement.invalidClick
+                    ? '여기에는 열원을 놓을 수 없습니다. 다른 표면을 클릭하세요. Esc로 취소합니다.'
+                    : '열원을 놓을 표면을 클릭하세요. Esc로 취소합니다.');
+            } else if (!heat) {
+                $status.text('전체 계층 구조에서 열원을 선택하거나 새 열원을 추가하세요.');
+            } else if (isPickingTarget) {
+                $status.text(`${heat.name}의 열을 표시할 객체를 클릭하세요.`);
+            } else if (!hasTargets) {
+                $status.text(`${heat.name}에 연결된 대상이 없습니다. 열을 표시할 객체를 선택하세요.`);
+            } else {
+                const target = [...targets].at(-1);
+                const targetName = getHeatTargetName(target);
+                const connected = targets.size > 1 ? `${targetName} 외 ${targets.size - 1}개` : targetName;
+                const state = !heat.visible ? '숨김' : heat.getAvailable() ? '켜짐' : '꺼짐';
+                $status.text(`${heat.name} · ${connected} 연결됨 · 열원 ${state}`);
+            }
+        }
+
+        // 어댑터 추가
+        $('#addAdapter').on('click', () => {
+            endWork();
+            window.select.deactive();
+            $('#selectInfo').hide();
+            $('#adapterInfo').show();
+
+            const placementClick = context.app.once('click', async (event) => {
+                await Promise.resolve(); // 같은 클릭을 일반 선택으로 다시 처리하지 않습니다.
+                if (adapterPlacementClick !== placementClick) return;
+                cancelAdapterPlacement();
+
+                const position = context.app.closestPointAtPixel(event);
+                if (!position) return;
+                const geoPosition = context.app.getGoogleToGeographic(position.x, position.y, position.z);
+                if (!geoPosition) return;
+
+                const radius = 0.1;
+                const style = {opacity: 0.7, color: '#a73bff'};
+                geoPosition.z += radius; // 어댑터가 배치 표면에 묻히지 않게 합니다.
+                const adapter = createAdaptedGeometry({geoPosition, radius, style});
+                if (!adapter) return;
+
+                adapter.addProperties('용도', '어댑터');
+                adapter.addProperties('반경', 10);
+                allTreeRefresh();
+                selectHierarchyObject(adapter);
             });
-        })
+            adapterPlacementClick = placementClick;
+        });
+
+        function cancelAdapterPlacement(restoreSelection = true) {
+            if (!adapterPlacementClick) return;
+            context.app.off('click', adapterPlacementClick);
+            adapterPlacementClick = undefined;
+            $('#adapterInfo').hide();
+            $('#selectInfo').show();
+            if (restoreSelection) window.select.active();
+        }
     
-        // 어댑터 show
-        $("#showAdapter").click((e) => {
-            const adapters = getAdapters() || [];
-            for (const adapter of adapters) {
-                adapter.show();
+        function isObjectKindHidden(kind) {
+            return visibilitySwitches.get(kind)?.checked === false;
+        }
+
+        function updateGroupVisibility(event) {
+            const input = event.currentTarget;
+            const kind = input.dataset.indoorVisibility;
+            const visible = input.checked;
+            const property = visibilityProperties[kind];
+            const selected = window.selected ?? [];
+            if (!visible && selected.some(object => object[property])) endWork();
+
+            if (kind === 'facility') {
+                // 시설물 레이어를 가려 개별 LOD와 연결된 벡터 객체의 표시 상태를 유지합니다.
+                window.componentLayer?.setVisible(visible);
+            } else {
+                for (const geometry of window.vectorLayer?.getGeometries() ?? []) {
+                    if (geometry[property] && geometry !== window.pipe) setVectorVisibility(geometry, visible);
+                }
             }
-        });
-    
-        // 어댑터 hide
-        $("#hideAdapter").click((e) => {
-            const adapters = getAdapters() || [];
-            for (const adapter of adapters) {
-                adapter.hide();
+            if (kind === 'heat') updateHeatConnectionStatus();
+            if (visible && selected.length === 1 && selected[0][property] && !heatForTargetSelection) {
+                selectHierarchyObject(selected[0]);
             }
-        });
-    
-        // 어댑터 선택
-        $('#adapter-apply').on('click', function () {
-            const name = $('#adapter-select').val();
-            const adapters = getAdapters() || [];
-    
-            if (!name) return;
-    
-            const target = adapters.find(a => a.name === name);
-            if (!target) return;
-    
-            // 선택 모드에 어댑터 등록
-            window.select.addSelected(target);
-            activeGizmo(target);
-            openHierarchyPanel(target);
-        });
+            context.app.drawWork();
+        }
+
+        function setVectorVisibility(geometry, visible) {
+            if (geometry.isHeatGeom) {
+                setHeatVisibility(geometry, visible);
+                return;
+            }
+            if (visible) geometry.show();
+            else geometry.hide();
+
+            if (geometry.isAdapter) {
+                geometry.visible = visible;
+                if (!visible) {
+                    geometry.hideBounds();
+                    geometry.hideLine();
+                }
+                // LOD 전환 시에도 스위치로 바꾼 어댑터의 표시가 복원되도록 저장값을 함께 갱신합니다.
+                for (let parent = geometry.parent; parent?.isComponent; parent = parent.parent) {
+                    const style = parent.userData?.originStyle;
+                    const objectState = style?.visibility.find(state => state.object === geometry);
+                    const materialState = style?.materialVisibility.find(state => state.material === geometry.material);
+                    if (objectState) objectState.visible = visible;
+                    if (materialState) materialState.visible = visible;
+                }
+            }
+        }
+
+        function setHeatVisibility(heat, visible) {
+            heat.visible = visible;
+            if (visible) {
+                if (hiddenHeatEffects.delete(heat) && heat.getTargets().size > 0) heat.setAvailable(true);
+            } else if (heat.getAvailable()) {
+                // 마커를 숨겨도 열 효과는 별도로 그려지므로 켜져 있던 열원만 복원 대상으로 보관합니다.
+                hiddenHeatEffects.add(heat);
+                heat.setAvailable(false);
+            }
+        }
     
         function onEscEndPipe(e) {
             if (e.key === 'Escape' || e.keyCode === 27) {
-                endPipe();
+                finishPipe();
             }
         }
     
@@ -920,7 +1235,7 @@ export async function initialize(context) {
             window.select.deactive();
             window.app.on('mousemove', hoverAdapters);
             window.app.on('click', addPipeWithDelay);
-            window.app.on('dblclick', endPipeHandler);
+            window.app.on('dblclick', finishPipe);
             window.addEventListener('keydown', onEscEndPipe);
         });
     
@@ -929,7 +1244,7 @@ export async function initialize(context) {
             $("#pipeInfo").css("display", "block");
             $("#selectInfo").css("display", "none");
     
-            pipeNum++;
+            pipeNum = getAvailableObjectNumber('flowPipe', pipeNum + 1);
             // 전선 (흐름 파이프) 객체 추가
             const flowPipe = new GeOnDT.geom.U3dFlowPipe({
                 app,
@@ -972,7 +1287,7 @@ export async function initialize(context) {
     
             // 새로운 adapter에 bounds 표시
             if (adapter) {
-                adapter.showBounds();
+                if (!isObjectKindHidden('adapter')) adapter.showBounds();
                 previousAdapter = adapter;
             } else {
                 previousAdapter = undefined;
@@ -995,12 +1310,10 @@ export async function initialize(context) {
             }, 100);
         }
     
-        function endPipeHandler(e) {
-            if (clickTimer) {
-                clearTimeout(clickTimer);
-                clickTimer = null;
-            }
-            endPipe(e);
+        function finishPipe() {
+            const pipe = window.pipe;
+            endPipe();
+            if (pipe && pipe.getPositions().length >= 2) selectHierarchyObject(pipe);
         }
     
         // 전선을 추가하는 함수
@@ -1045,22 +1358,22 @@ export async function initialize(context) {
             return best;
         }
     
-        // 전선 그리기 종료 함수
-        function endPipe() {
+        // 전선 그리기를 끝냅니다. 작업 전환 시 실제 구간이 없는 임시 전선도 정리합니다.
+        function endPipe({interrupted = false, restoreSelection = true} = {}) {
+            const pipe = window.pipe;
+            if (!window.workPipe && !pipe) return;
+
             // 이벤트 리스너 제거
             window.app.off('mousemove', hoverAdapters); // mousemove도 제거
             window.app.off('click', addPipeWithDelay);
-            window.app.off('dblclick', endPipeHandler);
+            window.app.off('dblclick', finishPipe);
             window.removeEventListener('keydown', onEscEndPipe);
             if (clickTimer) {
                 clearTimeout(clickTimer);
                 clickTimer = null;
             }
-            const pipe = window.pipe;
-            const wasWorking = window.workPipe || pipe;
             window.pipe = undefined;
             window.workPipe = false;
-            if (!wasWorking) return;
     
             $("#pipeInfo").css("display", "none");
             $("#selectInfo").css("display", "block");
@@ -1073,34 +1386,26 @@ export async function initialize(context) {
     
             // 상태 초기화
             pipe?.endPreviewPipe();
+            if (interrupted && pipe && pipe.getPositions().length < 2) {
+                window.vectorLayer.removeGeometry(pipe);
+                pipe.dispose();
+            } else if (pipe && isObjectKindHidden('pipe')) {
+                setVectorVisibility(pipe, false);
+            }
+
+            if (!restoreSelection) return;
             window.select.active();
             allTreeRefresh();
-            toast('전선 추가 완료');
+            if (!interrupted) toast('전선 추가 완료');
         }
-    
-        // 전선 가시화(show) 함수
-        $("#showPipe").click(() => {
-            const pipe = getFlowPipe() || [];
-            for (let p of pipe) {
-                p.show?.()
-            }
-        });
-    
-        // 전선 숨김(hide) 함수
-        $("#hidePipe").click(() => {
-            const pipe = getFlowPipe() || [];
-            for (let p of pipe) {
-                p.hide?.()
-            }
-        });
     
         // 전선 전체 제거
         $("#removePipe").click(() => {
-            const pipe = getFlowPipe() || [];
-            for (let p of pipe) {
-                window.vectorLayer.removeGeometry(p);
+            if (window.workPipe || window.selected?.some(object => object.isFlowPipe)) endWork();
+            for (const pipe of getFlowPipe()) {
+                window.vectorLayer.removeGeometry(pipe);
             }
-    
+            allTreeRefresh();
         });
     
         // 추가된 전체 전선 리스트를 반환하는함수
@@ -1167,8 +1472,6 @@ export async function initialize(context) {
             if (!isSure) return;
     
             clearWorkObjects();
-            refreshAdapterSelect();
-            refreshHeatSelect();
             allTreeRefresh();
         });
     
@@ -1300,13 +1603,12 @@ export async function initialize(context) {
                     if (object.isAdapter) {
                         if (saved.param.visible !== undefined) object.visible = saved.param.visible;
                         if (saved.param.materialVisible !== undefined) object.material.visible = saved.param.materialVisible;
+                        if (isObjectKindHidden('adapter')) setVectorVisibility(object, false);
                     }
                 }
             } finally {
                 restoringWork = false;
                 setComponentsLODMode(window.componentLayer.getComponents());
-                refreshAdapterSelect();
-                refreshHeatSelect();
                 allTreeRefresh();
                 app.drawWork();
             }
@@ -1429,6 +1731,10 @@ export async function initialize(context) {
                 const geo = param.position; // 2.버전 -> 안정화 후 제거
                 adapter.setPosition(geo.x, geo.y, geo.z);
             }
+
+            if ((!layer || layer === window.vectorLayer) && isObjectKindHidden('adapter')) {
+                setVectorVisibility(adapter, false);
+            }
     
             return adapter;
         }
@@ -1439,7 +1745,8 @@ export async function initialize(context) {
             const style = param.style
             const heat = new GeOnDT.geom.U3dHeatGeometry({
                 ...style,
-                temperature: param.temperature ?? 100,
+                available: false,
+                temperature: param.temperature ?? DEFAULT_HEAT_TEMPERATURE,
                 name: param.name ?? 'heat_' + Math.floor(Math.random() * 1500) + 1,
                 radius: param.radius ?? 0.05,                // 열원 객체 반경
                 buffer: param.buffer ?? 0.3,                 // 열원 범위
@@ -1458,6 +1765,10 @@ export async function initialize(context) {
     
             const geoPos = param.geoPosition;
             heat.setPosition(geoPos.x, geoPos.y, geoPos.z);  // 어댑터 생성 위치 설정 (위경도 좌표 )
+
+            if ((!layer || layer === window.vectorLayer) && isObjectKindHidden('heat')) {
+                setHeatVisibility(heat, false);
+            }
     
             return heat;
         }
@@ -1494,6 +1805,8 @@ export async function initialize(context) {
             if (Array.isArray(param.properties?.adapterRoute)) {
                 bindAdapterWire(flowPipe, param.properties);
             }
+
+            if (isObjectKindHidden('pipe')) setVectorVisibility(flowPipe, false);
     
             return flowPipe;
         }
@@ -1525,8 +1838,9 @@ export async function initialize(context) {
             const color = String(this.value);
             $('#style-color-hex').val(String(color));
             const selects = getSelected();
-            for (let selected of selects) {
-                selected.setColor(color)
+            for (const selected of selects) {
+                if (selected.isFlowPipe) selected.setBaseColor(color);
+                else selected.setColor(color);
             }
         });
     
@@ -1657,17 +1971,27 @@ export async function initialize(context) {
             }
         });
     
-        $('#heat-range').on('input', function () {
-            const heat = Number(this.value);
-            const selects = getSelected();
-    
-            $('#heat').val(String(heat));
-    
-            for (let selected of selects) {
-                if (selected.isHeatGeom) selected.setTemperature(heat)
+        $('#heat-range').on('input', updateHeatTemperature);
+        $('#heat').on('change', updateHeatTemperature);
+
+        function updateHeatTemperature(event) {
+            const heat = getHierarchyTarget();
+            if (!heat?.isHeatGeom) return;
+
+            const temperature = event.currentTarget.valueAsNumber;
+            if (!Number.isFinite(temperature) || temperature < 0 || temperature > 100) {
+                $('#heat-range, #heat').val(heat.getTemperature());
+                toast('온도는 0~100°C 범위의 숫자로 입력하세요.');
+                return;
             }
-        });
-    
+
+            $('#heat-range, #heat').val(temperature);
+            if (heat.getTemperature() === temperature) return;
+            heat.setTemperature(temperature);
+            heat.addProperties('온도', temperature);
+            context.app.drawWork();
+        }
+
         $('#buffer-range').on('input', function () {
             const buffer = Number(this.value);
             const selects = getSelected();
@@ -1852,7 +2176,7 @@ export async function initialize(context) {
                         const meta = info.metaData;
                         const modelInfo = {
                             name: info.name,
-                            baseurl: "https://3d-dev.geon.kr/data/" + info.metaPath.replace(info.fileName, ''),
+                            baseurl: `${GeOnDT_Proxy_Prefix}/data/` + info.metaPath.replace(info.fileName, ''),
                             fileName: meta.modelURL,
                             ext: meta.format,
                         };
@@ -1868,7 +2192,7 @@ export async function initialize(context) {
                 const result = await getLayerInfoAtName(name);
     
                 const info = result.params.data;
-                const baseurl = 'https://3d-dev.geon.kr/data/' + info.metaPath.replace(info.fileName, '');
+                const baseurl = `${GeOnDT_Proxy_Prefix}/data/` + info.metaPath.replace(info.fileName, '');
     
                 const loadedModelInfo = window.subComponentLayer.getModelInfo(name, baseurl);
                 await loadedModelInfo.ready;
@@ -2059,7 +2383,7 @@ export async function initialize(context) {
         });
 
         async function initIndoorLayer() {
-            const META_BASE_URL = 'https://3d-dev.geon.kr/data/';
+            const META_BASE_URL = `${GeOnDT_Proxy_Prefix}/data/`;
 
             try {
                 const result = await getLayerInfoAtName(INDOOR_MODEL_NAME);
@@ -2099,20 +2423,18 @@ export async function initialize(context) {
                 });
                 window.vectorLayer = vectorLayer;
                 window.vectorLayer.on('load', (e) => {
-                    refreshAdapterSelect();
                     const object = e.data.object;
                     if (!object) return;
-                    if (object.isFlowPipe) object.flowStart();
+                    if (object.isFlowPipe && !isObjectKindHidden('pipe')) object.flowStart();
                 })
                 app.addLayer(vectorLayer);
                 app.showLayer('vector', true);
-                refreshAdapterSelect();   // 추가
             } catch (err) {
                 console.log(err);
             }
         }
     
-        async function initComponentLayer() {
+        async function loadComponentCatalog() {
             try {
                 const result = await getLayerInfoAtCategory('templateComponent');
                 const infoList = result.params.data;
@@ -2144,45 +2466,51 @@ export async function initialize(context) {
                         '<option value="' + info.name + '">' + info.name + '</option>'
                     );
                 }
-    
-                const option = {
-                    name: 'ComponentLayer',
-                    type: "model",
-                    needxml: false, //준비된 xml이 없으면 false를 입력합니다!!!
-                    listmodel: [], //컴포넌트 레이어를 구성할 모델 데이터 리스트
-                    drawline: false,
-                    setInstanced: true,
-                   // scale: {x:1.2804, y:1.2804, z:1.2804}
-                }
-                window.componentAnaly = app.getAnalysis('multipleComponent');
-                window.componentLayer = app.createMultipleComponentLayer(option);
-                await window.componentLayer.ready;
-                app.showLayer(window.componentLayer.getName(), true);
-                window.componentLayer.on('load', (e) => {
-                    const component = e.data.object;
-                    const saveData = e.data.save;
-                    component.relocationObjects?.({x: 0, y: 0, z: 0}, true);
-                    // 어댑터 자식이 있는 경우 생성
-                    for (const child of saveData.children ?? []) {
-                        if (child.layer === "vector") {
-                            const childLayer = app.getLayerByName(child.layer);
-                            if (childLayer === undefined) continue;
-    
-                            const adapter = childLayer.getGeometryByName(child.name);
-                            if (adapter) {
-                                component.setChild(adapter);
-                            } else {
-                                console.warn(child.name)
-                            }
+            } catch (error) {
+                console.warn('시설물 목록을 불러오지 못했습니다.', error);
+            }
+        }
+
+        async function initComponentLayer() {
+            const option = {
+                name: 'ComponentLayer',
+                type: "model",
+                needxml: false, //준비된 xml이 없으면 false를 입력합니다!!!
+                listmodel: [], //컴포넌트 레이어를 구성할 모델 데이터 리스트
+                drawline: false,
+                setInstanced: true,
+               // scale: {x:1.2804, y:1.2804, z:1.2804}
+            }
+            window.componentAnaly = app.getAnalysis('multipleComponent');
+            const layer = app.createMultipleComponentLayer(option);
+            if (!layer) throw new Error('시설물 레이어를 생성하지 못했습니다.');
+            window.componentLayer = layer;
+            await layer.ready;
+            app.showLayer(layer.getName(), true);
+            if (isObjectKindHidden('facility')) layer.setVisible(false);
+            layer.on('load', (e) => {
+                const component = e.data.object;
+                const saveData = e.data.save;
+                component.relocationObjects?.({x: 0, y: 0, z: 0}, true);
+                // 어댑터 자식이 있는 경우 생성
+                for (const child of saveData.children ?? []) {
+                    if (child.layer === "vector") {
+                        const childLayer = app.getLayerByName(child.layer);
+                        if (childLayer === undefined) continue;
+
+                        const adapter = childLayer.getGeometryByName(child.name);
+                        if (adapter) {
+                            component.setChild(adapter);
+                        } else {
+                            console.warn(child.name)
                         }
                     }
-                    if (!restoringWork) setLODMode(component);
-                })
-    
-                window.componentAnaly.setLayer(window.componentLayer);
-            } catch (err) {
-                console.log(err);
-            }
+                }
+                if (!restoringWork) setLODMode(component);
+            });
+
+            window.componentAnaly.setLayer(layer);
+            await loadComponentCatalog();
         }
     
         const TOWERDIST = 12; // test-tower, ESS컨테이너 초기 LOD Distance
@@ -2467,6 +2795,33 @@ export async function initialize(context) {
             }
             window.gizmo.setObject(window.selected);
         }
+
+        function resetGizmoSelection() {
+            const gizmo = window.gizmo;
+            const targets = gizmo.target;
+            const pipes = targets.filter(target => target.isFlowPipe);
+            if (pipes.length === 0) {
+                gizmo.reset();
+                return;
+            }
+
+            const otherTargets = targets.filter(target => !target.isFlowPipe);
+            if (otherTargets.length > 0) gizmo.reset(otherTargets);
+            for (const pipe of pipes) {
+                const origin = pipe.userData?.origin;
+                if (!origin) continue;
+
+                // 전선의 위경도 경로는 유지하고 기즈모가 편집한 로컬 변환만 복원합니다.
+                pipe.position.copy(origin.position);
+                pipe.rotation.copy(origin.rotation);
+                pipe.scale.copy(origin.scale);
+                pipe.updateMatrix();
+                pipe.updateMatrixWorld(true);
+            }
+            gizmo.setObject(targets);
+            syncGizmoDetail();
+            context.app.drawWork();
+        }
     
         // === 상수 추가 ===
         const LABELS_TR = ['XY', 'Z'], KEYS_TR = ['xy', 'z'];     // 위치
@@ -2501,34 +2856,6 @@ export async function initialize(context) {
                     // 벡터 레이어에서 제거
                     window.vectorLayer.removeGeometry(selected);
                     selected.dispose?.();
-    
-                    // 어댑터 추가 select 박스 목록에서 해당 객체 제거
-                    const $sel = $('#adapter-select');
-                    if ($sel.length) {
-                        const name = selected.name;
-                        const isCurrent = $sel.val() === name;
-    
-                        // 해당 value 가진 option 제거
-                        $sel.find(`option[value="${name}"]`).remove();
-    
-                        // 3) 만약 지금 선택되어 있던 애를 지웠으면 선택값 정리
-                        if (isCurrent) {
-                            // 남아 있는 옵션이 있으면 placeholder/첫 옵션으로
-                            const $opts = $sel.find('option');
-                            if ($opts.length) {
-                                const placeholder = $opts.filter('[value=""]').first();
-                                if (placeholder.length) {
-                                    $sel.val('');
-                                } else {
-                                    $sel.val($opts.first().val());
-                                }
-                            } else {
-                                // 옵션까지 전부 사라졌으면 기본 안내 추가
-                                $sel.append('<option value="">어댑터가 없습니다</option>');
-                                $sel.val('');
-                            }
-                        }
-                    }
                 } else {
                     // 컴포넌트 객체 제거
                     if (selected.children.length > 0) {
@@ -2745,7 +3072,7 @@ export async function initialize(context) {
                     if (dist <= 1e-6) {
                         adapter.hideBounds();
                         adapter.hideLine();
-                    } else {
+                    } else if (!isObjectKindHidden('adapter')) {
                         adapter.showBounds()
                         adapter.showLine(targets);
                     }
@@ -2807,7 +3134,8 @@ export async function initialize(context) {
             window.selectBoxToggleKeyDown = false;
             window.addEventListener('keydown', function (e) {
                 if (e.code !== 'Space' && e.key !== ' ') return;
-                if (window.selectBoxToggleKeyDown) return;
+                if (heatPlacement || adapterPlacementClick || window.selectBoxToggleKeyDown) return;
+                if (e.target?.closest?.('#indoor-tabpanel-heat, [data-indoor-visibility]')) return;
     
                 const tag = e.target?.tagName?.toLowerCase?.() ?? '';
                 if (tag === 'input' || tag === 'textarea' || e.target?.isContentEditable) return;
@@ -2829,7 +3157,11 @@ export async function initialize(context) {
     
         // 모든 작업을 종료하고 초기화
         function endWork() {
-            endPipe();
+            cancelFacilityPlacement();
+            endHeatPlacement();
+            cancelAdapterPlacement();
+            endHeatTargetSelection();
+            endPipe({interrupted: true});
             deactiveGizmo();       // gizmo 초기화
             deactiveAlign();       // 정렬 모드 초기화
             resetSelected();       // 선택 초기화
@@ -2843,22 +3175,27 @@ export async function initialize(context) {
             $("#map-notice").css("display", "block");
             $("#selectInfo-popup").css("display", "none"); // 선택 창 닫기
         }
+
+        function endWorkOnComponentTabChange() {
+            if (facilityPlacement || adapterPlacementClick || heatPlacement || heatForTargetSelection || window.workPipe) {
+                endWork();
+            }
+        }
     
         // select 모드에서 선택 종료(end)시 호출되는 이벤트 리스너
         function onSelectEnd(result) {
-            const data = result.data;
+            const data = result.data?.filter(Boolean) ?? [];
             const work = result.work;
     
-            for (let obj of data) {
+            for (const obj of data) {
                 window.select.addSelected(obj);
-                // window.select.setOutline(obj);
             }
     
             deactiveGizmo();
             closeHierarchyPanel();
     
             // 선택된 객체가 없을 경우: 전체 리셋
-            if (!data || !work || data.length === 0) {
+            if (!work || data.length === 0) {
                 endWork();
                 return;
             }
@@ -2870,32 +3207,15 @@ export async function initialize(context) {
                 return;
             }
     
-            // 전선과 그외 객체 분리
-            // 전선은 계층 패널 열기 X
-            const flowPipes = [];
-            const other = [];
-            for (let obj of data) {
-                if (!obj) continue;
-                if (obj.isFlowPipe) flowPipes.push(obj);
-                else other.push(obj);
-            }
-    
-            // 공통: 기즈모 활성화 + 전체 계층 접기
             document.getElementById('gizmo-remote').style.display = 'none';
-            if (flowPipes.length > 0) {
-                document.getElementById('gizmo-toolbar-wrap').style.display = 'block';
-                $(".gizmo").prop('disabled', true);
-                window.selected = flowPipes;
-            }
-    
-            const type = work.type;
-            // 1) 박스 선택: 패널 리스트 업데이트 + 정렬 버튼 제어
-            if (type === GeonDT.UDEF.SELECT_MODE.BOX) {
-                // setSelectBoxMode(false);
+            if (work.type === GeonDT.UDEF.SELECT_MODE.BOX) {
+                const flowPipes = data.filter(object => object.isFlowPipe);
+                const other = data.filter(object => !object.isFlowPipe);
+                if (flowPipes.length > 0) showFlowPipeSelection(flowPipes);
                 activeGizmo(other);
                 openSelectedPanel(other, false);
             } else {
-                openSelectedPanel(other);
+                openSelectedPanel(data);
             }
     
             if (window.gizmo.target && window.gizmo.target.length > 1) {
@@ -2906,8 +3226,14 @@ export async function initialize(context) {
                 $('#set-align').addClass('readonly');
             }
         }
-    
-    
+
+        function showFlowPipeSelection(pipes) {
+            document.getElementById('gizmo-toolbar-wrap').style.display = 'block';
+            document.getElementById('gizmo-remote').style.display = 'none';
+            $('.gizmo').prop('disabled', true);
+            window.selected = pipes;
+        }
+
         // 선택 정보 패널 열기
         function openSelectedPanel(selected, auto = true) {
             if (selected.length === 0) return;
@@ -2948,17 +3274,10 @@ export async function initialize(context) {
             else child = window.vectorLayer.getGeometryByName(name);
     
             if (child === undefined) return;
-    
-            if (child.isHeatGeom) {
-                const temp = child.getTemperature();
-                const buffer = child.getBuffer();
-                $('#temperature').css('display', 'block');
-                $('#heat-range').val(temp);
-                $('#heat').val(temp);
-                $('#buffer-range').val(buffer);
-                $('#buffer').val(buffer);
-            } else {
-                $('#temperature').css('display', 'none');
+
+            if (child.isFlowPipe) {
+                selectHierarchyObject(child);
+                return;
             }
     
             window.select.clear();            // 기존 선택 제거
@@ -3196,7 +3515,7 @@ export async function initialize(context) {
                         const meta = info.metaData;
                         await window.subComponentLayer.loadModel({
                             name: info.name,
-                            baseurl: 'https://3d-dev.geon.kr/data/' + info.metaPath.replace(info.fileName, ''),
+                            baseurl: `${GeOnDT_Proxy_Prefix}/data/` + info.metaPath.replace(info.fileName, ''),
                             fileName: meta.modelURL,
                             ext: meta.format,
                         });
@@ -3358,6 +3677,16 @@ export async function initialize(context) {
             initHierarchyTree(); //전체 계층 구조 새로 고침
         }
 
+        function getAvailableObjectNumber(prefix, first = 1) {
+            const usedNames = new Set([
+                ...window.componentLayer.getComponents().map(component => component.name),
+                ...Array.from(window.vectorLayer.getGeometries(), geometry => geometry.name)
+            ]);
+            let number = first;
+            while (usedNames.has(`${prefix}_${number}`)) number++;
+            return number;
+        }
+
         // 항목 오른쪽에 표시할 종류 이름을 반환하는 함수. 컴포넌트는 배치할 때 사용한 모델 이름이다.
         function getHierarchyKindName(object) {
             if (object.isComponent) return object.getModelName?.() || '컴포넌트';
@@ -3506,28 +3835,32 @@ export async function initialize(context) {
             });
         }
 
-        // 계층 목록에서 누른 객체를 선택하는 함수. 선택 목록(#select-list)에서 누를 때와 같이 기즈모와 객체 정보 창을 연결한다.
-        function selectHierarchyObject(item) {
-            const target = item.dataset.type === 'component'
-                ? window.componentLayer.getComponentByName(item.dataset.name)
-                : window.vectorLayer.getGeometryByName(item.dataset.name);
+        // 계층 목록 선택과 배치 직후 자동 선택이 기즈모와 객체 정보 창을 같은 방식으로 갱신합니다.
+        function selectHierarchyObject(target) {
             if (!target) return;
+            endHeatTargetSelection();
 
-            if (target.isHeatGeom) {
-                const temp = target.getTemperature();
-                const buffer = target.getBuffer();
-                $('#temperature').css('display', 'block');
-                $('#heat-range').val(temp);
-                $('#heat').val(temp);
-                $('#buffer-range').val(buffer);
-                $('#buffer').val(buffer);
-            } else {
-                $('#temperature').css('display', 'none');
-            }
-
-            // 모든 객체 하이라이트를 초기화한 뒤 선택한 객체에 기즈모와 객체 정보 창을 연결
+            // 새 대상을 등록하기 전에 기존 선택의 재질과 강조 상태를 정리합니다.
             window.componentLayer.getComponents().forEach(c => c.restoreMaterial());
             window.select.clear();
+            const hidden = Object.entries(visibilityProperties).some(([kind, property]) =>
+                target[property] && isObjectKindHidden(kind));
+            if (hidden) {
+                deactiveGizmo();
+                deactiveAlign();
+                window.selected = [target];
+                openHierarchyPanel(target);
+                context.app.drawWork();
+                return;
+            }
+            if (target.isFlowPipe) {
+                // 기본 선택 외곽선을 등록한 뒤 전선의 편집 기즈모를 연결합니다.
+                window.select.addSelected(target);
+                activeGizmo(target);
+                context.app.drawWork();
+                openHierarchyPanel(target);
+                return;
+            }
             activeGizmo(target);
             openHierarchyPanel(target);
             window.select.addSelected(target);
@@ -3548,7 +3881,13 @@ export async function initialize(context) {
                 }
 
                 const button = event.target.closest('.indoor-hierarchy-item-button');
-                if (button) selectHierarchyObject(button.closest('.indoor-hierarchy-item'));
+                if (!button) return;
+
+                const {type, name} = button.closest('.indoor-hierarchy-item').dataset;
+                const target = type === 'component'
+                    ? window.componentLayer.getComponentByName(name)
+                    : window.vectorLayer.getGeometryByName(name);
+                selectHierarchyObject(target);
             });
         }
 
@@ -3572,26 +3911,32 @@ export async function initialize(context) {
             });
         }
     
-        async function loadComponentModel(name) {
+        async function loadComponentModel(name, placement) {
+            const canPrepare = () => !placement || facilityPlacement === placement;
+            if (!canPrepare()) return;
+
             //+ 서버 모델 목록에 없는 모델은 예제가 들고 있는 정보로 불러옵니다. (예: Ess_Container)
             const localInfo = getLocalModelInfo(name);
             if (localInfo) {
-                if (!window.componentLayer.getModelInfo(localInfo.name, localInfo.baseurl)) {
+                const loadedModelInfo = window.componentLayer.getModelInfo(localInfo.name, localInfo.baseurl);
+                if (!loadedModelInfo) {
                     await window.componentAnaly.loadModel(localInfo);
-                } else if (window.componentAnaly.isLoadModel(localInfo.name, localInfo.baseurl)) {
-                    window.componentAnaly.readyModel(localInfo.name, localInfo.baseurl);
+                } else {
+                    if (!window.componentAnaly.isLoadModel(localInfo.name, localInfo.baseurl)) await loadedModelInfo.ready;
+                    if (canPrepare()) window.componentAnaly.readyModel(localInfo.name, localInfo.baseurl);
                 }
                 return;
             }
 
             try {
                 const result = await getLayerInfoAtName(name);
+                if (!canPrepare()) return;
     
                 const info = result.params.data;
                 const meta = info.metaData;
                 const modelInfo = {
                     name: info.name,
-                    baseurl: 'https://3d-dev.geon.kr/data/' + info.metaPath.replace(info.fileName, ''),
+                    baseurl: `${GeOnDT_Proxy_Prefix}/data/` + info.metaPath.replace(info.fileName, ''),
                     fileName: meta.modelURL,
                     ext: meta.format
                 };
@@ -3606,19 +3951,31 @@ export async function initialize(context) {
                     } else {
                         //로드가 아직 덜되었다면 다되고 나서 준비
                         await loadedModelInfo.ready;
-                        window.componentAnaly.readyModel(modelInfo.name, modelInfo.baseurl);
+                        if (canPrepare()) window.componentAnaly.readyModel(modelInfo.name, modelInfo.baseurl);
                     }
                 } else {
                     //등록이 안되었다면 등록하고 로드하고 준비
                     await window.componentAnaly.loadModel(modelInfo);
                 }
             } catch (err) {
-                console.log(err);
+                if (canPrepare()) console.log(err);
             }
         }
     
+        async function moveToSavedCamera(state) {
+            const move = {};
+            activeCameraMove = move;
+            try {
+                await context.app.loadCameraState(state);
+            } catch (error) {
+                console.error('저장된 카메라 위치로 이동하지 못했습니다.', error);
+            } finally {
+                if (activeCameraMove === move) activeCameraMove = undefined;
+            }
+        }
+
         function moveHome() {
-            app.loadCameraState({
+            return moveToSavedCamera({
                 "camera": {
                     "x": 126.92066682378733,
                     "y": 35.149380998803395,
@@ -3644,7 +4001,7 @@ export async function initialize(context) {
         }
     
         function moveRoom1() {
-            app.loadCameraState({
+            return moveToSavedCamera({
                 "camera": {x: 126.92111598142945, y: 35.14873462660839, z: 61.23820166517852},
                 "center": {x: 126.92179870104549, y: 35.14775771343375, z: -7.1},
                 "distance": 135.36327628087963,
@@ -3664,7 +4021,7 @@ export async function initialize(context) {
         }
     
         function moveRoom2() {
-            app.loadCameraState({
+            return moveToSavedCamera({
                 "camera": {
                     "x": 126.92146632439031,
                     "y": 35.14858037793942,
@@ -3706,6 +4063,50 @@ export async function initialize(context) {
             $('#detail-sca-z').val(model.scale.z.toFixed(2));
         }
     
+        function updateHeatTargetList(model) {
+            const section = document.getElementById('heat-targets');
+            section.hidden = !model.isHeatGeom;
+            if (section.hidden) return;
+
+            const targets = model.getTargets();
+            const hasTargets = targets.size > 0;
+            const table = section.querySelector('table');
+            table.hidden = !hasTargets;
+            document.getElementById('heat-targets-empty').hidden = hasTargets;
+
+            const rows = table.tBodies[0];
+            rows.replaceChildren();
+            for (const target of targets) {
+                const targetName = target.getName() || '이름 없음';
+                const row = rows.insertRow();
+                row.insertCell().textContent = targetName;
+                row.insertCell().textContent = getHierarchyKindName(target) || '기타';
+
+                const removeButton = document.createElement('button');
+                removeButton.type = 'button';
+                removeButton.className = 'btn btn-default btn-xs';
+                removeButton.textContent = '해제';
+                removeButton.setAttribute('aria-label', `${targetName} 연결 해제`);
+                removeButton.addEventListener('click', () => {
+                    const rowIndex = row.sectionRowIndex;
+                    model.removeTargets(target);
+                    if (!model.getTargets().size) {
+                        hiddenHeatEffects.delete(model);
+                        if (model.getAvailable()) model.setAvailable(false);
+                    }
+                    updateHeatTargetList(model);
+                    updateHeatConnectionStatus();
+                    context.app.drawWork();
+
+                    const nextRow = rows.rows[rowIndex] ?? rows.rows[rowIndex - 1];
+                    const focusTarget = nextRow?.querySelector('button') ?? document.getElementById('heat-targets-title');
+                    focusTarget.focus();
+                    toast(`${targetName} 연결을 해제했습니다.`);
+                });
+                row.insertCell().append(removeButton);
+            }
+        }
+
         function updatePropertiesInfo(model) {
             if (!model) return;
     
@@ -3721,9 +4122,10 @@ export async function initialize(context) {
         function getHierarchyTarget() {
             const panel = getHierarchyPanelDom();
             if (!panel || !panel.dataset.selected) return null;
-            const targetName = panel.dataset.selected;
-            return window.componentLayer.getComponentByName(targetName)
-                ?? window.vectorLayer.getGeometryByName(targetName);
+            const {selected: name, selectedType} = panel.dataset;
+            return selectedType === 'component'
+                ? window.componentLayer.getComponentByName(name)
+                : window.vectorLayer.getGeometryByName(name);
         }
     
         //계층 편집 패널 열기
@@ -3736,11 +4138,14 @@ export async function initialize(context) {
     
             // 현재 타깃 저장
             panel.dataset.selected = selectedModel.name;
+            panel.dataset.selectedType = selectedModel.isComponent ? 'component' : 'geometry';
             $('.selected-object-name-detail').text(selectedModel.name);
+            updateHeatConnectionStatus();
     
             // 리스트/정보/계층/스타일 갱신
             renderHierarchyList(selectedModel);
             updateHierarchyInfo(selectedModel);
+            updateHeatTargetList(selectedModel);
             updateDetailInfo(selectedModel);
             updatePropertiesInfo(selectedModel);
             updateStyleValue(selectedModel);
@@ -3791,11 +4196,13 @@ export async function initialize(context) {
             //  현재 선택 대상 해제
             if (panel.dataset) {
                 delete panel.dataset.selected;
+                delete panel.dataset.selectedType;
             }
     
             // 4) 패널 숨김
             $panel.hide();
             markHierarchySelection();
+            updateHeatConnectionStatus();
         }
     
     
@@ -4070,19 +4477,14 @@ export async function initialize(context) {
             });
         }
     
-        function rgbStringToHex(rgb) {
-            const m = rgb.match(/\d+/g);        // ["246","255","0"]
-            if (!m || m.length < 3) return null;
-    
-            const [r, g, b] = m.map(Number);
-            return '#' +
-                r.toString(16).padStart(2, '0') +
-                g.toString(16).padStart(2, '0') +
-                b.toString(16).padStart(2, '0');
-        }
-    
         function updateStyleValue(model) {
             if (!model) return;
+
+            $('#temperature').prop('hidden', !model.isHeatGeom);
+            if (model.isHeatGeom) {
+                $('#heat-range, #heat').val(model.getTemperature());
+                $('#buffer-range, #buffer').val(model.getBuffer());
+            }
     
             const $color = $('#style-color');
             const $colorVal = $('#style-color-hex');
@@ -4090,18 +4492,19 @@ export async function initialize(context) {
             const $opacityVal = $('#opacity');
             const $maxDist = $('#max-dist');
     
-            const modeColor = model.getColor();
-            let hexStr = "#fff"
-            if (modeColor.getHexString) hexStr = "#" + modeColor.getHexString();
-            else hexStr = rgbStringToHex(modeColor);
+            // 전선은 도형에 저장된 몸체 색상을 셰이더의 uBaseColor에 반영합니다.
+            const modeColor = model.isFlowPipe ? model.color : model.getColor();
+            const color = Array.isArray(modeColor) ? modeColor[0] : modeColor;
+            const hexStr = `#${new THREE.Color(color ?? '#ffffff').getHexString()}`;
             $color.val(hexStr);
-            $colorVal.val(String(hexStr));
+            $colorVal.val(hexStr);
     
             const modeOpacity = model.getOpacity();
             $opacity.val(modeOpacity)
             $opacityVal.val(String(modeOpacity));
     
             const modeDist = model.isComponent ? getComponentLODDistance(model) : undefined;
+            $('#style-lod-distance').prop('hidden', modeDist === undefined);
             $maxDist.val(modeDist ?? '').prop('disabled', modeDist === undefined);
             updateOutlineStyle(model);
     
@@ -4113,15 +4516,14 @@ export async function initialize(context) {
             const styleInfo = window.barrierEffect.getStyle(model)?.[0];
             const style = styleInfo?.style;
             const $barrierMode = $('#barrier-mode');
-            const $barrierEnable = $('#barrier-enabled');
             const $renderOrder = $('#barrier-renderOrder');
+            const hasStyle = Boolean(style);
+            $('#barrier-enabled').prop('checked', hasStyle);
+            setOutlineEffectBodyVisible(hasStyle);
             if (!style) { //스타일 없을 경우 초기 설정
                 $barrierMode.val(1); // BASIC 초기 설정
                 $renderOrder.val(3); // 3 (PASS3) 초기 설정
                 setBarrierUiByMode(1);
-    
-                $barrierEnable[0].checked = false
-                $barrierEnable.trigger('change');
                 return;
             }
     
@@ -4129,6 +4531,7 @@ export async function initialize(context) {
             const $color = $('#barrier-color');
             const colorHex = '#' + style.color?.getHexString?.()
             $color.val(colorHex);
+            $('#barrier-color-hex').val($color.val());
     
             if (style.lineWidth) {
                 const $width = $('#barrier-width');
@@ -4152,6 +4555,7 @@ export async function initialize(context) {
             } else if (mode === 3) { //flow
                 const $dashColor = $('#barrier-dash-color');
                 $dashColor.val(style.dashColor);
+                $('#barrier-dash-color-hex').val($dashColor.val());
     
                 const $flowSpeed = $('#barrier-flow-speed');
                 $flowSpeed.val(style.flowSpeed);
@@ -4185,10 +4589,10 @@ export async function initialize(context) {
             const parent = (model.getParent?.() || model.parent) || null;
     
             if (parent && (parent.isComponent || parent.isAdapter)) {
-                $parentLabel.text(parent.name);
+                $parentLabel.text(parent.name).removeClass('hierarchy-empty');
                 $removeParentBtn.show();
             } else {
-                $parentLabel.text('없음');
+                $parentLabel.text('없음').addClass('hierarchy-empty');
                 $removeParentBtn.hide();
             }
     
@@ -4200,12 +4604,9 @@ export async function initialize(context) {
                 children = [];
             }
     
-            if (children.length === 0) {
-                $childrenList.append(
-                    '<li class="list-group-item">자식 객체 없음</li>'
-                );
-                return;
-            }
+            const hasChildren = children.length > 0;
+            $childrenList.prop('hidden', !hasChildren);
+            $('#children-empty').prop('hidden', hasChildren);
     
             for (const child of children) {
                 const name = child?.name ?? '(noname)';
@@ -4258,67 +4659,6 @@ export async function initialize(context) {
             return [...window.vectorLayer.getGeometries()].filter(g =>
                 g && g.isAdapter && typeof g.name === 'string' && g.name.indexOf('adapter_') === 0
             );
-        }
-    
-        function getHeats() {
-            if (!window.vectorLayer || !window.vectorLayer.getGeometries) return [];
-            // adapter_ 네이밍 기준으로 필터 (필요시 조건 추가 가능)
-            return [...window.vectorLayer.getGeometries()].filter(g =>
-                g && g.isHeatGeom && typeof g.name === 'string' && g.name.indexOf('heat_') === 0
-            );
-        }
-    
-        function refreshAdapterSelect() {
-            const $sel = $('#adapter-select');
-            if ($sel.length === 0) return;
-    
-            const prev = $sel.val();
-            const adapters = getAdapters();
-    
-            $sel.empty();
-    
-            if (adapters.length === 0) {
-                $sel.append('<option value="">어댑터가 없습니다</option>');
-                return;
-            }
-    
-            adapters.forEach(ad => {
-                const name = ad.name || '(noname)';
-                $sel.append(`<option value="${name}">${name}</option>`);
-            });
-    
-            // 이전 선택 유지 가능하면 유지
-            if (prev && adapters.some(a => a.name === prev)) {
-                $sel.val(prev);
-            }
-        }
-    
-        function refreshHeatSelect(heat) {
-            const name = heat?.name;
-    
-            const $sel = $('#heat-select');
-            if ($sel.length === 0) return;
-    
-            const prev = $sel.val();
-            const heats = getHeats();
-    
-            $sel.empty();
-    
-            if (heats.length === 0) {
-                $sel.append('<option value=""> 선택 없음 </option>');
-                return;
-            }
-    
-            heats.forEach(ad => {
-                const name = ad.name || '(noname)';
-                $sel.append(`<option value="${name}">${name}</option>`);
-            });
-    
-            if (name && heats.some(a => a.name === name)) {
-                $sel.val(name);
-            } else if (prev && heats.some(a => a.name === prev)) {
-                $sel.val(prev);
-            }
         }
     
         function removeOrigin(origin) {
@@ -4375,7 +4715,7 @@ export async function initialize(context) {
                 try {
                     // 1단계: 모든 레이어 먼저 로드 (순차)
                     for (let saveData of componentData.component) {
-                        if (!componentAnaly.isLoadModel(saveData.layer)) {
+                        if (!window.componentAnaly.isLoadModel(saveData.layer)) {
                             try {
                                 await loadComponentModel(saveData.layer);
                             } catch (error) {
@@ -4387,7 +4727,7 @@ export async function initialize(context) {
     
                     // 2단계: 모든 loadWork를 병렬로 실행
                     let promises = componentData.component
-                        .filter(saveData => componentAnaly.isLoadModel(saveData.layer)) // 로드 성공한 것만
+                        .filter(saveData => window.componentAnaly.isLoadModel(saveData.layer)) // 로드 성공한 것만
                         .map(saveData => window.componentLayer.loadWork(saveData.components));
                     loadPromises.push(...promises);
                 } catch (error) {
@@ -4419,7 +4759,6 @@ export async function initialize(context) {
     
                 $('#sub-map-close').trigger('click');
                 allTreeRefresh();
-                refreshAdapterSelect();
             }
         }
     
@@ -4493,8 +4832,27 @@ export async function initialize(context) {
             }
         }
 
-    await __runLegacyReadyCallback();
-    return {app: context.app};
+    try {
+        await __runLegacyReadyCallback();
+    } catch (error) {
+        cameraInputListeners.abort();
+        throw error;
+    }
+    const root = context.elements.root;
+    root.addEventListener('indoor-component-tab-change', endWorkOnComponentTabChange);
+    return {
+        app: context.app,
+        dispose() {
+            root.removeEventListener('indoor-component-tab-change', endWorkOnComponentTabChange);
+            cameraInputListeners.abort();
+            for (const input of visibilitySwitches.values()) input.removeEventListener('change', updateGroupVisibility);
+            cancelFacilityPlacement(false);
+            endHeatPlacement(false);
+            cancelAdapterPlacement(false);
+            endHeatTargetSelection();
+            endPipe({interrupted: true, restoreSelection: false});
+        }
+    };
 }
 
 /**

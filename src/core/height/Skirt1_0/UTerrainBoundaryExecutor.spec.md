@@ -54,6 +54,14 @@ UTerrainBoundaryState 타입 정의
         보관 시점의 고도 적용 변경 번호
     positionAttributeId: number
         보관 시점의 position 속성 ID
+    normalAttributeId: number
+        보관 시점의 normal 속성 ID
+    positionArray, normalArray: TypedArray
+        복원 대상의 위치·법선 배열 원본 참조
+    geometryWidth, geometryHeight: number
+        보관한 스커트 포함 격자 크기
+    originalNormalOrigin: UTerrainNormalOrigin | undefined
+        보정 전 출처이며 당시 미준비이면 undefined
     originalBoundaryHeights: Float32Array
         보정 전 경계 높이의 독립 복사본
     originalBoundaryNormals: Float32Array
@@ -110,7 +118,7 @@ UTerrainBoundaryExecutor 클래스 정의
         의존: U3dQuadTile — 진단 식별 키와 위치 속성; 함수: {getKey(), getMesh()}
         동작:
             현재 기준 배율과 배치 문자열을 값으로 반환한다.
-            보관 상태는 키를 기준으로 새 Map에 담고 원본 높이·법선 배열도 각각 독립 복사한다.
+            보관 상태는 키를 기준으로 새 Map에 담고 전체 positionArray·normalArray와 원본 경계 높이·법선 배열을 모두 각각 독립 복사한다.
             이웃은 키와 위치 속성 ID의 새 배열로, 예약 목록은 키의 새 Set으로, 이전 경계는 배열까지 복사한 Map으로 반환한다. 실제 타일 객체와 내부 가변 목록은 노출하지 않는다.
     static _computeSkirt(tile: U3dQuadTile, geometry: UPlaneBufferGeometry, skirtInfo: USkirtInfo, direction: string) -> boolean
         동작: 방향별 호환 API의 계산에 위임하여 수행 여부를 반환한다.
@@ -119,22 +127,22 @@ UTerrainBoundaryExecutor 클래스 정의
     prepare(terrains: Array<UTileMesh>, recomputeNormals: boolean) -> boolean
         의존:
             U3dQuadTile — 메시·키·원본 변경 번호·완료 스커트; 함수: {getMesh(), getKey(), clearSkirtInfo()}; 속성 읽기: {heightRevision}
-            TERRAIN_NORMAL_UPDATER — 경계 보관 전 전체 법선 준비; 함수: {_ensure()}
+            TERRAIN_NORMAL_UPDATER — 경계 보관 전 법선 준비와 실제 출처 조회; 함수: {_ensure(), _getOrigin()}
         동작:
             이 prepare 호출만의 빈 indexCache Map을 만든다. 하위 예약·원복·경계 보관에 같은 목록을 전달하고 반환·오류 뒤에는 보관하지 않는다.
             eligible인 메시의 타일을 수집하고 compareTiles로 정렬하여 #orderedTiles에 저장한다.
             유지 타일의 과거·현재 Z 배율로 비교 기준을 승계한다.
             배치 비교값이 다르거나 타일 객체·키 구성이 다르면 부분 연결을 갱신하고 #topologySignature를 이번 값으로 저장한다. 반환된 영향 타일을 예약한다.
-            각 타일의 요청 비교값이 보관값에서 그대로 같으면 정보 객체와 원본 배열을 유지하고 현재 Z 배율 스냅샷만 갱신한다.
-            자기 또는 부모 원본 비교값이 다른 타일은 복원 전 높이를 보관하고 재계산 대상으로 예약한 뒤 해당 이전 경계 비교값을 삭제하여 전체 법선 fallback과 보수적 전파를 선택한다. 법선 품질을 사용하면 전체 표면 법선을 준비한 뒤 키·적용 번호·정점 속성 ID와 바깥 두 줄 높이·세 줄 노멀 및 비교값을 새 정보 객체에 저장한다. 편집·원본 부재는 보간 함수의 기존 제외 조건을 따른다. 법선 품질을 사용하면 TERRAIN_NORMAL_UPDATER._ensure로 내부까지 준비하고 normalReady를 true로 기록한다. 완료 스커트를 비운다.
+            각 타일의 요청 비교값과 위치·법선 속성 ID 및 배열·키·고도 번호·격자 크기가 모두 보관값과 같으면 정보 객체와 원본 배열을 유지하고 현재 Z 배율 스냅샷만 갱신한다.
+            자기 또는 부모 원본 비교값이나 복원 대상이 다른 타일은 예약한 뒤 해당 이전 경계 비교값을 삭제하여 보수적 전파를 선택한다. 법선 품질을 사용하면 _ensure로 내부까지 먼저 준비한다.
+            키·고도 번호·두 속성 ID와 원본 배열 참조·격자 크기, 바깥 두 줄 높이·세 줄 법선 및 비교값을 새 상태에 보관한다. _getOrigin으로 보정 전 출처를 저장하고 같은 조회가 undefined가 아닌지로 normalReady를 기록한 뒤 완료 스커트를 비운다.
             원본이 바뀐 타일마다 접한 이웃도 예약하고 #configurationUnit에 이번 Z 비교 기준을 저장한다. 재계산 대상이 하나 이상이면 true를 반환한다. 제외 타일 복원만 있고 남은 예약이 없으면 false이다.
     execute(recomputeNormals: boolean, skirts: UTerrainSkirtContext | undefined = undefined) -> void
         동작:
             이번 실행의 경계 인덱스 Map과 공통 자료를 준비하고 마지막 prepare의 정렬 순서를 재사용한다. 공통 자료는 반환·오류 뒤에 보관하지 않는다.
             skirts가 있으면 캐시·조상 스커트를 처리한다. 표면·스커트 예약이 모두 없으면 종료한다.
             예약 타일의 표면을 낮은 LOD·X·Y 순서로 연결하고 실제 변경 타일을 기억한다. 이전 확정 표면과 달라지면 후순위 이웃으로 전파한다.
-            모든 표면이 확정된 뒤 예약 스커트를 자기 표면 높이로 복사한다. 표면 또는 스커트가 달라졌으면 GPU·경계 객체를 갱신한다.
-            법선은 품질이 켜져 있고 표면이 변경됐을 때 갱신한다. 기존 normalReady와 현재 비교값이 일치하면 부분 갱신을 허용하며 계산 뒤 상태를 기록한다.
+            모든 표면이 확정된 뒤 예약 스커트를 자기 표면 높이로 복사한다. 표면 또는 스커트가 달라졌으면 계산 정책과 보관 상태를 확정하는 경로에 전달한다.
             표면·스커트가 그대로인 편집 타일은 공간 경계만 갱신한다. 법선 품질이 켜져 있으면 예약 타일과 접한 이웃의 법선을 연결한다.
             표면 예약·이전 경계·스커트 예약을 비운다. 복원 상태와 이웃 목록은 유지한다.
     #connectCachedSkirts(skirts: UTerrainSkirtContext, context: object) -> void
@@ -194,7 +202,7 @@ configurationSignature(tile: U3dQuadTile, normals: boolean, unit: number) -> str
         U3dQuadTile — 자기·부모 원본의 메시·키·변경 번호; 함수: {getMesh(), getKey()}; 속성 읽기: {heightRevision}
         TERRAIN_NORMAL_UPDATER — 상속 가능한 부모 원본 선택; 함수: {_getSharedParentNormalSource()}
     동작:
-        노멀 사용 여부와 해당 타일의 키·지오메트리 ID·position/normal ID·고도 적용 번호·격자 크기·XY 배율·unit 대비 Z 배율과 Z 위치를 문자열로 연결한다.
+        노멀 사용 여부와 해당 타일의 키·지오메트리 ID·position/normal ID·고도 적용 번호·격자 크기·편집 박스 수·XY 배율·unit 대비 Z 배율과 Z 위치를 문자열로 연결한다.
         노멀 품질을 사용하면 상속 가능한 부모 원본의 키·고도 적용 번호·geometry 및 position/normal 속성 ID와 normal 버전도 포함한다. 원본을 선택할 수 없으면 해당 부분은 빈 값으로 연결하여 편집 보호 해제·원본 로드·교체에 따른 상속 가능 여부 변경도 감지한다. 부모 법선 버전이 다르면 내부도 전체 상속한다.
 topologySignature(tiles: Array<U3dQuadTile>) -> string
     동작: 정렬된 타일의 실제 LOD·X·Y를 콜론과 세로줄로 연결한다.
@@ -216,11 +224,14 @@ readRing(geometry: UPlaneBufferGeometry, depth: number, normals: boolean, indexC
         경계 인덱스 순서대로 높이는 Z, 노멀은 XYZ를 독립된 Float32Array로 복사한다.
 writeRing(geometry: UPlaneBufferGeometry, values: Float32Array, depth: number, normals: boolean, indexCache: Map<string, Array<number>> | undefined) -> boolean
     동작: 속성이나 보관값이 없으면 false를 반환한다. 같은 행 우선 순서로 Object.is 비교 후 다른 성분만 쓰고, 변경했으면 해당 속성의 needsUpdate를 설정한다. 변경 여부를 반환한다.
-restoreTile(tile: U3dQuadTile, state: UTerrainBoundaryState, indexCache: Map<string, Array<number>> | undefined) -> void
+restoreTile(tile: U3dQuadTile, state: UTerrainBoundaryState | undefined, indexCache: Map<string, Array<number>> | undefined) -> void
     의존:
-        U3dQuadTile — 최신 원본·수명·공간 경계·완료 정보; 함수: {getMesh(), isDisposed(), _refreshSurfaceBounds(), clearSkirtInfo()}; 속성 읽기: {heightRevision}
-        TERRAIN_NORMAL_UPDATER — 경계 전용 변경 수락; 함수: {_acceptBoundaryChange()}
-    동작: 타일이 종료됐거나 적용 번호 또는 정점 속성 ID가 다르면 복원하지 않는다. 같으면 높이·노멀 띠를 복원하고 높이가 바뀌었으면 공간 경계를 갱신한다. 완료 스커트를 비운다.
+        U3dQuadTile — 수명·메시·표면 경계와 완료 정보; 함수: {getMesh(), isDisposed(), _refreshSurfaceBounds(), clearSkirtInfo()}
+        TERRAIN_NORMAL_UPDATER — 원본 출처와 경계 준비 상태 복원; 함수: {_restoreBoundaryState()}
+    동작:
+        상태가 없거나 타일이 처분됐거나 현재 위치 대상이 원본과 다르면 반환한다.
+        바깥 두 줄의 원본 높이를 복원하고 법선 대상까지 같은지 확인한다. 같으면 바깥 세 줄 원본 법선도 복원한다.
+        법선 대상이 같으면 보정 전 출처를, 아니면 undefined를 법선 서비스에 전달한다. 높이가 실제 바뀌었으면 표면 바운딩을 갱신하고 완료 스커트를 비운다.
 rectangle(tile: U3dQuadTile) -> object
     동작: 크기를 2의 음의 실제 LOD 제곱으로 구하고 X·Y 인덱스로 left·right·bottom·top·size를 반환한다.
 findNeighbors(tile: U3dQuadTile, tiles: Array<U3dQuadTile>) -> Array<U3dQuadTile>
@@ -230,10 +241,10 @@ createBoundaryContext(neighbors: Map<U3dQuadTile, Array<U3dQuadTile>>, unit: num
     의존: U3dQuadTile — 현재 메시와 격자; 함수: {getMesh()}
     동작:
         비어 있는 타일별 자료 Map과 unit 및 get 함수를 가진 객체를 반환한다.
-        get은 처음 사용한 타일의 메시·geometry·position 배열·격자 크기·정규화 영역·Z 배율과 위치를 읽는다.
+        get은 처음 사용한 타일의 메시·geometry·position 배열·격자 크기·정규화 영역·Z 배율과 위치를 읽으며 rectangle으로 정규화 영역을 구한다.
         처음 타일을 조회할 때만 격자 크기별 공유 Map을 만든다. 같은 가로·세로 크기는 스커트를 뺀 행·열의 정규화 비율을 Float64Array로 공유하고 표면 네 변의 고유 정점 수를 보관한다.
         선택 마스크에 1이 있으면 편집 가능으로 기록한다. 마스크가 없거나 비어 있으면 isIncludeCustomBox 함수의 존재로 이전 사각 범위 보호를 유지한다.
-        자기와 이웃 후보를 낮은 LOD·X·Y 순으로 정렬하고 표면 경계점 배열·공유 법선·부모 원본의 실행 내 보관 목록을 만든다. 표면 경계 밖의 점 Map과 다른 타일 기준의 설명 WeakMap은 필요할 때만 만든다. 같은 타일의 후속 get은 같은 자료를 반환한다.
+        자기와 이웃 후보를 compareTiles의 낮은 LOD·X·Y 순으로 정렬하고 표면 경계점 배열·공유 법선·부모 원본의 실행 내 보관 목록을 만든다. 표면 경계 밖의 점 Map과 다른 타일 기준의 설명 WeakMap은 필요할 때만 만든다. 같은 타일의 후속 get은 같은 자료를 반환한다.
         높이·법선의 수치 결과는 현재 배열에서 읽으며 이 객체를 실행기의 영속 멤버에 보관하지 않는다.
 boundaryPoint(record: object, index: number, context: object) -> object
     동작:
@@ -287,24 +298,26 @@ collapseSkirt(record: object, context: object, indexCache: Map) -> boolean
     동작:
         이웃이 없으면 false를 반환한다. 바깥 스커트 인덱스를 대응하는 자기 표면 정점으로 제한한다.
         준비 자료가 연결 가능하고 현재 표면 높이가 유효할 때만 다른 스커트 Z를 복사한다. 실제 변경 여부를 반환한다.
-connectBoundaryNormals(tiles: Array<U3dQuadTile>, pending: Set<U3dQuadTile>, context: object, indexCache: Map) -> void
-    의존: TERRAIN_NORMAL_UPDATER — 경계 전용 변경 수락; 함수: {_acceptBoundaryChange()}
+connectBoundaryNormals(tiles: Array<U3dQuadTile>, pending: Set<U3dQuadTile>, context: object, indexCache: Map, states: Map<U3dQuadTile, UTerrainBoundaryState> | undefined = undefined) -> void
+    의존: TERRAIN_NORMAL_UPDATER — 출처 조회·경계 버전과 혼합 출처 수락; 함수: {_getOrigin(), _acceptBoundaryChange()}
     동작:
-        pending이 비면 종료한다. 예약 타일과 그 이웃을 대상 Set으로 합친다.
-        정렬된 타일 중 대상이고 normal 속성이 있는 격자의 경계를 연결한다. 실제 성분이 바뀌면 normal.needsUpdate를 켜고 법선 서비스에 경계 전용 변경을 알린다.
+        pending이 비면 종료한다. 예약 타일과 접한 이웃을 대상 Set으로 합친다.
+        정렬된 타일 중 대상이고 normal 속성이 있으면 현재 출처를 조회한 뒤 보관 상태로 경계를 연결한다.
+        실제 성분이 바뀌면 normal.needsUpdate를 켠다. 이전 출처가 umf 또는 mixed였으며 실제 변경됐으면 mixed를, 그 외에는 undefined를 전달해 경계 변경을 수락한다.
 parentNormalSource(record: object) -> U3dQuadTile | undefined
     의존: TERRAIN_NORMAL_UPDATER — 공유할 원본 선택; 함수: {_getSharedParentNormalSource()}
     동작: 해당 실행에서 처음 조회할 때만 원본을 선택하고 적용 불가 undefined도 보관한다. 그 뒤에는 같은 결과를 반환한다.
-connectTileNormals(record: object, context: object, pending: Set<U3dQuadTile>, indexCache: Map) -> boolean
+connectTileNormals(record: object, context: object, pending: Set<U3dQuadTile>, indexCache: Map, state: UTerrainBoundaryState | undefined) -> boolean
     의존:
         TERRAIN_NORMAL_UPDATER — 부모 법선 기록 함수 준비; 함수: {_createParentNormalWriter()}
         normalizedNormal — 기여 법선 정규화; 함수: {normalizedNormal()}
     동작:
-        부모 원본과 정점 기록 함수를 준비한다.
-        실제 표면 경계만 순회하고 비예약 타일에서는 예약 이웃과 접하는 점만 처리한다.
-        유효하지 않은 높이와 자기 편집 정점을 제외한다. 같은 원본을 참조하는 경계이면 부모 법선을 먼저 기록한다.
-        부모 기록에 성공하지 않았으면 연결 가능한 점의 공유 법선을 읽는다. 없으면 자기 표면 삼각형 기여로 돌아간다.
-        공통 법선을 로컬로 환산해 실제 변경 성분만 쓴다. 확정한 표면 법선을 자기 스커트에 복사하고 변경 여부를 반환한다.
+        부모 원본이 있으면 정점 기록 함수를 준비하고 복원 가능한 원본 파일 경계도 조회한다.
+        실제 표면 경계만 순회하고 비예약 타일에서는 예약 이웃과 접하는 점만 처리한다. 유효하지 않은 고도와 자기 편집 정점을 제외한다.
+        연결되지 않은 점에 원본 파일 경계가 있고 주변 보관 높이가 그대로이면 원본 세 성분을 Object.is로 비교해 다른 경우만 복원하고 다음 점으로 넘어간다.
+        부모 기록 함수가 있고 접한 후보가 같은 원본을 공유하면 현재 세 성분을 보관하고 부모 기록을 시도한다. 실패는 undefined로 계속 진행하고 성공이면 실제 성분 변경 여부와 관계없이 다음 점으로 넘어간다.
+        부모 기록이 불가능하면 연결된 점의 공유 법선을 선택하고 없으면 자기 표면 삼각형 기여를 합쳐 정규화한다.
+        유효 방향을 로컬로 환산해 다른 성분만 쓰고 마지막에 자기 표면 법선을 모든 스커트에 복사한다. 전체 변경 여부를 반환한다.
 sharesParentNormalSource(record: object, source: U3dQuadTile, point: object) -> boolean
     동작: 접한 후보 중 자기와 원본 타일을 제외한 이웃의 원본이 source와 다르면 false, 모두 같으면 true를 반환한다.
 sampleSharedNormal(record: object, point: object, context: object) -> Array<number> | undefined
@@ -329,13 +342,33 @@ writeSharedNormal(mesh: UTileMesh, index: number, normal: number[], unit: number
     동작: 공통 방향에 타일 XYZ 배율을 곱하되 Z에는 unit을 상쇄하여 로컬 법선으로 변환하고 정규화한다. 무효 방향은 기록하지 않는다. 각 성분을 Math.fround로 변환한 값이 다를 때만 공유 normal 배열을 수정한다. 실제 변경 여부를 반환한다.
 copyConnectedSkirtNormals(geometry: UPlaneBufferGeometry, indexCache: Map<string, Array<number>> | undefined) -> boolean
     동작: 바깥 한 줄의 스커트 인덱스를 순회한다. 각 인덱스의 행·열을 실제 표면 범위로 제한한 위치의 XYZ 법선을 복사한다. 같은 성분은 쓰지 않고 실제 변경 여부를 반환한다.
-commit(tile: U3dQuadTile, normals: boolean, boundaryOnly: boolean, indexCache: Map<string, Array<number>> | undefined) -> void
-    의존: TERRAIN_NORMAL_UPDATER — 법선 갱신과 경계 입력 변경 기록; 함수: {_updateBoundary(), _acceptBoundaryChange()}
+commit(tile: U3dQuadTile, normals: boolean, boundaryOnly: boolean, indexCache: Map<string, Array<number>> | undefined, surfaceChanged: boolean) -> void
+    의존:
+        TERRAIN_NORMAL_UPDATER — 법선 준비·경계 예약·버전 수락; 함수: {_updateBoundary(), _deferBoundary(), _acceptBoundaryChange()}
+        U3dQuadTile — 실제 표면 바운딩 갱신; 함수: {getMesh(), _refreshSurfaceBounds()}
     동작:
         position.needsUpdate를 설정한다.
-        법선 갱신이면 TERRAIN_NORMAL_UPDATER._updateBoundary에 경계 세 줄 인덱스와 내부 준비 여부를 전달한다.
-        그 밖에는 TERRAIN_NORMAL_UPDATER._acceptBoundaryChange로 경계 전용 위치 변경을 기록한다.
+        normals가 참이면 바깥 세 줄 인덱스와 boundaryOnly로 법선을 갱신한다. 거짓이며 surfaceChanged가 참이면 같은 경계 인덱스를 미준비 예약한다. 둘 다 거짓이면 경계 전용 버전 변경만 수락한다.
         타일의 표면 바운딩을 갱신한다.
+matchesBoundaryPosition(tile: U3dQuadTile, state: UTerrainBoundaryState | undefined, geometry: UPlaneBufferGeometry | undefined) -> boolean
+    동작: 상태와 격자가 존재하고 타일 키·고도 적용 번호·position ID 및 배열 참조·격자 가로와 세로가 모두 원본과 같아야 true이며 그 외에는 false이다.
+
+matchesBoundaryTarget(tile: U3dQuadTile, state: UTerrainBoundaryState | undefined, geometry: UPlaneBufferGeometry | undefined) -> boolean
+    동작: 위치 대상이 같고 normal의 ID·배열 참조까지 원본과 같아야 true이다.
+
+commitBoundaryTile(tile: U3dQuadTile, state: UTerrainBoundaryState, recomputeNormals: boolean, surfaceChanged: boolean, unit: number, indexCache: Map<string, Array<number>> | undefined) -> void
+    동작:
+        실제 법선 갱신은 recomputeNormals와 surfaceChanged가 모두 참일 때 선택한다.
+        현재 구성 비교값을 구하고 기존 normalReady가 참이며 보관 비교값과 같을 때만 boundaryOnly를 허용해 확정 처리에 전달한다.
+        법선을 갱신했으면 처리 후 비교값을 다시 저장하고 normalReady=true로 기록한다. 법선을 갱신하지 않고 표면만 바뀌었으면 normalReady=false로 기록한다.
+
+originalFileBoundary(tile: U3dQuadTile, geometry: UPlaneBufferGeometry, state: UTerrainBoundaryState | undefined, indexCache: Map<string, Array<number>> | undefined) -> {heights: Map<number, number>, normals: Map<number, Float32Array>} | undefined
+    동작:
+        위치·법선 대상이 원본과 다르거나 원본 출처가 umf·mixed가 아니면 undefined를 반환한다.
+        바깥 두 줄 인덱스를 보관 높이 값으로 연결하고 바깥 세 줄 인덱스를 보관 법선 배열의 세 성분 subarray로 연결한 두 Map을 반환한다. 높이는 값 복사이고 법선은 보관 복사본을 가리키는 뷰이다. 이 조회 경로는 그 배열을 변경하지 않는다.
+
+unchangedIncidentHeights(geometry: UPlaneBufferGeometry, index: number, heights: Map<number, number>) -> boolean
+    동작: 대상 정점 주변 3×3을 실제 표면 행·열 범위로 제한해 순회한다. heights에 보관된 인덱스의 현재 Z가 Object.is로 다르면 false이며 그런 차이가 없으면 true이다. 보관하지 않은 인덱스는 비교하지 않는다.
 
 findNearGeometry(tile: U3dQuadTile, terrainLayer: U3dTerrainLayer, cache: Map) -> USkirtInfo
     의존:
@@ -360,21 +393,19 @@ computeSkirt(tile: U3dQuadTile, geometry: UPlaneBufferGeometry, info: USkirtInfo
 
 getSkirtHeight(worldX: number, worldY: number, targetGeometry: UPlaneBufferGeometry, scale: object, direction: string = 'x') -> number
     의존: UPlaneBufferGeometry — 이웃 내부 격자 높이; 함수: {getSkirtIndex(), getPointAtIndex()}
-    동작: 이웃의 격자 간격·오프셋·배율로 월드 XY를 내부 격자 좌표로 바꾼다. 정수와의 차이가 0.001 미만이면 올림, 아니면 내림한다. direction이 x이면 다음 열, 아니면 다음 행을 선택한다. 두 정점을 배율로 환산하여 지정 방향의 거리 비율로 선형 보간한다. 다음 인덱스가 내부 표본 수와 같으면 시작 높이를 반환한다.
+    동작: 이웃의 격자 간격·오프셋·배율로 월드 XY를 내부 격자 좌표로 바꾼다. 각 좌표에서 ceil과 원래 값의 차이가 0.001 미만이면 ceil, 그 외에는 floor를 사용한다. direction이 x이면 다음 열만, y이면 다음 행만 증가시킨다. 두 정점을 배율로 환산하여 지정 방향의 거리 비율로 선형 보간한다. 다음 인덱스가 내부 표본 수와 같으면 시작 높이를 반환한다.
 
 computeSkirtValue(workType: string, vertices: ArrayLike<number>, offsetX: number, offsetY: number, tileScale: object, defaultHeight: number, targetIndex: number, selfIndex: number, skirtNode: USkirtNode | undefined, targetScale: object | undefined, direction: string = 'x') -> number
     인터페이스: tileScale과 targetScale은 x·y·z 배율 성분을 가진 객체이며 getScale()의 반환값을 사용한다.
     의존:
         USkirtNode — 이웃 자료; 함수: {getGeometry()}
-        UPlaneBufferGeometry — 이웃 정점 보간; 함수: {getSkirtIndex(), getPointAtIndex()}
         isWrong — 유효하지 않은 수치 판정; 함수: {isWrong()}
         UDEF — 오류 대체 높이; 상수: {TERRAIN_NO_DATA}
         __GInfo__ — 계산 오류 알림; 함수: {__GInfo__()}
     동작:
         SET_DEFAULT이면 기본 높이를 사용한다.
         SET_SELF이면 자기 안쪽 정점 높이를 사용한다.
-        SET_VALUE이면 경계의 월드 XY를 이웃 격자 인덱스로 환산한다. 정수와의 차이가 0.001 미만이면 올림, 아니면 내림을 사용한다.
-        이웃의 내부 정점 두 개를 배율로 환산하여 지정 방향 거리 비율로 보간한다. 다음 인덱스가 내부 폭 또는 높이와 같으면 시작 높이를 그대로 사용한다.
+        SET_VALUE이면 경계의 월드 XY와 이웃 격자·배율·방향으로 보간 높이를 요청한다.
         SET_VALUE의 보간 결과는 이웃 표시 높이이므로 자기 Z 배율로 나누어 로컬 높이로 환산한다.
         기본 높이 경로가 아니고 결과가 falsy이면서 0이 아니면 기존 경계 높이로 대체한다. 정상 0은 그대로 사용한다.
         isWrong 결과가 참이면 알림을 남기고 TERRAIN_NO_DATA로 대체한다.

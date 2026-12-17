@@ -267,14 +267,14 @@ U3dQuadSet extends U3dObject 클래스 정의
             UDrawArg — 카메라 조회; 함수: {getCameraPosition(), getCamera()}; 속성 읽기: {_app}
             THREE — 갱신 기준 생성; 생성자: {new Vector3(), new Quaternion(), new Matrix4()}
             THREE.Vector3 / THREE.Quaternion / THREE.Matrix4 — 갱신 기준 저장; 함수: {copy()}
-            U3dApp — 갱신 대상 레이어·작업 실행기와 전환 수명 조회; 함수: {getInstanceImageLayers(), getInstanceHeightLayers(), getInstanceModelLayers(), getInstanceTerrainLayers(), getInstanceUserLayers(), getInstanceMeasureLayers(), isDisposed()}; 속성 읽기: {_imageProcess, _heightProcess, _modelProcess, _quadTreeChanging, _mapRegionApplying}
+            U3dApp — 갱신 대상 레이어·작업 실행기와 전환 수명 조회; 함수: {getInstanceImageLayers(), getInstanceHeightLayers(), getInstanceModelLayers(), getInstanceTerrainLayers(), getInstanceUserLayers(), getInstanceMeasureLayers(), isDisposed(), isStopUpdate()}; 속성 읽기: {_imageProcess, _heightProcess, _modelProcess, _quadTreeChanging, _mapRegionApplying}
             U3dLayer — 레이어 표시 여부; 함수: {getVisible()}
             U3dQuadTile / U3dQuadModelTile — 루트 초기화와 갱신; 함수: {isInitialized(), createMesh(), getType(), update()}
             UDEF — 루트 종류; 상수: {TILE_TYPE.TERRAIN, TILE_TYPE.MODEL}
             UFrameState — 지형 작업 상태 생성; 생성자: {new UFrameState()}
             UModelFrameState — 모델 작업 상태 생성; 생성자: {new UModelFrameState()}
         동작:
-            쿼드셋이 해제되었거나 _drawArg·앱이 없거나 앱이 해제되었거나 트리 교체·영역 적용 중이면 종료한다.
+            쿼드셋이 해제되었거나 _drawArg·앱이 없거나 앱이 해제되었거나 갱신 중지·트리 교체·영역 적용 중이면 종료한다. 갱신 중지는 직접 update 호출과 force·change에도 적용하며 선택 타일·카메라 비교 기준·프레임 상태를 보존한다.
             카메라가 null·undefined이면 force나 change 여부와 관계없이 종료한다. 이전 카메라 기준·루트·프레임 상태를 보존하므로 카메라가 연결된 뒤의 첫 정상 갱신을 생략하지 않는다.
             change 또는 force가 truthy이면 판별을 생략하고, 그 밖에는 민감도에 따른 업데이트 필요 여부를 구한다.
             갱신이 필요하지 않으면 종료한다. layername, type, e는 갱신 범위 선택에 사용하지 않는다.

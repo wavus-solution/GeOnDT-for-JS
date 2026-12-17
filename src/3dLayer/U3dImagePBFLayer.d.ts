@@ -1,6 +1,6 @@
 // 참조용 타입 선언입니다. 실행 시에는 dist/GeOnDT.modules.js에서 import하십시오.
 import * as three from "../../dist/types/three/build/three.module.js";
-import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, ShaderMaterial, Mesh, Quaternion, Frustum, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, Matrix4, EventDispatcher, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
+import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, Mesh, Quaternion, Frustum, EventDispatcher, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, ShaderMaterial, Matrix4, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
 import * as three_examples_jsm_lines_LineSegments2_js from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import { LineSegments2 } from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import GUI from "../../dist/types/three/examples/jsm/libs/lil-gui.module.min.js";
@@ -87,6 +87,15 @@ declare class U3dImagePBFLayer extends U3dImageXYZLayer {
      * @type {Record<string, string>}
      */
     _workerRequestIds: Record<string, string>;
+    /**
+     * 독립 뷰어의 타일 캐시 한도에 이미지 캐시를 등록합니다.
+     * @param {{register: (cache: import('@util/LRUCache').LRUCache, protectedKeys: () => Set<string>, evict?: (key: string) => boolean) => () => void}} budget 뷰어 타일 캐시 관리자
+     * @returns {() => void} 캐시 등록을 해제하는 함수
+     * @ignore
+     */
+    _setViewerPbfTileBudget(budget: {
+        register: (cache: LRUCache, protectedKeys: () => Set<string>, evict?: (key: string) => boolean) => () => void;
+    }): () => void;
     /**
      * 부모 레이어의 정리 과정을 수행한 뒤 이 레이어가 보관한 PBF 피처 캐시를 모두 비웁니다. <br>
      * 정리 후에는 이 레이어를 다시 사용할 수 없습니다.
@@ -241,6 +250,13 @@ declare class U3dImagePBFLayer extends U3dImageXYZLayer {
          * 타일 재질의 알파 합성을 켤지 여부이며, 이 레이어는 기본으로 켭니다.
          */
         transparent?: boolean;
+        /**
+         * 메타데이터나 워커 타일 로딩에 실패했을 때 호출할 함수입니다.
+         */
+        onLoadError?: (detail: {
+            stage: "metadata" | "tile";
+            error: unknown;
+        }) => void;
     };
 
 /**

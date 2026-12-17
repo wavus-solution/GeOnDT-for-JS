@@ -1,0 +1,218 @@
+.map-tools > [data-common-select-toggle] {
+    display: none;
+}
+
+#flowObject-panel, #flowObject-settings, .flowObject-playback {
+    --flowObject-field: #183532;
+    --flowObject-field-hover: #254742;
+    --flowObject-accent: #f2c779;
+    color-scheme: dark;
+}
+
+#flowObject-panel .panel-description, .flowObject-note {
+    margin: 0;
+    color: var(--theme-muted);
+    font-size: 12px;
+    line-height: 1.6;
+}
+.flowObject-section {
+    display: grid;
+    gap: 10px;
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid var(--theme-line);
+}
+.flowObject-section h3, .flowObject-section h4 { margin: 0; font-size: 13px; }
+.flowObject-option { display: grid; grid-template-columns: minmax(0, 1fr) 124px; align-items: center; gap: 10px; margin: 0; font-size: 12px; }
+.flowObject-option[hidden] { display: none; }
+.flowObject-option input:not([type='checkbox']), .flowObject-option select {
+    min-width: 0;
+    width: 100%;
+    min-height: 36px;
+    padding: 7px 10px;
+    border: 1px solid var(--theme-line);
+    border-radius: 8px;
+    color: var(--theme-control-text);
+    background: var(--flowObject-field);
+    font: inherit;
+    transition: border-color .16s ease, background .16s ease;
+}
+.flowObject-option input:not([type='checkbox']):hover, .flowObject-option select:hover {
+    background: var(--flowObject-field-hover);
+    border-color: var(--theme-control-hover-line);
+}
+.flowObject-option input:focus-visible, .flowObject-option select:focus-visible {
+    border-color: var(--theme-focus);
+}
+.flowObject-option select option { color: var(--theme-control-text); background: var(--flowObject-field); }
+.flowObject-option input[type='color'] { height: 36px; padding: 4px; cursor: pointer; }
+.flowObject-option input[type='color']::-webkit-color-swatch-wrapper { padding: 0; }
+.flowObject-option input[type='color']::-webkit-color-swatch { border: 0; border-radius: 4px; }
+.flowObject-option input[type='color']::-moz-color-swatch { border: 0; border-radius: 4px; }
+.flowObject-option input[type='checkbox'] { justify-self: end; width: 17px; height: 17px; margin: 0; accent-color: var(--theme-accent-strong); cursor: pointer; }
+.flowObject-section button, .flowObject-settings-tabs button, .flowObject-playback button {
+    min-height: 36px;
+    padding: 8px 12px;
+    border: 1px solid var(--theme-line);
+    border-radius: 9px;
+    color: var(--theme-control-text);
+    background: var(--flowObject-field);
+    font: inherit;
+    font-size: var(--theme-font-small);
+    font-weight: 600;
+    line-height: 1.4;
+    cursor: pointer;
+    transition: background .16s ease, border-color .16s ease, color .16s ease;
+}
+.flowObject-section button:hover:not(:disabled),
+.flowObject-settings-tabs button:hover:not(:disabled),
+.flowObject-playback button:hover:not(:disabled) {
+    border-color: var(--theme-control-hover-line);
+    background: var(--flowObject-field-hover);
+}
+.flowObject-section button:disabled, .flowObject-playback button:disabled { opacity: .45; cursor: not-allowed; }
+.flowObject-section button[type='submit'] {
+    border-color: var(--theme-accent-strong);
+    background: var(--theme-selected-bg);
+    color: var(--theme-selected-text);
+}
+.flowObject-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.flowObject-actions button { flex: 1 1 auto; }
+.flowObject-delete-actions, .flowObject-file-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#flowObject-panel [data-flow-action='load-sample']:not(:disabled) {
+    border-color: var(--flowObject-accent);
+    color: var(--flowObject-accent);
+}
+.flowObject-modes {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+    padding: 5px;
+    border: 1px solid var(--theme-line);
+    border-radius: 14px;
+    background: var(--flowObject-field);
+}
+.flowObject-modes button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-width: 0;
+    min-height: 66px;
+    padding: 10px 4px;
+    border-color: transparent;
+    background: transparent;
+    color: var(--theme-muted);
+}
+.flowObject-modes button:hover:not(:disabled) { border-color: transparent; background: var(--theme-surface-hover); color: var(--theme-text); }
+.flowObject-modes button[aria-pressed='true'], .flowObject-modes button[aria-pressed='true']:hover,
+.flowObject-settings-tabs button[aria-selected='true'],
+.flowObject-settings-tabs button[aria-selected='true']:hover {
+    border-color: var(--flowObject-accent);
+    background: var(--flowObject-accent);
+    color: var(--flowObject-field);
+    box-shadow: 0 3px 10px rgba(8, 29, 43, .2);
+}
+.flowObject-modes svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.flowObject-connections { display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; overflow-wrap: anywhere; }
+.flowObject-section .flowObject-chip { max-width: 100%; overflow-wrap: anywhere; font-size: 11px; }
+.flowObject-results { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 8px; margin: 0; font-size: 12px; }
+.flowObject-results dt { color: var(--theme-muted); }
+.flowObject-results dd { margin: 0; overflow-wrap: anywhere; }
+
+#flowObject-settings {
+    --flowObject-editor-inset: 0px;
+    position: absolute;
+    top: 64px;
+    left: calc(var(--flowObject-editor-inset) + 16px);
+    z-index: 14;
+    display: flex;
+    flex-direction: column;
+    width: min(352px, calc(100% - var(--flowObject-editor-inset) - 32px));
+    max-height: calc(100dvh - 128px);
+    overflow: hidden;
+    border-radius: 12px;
+    pointer-events: auto;
+}
+#flowObject-settings[hidden], .flowObject-playback[hidden] { display: none; }
+#flowObject-settings .panel-content { min-height: 0; overscroll-behavior: contain; }
+#flowObject-settings .panel-header h2 { overflow-wrap: anywhere; }
+.flowObject-settings-tabs {
+    display: grid;
+    flex-shrink: 0;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+    margin: 12px 12px 0;
+    padding: 4px;
+    border: 1px solid var(--theme-line);
+    border-radius: 12px;
+    background: var(--flowObject-field);
+}
+.flowObject-settings-tabs button {
+    min-width: 0;
+    padding-inline: 6px;
+    border-color: transparent;
+    color: var(--theme-muted);
+    overflow-wrap: anywhere;
+}
+.flowObject-settings-tabs button:focus-visible,
+.flowObject-settings-connections:focus-visible { outline: 2px solid var(--theme-focus); outline-offset: 2px; }
+#flowObject-settings form > .flowObject-section:first-child,
+.flowObject-settings-connections {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+}
+[data-flow-settings-tabs][hidden],
+[data-flow-settings-pane][hidden] { display: none; }
+.flowObject-message { margin-top: 14px; }
+.flowObject-message:empty { display: none; }
+
+.flowObject-playback {
+    --flowObject-editor-inset: 0px;
+    position: absolute;
+    left: calc((100% + var(--flowObject-editor-inset)) / 2);
+    transform: translateX(-50%);
+    bottom: 20px;
+    z-index: 14;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    width: min(480px, calc(100% - var(--flowObject-editor-inset) - 32px));
+    padding: 10px 12px;
+    border: 1px solid var(--theme-line);
+    border-radius: 14px;
+    background: var(--theme-panel-strong);
+    box-shadow: var(--theme-shadow);
+    pointer-events: auto;
+}
+.flowObject-playback .flowObject-actions {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    flex: 1 1 300px;
+}
+.flowObject-playback button { min-height: 40px; padding: 8px 10px; white-space: nowrap; }
+.flowObject-playback button[data-flow-action='start'], .flowObject-playback button[data-flow-action='start']:hover {
+    color: var(--flowObject-field);
+    border-color: var(--flowObject-accent);
+    background: var(--flowObject-accent);
+}
+.flowObject-playback-status { margin: 0; padding: 0; color: var(--theme-text); font-size: var(--theme-font-small); line-height: 1.4; text-align: center; }
+@media (min-width: 761px) {
+    .example-editor-open #flowObject-settings, .example-editor-open .flowObject-playback {
+        --flowObject-editor-inset: var(--editor-pane-width, min(40vw, 600px));
+    }
+}
+@media (max-width: 760px) {
+    #flowObject-panel { max-height: calc(100dvh - 190px); }
+    #flowObject-settings {
+        left: 10px;
+        z-index: 16;
+        width: min(352px, calc(100% - 20px));
+        max-height: min(54dvh, calc(100dvh - 120px));
+    }
+    .flowObject-playback { bottom: 56px; }
+}

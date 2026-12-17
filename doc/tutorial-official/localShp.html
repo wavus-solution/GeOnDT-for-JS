@@ -310,6 +310,7 @@
 </div>
 
 
+<script src="../common/proxy-prefix.js"></script>
 <script src="../common/jquery/jquery-3.7.1.min.js"></script>
 <script src="../common/jquery/jquery-ui.min.js"></script>
 <script src="../common/bootstrap/bootstrap.min.js"></script>
@@ -319,7 +320,7 @@
 <script src="../common/prism/prism.js"></script>
 <script src="../common/dateformat.js"></script>
 <script src="../common/license.js"></script>
-<script id="GeOnDT" src="../dist/GeOnDT.min.js"></script>
+<script id="GeOnDT" src="../../dist/GeOnDT.min.js"></script>
 <script src="js/layerInfo.js"></script>
 
 <script id="execute-event">
@@ -713,9 +714,9 @@
                         });
                         app.addLayer(layer);
                         try {
-                            layer.ready.then(()=>{
+                            layer.ready.then(async ()=>{
                                 app.showLayer(layer.getName(), true);
-                                layer.addFeatureCollection(featureCollection);
+                                await layer.addFeatureCollection(featureCollection);
 
                                 app.fitLayerExtent(layer.getName(), false, 500);
 

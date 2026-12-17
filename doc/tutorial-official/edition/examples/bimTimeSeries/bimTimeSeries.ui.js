@@ -13,7 +13,8 @@ const referenceLayerPresentation=new WeakMap();
  */
 export async function initializeUI(context,example){
     const moduleUrl=new URL("/extension/sequence/sequence.js",context.runtime.resolveAsset("assets/bridge.source.json")).href;
-    const {USequencePageHandler,USequenceOpacityPanel,USequenceObjectListPanel,USequenceObjectFocusExecutor,UTilesPropertySelectionHandler}=await import(moduleUrl);
+    // 실행 문맥에서 결정한 URL을 일반 Viewer와 Blob 예제에서 동일하게 불러온다.
+    const {USequencePageHandler,USequenceOpacityPanel,USequenceObjectListPanel,USequenceObjectFocusExecutor,UTilesPropertySelectionHandler}=await import(/* @vite-ignore */ moduleUrl);
     const handler=new USequencePageHandler({root:context.elements.root,sessionManager:example.manager,initialSource:example.initialSource});
     const resources=[handler.dispose.bind(handler)];
     try{

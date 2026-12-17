@@ -1,3 +1,4 @@
+import {ULocalFileResources} from '@union3d/core/loader/ULocalFileResources';
 // @ts-check
 import * as THREE from "three";
 import {defined} from '@util/defined';
@@ -220,7 +221,7 @@ class U3dModelKmlLayer extends U3dVectorLayer {
         }
 
         this._baseUrl = path;
-        const response = await fetch(path, {signal});
+        const response = await fetch(ULocalFileResources.resolve(path), {signal});
         this.#assertLoadActive(signal);
         if (!response.ok) {
             throw new Error(`[U3dModelKmlLayer] KML load failed: ${response.status} ${response.statusText}`);
@@ -372,13 +373,23 @@ class U3dModelKmlLayer extends U3dVectorLayer {
     }
 
     /**
-     * 앱의 레이어 문맥을 연결하고 현재 형상의 경계를 갱신합니다.
+     * 앱의 레이어 문맥을 연결한 뒤 대기 중인 좌표를 정점으로 변환하고 경계를 갱신합니다.
      * KML 로딩의 완료·실패 통지는 해당 로딩 회차가 담당합니다.
      *
      * @override
      */
     initialize() {
         const initialized = super.initialize();
+        if (this._drawArg) {
+            // 인라인 KML은 앱 연결 전에 좌표까지 읽을 수 있다. 이때 보류된 도형만 기존 좌표 변환 경로로 보낸다.
+            // 좌표 변경 이벤트에서 등록 목록을 바꿀 수 있으므로 초기화 시작 시점의 도형을 순회한다.
+            for (const geometry of [...this._geometryIdMap.values()]) {
+                if (geometry.getLayer() !== this || !geometry.needTransform()) continue;
+                geometry.setPositions(geometry.getPositions());
+                // 정점 변환에서 새로 생긴 폴리곤 외곽선에도 원래 KML의 깊이 설정을 적용한다.
+                if (geometry.getLayer() === this) applyDepthStyle(geometry, getDepthOption(geometry), true);
+            }
+        }
         this.#updateLayerBounds();
         return initialized;
     }

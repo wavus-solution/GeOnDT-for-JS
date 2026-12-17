@@ -1,8 +1,14 @@
 :root {
+    --theme-font-sans: "Pretendard Variable", Pretendard, "Noto Sans KR", "Segoe UI", sans-serif;
+    --theme-font-mono: "Cascadia Code", Consolas, "Courier New", monospace;
+    --theme-font-control: 13px;
+    --theme-font-small: 12px;
+    --theme-font-caption: 11px;
     --theme-text: #f1f8fb;
     --theme-muted: #c9dfe8;
     --theme-panel: rgba(47, 91, 116, .9);
     --theme-panel-strong: rgba(38, 78, 103, .94);
+    --theme-panel-solid: #2f5b74;
     --theme-line: rgba(225, 243, 250, .29);
     --theme-accent: #acdff0;
     --theme-accent-strong: #67b9d9;
@@ -12,6 +18,18 @@
     --theme-scroll-track: rgba(17, 51, 70, .26);
     --theme-scroll-thumb: rgba(172, 223, 240, .72);
     --theme-scroll-thumb-hover: rgba(205, 239, 250, .92);
+    --theme-control-text: #f5fbff;
+    --theme-control-bg: rgba(47, 91, 116, .88);
+    --theme-control-hover: rgba(71, 125, 153, .96);
+    --theme-control-hover-line: rgba(210, 238, 248, .58);
+    --theme-selected-bg: #337b9f;
+    --theme-selected-text: #f7fcff;
+    --theme-focus: #a9e3f7;
+    --theme-map-bg: linear-gradient(145deg, #a5d1e5, #6f9fbd);
+    --theme-editor-bg: #122632;
+    --theme-editor-text: #dceef7;
+    --theme-editor-toolbar: #234b61;
+    --theme-editor-mobile-bg: linear-gradient(145deg, #7fb4cd, #426f8d);
     --theme-right-panel-offset: 76px;
     --theme-side-panel-width: 384px;
     --theme-right-panel-width: clamp(280px, 27vw, 350px);
@@ -28,7 +46,8 @@ body {
     width: 100%;
     height: 100%;
     margin: 0;
-    overflow: hidden;
+    overflow-x: clip;
+    overflow-y: hidden;
 }
 
 body,
@@ -36,7 +55,7 @@ button,
 input,
 select,
 textarea {
-    font-family: Pretendard, "Noto Sans KR", "Segoe UI", sans-serif;
+    font-family: var(--theme-font-sans);
 }
 
 button,
@@ -48,14 +67,16 @@ textarea {
 
 button:focus-visible,
 input:focus-visible,
-select:focus-visible {
-    outline: 2px solid #a9e3f7;
+select:focus-visible,
+textarea:focus-visible,
+a:focus-visible {
+    outline: 2px solid var(--theme-focus);
     outline-offset: 2px;
 }
 
 select option {
     color: var(--theme-text);
-    background-color: #2f5b74;
+    background-color: var(--theme-panel-solid);
 }
 
 .example-app,
@@ -71,7 +92,7 @@ select option {
 .example-app {
     isolation: isolate;
     color: var(--theme-text);
-    background: linear-gradient(145deg, #a5d1e5, #6f9fbd);
+    background: var(--theme-map-bg);
 }
 
 .example-app * {
@@ -229,8 +250,8 @@ select option {
 }
 
 .rail-button.active {
-    color: #f7fcff;
-    background: #337b9f;
+    color: var(--theme-selected-text);
+    background: var(--theme-selected-bg);
     border-color: rgba(201, 236, 249, .78);
     box-shadow: 0 0 0 1px rgba(129, 201, 230, .34), 0 8px 20px rgba(8, 34, 51, .28);
 }
@@ -258,7 +279,7 @@ select option {
     min-height: 34px;
     padding: 0 11px;
     color: #edf9fd;
-    background: rgba(47, 91, 116, .88);
+    background: var(--theme-control-bg);
     border: 1px solid var(--theme-line);
     border-radius: 8px;
     box-shadow: 0 6px 16px rgba(8, 29, 43, .2);
@@ -267,7 +288,7 @@ select option {
     cursor: pointer;
     font-size: 10px;
     font-weight: 800;
-    transition: left .2s ease, background .2s ease, border-color .2s ease, box-shadow .2s ease;
+    transition: background .2s ease, border-color .2s ease, box-shadow .2s ease;
 }
 
 .example-editor-open .editor-mode-toggle {
@@ -305,14 +326,14 @@ select option {
 
 .editor-mode-toggle:hover,
 .editor-mode-toggle:focus-visible {
-    background: rgba(71, 125, 153, .96);
-    border-color: rgba(210, 238, 248, .58);
+    background: var(--theme-control-hover);
+    border-color: var(--theme-control-hover-line);
 }
 
 .editor-mode-toggle.active,
 .editor-mode-toggle[aria-pressed="true"] {
-    color: #f7fcff;
-    background: #337b9f;
+    color: var(--theme-selected-text);
+    background: var(--theme-selected-bg);
     border-color: rgba(201, 236, 249, .82);
     box-shadow: 0 0 0 1px rgba(129, 201, 230, .38), 0 8px 20px rgba(8, 34, 51, .3);
 }
@@ -329,7 +350,7 @@ select option {
 
 .code-toggle-icon {
     color: #d9f4ff;
-    font: 800 10px/1 Consolas, monospace;
+    font: 800 10px/1 var(--theme-font-mono);
     letter-spacing: -.12em;
 }
 
@@ -405,10 +426,7 @@ select option {
 }
 
 .eyebrow {
-    color: #b9d7e6;
-    font-size: 8px;
-    font-weight: 800;
-    letter-spacing: .14em;
+    display: none;
 }
 
 .panel-close {
@@ -416,6 +434,7 @@ select option {
     place-items: center;
     width: 28px;
     height: 28px;
+    flex-shrink: 0;
     padding: 0;
     color: #d7e8f0;
     background: var(--theme-surface);
@@ -473,7 +492,7 @@ select option {
 .common-layer-description {
     margin: 0 0 12px;
     color: var(--theme-muted);
-    font-size: 10.5px;
+    font-size: var(--theme-font-small);
     line-height: 1.5;
 }
 
@@ -512,13 +531,13 @@ select option {
 
 .common-layer-option strong {
     color: var(--theme-text);
-    font-size: 10.5px;
+    font-size: var(--theme-font-control);
 }
 
 .common-layer-option small {
     margin-top: 3px;
     color: var(--theme-muted);
-    font-size: 9px;
+    font-size: var(--theme-font-small);
     line-height: 1.35;
 }
 
@@ -528,7 +547,7 @@ select option {
     background: rgba(103, 185, 217, .2);
     border: 1px solid rgba(189, 231, 247, .3);
     border-radius: 5px;
-    font-size: 8px;
+    font-size: var(--theme-font-caption);
     font-weight: 800;
     white-space: nowrap;
 }
@@ -1148,8 +1167,8 @@ select option {
     width: 36px;
     height: 36px;
     padding: 0;
-    color: #f5fbff;
-    background: rgba(47, 91, 116, .88);
+    color: var(--theme-control-text);
+    background: var(--theme-control-bg);
     border: 1px solid var(--theme-line);
     border-radius: 8px;
     box-shadow: 0 6px 16px rgba(8, 29, 43, .2);
@@ -1160,8 +1179,8 @@ select option {
 
 .map-button:hover,
 .map-button:focus-visible {
-    background: rgba(71, 125, 153, .96);
-    border-color: rgba(210, 238, 248, .58);
+    background: var(--theme-control-hover);
+    border-color: var(--theme-control-hover-line);
 }
 
 .map-button img {
@@ -1177,7 +1196,7 @@ select option {
     gap: 6px;
     height: 36px;
     padding: 0 9px;
-    color: #f5fbff;
+    color: var(--theme-control-text);
     background: rgba(88, 44, 48, .92);
     border: 1px solid rgba(226, 150, 152, .5);
     border-radius: 8px;
@@ -1492,10 +1511,8 @@ select option {
 .post-menu-title {
     margin: 2px 8px 6px;
     color: var(--theme-muted);
-    font-size: 10.5px;
+    font-size: var(--theme-font-small);
     font-weight: 700;
-    letter-spacing: .08em;
-    text-transform: uppercase;
 }
 
 .post-menu-item {
@@ -1718,9 +1735,46 @@ select option {
     width: 96px;
 }
 
+.example-app:has(> [data-viewer-startup]:not([hidden])) > :not([data-viewer-startup]),
+.example-app:has(> [data-viewer-startup]:not([hidden])) ~ :is(#example-editor, [data-editor-edge-toggle]) {
+    visibility: hidden;
+}
+
+.loading-indicator[data-viewer-startup] {
+    position: fixed;
+    background: var(--viewer-startup-background, var(--theme-map-bg));
+    pointer-events: auto;
+    text-align: center;
+}
+
+.loading-indicator[data-viewer-startup] img {
+    width: clamp(116px, 20vw, 144px);
+}
+
+[data-viewer-startup-status] {
+    margin: 16px 0 0;
+    color: #163345;
+    font: 500 clamp(17px, 14px + 0.6vw, 22px)/1.4 "Segoe UI Variable Text", system-ui, var(--theme-font-sans);
+    letter-spacing: 0.025em;
+}
+
+[data-viewer-startup-retry] {
+    margin-block-start: 12px;
+    padding: 6px 12px;
+    border: 1px solid var(--theme-line);
+    border-radius: 8px;
+    color: var(--theme-control-text);
+    background: var(--theme-panel-solid);
+    cursor: pointer;
+}
+
+[data-viewer-startup-retry]:hover {
+    background: var(--theme-control-hover);
+}
+
 /* 코드 편집 패널(z-index 100)이 로딩 오버레이(z-index 30) 위에 겹치므로
    패널이 열려 있는 동안에는 보이는 지도 영역을 기준으로 로딩 표시를 중앙에 맞춘다. */
-.example-editor-open .loading-indicator {
+.example-editor-open .loading-indicator:not([data-viewer-startup]) {
     left: var(--editor-pane-width, min(40vw, 600px));
 }
 
@@ -1735,13 +1789,43 @@ select option {
     }
 
     /* 좁은 화면에서는 편집 패널이 전체를 덮으므로 로딩 표시를 다시 화면 중앙에 둔다. */
-    .example-editor-open .loading-indicator {
+    .example-editor-open .loading-indicator:not([data-viewer-startup]) {
         left: 0;
     }
 
     .example-title {
-        max-width: calc(100% - 290px);
+        max-width: calc(100% - 180px);
         font-size: 12px;
+    }
+
+    /* 지도 도구가 제목과 로고를 덮지 않도록 아래에서 줄바꿈합니다. */
+    .map-tools {
+        top: 64px;
+        right: 76px;
+        left: 16px;
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+
+    .map-button {
+        flex: 0 0 44px;
+        width: 44px;
+        height: 44px;
+    }
+
+    .map-switch,
+    .editor-mode-toggle {
+        min-height: 44px;
+    }
+
+    .panel-close {
+        width: 44px;
+        height: 44px;
+    }
+
+    .map-switch-hint,
+    .map-select-hint {
+        max-width: 100%;
     }
 
     .explanation-panel,
@@ -1750,6 +1834,8 @@ select option {
         right: 10px;
         bottom: 10px;
         left: 10px;
+        /* 가로 화면에서 레일이 패널의 닫기 버튼을 가리지 않도록 합니다. */
+        z-index: 15;
         width: auto;
         max-height: min(62dvh, 520px);
         border-radius: 12px;
@@ -1761,7 +1847,9 @@ select option {
         font-size: 8px;
     }
 
-    .example-app:has(.explanation-panel.open, .example-panel.open) .camera-status {
+    /* 바닥 패널을 읽는 동안 하단 도구가 내용 위를 덮지 않도록 합니다. */
+    .example-app:has(.explanation-panel.open, .example-panel.open) .camera-status,
+    .example-app:has(.explanation-panel.open, .example-panel.open) .editor-mode-toggle {
         display: none;
     }
 }
@@ -1949,3 +2037,13 @@ select option {
 .common-image-transparency input[type=range]:focus-visible{outline:2px solid #75d4ff;outline-offset:5px}
 .common-image-transparency input[type=range]:disabled{opacity:.45;cursor:default}
 .common-image-transparency small{display:block;font-size:11px;color:#c0d2df;line-height:1.6}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation: none !important;
+        transition: none !important;
+        scroll-behavior: auto !important;
+    }
+}

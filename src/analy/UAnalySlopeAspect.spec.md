@@ -12,13 +12,13 @@
 
 - 분석 격자 생성과 표면 높이 샘플링(`terrain` 지형 렌더 높이 또는 `raycast` 수직 교차)을 수행한다.
 - 3x3 이웃 격자점 기반 경사도·경사향 계산과 결과 셀 목록(`resultGrid`)·평균 경사도 관리를 담당한다.
-- 화살표 인스턴스 Mesh 쌍의 생성과 매 렌더마다의 셀별 스타일(가시성·크기·높이·색·투명도) 반영을 담당한다.
+- 화살표 인스턴스 Mesh 쌍의 생성과 표시 레벨 범위 안에서 매 렌더마다의 셀별 스타일(가시성·크기·높이·색·투명도) 반영을 담당한다.
 - 평균 경사도 라벨 POI의 생성·표시 여부를 관리한다.
 - 책임 경계: 인스턴스 버퍼 관리와 렌더링은 `UInstancedMesh`가, 지형 높이 조회와 레이어 Scene 수집은 `UDrawArg`가 담당한다.
 
 ### 1.3 주요 동작 방식
 
-`active()`가 등록한 클릭 callback 또는 `getSlope()` 직접 호출이 예약 작업으로 격자를 만들고 셀별 경사도·경사향을 계산한 뒤 렌더 후처리 callback을 등록한다. 등록된 `onAfterRender()`는 매 렌더마다 셀 스타일을 다시 평가하여 화살표 인스턴스의 행렬·가시성·색·투명도를 갱신한다.
+`active()`가 등록한 클릭 callback 또는 `getSlope()` 직접 호출이 예약 작업으로 격자를 만들고 셀별 경사도·경사향을 계산한 뒤 렌더 후처리 callback을 등록한다. 등록된 `onAfterRender()`는 매 렌더마다 지도 줌에 따라 화살표 표시 여부를 결정하고, 표시 범위 안에서는 셀 스타일을 다시 평가하여 화살표 인스턴스의 행렬·가시성·색·투명도를 갱신한다.
 
 ### 1.4 주요 사용처와 연계 대상
 
@@ -38,6 +38,8 @@
 - 화살표 형상 옵션(머리 반지름·머리 길이·꼬리 길이·꼬리 반지름)은 생성자와 setAnalysisOption에서 설정할 수 있고 전체 화살표에 일괄 적용되어야 한다.
 - 화살표 형상 옵션이 유한한 숫자가 아니면 TypeError, 0 이하이면 RangeError로 거부되어야 한다.
 - setAnalysisOption의 화살표 형상 변경은 표출 중인 분석 결과에 재분석 없이 즉시 반영되어야 한다.
+- setAnalysisOption의 depthTest 변경은 화살표의 머리와 꼬리에 적용하며, 표출 중인 결과에도 재분석 없이 반영되어야 한다.
+- 화살표는 app.getZoom()이 minLevel 이상 maxLevel 이하일 때 표시하며, 범위 밖에서는 결과를 보존하고 셀 스타일 평가를 건너뛰어야 한다. 기본 표시 범위는 12 이상이며 상한은 제한하지 않는다.
 - 분석 영역 가로·세로 길이는 미터 단위로 입력받아 분석 중심 위도의 3857 축척으로 환산한 길이로 격자 배치와 raycast 교차 대상 한정에 적용되어야 한다.
 ```
 
@@ -89,6 +91,8 @@ SlopeAspectOption 부분 타입 명세
         nx, ny, width, height: number
             현재 샘플 수와 미터 영역 크기다.
         depthTest: boolean
+        minLevel, maxLevel: number
+            현재 화살표 표시 줌 범위이며 양 끝값을 포함한다.
         samplingMode: SlopeAspectSamplingMode
         targetLayers: Array<string>
             조회 시 원본 목록의 복사본을 반환한다.
@@ -113,6 +117,10 @@ UAnalySlopeAspectCO_Content 부분 타입 명세
             세로 방향 표면 샘플 수이며 생략하면 50을 사용한다.
         depthTest?: boolean
             화살표 재질의 깊이 검사 여부이며 생략하면 true를 사용한다.
+        minLevel?: number
+            화살표 표시 최소 지도 줌 레벨이며 생략하면 12를 사용한다. -Infinity로 지정하면 하한을 제한하지 않는다.
+        maxLevel?: number
+            화살표 표시 최대 지도 줌 레벨이며 생략하면 Infinity로 상한을 제한하지 않는다. minLevel 이상이어야 한다.
         mode?: 'aspect' | 'slope' | 'slope-aspect'
             범례 적용 모드이며 생략하면 'aspect'를 사용한다.
         samplingMode?: SlopeAspectSamplingMode
@@ -144,6 +152,10 @@ SlopeUInstancedMesh 타입 정의
 
 UAnalySlopeAspect extends UAnaly 클래스 정의
     의존: UAnaly — 분석 공통 상태(_app, _drawArg, _scene, _isActive)와 활성·비활성·갱신 기반 제공; 상속: {UAnaly}
+
+    static OPT_KEYS: Array<string>
+        부모 옵션 키에 이 클래스의 생성·분석 옵션 키를 추가한 정규화 목록이다.
+        의존: UAnaly — 부모 옵션 키 확장; 속성 읽기: {OPT_KEYS}
 
     static WIDTH: number = 500
         분석 영역 가로 크기 기본값이다.
@@ -188,7 +200,7 @@ UAnalySlopeAspect extends UAnaly 클래스 정의
         세로 방향 표면 샘플 수다.
 
     depthTest: boolean
-        화살표 재질 생성에 사용하는 깊이 검사 여부다.
+        화살표 머리와 꼬리의 재질에 적용하는 깊이 검사 설정값이다.
 
     mode: string
         범례 적용 모드('aspect' | 'slope' | 'slope-aspect')이며 생성 옵션으로만 설정된다.
@@ -263,7 +275,7 @@ UAnalySlopeAspect extends UAnaly 클래스 정의
         화살표 머리 지오메트리이며 머리 형상 옵션(반지름·길이)과 세그먼트 64로 생성한다.
 
     _lineMaterial: MeshBasicMaterial
-        화살표 공유 재질이며 depthTest 옵션, transparent와 depthWrite를 켜서 생성한다.
+        머리와 꼬리 메시 생성에 전달하는 기본 재질이다. depthTest 옵션을 반영하고 transparent와 depthWrite를 켜서 생성한다.
 
     _arrowMaterial: MeshBasicMaterial
         _lineMaterial과 같은 인스턴스를 가리키는 별칭 필드다.
@@ -301,11 +313,19 @@ UAnalySlopeAspect extends UAnaly 클래스 정의
     arrowTailWidth: number
         화살표 꼬리 원기둥 반지름(월드 단위)이며 기본값은 0.1이다.
 
+    minLevel: number = 12
+        화살표 표시 최소 지도 줌 레벨이다.
+
+    maxLevel: number = Infinity
+        화살표 표시 최대 지도 줌 레벨이다.
+
     constructor(options: UAnalySlopeAspectCO = {})
         처리 기준:
+            표시 레벨이 숫자가 아니거나 NaN이면 TypeError, minLevel이 maxLevel보다 크면 RangeError를 상위 초기화 전에 던진다.
             samplingMode가 지원 값이 아니거나 targetLayers에 문자열이 아닌 항목이 있으면 TypeError를 던진다.
             화살표 형상 옵션이 유한한 숫자가 아니면 TypeError, 0 이하이면 RangeError를 던진다.
         의존:
+            normalizeOptionKeys — 생성 옵션 키 정규화; 함수: {normalizeOptionKeys()}
             UAnaly — 분석 기반 상태 생성; 생성자: {super()}
             defaultValue — 옵션 기본값 대체; 함수: {defaultValue()}
             UGroup — 미사용 그룹 필드 초기화; 생성자: {new UGroup()}
@@ -313,14 +333,16 @@ UAnalySlopeAspect extends UAnaly 클래스 정의
             UScene — 내부 렌더 씬 생성; 생성자: {new UScene()}; 함수: {add()}
             THREE — 임시 Object3D와 화살표 지오메트리·재질 생성; 생성자: {new Object3D(), new Vector3(), new CylinderGeometry(), new ConeGeometry(), new MeshBasicMaterial()}
         동작:
+            new.target의 정본 키 목록으로 옵션 키를 정규화하고 표시 레벨을 옵션 또는 12·Infinity로 결정해 검증한다.
             상위 분석 상태를 초기화하고 옵션의 app을 앱 참조로 저장하며 이름·영역 크기·샘플 수·depthTest·범례 모드를 옵션 또는 기본값으로 정한다.
             샘플링 방식을 검증해 저장하고 대상 레이어 이름 목록을 정규화해 저장한다.
+            검증한 minLevel과 maxLevel을 저장한다.
             화살표 형상 옵션 4개를 각각 검증해 옵션 또는 기본값(머리 반지름 1.5, 머리 길이 4, 꼬리 길이 8, 꼬리 반지름 0.1)으로 저장한다.
             셀별 스타일 콜백 옵션이 함수이면 저장하고 아니면 undefined로 둔다.
             경사도 범례를 옵션 또는 기본 4색을 구간 보간한 12색·0~50 범위로 정하고 경사향 범례를 고정 9색으로 저장한다.
             결과 상태(격자, 결과 셀, 평균 경사도, 전역 투명도)를 빈 값으로 초기화하고 격자 셀 간격을 계산한다.
             임시 Object3D를 만들어 내부 렌더 씬에 담고 평균 경사도 POI를 빈 라벨로 준비한다.
-            저장된 꼬리 형상(반지름·길이)의 원기둥과 머리 형상(반지름·길이)의 원뿔 지오메트리를 세그먼트 64로 만들고, depthTest 옵션을 반영한 공유 재질을 만들어 머리 재질 별칭도 같은 인스턴스로 둔다.
+            저장된 꼬리 형상(반지름·길이)의 원기둥과 머리 형상(반지름·길이)의 원뿔 지오메트리를 세그먼트 64로 만들고, depthTest 옵션을 반영한 기본 재질을 만들어 머리 재질 별칭도 같은 인스턴스로 둔다.
             인스턴스 Mesh 재생성 표식을 켠다.
 
     setOpacity(opacity: number = 1) -> void
@@ -371,13 +393,16 @@ UAnalySlopeAspect extends UAnaly 클래스 정의
         역할: 매 렌더 후 셀 스타일을 평가해 화살표 인스턴스의 행렬·가시성·색·투명도를 갱신한다.
         처리 기준: 결과 셀이 없거나 인스턴스 Mesh 쌍이 없으면 인스턴스 갱신을 건너뛴다.
         의존:
-            U3dApp(_app) — 격자 소멸 시 렌더 후처리 해제; 함수: {removeRenderAfter()}
-            UInstancedMesh(_line, _arrow) — 인스턴스 상태 기록; 함수: {setVisibilityAt(), setColorAt(), setOpacityAt(), computeBoundingSphere()}; 속성 읽기·쓰기: {count}
+            U3dApp(_app) — 현재 지도 줌 조회와 격자 소멸 시 렌더 후처리 해제; 함수: {getZoom(), removeRenderAfter()}
+            UInstancedMesh(_line, _arrow) — 인스턴스 상태 기록; 함수: {setVisibilityAt(), setColorAt(), setOpacityAt(), computeBoundingSphere()}; 속성 읽기·쓰기: {count, visible}
+            UAnaly — 전체 화살표 가시성 변경 시 다음 프레임 요청; 함수: {update()}
         동작:
             _isInit이 falsy이면 즉시 종료한다.
             격자가 없거나 비어 있으면 렌더 후처리 callback을 해제하고 등록 상태를 끈다.
             결과 셀이 없거나 인스턴스 Mesh 쌍이 준비되지 않았으면 종료한다.
-            _isInit이 truthy이고 결과 셀과 두 인스턴스 Mesh가 있으면:
+            앱의 현재 줌이 undefined이거나 minLevel 이상 maxLevel 이하인지 판정해 두 Mesh의 가시성을 맞춘다. 직전 가시성과 다르면 다음 프레임을 요청한다.
+            표시 범위 밖이면 결과와 렌더 후처리 등록을 유지한 채 종료한다.
+            표시 가능한 상태이면:
                 각 결과 셀의 스타일을 평가하고 style.visible이 falsy이면 건너뛴다.
                 style.visible이 truthy인 셀의 머리와 꼬리 위치·방향을 계산해 현재 슬롯에 기록하고 보이게 한다.
                 기록한 머리·꼬리 인스턴스에 스타일 색과 투명도를 쓰고 기록 개수를 늘린다.
@@ -387,25 +412,33 @@ UAnalySlopeAspect extends UAnaly 클래스 정의
     override getAnalysisOption() -> SlopeAspectOption
         인터페이스: 반환: 현재 분석 옵션 스냅숏이며 targetLayers는 복사본이다.
         동작:
-            샘플 수·영역 크기·depthTest·샘플링 방식·대상 레이어 복사본·화살표 형상 옵션 4개·셀별 스타일 콜백을 묶어 반환한다.
+            샘플 수·영역 크기·depthTest·표시 레벨 범위·샘플링 방식·대상 레이어 복사본·화살표 형상 옵션 4개·셀별 스타일 콜백을 묶어 반환한다.
 
     override setAnalysisOption(options: Partial<UAnalySlopeAspectCO> = {}) -> void
-        인터페이스: 샘플 수·영역 크기·깊이 검사·샘플링·대상 레이어·화살표 형상·스타일 콜백을 갱신한다. 이 범위에서 생략한 필드는 기존 값을 유지한다.
+        인터페이스: 샘플 수·영역 크기·깊이 검사·표시 레벨·샘플링·대상 레이어·화살표 형상·스타일 콜백을 갱신한다. 이 범위에서 생략한 필드는 기존 값을 유지한다.
         처리 기준:
+            표시 레벨이 숫자가 아니거나 NaN이면 TypeError, minLevel이 maxLevel보다 크면 RangeError를 상태 변경 전에 던진다.
             samplingMode가 지원 값이 아니거나 targetLayers에 문자열이 아닌 항목이 있으면 TypeError를 던진다.
             전달된 화살표 형상 옵션이 유한한 숫자가 아니면 TypeError, 0 이하이면 RangeError를 던지며, 검증 실패 시 형상 필드는 바뀌지 않지만 앞서 갱신한 필드는 그대로 남는다.
             arrowStyleFunction은 함수일 때만 교체하고 아니면 기존 콜백을 유지한다.
         의존:
+            normalizeOptionKeys — 분석 옵션 키 정규화; 함수: {normalizeOptionKeys()}
             defaultValue — 생략 필드의 기존 값 유지; 함수: {defaultValue()}
             defined — targetLayers·화살표 형상 옵션 전달 여부 판정; 함수: {defined()}
+            UAnaly — 깊이 검사나 표시 레벨 변경 시 다시 그리기 요청; 함수: {update()}
         동작:
-            샘플 수 nx·ny, 영역 크기 width·height와 depthTest를 전달 값 또는 기존 값으로 갱신한다. depthTest는 필드만 바뀌며 기존 재질에 반영하지 않는다. [확인 Q-002]
+            normalizeOptionKeys에 현재 생성자 참조를 전달하여 정본 키 목록으로 옵션 키를 정규화한다. 생성자를 다시 실행하지 않는다.
+            표시 레벨을 전달 값 또는 기존 값으로 결정해 검증하며 변경 여부를 보관한다.
+            샘플 수 nx·ny, 영역 크기 width·height와 depthTest를 전달 값 또는 기존 값으로 갱신한다.
+            저장된 depthTest가 기본 재질의 값과 다르면 기본 재질과 이미 만들어진 머리·꼬리 메시의 재질에 적용하고 다시 그리기를 요청한다.
             samplingMode를 전달 값 또는 기존 값으로 검증해 갱신한다.
             options.targetLayers가 defined이면 정규화한 새 목록으로 targetLayers를 교체한다.
             전달된 화살표 형상 옵션을 각각 검증해 확정한다. 네 값 중 하나라도 기존과 다른지 판정한 뒤 arrowHeadSize·arrowHeadLength·arrowTailLength·arrowTailWidth에 저장한다.
             형상이 달라졌으면 화살표 지오메트리를 다시 만들어 표출 중인 결과에 반영한다.
             스타일 콜백이 함수이면 arrowStyleFunction을 교체하고 그 밖에는 기존 값을 다시 저장한다.
+            검증한 minLevel과 maxLevel을 저장한다.
             needUpdate를 true로 하고 격자 셀 간격을 다시 계산한다.
+            표시 레벨 범위가 변경되었으면 다시 그리기를 요청한다.
 
     setArrowStyleFunction(arrowStyleFunction: undefined | function(SlopeAspectCell, number=): SlopeAspectArrowStryle) -> void
         인터페이스: 함수가 아닌 값을 전달하면 콜백을 제거하고 기본 스타일로 되돌린다.
@@ -485,7 +518,7 @@ UAnalySlopeAspect extends UAnaly 클래스 정의
             UInstancedMesh — 인스턴스 Mesh 생성과 수용량 확보; 생성자: {new UInstancedMesh()}; 함수: {addInstances()}; 속성 읽기: {geometry}
         동작:
             기존 꼬리·머리 인스턴스 Mesh가 있으면 지오메트리 GPU 자원을 해제하고 분석 씬에서 제거한다.
-            보관한 꼬리·머리 지오메트리와 공유 재질, 렌더러, 이름으로 결과 셀 수 용량의 인스턴스 Mesh 쌍을 만들어 보관한다. 결과 셀 수가 0일 때도 이 메서드 자체는 생성을 건너뛰지 않는다.
+            보관한 꼬리·머리 지오메트리와 기본 재질, 렌더러, 이름으로 결과 셀 수 용량의 인스턴스 Mesh 쌍을 만들어 보관한다. 결과 셀 수가 0일 때도 이 메서드 자체는 생성을 건너뛰지 않는다.
             두 Mesh에 결과 셀 수만큼 인스턴스 수용량을 확보하고 분석 씬에 추가한다.
             재생성 표식을 끈다.
 
@@ -589,6 +622,13 @@ validateArrowDimension(value: number, optionName: string) -> number
     처리 기준: 유한한 숫자가 아니면 TypeError, 0 이하이면 RangeError를 옵션 이름·입력 값과 함께 던진다.
     동작: 검증을 통과한 값을 그대로 반환한다.
 
+validateLevelRange(minLevel: number, maxLevel: number) -> void
+    역할: 화살표 표시 줌 범위의 공개 입력을 검증한다.
+    처리 기준: 무한대도 숫자로 허용한다.
+    동작:
+        두 값 중 하나가 숫자가 아니거나 NaN이면 TypeError를 던진다.
+        minLevel이 maxLevel보다 크면 RangeError를 던진다.
+
 normalizeLayerNames(targetLayers: Array<string> | undefined) -> Array<string>
     역할: 대상 레이어 이름 목록을 검증하고 정규화하는 모듈 함수다.
     처리 기준: 문자열이 아닌 항목이 있으면 TypeError를 던진다.
@@ -609,7 +649,7 @@ isValidHeight(height: number | undefined) -> boolean
 ```spec
 - defaultValue로 읽는 생성·변경 옵션은 undefined일 때만 기본값을 사용한다. defined로 판정하는 값은 null과 undefined를 모두 부재로 취급한다.
 - 격자·화살표 계산의 위치 좌표는 월드(EPSG:3857) Vector3를 사용하며, position 필드와 getSlope()의 {x, y} 입력·getPosition() 반환은 위경도 좌표다.
-- 화살표 하나는 머리(원뿔)와 꼬리(원기둥) 인스턴스 쌍으로 구성되며 두 인스턴스는 하나의 재질을 공유한다.
+- 화살표 하나는 머리(원뿔)와 꼬리(원기둥) 인스턴스 쌍으로 구성된다. 두 메시 생성에 같은 기본 재질을 전달하며, 인스턴스 메시가 소유권에 따라 받은 재질을 복제할 수 있다.
 ```
 
 > 공개 참조용 발췌본입니다. 비공개 구현 설명과 내부 관리 정보는 생략했습니다.

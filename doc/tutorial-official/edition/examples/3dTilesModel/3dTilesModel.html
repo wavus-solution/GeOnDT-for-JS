@@ -1,0 +1,74 @@
+<nav class="3dTilesModel-rail" data-example-rail aria-label="3dTilesModel 도구">
+    <button id="analy-bnt" class="rail-button" type="button" data-panel-target="analy-popup" aria-controls="analy-popup" aria-expanded="false">
+        <span class="rail-icon">▦</span><span>분석</span>
+    </button>
+</nav>
+
+<div id="analy-popup" class="example-panel legacy-floating-panel legacy-main-feature-panel legacy-migration-panel model-layers-panel" aria-hidden="true">
+    <div class="div-popup">
+        <div class="div-popup-control panel-header">
+            <strong class="model-layers-title" id="model-layers-title">건물 레이어</strong>
+            <button class="btn popup-exit panel-close" type="button" data-panel-close="analy-popup" aria-label="건물 레이어 닫기">닫기</button>
+        </div>
+        <div class="div-popup-content">
+            <p class="model-layers-hint">체크한 레이어를 지도에 표시합니다.</p>
+            <div class="model-layer-list" role="group" aria-labelledby="model-layers-title">
+                <div class="model-layer-row">
+                    <label class="model-layer-toggle"><input type="checkbox" target="vworld_model"><span>전국 건물</span></label>
+                    <button class="btn move" type="button" aria-label="전국 건물로 이동">이동</button>
+                    <button class="btn delete" type="button" aria-label="전국 건물 삭제">삭제</button>
+                </div>
+                <div class="model-layer-row">
+                    <label class="model-layer-toggle"><input type="checkbox" target="magog_model"><span>마곡 건물</span></label>
+                    <button class="btn move" type="button" aria-label="마곡 건물로 이동">이동</button>
+                    <button class="btn delete" type="button" aria-label="마곡 건물 삭제">삭제</button>
+                </div>
+                <div class="model-layer-row">
+                    <label class="model-layer-toggle"><input type="checkbox" target="gang_model"><span>강남구 건물</span></label>
+                    <button class="btn move" type="button" aria-label="강남구 건물로 이동">이동</button>
+                    <button class="btn delete" type="button" aria-label="강남구 건물 삭제">삭제</button>
+                </div>
+                <div class="model-layer-row">
+                    <label class="model-layer-toggle"><input type="checkbox" target="go_model"><span>고양시 건물</span></label>
+                    <button class="btn move" type="button" aria-label="고양시 건물로 이동">이동</button>
+                    <button class="btn delete" type="button" aria-label="고양시 건물 삭제">삭제</button>
+                </div>
+                <div class="model-layer-row">
+                    <label class="model-layer-toggle"><input type="checkbox" target="yangju_test_model"><span>양주 Test</span></label>
+                    <button class="btn move" type="button" aria-label="양주 Test로 이동">이동</button>
+                    <button class="btn delete" type="button" aria-label="양주 Test 삭제">삭제</button>
+                </div>
+                <div class="model-layer-row">
+                    <label class="model-layer-toggle"><input type="checkbox" target="server_model"><span>서버 (마곡)</span></label>
+                    <button class="btn move" type="button" aria-label="서버 (마곡)으로 이동">이동</button>
+                    <button class="btn delete" type="button" aria-label="서버 (마곡) 삭제">삭제</button>
+                </div>
+                <div class="model-layer-row">
+                    <label class="model-layer-toggle"><input type="checkbox" target="server_busan_model"><span>서버 (부산)</span></label>
+                    <button class="btn move" type="button" aria-label="서버 (부산)으로 이동">이동</button>
+                    <button class="btn delete" type="button" aria-label="서버 (부산) 삭제">삭제</button>
+                </div>
+                <div class="model-layer-row">
+                    <label class="model-layer-toggle"><input type="checkbox" target="bim_model"><span>BIM 건물</span></label>
+                    <button class="btn move" type="button" aria-label="BIM 건물로 이동">이동</button>
+                    <button class="btn delete" type="button" aria-label="BIM 건물 삭제">삭제</button>
+                </div>
+                <div class="model-layer-row">
+                    <label class="model-layer-toggle"><input type="checkbox" target="i3dm_model_1"><span>I3dm 건물 1</span></label>
+                    <button class="btn move" type="button" aria-label="I3dm 건물 1로 이동">이동</button>
+                    <button class="btn delete" type="button" aria-label="I3dm 건물 1 삭제">삭제</button>
+                </div>
+                <div class="model-layer-row">
+                    <label class="model-layer-toggle"><input type="checkbox" target="i3dm_model_2"><span>I3dm 건물 2</span></label>
+                    <button class="btn move" type="button" aria-label="I3dm 건물 2로 이동">이동</button>
+                    <button class="btn delete" type="button" aria-label="I3dm 건물 2 삭제">삭제</button>
+                </div>
+                <div class="model-layer-row">
+                    <label class="model-layer-toggle"><input type="checkbox" target="cmpt_model_1"><span>CMPT 건물 1</span></label>
+                    <button class="btn move" type="button" aria-label="CMPT 건물 1로 이동">이동</button>
+                    <button class="btn delete" type="button" aria-label="CMPT 건물 1 삭제">삭제</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

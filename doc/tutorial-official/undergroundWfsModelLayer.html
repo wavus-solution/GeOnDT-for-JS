@@ -345,6 +345,7 @@
 
 </div>
 
+<script src="../common/proxy-prefix.js"></script>
 <script src="../common/jquery/jquery-3.7.1.min.js"></script>
 <script src="../common/jquery/jquery-ui.min.js"></script>
 <script src="../common/bootstrap/bootstrap.min.js"></script>
@@ -355,7 +356,7 @@
 <script src="../common/dateformat.js"></script>
 <script src="../common/license.js"></script>
 <script src="js/layerInfo.js"></script>
-<script id="GeOnDT" src="../dist/GeOnDT.min.js"></script>
+<script id="GeOnDT" src="../../dist/GeOnDT.min.js"></script>
 <script id="execute-event">
     var strings = document.location.href.split('/');
     $('.execute-popup').click(function () {
@@ -616,7 +617,7 @@
                 drawline: false, //+ WFS 모델에 테투리 추가 여부
                 opacity: 1, //+ 투명화 여부 true 일 경우, 투명도 설정값으로 적용
                 textureurl: '/image/buld/buld_texture_1.jpg',  //+ 텍스처 url, defaultValue(opt.textureurl, undefined)
-                useproxy: (window.location.hostname !== 'localhost'),
+                useproxy: false,
             },
             UDG_CNTS_LI: {
                 name: 'UDG_CNTS_LI', //+ WFS 3D 모델 레이어 이름, defaultValue(opt.name, Guid())  : 임의의 문자열을 생성하는 함수. @return {string}, *필수 입력
@@ -626,7 +627,7 @@
                 drawline: false, //+ WFS 모델에 테투리 추가 여부
                 useterrain: false, //+ WFS 고도정보 사용 여부, defaultValue(opt.useterrain, true);
                 version: '1.0.0', //+ WFS 서비스 버전, defaultValue(opt.version, '1.1.0')
-                useproxy: (window.location.hostname !== 'localhost'), //+ 프록시 사용 여부
+                useproxy: false, //+ 프록시 사용 여부
                 color: '#FFD817', //+ WFS model 색상
                 piperadius: 0.5, // 파이프 직경
                 featureType: '3d', // 출력 형태 (3d => 파이프 , 2d => 라인)
@@ -642,7 +643,7 @@
                 drawline: false,  //+ WFS 모델에 테투리 추가 여부
                 useterrain: false,  //+ WFS 고도정보 사용 여부, defaultValue(opt.useterrain, true);
                 version: '1.0.0', //+ WFS 서비스 버전, defaultValue(opt.version, '1.1.0')
-                useproxy: (window.location.hostname !== 'localhost'), //+ 프록시 사용 여부
+                useproxy: false, //+ 프록시 사용 여부
                 color: '#FF851C', //+ WFS model 색상
                 piperadius: 0.5, // 파이프 직경
                 featureType: '3d', // 출력 형태 (3d => 파이프 , 2d => 라인)
@@ -658,7 +659,7 @@
                 drawline: false, //+ WFS 모델에 테투리 추가 여부
                 useterrain: false, //+ WFS 고도정보 사용 여부, defaultValue(opt.useterrain, true);
                 version: '1.0.0', //+ WFS 서비스 버전, defaultValue(opt.version, '1.1.0')
-                useproxy: (window.location.hostname !== 'localhost'), //+ 프록시 사용 여부
+                useproxy: false, //+ 프록시 사용 여부
                 color: '#2DE0AE', //+ WFS model 색상
                 piperadius: 0.5, // 파이프 직경
                 featureType: '3d', // 출력 형태 (3d => 파이프 , 2d => 라인)
@@ -685,7 +686,7 @@
                 drawline: false, //+ WFS 모델에 테투리 추가 여부
                 useterrain: false,  //+ WFS 고도정보 사용 여부, defaultValue(opt.useterrain, true);
                 version: '1.0.0', //+ WFS 서비스 버전, defaultValue(opt.version, '1.1.0')
-                useproxy: (window.location.hostname !== 'localhost'), //+ 프록시 사용 여부
+                useproxy: false, //+ 프록시 사용 여부
                 color: '#4DB8DB', //+ WFS model 색상
                 piperadius: 0.5, // 파이프 직경
                 featureType: '3d', // 출력 형태 (3d => 파이프 , 2d => 라인)

@@ -1,11 +1,12 @@
 // 참조용 타입 선언입니다. 실행 시에는 dist/GeOnDT.modules.js에서 import하십시오.
 import * as three from "../../../dist/types/three/build/three.module.js";
-import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, ShaderMaterial, Mesh, Quaternion, Frustum, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, Matrix4, EventDispatcher, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../../dist/types/three/build/three.module.js";
+import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, Mesh, Quaternion, Frustum, EventDispatcher, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, ShaderMaterial, Matrix4, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../../dist/types/three/build/three.module.js";
 import * as three_examples_jsm_lines_LineSegments2_js from "../../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import { LineSegments2 } from "../../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import GUI from "../../../dist/types/three/examples/jsm/libs/lil-gui.module.min.js";
 import * as three_examples_jsm_math_ConvexHull_js from "../../../dist/types/three/examples/jsm/math/ConvexHull.js";
 import * as three_examples_jsm_lines_LineSegmentsGeometry_js from "../../../dist/types/three/examples/jsm/lines/LineSegmentsGeometry.js";
+import type { ULocalFileSession } from "./ULocalFileResources.js";
 
 /**
  * 같은 URL의 다운로드 결과를 기다리는 개별 소비자 콜백 정보이다.
@@ -57,6 +58,39 @@ declare class UFileLoader extends three.FileLoader<any> {
      */
     static loading: Record<string, Array<UFileLoaderCallback> | undefined>;
     /**
+     * 상대 경로를 보존한 로컬 파일 묶음을 등록합니다. 레이어에 가상 주소를 전달하고 삭제할 때 핸들을 해제합니다.
+     *
+     * @param {Iterable<File | {path: string, file: Blob}>} files 파일 또는 상대 경로와 원본 바이트 목록
+     * @param {{directories?: Array<{path:string,handle:FileSystemDirectoryHandle}>}} [options] 비동기 파일 조회를 지원하는 로더가 요청 시 읽을 폴더. 그 외 형식의 참조 파일은 files에 먼저 등록합니다.
+     * @returns {import('@union3d/core/loader/ULocalFileResources').ULocalFileSession} 파일 묶음의 소유 핸들
+     * @throws {Error} 상대 경로가 잘못됐거나 중복된 경우
+     */
+    static registerLocalFiles(files: Iterable<File | {
+        path: string;
+        file: Blob;
+    }>, options?: {
+        directories?: Array<{
+            path: string;
+            handle: FileSystemDirectoryHandle;
+        }>;
+    }): ULocalFileSession;
+    /**
+     * 로컬 파일의 가상 주소를 실제 요청 주소로 변환합니다. 외부 주소는 그대로 유지합니다.
+     *
+     * @param {string} url 요청 주소
+     * @returns {string} 실제 파일 주소 또는 외부 주소
+     * @throws {Error} 로컬 파일이 없거나 해제된 경우
+     */
+    static resolveLocalUrl(url: string): string;
+    /**
+     * 로컬 폴더의 요청된 파일만 읽어 실제 주소로 연결합니다.
+     * @param {string} url 원본 요청 주소
+     * @param {AbortSignal} [signal] 요청 취소 신호
+     * @returns {Promise<string>} 실제 요청 주소
+     * @throws {Error} 파일을 찾지 못하거나 취소·해제된 경우
+     */
+    static resolveLocalUrlAsync(url: string, signal?: AbortSignal): Promise<string>;
+    /**
      * 소비자 ID로 조회하는 콜백 맵입니다.
      *
      * @type {Record<string, UFileLoaderCallback | undefined>}
@@ -91,6 +125,7 @@ declare class UFileLoader extends three.FileLoader<any> {
      * 같은 URL의 취소되지 않은 요청이 진행 중이면 콜백만 등록하며, three `Cache`에 있으면 즉시 그 데이터를 반환합니다. <br>
      * 취소 직후 같은 URL을 다시 요청할 수 있으므로, 비동기 응답 처리는 URL의 현재 등록값이 아닌
      * 각 네트워크 요청이 소유한 콜백 목록을 사용합니다. 이전 요청의 종료가 새 요청을 정리하지 않도록 보호합니다.
+     * 로컬 묶음의 논리 주소는 서버용 URL 변환기를 거치지 않고 요청 식별자로 유지합니다. <br>
      * 요청 주소·헤더·Request 생성 또는 fetch 시작의 동기 실패도 원래 사유로 onError에 전달합니다. <br>
      * 시작 전 실패에는 itemStart·itemEnd를 호출하지 않으며, 진행 중인 다른 소비자 등록을 정리하지 않습니다.
      *

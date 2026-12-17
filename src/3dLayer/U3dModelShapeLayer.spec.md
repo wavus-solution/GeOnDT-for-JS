@@ -159,6 +159,8 @@ U3dModelShapeLayer extends U3dModelLayer 클래스 정의
             UMathEngine — 직접 호출; 함수: {UMathEngine.getRealScaleAtGoogle()}
             THREE — 직접 호출; 생성자: {new THREE.Shape(), new THREE.Vector3()}
             U3dModelLayer — 기반 계열의 상태·API 접근; 속성 읽기: {_drawArg, _app, dispatchEvent}
+            UDrawArg — 건물 위치의 렌더 지형 고도; 함수: {getRenderHeightAtPoint()}
+            U3dApp — 자동 지형 높이 갱신 등록; 함수: {addAutoHeightUpdate()}
         동작:
             geometry·좌표 배열이 없거나 바깥 배열이 비어 있으면 undefined다. deferred를 만들고 진행 수를 증가시킨다.
             properties가 없으면 원본 피처에 빈 객체를 만든다. LineString 전체, Polygon의 첫 외곽선, MultiPolygon의 첫 폴리곤 첫 외곽선만 차례대로 위경도에서 월드 좌표로 변환한다. 나머지 링·폴리곤은 처리하지 않는다.
@@ -169,7 +171,9 @@ U3dModelShapeLayer extends U3dModelLayer 클래스 정의
             건물 Mesh를 만들고 강조 Mesh를 자식으로 배치하며 인덱스를 준비한다. 피처와 properties에 Mesh uuid를 기록하고 두 원본 참조를 모델에 연결하여 속성 목록에 추가한다.
             지면 높이는 landHeightFunction, el, fieldlandheight 순으로 선택하며 일반 속성 값의 NaN은 0으로 바꾼다. 콜백 반환은 별도 NaN 보정을 하지 않는다.
             _isShowLabel이 truthy이면 라벨 생성을 요청하고 실패를 __GError__로 안내한다. 라벨 완료를 기다리지 않고 메시 구성을 계속한다.
-            landHeight·buildHeight 기록과 지형 높이 조회·자동 높이 갱신 등록은 _isShowLabel 여부와 관계없이 수행하며 이 구간의 예외는 로그만 남긴다. 자동 갱신 콜백은 지면+건물 반높이를 위치에 적용한 뒤 행렬과 라벨을 갱신한다.
+            landHeight·buildHeight 기록과 지형 높이 조회·자동 높이 갱신 등록은 _isShowLabel 여부와 관계없이 수행하며 이 구간의 예외는 로그만 남긴다.
+            건물의 월드 x·y에서 렌더 지형 고도를 조회하고 undefined·INVALID·TERRAIN_NO_DATA이면 0을 사용한다. 렌더 고도에 월드 단위 지면 높이와 기존 건물 반높이를 더해 초기 z에 적용한다.
+            자동 갱신 콜백은 같은 월드 단위의 지형 고도에 지면 높이와 건물 반높이를 더해 위치에 적용한 뒤 행렬과 라벨을 갱신한다.
             모델 스타일을 적용하고 단일 재질일 때 불투명도 조건에 따라 깊이 보정을 설정한다. 피처 원본 속성은 보존하며 별도의 userData.id 엔진 키를 생성하지 않는다.
             바운딩 박스·타일 색인·중심을 준비한다. _drawLine이 truthy이면 외곽선을 만든다. 모델을 숨긴 채 압출 그룹과 모델 목록에 등록하고 수동 행렬 갱신 후 MESH.LOADED 이벤트를 내보내고 모델로 resolve한다.
             외부 try의 예외는 값 없이 reject하며 이미 발생한 속성·객체 변경을 되돌리지 않는다. 조기 반환·성공·실패 모두 finally에서 진행 수를 감소시킨다.

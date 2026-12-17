@@ -57,6 +57,12 @@ UHeightEditOrderManager 클래스 정의
         삭제·앱 종료 때까지 참조하는 활성 편집 객체별 등록
     _nextSequence: number = 0
         다음 신규 등록 후보 순번
+    #editRevision: object = 새 객체
+        현재 등록 상태의 비교 전용 식별자
+    #previousEditRevision: object | null = null
+        직전 등록 상태 식별자
+    #lastAppend: CustomLand | null = null
+        직전 변경이 최신 순번 추가일 때만 보관하는 편집 객체
     get entries() -> Map<string, Map<string, UHeightEditOrder>>
         동작: 새 외부·내부 Map에 각 등록 정보의 독립 복사본을 담아 반환한다.
     set entries(value: Map<unknown, unknown>) -> void
@@ -86,17 +92,28 @@ UHeightEditOrderManager 클래스 정의
             land.id를 String으로 변환하고 같은 분석에 같은 ID 등록이 있으면 오류를 전달한다.
             제공한 순번이 활성 등록과 충돌하지 않으면 재사용하고, 생략·충돌이면 _nextSequence를 선택한다.
             createEditOrder가 분석 이름·ID와 후보 순번을 검증하고 일반 객체를 만든다. 실패하면 등록 Map과 순번을 변경하지 않는다.
-            분석별 Map과 객체 Map에 같은 정보 객체를 연결한다. _nextSequence를 기존 값과 후보 + 1 중 큰 값으로 올리고 독립 정보를 반환한다.
+            분석별 Map과 객체 Map에 같은 정보 객체를 연결한다. _nextSequence를 기존 값과 후보 + 1 중 큰 값으로 올린다.
+            등록 전 _nextSequence 이상인 순번이면 land를, 그 밖에는 null을 전달하여 변경 식별자를 교체한 뒤 독립 정보를 반환한다. 같은 객체의 재등록은 식별자를 바꾸지 않는다.
     getSequence(land: CustomLand) -> number | null
         동작: 해당 객체의 순번을 반환하고 미등록이면 null을 반환한다.
+    _getEditRevision() -> object
+        동작: 현재 #editRevision을 반환한다. 객체 내용이 아니라 참조 동일성만 비교한다.
+    _canAppendEdit(land: CustomLand, revision: object) -> boolean
+        동작: revision이 #previousEditRevision과 같고 land가 #lastAppend와 같을 때만 true를 반환한다. 중간 삭제·초기화·과거 순번 복원·복수 변경은 증분 추가로 인정하지 않는다.
+    #advanceEditRevision(land: CustomLand | null) -> void
+        동작: 현재 식별자를 이전 식별자로 옮기고 새 객체를 현재 식별자로 기록한다. 전달받은 land 또는 null을 마지막 추가로 기록한다.
     remove(land: CustomLand) -> void
-        동작: 객체가 미등록이면 종료한다. 등록 정보의 분석·ID 항목과 객체 참조를 제거하며 빈 분석 Map도 제거한다. 순번 발급 카운터는 되돌리지 않고 편집 객체를 dispose하지 않는다.
+        동작:
+            객체가 미등록이면 종료한다. 등록 정보의 분석·ID 항목과 객체 참조를 제거하며 빈 분석 Map도 제거한다. 순번 발급 카운터는 되돌리지 않고 편집 객체를 dispose하지 않는다.
+            실제 제거 뒤 null을 전달하여 변경 식별자를 교체한다.
     order(groups: Array<Array<UIndexItem>>) -> Array<CustomLand>
         동작:
             각 item.key를 새 배열에 입력 순서로 담는다. 원본 중첩 배열과 중복 항목을 변경하지 않는다.
             활성 객체의 순번 오름차순으로 정렬해 반환한다. 미등록 항목은 Number.MAX_SAFE_INTEGER로 취급하여 뒤에 놓고 동률끼리는 입력 순서를 유지한다.
     clear() -> void
-        동작: 두 등록 Map을 비우고 _nextSequence를 0으로 되돌린다. CustomLand 자체는 해제하지 않는다.
+        동작:
+            두 등록 Map을 비우고 _nextSequence를 0으로 되돌린다. CustomLand 자체는 해제하지 않는다.
+            null을 전달하여 기존 타일 상태의 증분 추가 자격을 무효화한다.
     #hasSequence(sequence: number) -> boolean
         동작: 활성 객체 정보에 sequence와 엄격히 같은 순번이 있으면 true를 반환하고 모든 등록을 확인해도 없으면 false를 반환한다.
 

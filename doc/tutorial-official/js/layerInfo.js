@@ -4,8 +4,8 @@ window.innerNet = false;
 window.trdDimResUrl = 'https://3d.geon.kr/';
 window.trdDimAPIKey = 'liSYJPYJhPitIeP6UQznNyhy54iVE2eigdHZGQBgCxcBZng6MxvqMBe2cPbxu2ti';
 
-var dataServerUrl = 'https://dt-data.mappick.co.kr/ServiceData/';
-var geoServerUrl = 'https://3d.geon.kr/geoserver/'
+var dataServerUrl = `${GeOnDT_Proxy_Prefix}/dt-data/`;
+var digitaltwinWfsUrl = '/geoserver/digitaltwin/ows';
 var trdapiContextURL = trdDimResUrl;
 
 var modelU3fURL   = trdapiContextURL + "v1/layers?type=u3f&category=korea";
@@ -125,10 +125,10 @@ var layerInfo = {
         semametapath:'space/SEMA/',
 
         //+ busan u3f url
-        busanu3furl: dataServerUrl + 'model-2.2/busan/',
+        busanu3furl: dataServerUrl + 'model-2.2/busan',
         busanu3fname: 'busan',
 
-        yeouidou3furl: dataServerUrl + 'model-2.2-webp/seoul/yeouido/',
+        yeouidou3furl: dataServerUrl + 'model-2.2-webp/seoul/yeouido',
         yeouidou3fname: 'yeouido',
 
         //+ ucity-obj file
@@ -141,7 +141,7 @@ var layerInfo = {
     },
     wfs_busan:{
         layername: 'TN_BULD_BUSAN',
-        baseurl: geoServerUrl + 'digitaltwin/ows',
+        baseurl: digitaltwinWfsUrl,
         fieldheight: 'BLDH_BV',
         fieldfloor: "BFLR_CO",
         fieldheightfloor:"",
@@ -150,7 +150,7 @@ var layerInfo = {
     },
     wfs_korea:{
         layername: 'z_kais_tl_spbd_buld_202007',
-        baseurl: geoServerUrl + 'digitaltwin/ows',
+        baseurl: digitaltwinWfsUrl,
         fieldfloor: 'gro_flo_co',
         fieldheightfloor:"",
         floorheight:3,

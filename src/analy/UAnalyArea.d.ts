@@ -1,6 +1,6 @@
 // 참조용 타입 선언입니다. 실행 시에는 dist/GeOnDT.modules.js에서 import하십시오.
 import * as three from "../../dist/types/three/build/three.module.js";
-import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, ShaderMaterial, Mesh, Quaternion, Frustum, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, Matrix4, EventDispatcher, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
+import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, Mesh, Quaternion, Frustum, EventDispatcher, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, ShaderMaterial, Matrix4, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
 import * as three_examples_jsm_lines_LineSegments2_js from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import { LineSegments2 } from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import GUI from "../../dist/types/three/examples/jsm/libs/lil-gui.module.min.js";
@@ -11,6 +11,7 @@ import type { UCssBilboard } from "../annotation/UCssBilboard.js";
 import type { U3dMouseEvent } from "../event/U3dMouseEvent.js";
 import type { UGPoint } from "../math/UGPoint.js";
 import type { UMeasureFeature } from "../ol/UMeasureFeature.js";
+import type { GeoPosition } from "../types/global.js";
 
 /**
  * ~extends import('@UAnaly').UAnaly <br>
@@ -29,7 +30,7 @@ import type { UMeasureFeature } from "../ol/UMeasureFeature.js";
 declare class UAnalyArea extends UAnaly {
     /**
      * 면적 분석의 이름·라벨 그룹·입력 연결 상태를 초기화합니다.
-     * 앱은 상속 setApp()으로 별도 연결하며 opt는 부모 생성자에 전달하지 않습니다.
+     * 앱은 상속 setApp()으로 별도 연결합니다.
      *
      * @param {UAnalyAreaCO} [opt={}] 분석 이름을 지정하는 생성 옵션
      */
@@ -86,11 +87,11 @@ declare class UAnalyArea extends UAnaly {
     override getFeatures(): Array<UMeasureFeature>;
     /**
      * 위경도 좌표 배열을 측정점으로 추가하고 면적 라벨을 표시한 뒤 측정을 확정합니다. <br>
-     * 입력 배열을 교체하지 않으며 면적 수치를 반환하지 않습니다.
+     * 면적 수치를 반환하지 않습니다.
      *
-     * @param {Array<import('@UGPoint').UGPoint>} coordList WGS84 위경도 좌표계(EPSG:4326)의 x는 경도(도), y는 위도(도), z는 실제 높이(m)인 측정점 배열
+     * @param {Array<GeoPosition | import('@UGPoint').UGPoint>} coordList 순서대로 연결할 WGS84 위경도 좌표계(EPSG:4326)의 GeoPosition 또는 UGPoint 배열. x는 경도(도), y는 위도(도), z는 실제 높이(m)입니다.
      */
-    drawArea(coordList: Array<UGPoint>): void;
+    drawArea(coordList: Array<GeoPosition | UGPoint>): void;
     /**
      * 클릭 교차점을 지리 좌표로 추가하고 라벨을 갱신합니다.
      * 첫 클릭에서는 같은 좌표 참조를 가이드 끝점으로 한 번 더 추가합니다.
@@ -152,7 +153,7 @@ declare class UAnalyArea extends UAnaly {
      * ~extends UAnalyCO <br>
      *
      * 면적 분석의 생성 옵션입니다.
-     * 상속 type 옵션은 현재 생성자에서 부모에게 전달하지 않습니다.
+     * name은 앱의 분석 등록·조회에 사용합니다.
      */
     type UAnalyAreaCO_Content = {
         /**
@@ -165,7 +166,7 @@ declare class UAnalyArea extends UAnaly {
      * ~extends UAnalyCO <br>
      *
      * 면적 분석의 생성 옵션입니다.
-     * 상속 type 옵션은 현재 생성자에서 부모에게 전달하지 않습니다.
+     * name은 앱의 분석 등록·조회에 사용합니다.
      */
     type UAnalyAreaCO = Omit<Omit<UAnalyCO, never> & UAnalyAreaCO_Content, never>;
 

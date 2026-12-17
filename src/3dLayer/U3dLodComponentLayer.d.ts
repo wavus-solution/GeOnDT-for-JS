@@ -1,6 +1,6 @@
 // 참조용 타입 선언입니다. 실행 시에는 dist/GeOnDT.modules.js에서 import하십시오.
 import * as three from "../../dist/types/three/build/three.module.js";
-import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, ShaderMaterial, Mesh, Quaternion, Frustum, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, Matrix4, EventDispatcher, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
+import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, Mesh, Quaternion, Frustum, EventDispatcher, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, ShaderMaterial, Matrix4, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
 import * as three_examples_jsm_lines_LineSegments2_js from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import { LineSegments2 } from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import GUI from "../../dist/types/three/examples/jsm/libs/lil-gui.module.min.js";
@@ -153,7 +153,7 @@ interface GeOnDTMixedInstance_U3dLodComponentLayer {
 "_drawObject": UGroup;
 "_objectList": ModelObject3D[];
 "_center": three.Vector3;
-"_xmlList": string[];
+"_xmlList": Document[];
 "_color": any;
 "_baseUrl": string | undefined;
 "_side": any;
@@ -469,6 +469,10 @@ declare class U3dLodComponentLayer extends U3dLodComponentLayer_base {
          * 레이어 작업 완료 시 호출 layer-loaded
          */
         LOADED: string;
+        /**
+         * 현재 원본 요청 실패 시 호출하며 data에 stage와 원본 error를 전달합니다. 취소와 정상 빈 타일은 제외합니다.
+         */
+        LOAD_ERROR: string;
         /**
          * 레이어 visible 속성이 true로 변경 시 호출 layer-show
          */

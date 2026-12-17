@@ -1,8 +1,8 @@
-import { UA3FHeightPolicyVo, UA3FFieldVo, UA3FVectorFieldVo, UA3FFlowOptionsVo, UA3FParticleFlowOptionsVo, UA3FTimelineOptionsVo, UA3FSpatialOptionsVo, UA3FCacheBudgetOptionsVo, UA3FTimelineStateVo, UA3FTaskManager, UA3FNodeVo, UA3FSpatialViewVo, UA3FMetadataVo, UA3FMetadataLoader, UA3FSpatialSelectionVo, UA3FFrameVo, UA3FFrameCacheOptionsVo, UA3FHeightDisplayVo, UA3FCacheBudgetStatusVo } from '../../types/extensions/DTddTPud.js';
+import { UA3FHeightPolicyVo, UA3FFieldVo, UA3FVectorFieldVo, UA3FFlowOptionsVo, UA3FParticleFlowOptionsVo, UA3FTimelineOptionsVo, UA3FSpatialOptionsVo, UA3FCacheBudgetOptionsVo, UA3FTimelineStateVo, UA3FTaskManager, UA3FNodeVo, UA3FSpatialViewVo, UA3FMetadataVo, UA3FMetadataLoader, UA3FSpatialSelectionVo, UA3FFrameVo, UA3FFrameCacheOptionsVo, UA3FHeightDisplayVo, UA3FCacheBudgetStatusVo } from '../../types/extensions/Dum1HA8p.js';
 import { Object3D, Box3, WebGLRenderer, Vector3Like } from "../../types/three/build/three.module.js";
 import { U3dModelLayer, U3dApp, U3dLayer, UCamera } from "../../GeOnDT.modules.js";
-import { UTimelineStateVo } from '../../types/extensions/BSwjxfuO.js';
-import { UTimelineView } from '../../types/extensions/Cz-zFqUa.js';
+import { UTimelineStateVo } from '../../types/extensions/zPpP5OYU.js';
+import { UTimelineView } from '../../types/extensions/D4IBE5_A.js';
 
 /**
  * @typedef {object} UA3FSessionOptions
@@ -1425,7 +1425,7 @@ declare class U3dModelA3FLayer extends U3dModelLayer {
      * @param {UA3FNodeBoundingBoxData} bounds 독립 복사할 공간 경계
      * @returns {UA3FNodeBoundingBoxData} 원본 높이 의미를 보존한 새 경계
      */
-    static "__#136559@#snapshotBounds"(bounds: UA3FNodeBoundingBoxData): UA3FNodeBoundingBoxData;
+    static "__#150715@#snapshotBounds"(bounds: UA3FNodeBoundingBoxData): UA3FNodeBoundingBoxData;
     /**
      * 부모 생성 전에 옵션을 정규화하고 A3F 레이어의 고정 계약을 확인합니다.
      *
@@ -1433,21 +1433,21 @@ declare class U3dModelA3FLayer extends U3dModelLayer {
      * @param {typeof import('./U3dModelA3FLayer.js').U3dModelA3FLayer} targetClass OPT_KEYS를 제공하는 실제 생성 클래스
      * @returns {U3dModelA3FLayerCO} 기본값과 고정 형식을 적용한 새 옵션
      */
-    static "__#136559@#prepareOptions"(opt: U3dModelA3FLayerCO, targetClass: typeof U3dModelA3FLayer): U3dModelA3FLayerCO;
+    static "__#150715@#prepareOptions"(opt: U3dModelA3FLayerCO, targetClass: typeof U3dModelA3FLayer): U3dModelA3FLayerCO;
     /**
      * 작업 설정의 기본값과 안전 정수 범위를 확인합니다.
      *
      * @param {Partial<U3dModelA3FLayerTaskOptions>} options 작업 관리자 상한 설정
      * @returns {U3dModelA3FLayerTaskOptions} 세 수치가 모두 있는 사본
      */
-    static "__#136559@#taskOptions"(options: Partial<U3dModelA3FLayerTaskOptions>): U3dModelA3FLayerTaskOptions;
+    static "__#150715@#taskOptions"(options: Partial<U3dModelA3FLayerTaskOptions>): U3dModelA3FLayerTaskOptions;
     /**
      * 필수 문자열을 확인하며 원문을 정규화하거나 변경하지 않습니다.
      *
      * @param {string | null} value 비어 있지 않은 문자열인지 확인할 값
      * @param {string} label 오류 메시지에 표시할 필드 이름
      */
-    static "__#136559@#assertString"(value: string | null, label: string): void;
+    static "__#150715@#assertString"(value: string | null, label: string): void;
     /**
      * 최소값 이상의 안전 정수인지 확인합니다.
      *
@@ -1455,7 +1455,7 @@ declare class U3dModelA3FLayer extends U3dModelLayer {
      * @param {number} minimum 허용할 최소 정수
      * @param {string} label 오류 메시지에 표시할 필드 이름
      */
-    static "__#136559@#assertInteger"(value: number, minimum: number, label: string): void;
+    static "__#150715@#assertInteger"(value: number, minimum: number, label: string): void;
     /**
      * 고정 길이 배열의 모든 성분이 유한한 숫자인지 확인합니다.
      *
@@ -1463,14 +1463,14 @@ declare class U3dModelA3FLayer extends U3dModelLayer {
      * @param {number} length 필요한 성분 수
      * @param {string} label 오류 메시지에 표시할 경계 이름
      */
-    static "__#136559@#finiteTuple"(value: Array<number>, length: number, label: string): void;
+    static "__#150715@#finiteTuple"(value: Array<number>, length: number, label: string): void;
     /**
      * 필수 정의 객체를 읽기 전에 null·배열·원시값을 거부합니다.
      *
      * @param {unknown} value 일반 객체인지 확인할 값
      * @param {string} label 오류 메시지에 표시할 입력 이름
      */
-    static "__#136559@#requireRecord"(value: unknown, label: string): void;
+    static "__#150715@#requireRecord"(value: unknown, label: string): void;
     /**
      * U3dModelA3FLayer 클래스 생성자입니다. <br>
      * A3F 옵션을 부모 자원 생성 전에 확인하고 데이터셋 연결을 준비합니다.
@@ -2247,6 +2247,13 @@ type UA3FSdkAdapterCO = {
  */
 declare class UA3FTimelineController {
     /**
+     * 원본 시간 단위 한 개에 해당하는 초를 반환합니다.
+     *
+     * @param {string | null} unit 메타정보 또는 사용자가 선택한 단위, null·미지원 단위는 미확정
+     * @returns {number | null} 초 환산 계수 또는 미확정 null
+     */
+    static secondsPerSourceUnit(unit: string | null): number | null;
+    /**
      * @type {Array<string>}
      *
      * @ignore
@@ -2319,6 +2326,19 @@ declare class UA3FTimelineController {
      * @param {number} value 0 아닌 유한 배속, 양수 정방향·음수 역방향
      */
     setPlaybackRate(value: number): void;
+    /**
+     * 원본 시간 단위를 선택하고 기본 진행량을 실제 1초당 시뮬레이션 1초로 맞춥니다. <br>
+     * 원본 프레임 시각과 현재 위치는 변경하지 않습니다.
+     *
+     * @param {string} value 초·분·시간·일 등 지원되는 원본 시간 단위
+     */
+    setSourceTimeUnit(value: string): void;
+    /**
+     * 첫 자료의 시작 일시를 설정하고 현재 재생 위치와 속도를 유지합니다.
+     *
+     * @param {string | null} value 시간대 포함 ISO 8601 일시, null이면 경과 시간으로 복귀. 잘못된 날짜·표시 범위 초과는 적용 전 거부
+     */
+    setStartDateTime(value: string | null): void;
     /**
      * 실제 1초에 진행할 원본 수치 시간량을 바꿉니다.
      *
@@ -2414,7 +2434,7 @@ declare class UA3FTimelineController {
  * @param {typeof fetch} [fetchFunction] 공통 데이터 요청 함수
  * @param {import('./UA3FDataSource.js').UA3FMapAdapter | null} [adapter=null] 빌린 지도 연결 계약
  * @param {import('../vo/UA3FSourceVos.js').UA3FAssetOptionsVo} [assetOptionsVo] 독립 복사할 자원 경로, 해석한 절대 Worker 폴더·이미지 URL을 독립 복사
- * @returns {Promise<UA3FTimelinePlaybackApi & { reportFlowError: function(unknown):void; getFlowFields: function():Array<import('../backend/vo/UA3FDataVos.js').UA3FFieldVo>; getVectorFields: function():Array<import('../backend/vo/UA3FPlaybackVos.js').UA3FVectorFieldVo>; getFlowConfiguration: function():import('../vo/UA3FSessionVos.js').UA3FFlowConfigurationVo; getFlowStatus: function():import('../vo/UA3FSessionVos.js').UA3FFlowStatusVo; configureFlowSettings: function(import('./a3fTimeSeries.runtime.js').UA3FFlowConfiguration | import('../vo/UA3FSessionVos.js').UA3FFlowConfigurationVo):Promise<void>; getDisplayCapabilities: function():import('../vo/UA3FSessionVos.js').UA3FDisplayCapabilitiesVo; getDisplayOptions: function():import('../vo/UA3FSessionVos.js').UA3FDisplayOptionsVo; configureSurfaceDisplay: function(import('./a3fTimeSeries.runtime.js').UA3FDisplayOptions | import('../vo/UA3FSessionVos.js').UA3FDisplayOptionsVo):Promise<import('../vo/UA3FSessionVos.js').UA3FDisplayOptionsVo>; getColorFields: function():Array<import('../backend/vo/UA3FDataVos.js').UA3FFieldVo>; getColorOptions: function():import('../vo/UA3FSessionVos.js').UA3FColorOptionsVo | null; configureScalarColor: function(import('../vo/UA3FSessionVos.js').UA3FColorOptionsVo):import('../vo/UA3FSessionVos.js').UA3FColorOptionsVo; configureAnalysisPalette: function(Array<string> | null):void; configureFlowPalette: function(Array<string> | null):void; configureFlow: function(import('../backend/vo/UA3FPlaybackVos.js').UA3FVectorFieldVo, import('../backend/vo/UA3FPlaybackVos.js').UA3FFlowOptionsVo, import('../backend/vo/UA3FPlaybackVos.js').UA3FParticleFlowOptionsVo=):Promise<void>; updateFlow: function(import('three').WebGLRenderer, number, boolean):boolean; setFlowRunning: function(boolean):void; dispose: function():Promise<void>; refreshSpatial: function():Promise<void>; configureColor: function(string):void; configureWater: function(boolean):void; configureTransparentWater: function(boolean):void; configureWaterOpacity: function(number):void; updateWater: function(number):boolean; getWaterStatus: function():{ enabled: boolean; transparent: boolean; opacity: number; available: boolean; }; inspect: function():object; configureDisplay: function(import('../backend/vo/UA3FSceneVos.js').UA3FHeightDisplayVo, import('../backend/vo/UA3FDataVos.js').UA3FFieldVo | null, number, boolean, number):void; getBudgetStatus: function():import('../backend/vo/UA3FPlaybackVos.js').UA3FCacheBudgetStatusVo; }>}
+ * @returns {Promise<UA3FTimelinePlaybackApi & { reportFlowError: function(unknown):void; getFlowFields: function():Array<import('../backend/vo/UA3FDataVos.js').UA3FFieldVo>; getVectorFields: function():Array<import('../backend/vo/UA3FPlaybackVos.js').UA3FVectorFieldVo>; getFlowConfiguration: function():import('../vo/UA3FSessionVos.js').UA3FFlowConfigurationVo; getFlowStatus: function():import('../vo/UA3FSessionVos.js').UA3FFlowStatusVo; configureFlowSettings: function(import('./a3fTimeSeries.runtime.js').UA3FFlowConfiguration | import('../vo/UA3FSessionVos.js').UA3FFlowConfigurationVo):Promise<void>; getDisplayCapabilities: function():import('../vo/UA3FSessionVos.js').UA3FDisplayCapabilitiesVo; getDisplayOptions: function():import('../vo/UA3FSessionVos.js').UA3FDisplayOptionsVo; configureSurfaceDisplay: function(import('./a3fTimeSeries.runtime.js').UA3FDisplayOptions | import('../vo/UA3FSessionVos.js').UA3FDisplayOptionsVo):Promise<import('../vo/UA3FSessionVos.js').UA3FDisplayOptionsVo>; getColorFields: function():Array<import('../backend/vo/UA3FDataVos.js').UA3FFieldVo>; getColorOptions: function():import('../vo/UA3FSessionVos.js').UA3FColorOptionsVo | null; configureScalarColor: function(import('../vo/UA3FSessionVos.js').UA3FColorOptionsVo):import('../vo/UA3FSessionVos.js').UA3FColorOptionsVo; configureAnalysisPalette: function(Array<string> | null):void; configureFlowPalette: function(Array<string> | null):void; configureFlow: function(import('../backend/vo/UA3FPlaybackVos.js').UA3FVectorFieldVo, import('../backend/vo/UA3FPlaybackVos.js').UA3FFlowOptionsVo, import('../backend/vo/UA3FPlaybackVos.js').UA3FParticleFlowOptionsVo=):Promise<void>; updateFlow: function(import('three').WebGLRenderer, number, boolean):boolean; setFlowRunning: function(boolean):void; dispose: function():Promise<void>; refreshSpatial: function():Promise<void>; configureColor: function(string):void; configureWater: function(boolean):void; configureTransparentWater: function(boolean):void; configureWaterOpacity: function(number):void; updateWater: function(number):boolean; limitFlowTime: function(number):number; getWaterStatus: function():{ enabled: boolean; transparent: boolean; opacity: number; available: boolean; }; inspect: function():object; configureDisplay: function(import('../backend/vo/UA3FSceneVos.js').UA3FHeightDisplayVo, import('../backend/vo/UA3FDataVos.js').UA3FFieldVo | null, number, boolean, number):void; getBudgetStatus: function():import('../backend/vo/UA3FPlaybackVos.js').UA3FCacheBudgetStatusVo; }>}
  */
 declare function createA3FPlayback(layer: U3dModelA3FLayer, metadataVo: UA3FMetadataVo, spatialManager: UA3FSpatialManager, camera: UA3FSpatialCamera, viewport: HTMLElement, heightPolicyId: string, cacheBudgetOptionsVo?: UA3FCacheBudgetOptionsVo, signal?: AbortSignal | null, fetchFunction?: typeof fetch, adapter?: UA3FMapAdapter | null, assetOptionsVo?: UA3FAssetOptionsVo): Promise<UA3FTimelinePlaybackApi & {
     reportFlowError: (arg0: unknown) => void;
@@ -2441,6 +2461,7 @@ declare function createA3FPlayback(layer: U3dModelA3FLayer, metadataVo: UA3FMeta
     configureTransparentWater: (arg0: boolean) => void;
     configureWaterOpacity: (arg0: number) => void;
     updateWater: (arg0: number) => boolean;
+    limitFlowTime: (arg0: number) => number;
     getWaterStatus: () => {
         enabled: boolean;
         transparent: boolean;
@@ -2528,6 +2549,7 @@ declare class UA3FDatasetReader {
  * @property {Array<import('../backend/vo/UA3FDataVos.js').UA3FFrameVo>} frames 독립 프레임 정의
  * @property {Map<number, number>} positions 등록 ID에서 0 기반 위치로의 조회표
  * @property {UA3FSessionClock | null} clock 세션이 소유한 시계와 숨김 이벤트 연결
+ * @property {boolean} flowTimeLimited 마지막 진행에서 입자·수면의 공통 한도로 이동 시간이 줄었는지 여부
  * @property {Promise<void> | null} configuration 진행 중 캐시 정책 변경
  * @property {Set<Promise<unknown>>} displayConfigurations 진행 중 표시 설정 작업
  * @property {Set<Promise<void>>} flowConfigurations 진행 중 흐름 설정 작업
@@ -2577,7 +2599,7 @@ declare class UA3FPlaybackSession {
     /** @type {UA3FSessionRuntime} */ _state: UA3FSessionRuntime;
     /**
      * 기존 연결을 취소·정리한 뒤 새 자료의 첫 프레임을 표시합니다. <br>
-     * 동시 호출에서는 마지막 호출만 공개합니다.
+     * 동시 호출에서는 마지막 호출만 공개합니다. 새 자료의 단위와 시작 일시는 세션 생성 옵션과 새 메타정보로 결정합니다.
      *
      * @param {string} metadataUrl 문서 주소, 브라우저에서는 현재 페이지 기준 상대 주소 허용
      * @returns {Promise<import('../vo/UA3FSessionVos.js').UA3FSessionStateVo>} 첫 프레임 준비 상태
@@ -2624,6 +2646,18 @@ declare class UA3FPlaybackSession {
      * @param {number} value 원본 시간량, 양의 유한 원본 시간값/실제 초
      */
     setSourceUnitsPerSecond(value: number): void;
+    /**
+     * 현재 자료의 원본 시간 단위를 선택하고 타임라인·유속의 기본 진행량을 1초/초로 맞춥니다.
+     *
+     * @param {string} value 지원되는 원본 시간 단위, ms·s·min·h·d
+     */
+    setSourceTimeUnit(value: string): void;
+    /**
+     * 현재 자료의 첫 프레임에 대응하는 시작 일시를 바꾸고 재생 위치·유속 시간 배율을 유지합니다.
+     *
+     * @param {string | null} value 시간대 포함 ISO 8601 시작 일시, null이면 경과 시간 표시로 복귀. UI는 한국시간 UTC+09:00으로 표시
+     */
+    setStartDateTime(value: string | null): void;
     /**
      * 원본 시간 범위 끝에서 반복할지 설정합니다.
      *
@@ -2832,7 +2866,7 @@ declare class UA3FPlaybackSession {
      */
     set optionsVo(value: UA3FSessionOptionsVo);
     /**
-     * 중첩 VO까지 복사한 세션 설정을 반환합니다.
+     * 자료 연결 중에는 현재 적용한 시간 설정을 포함하여 세션 설정 사본을 반환합니다.
      *
      * @returns {import('../vo/UA3FSessionVos.js').UA3FSessionOptionsVo} 중첩 VO까지 복사한 세션 설정
      */
@@ -2935,6 +2969,10 @@ type UA3FSessionEntry = {
      */
     clock: UA3FSessionClock | null;
     /**
+     * 마지막 진행에서 입자·수면의 공통 한도로 이동 시간이 줄었는지 여부
+     */
+    flowTimeLimited: boolean;
+    /**
      * 진행 중 캐시 정책 변경
      */
     configuration: Promise<void> | null;
@@ -3025,6 +3063,521 @@ type UA3FSessionRuntime = {
 };
 
 /**
+ * UA3FTimelineView 생성자 옵션입니다.
+ *
+ * @typedef {object} UA3FTimelineViewCO_Content
+ * @property {HTMLElement} container 소유 섹션을 추가할 빌린 컨테이너
+ * @property {import('./core/a3fTimeSeries.runtime.js').UA3FPlaybackSession} [session] 빌린 세션, 신규 외부 사용의 권장 연결
+ * @property {import('./backend/UA3FTimelineController.js').UA3FTimelineController} [controller] 기존 예제 전환용 제어기, session과 동시 지정 불가
+ * @typedef {UA3FTimelineViewCO_Content} UA3FTimelineViewCO
+ */
+/**
+ * 기존 A3F 위젯 타입 이름은 공통 View의 같은 계약을 가리킵니다.
+ *
+ * @typedef {UTimelineClock} UA3FTimelineClock
+ * @typedef {UTimelineSeekEvent} UA3FTimelineSeekEvent
+ * @typedef {function(UTimelineSeekEvent):void} UA3FTimelineSeekListener
+ * @typedef {UTimelineWidget} UA3FTimelineWidget
+ * @typedef {UTimelineClockViewModel} UA3FTimelineClockViewModel
+ * @typedef {UTimelineAnimationViewModel} UA3FTimelineAnimationViewModel
+ * @typedef {UTimelineAnimationWidget} UA3FTimelineAnimationWidget
+ * @typedef {UTimelineUnsubscribe} UA3FTimelineUnsubscribe
+ * @typedef {{dispose:function():void}} UA3FTimelineAnimationSubscription
+ * @typedef {{subscribe:function(function():void):UA3FTimelineAnimationSubscription}} UA3FTimelineObservable
+ * @typedef {UTimelineCommandEvent} UA3FTimelineCommandEvent
+ */
+/**
+ * View가 소유하는 표시 자원과 정리 참조입니다.
+ *
+ * @typedef {object} UA3FTimelineViewRuntime
+ * @property {UA3FTimelineAdapter | null} adapter 소유 공통 포트 연결기
+ * @property {import('../timeline/timeline.js').UTimelineView | null} commonView 소유 공통 HTML View
+ * @property {number} commandGeneration 전용 명령 완료를 구분하는 세대
+ * @property {Error|null} commonError 전용 오류와 구분한 공통 View의 마지막 명령 오류
+ * @property {HTMLElement | null} root 소유 섹션
+ * @property {UA3FTimelineClock | null} clock 가상 표시 시계
+ * @property {UA3FTimelineWidget | null} timeline 소유 위젯
+ * @property {number | null} epoch 가상 기준 날짜
+ * @property {number | null} sourceTimeScale 원본 한 단위의 초 환산값, 단위 미확정은 null
+ * @property {number | null} poll 상태 조회 interval ID, 재생 시간 진행 없음
+ * @property {Array<import('./backend/vo/UA3FDataVos.js').UA3FFrameVo>} frames 읽기 전용 표시 목록
+ * @property {string | null} sourceKey 표시 중인 자료 구분 키
+ * @property {string | null} inputError 다음 입력 또는 명령 성공까지 보존할 UI 검증 오류
+ * @property {boolean} disposed 종료 여부
+ * @property {UA3FTimelineUnsubscribe | null} unsubscribe 상태 구독 해제
+ * @property {UA3FTimelineSeekListener | null} seekListener 위젯의 원래 리스너 참조
+ * @property {Array<{target: EventTarget, type: string, handler: EventListener}>} listeners DOM 리스너 원래 참조
+ * @property {ResizeObserver | null} resizeObserver 소유 크기 감시
+ * @property {UA3FTimelineClockViewModel | null} clockViewModel 소유 ClockViewModel
+ * @property {UA3FTimelineAnimationViewModel | null} animationViewModel 원형 위젯의 모델
+ * @property {(function(number):string)|null} animationTimeFormatter 자료 변경 때 재바인딩할 원래 공통 포맷터, 미부착 null
+ * @property {UA3FTimelineAnimationWidget | null} animation 소유 원형 위젯
+ * @property {Array<UA3FTimelineAnimationSubscription>} animationSubscriptions 배속·재생 UI 구독
+ * @property {boolean} syncingAnimation 상태 반영을 입력으로 다시 처리하지 않도록 막는 구간
+ * @property {boolean} animationQueued UI 복합 변경 전달 대기 여부
+ * @property {UA3FTimelineUnsubscribe | null} realtimeUnsubscribe 실시간 명령 차단 구독 해제
+ * @property {string} policyKey 마지막 적용 정책 표시 키
+ * @property {number | null} lastTime 마지막으로 표시한0기반 연속 프레임 위치
+ */
+/**
+ * A3F Session 또는 기존 Controller를 공통 재생 포트로 연결합니다.
+ */
+declare class UA3FTimelineAdapter$1 {
+    /**
+     * @ignore
+     */
+    static OPT_KEYS: string[];
+    /**
+     * UA3FTimelineAdapter 클래스 생성자입니다. <br>
+     * 단일 재생 대상의 공개 API를 검사하고 값 상태만 준비합니다.
+     *
+     * @param {import('./a3fTimeSeries.js').UA3FTimelineAdapterCO} opt 빌릴 재생기 설정
+     */
+    constructor(opt: UA3FTimelineAdapterCO$1);
+    /** @type {import('./core/a3fTimeSeries.runtime.js').UA3FPlaybackSession|null} */ _session: UA3FPlaybackSession | null;
+    /**
+     * @type {import('./backend/UA3FTimelineController.js').UA3FTimelineController | null}
+     */ _controller: UA3FTimelineController | null;
+    /** @type {UA3FTimelineAdapterRuntime} */ _runtime: UA3FTimelineAdapterRuntime$1;
+    /**
+     * 현재 공개 상태와 전체 프레임·통계 값을 비교해 같은 길이의 manifest 변경도 식별하고 변경되지 않은 정의의 복사·직렬화는 재사용합니다. <br>
+     * 요청 시각은 연속 목록 위치로, 실제 완료 ID는 정수 위치로 변환하며 동일 값 조회는 revision을 유지합니다.
+     *
+     * @returns {import('../timeline/timeline.js').UTimelineStateVo} 독립 공통 상태
+     */
+    getState(): UTimelineStateVo;
+    /**
+     * 캐시 진행처럼 별도 통지가 없는 값을 wrapper 조회 주기에 반영하고 변경된 공통 상태만 전달합니다. <br>
+     * 시간 진행·명령 실행은 하지 않습니다.
+     *
+     * @returns {import('../timeline/timeline.js').UTimelineStateVo} 현재 사본
+     */
+    refresh(): UTimelineStateVo;
+    /**
+     * 첫 수신자에서 backend 구독 하나를 연결하고 수신자마다 즉시 독립 상태를 전달합니다. <br>
+     * 마지막 해제는 자기 backend 구독만 제거하며 재연결을 허용합니다.
+     *
+     * @param {UTimelineStateListener} listener 동기 상태 수신 함수, 동기 상태 사본 수신 함수
+     * @returns {UTimelineUnsubscribe} 자기 구독 해제
+     */
+    subscribe(listener: UTimelineStateListener): UTimelineUnsubscribe;
+    /**
+     * 기존 재생기에 재생을 요청하고 동기 예외·비동기 실패를 Promise로 전달합니다. <br>
+     * 재생 Clock은 생성하지 않습니다.
+     *
+     * @returns {Promise<void>} 재생 요청 완료
+     */
+    play(): Promise<void>;
+    /**
+     * 기존 재생 의도만 정지합니다. <br>
+     * 진행 중 프레임 준비와 빌린 재생기의 수명은 유지합니다.
+     *
+     * @returns {Promise<void>} 정지 요청 완료
+     */
+    pause(): Promise<void>;
+    /**
+     * 시간축의 경과 초를 원본 수치 시각으로 변환하여 공개 재생기에 전달합니다. <br>
+     * 시간 단위 미확정 시에는 기존 프레임 위치 탐색을 유지합니다.
+     *
+     * @param {number} position 시간축은 범위 안의 유한 경과 초, 프레임축은 0 기반 안전 정수 위치
+     * @returns {Promise<void>} 실제 프레임 적용 완료
+     */
+    seek(position: number): Promise<void>;
+    /**
+     * 양·음수 유한 배속을 기존 공개 API에 전달합니다. <br>
+     * 원본 시간 단위와 초당 시간량은 유지합니다.
+     *
+     * @param {number} value 배속, 0이 아닌 유한 배율
+     * @returns {Promise<void>} 배속 변경 완료
+     */
+    setPlaybackRate(value: number): Promise<void>;
+    /**
+     * 기존 공개 step을 사용해 이전·다음 목록 프레임으로 이동합니다. <br>
+     * 원본 ID의 증감량은 계산하지 않습니다.
+     *
+     * @param {1 | -1} direction 목록 이동 방향, null·다른 수치 거부
+     * @returns {Promise<void>} 적용 완료
+     */
+    step(direction: 1 | -1): Promise<void>;
+    /**
+     * 자기 구독을 해제하고 마지막 축을 유지한 disposed 사본을 전달합니다. <br>
+     * Session·Controller·지도·프레임 자원은 종료하지 않으며 통지 실패는 다른 구독과 분리합니다.
+     */
+    dispose(): void;
+    /**
+     * A3F 전용 프레임 읽기 영역에 사용할 원본 ID의 0 기반 위치를 반환합니다. <br>
+     * 미적용·빈 목록·미등록 ID는 null입니다.
+     *
+     * @param {number | null} frameIndex 원본 ID, 원본 등록 ID 또는 미적용 null, 비연속 값 허용
+     * @returns {number | null} 목록 위치
+     */
+    getFramePosition(frameIndex: number | null): number | null;
+    /**
+     * 연결 대상을 보호하며 같은 참조만 허용합니다.
+     *
+     * @param {import('./a3fTimeSeries').UA3FPlaybackSession | null} value 생성 시 동일 참조, 자원 소유권 이전 없음
+     */
+    set session(value: UA3FPlaybackSession | null);
+    /**
+     * 빌린 세션 또는 Controller 연결을 뜻하는 null을 반환합니다.
+     *
+     * @returns {import('./a3fTimeSeries').UA3FPlaybackSession | null} 빌린 세션 또는 Controller 연결을 뜻하는 null
+     */
+    get session(): UA3FPlaybackSession | null;
+    /**
+     * 연결 대상을 보호하며 같은 참조만 허용합니다.
+     *
+     * @param {import('./backend/UA3FTimelineController.js').UA3FTimelineController | null} value 생성 시 동일 참조, 자원 소유권 이전 없음
+     */
+    set controller(value: UA3FTimelineController | null);
+    /**
+     * 빌린 Controller 또는 Session 연결을 뜻하는 null을 반환합니다.
+     *
+     * @returns {import('./backend/UA3FTimelineController.js').UA3FTimelineController | null} 빌린 Controller 또는 Session 연결을 뜻하는 null
+     */
+    get controller(): UA3FTimelineController | null;
+    /**
+     * 실행 상태의 외부 대입을 거부합니다.
+     *
+     * @param {import('../timeline/vo/UTimelineStateVo.js').UTimelineStateVo} value 대입 불가
+     */
+    set runtime(value: UTimelineStateVo);
+    /**
+     * 진단용 독립 공통 상태를 반환하고 내부 구독·실행 참조는 노출하지 않습니다.
+     *
+     * @returns {import('../timeline/vo/UTimelineStateVo.js').UTimelineStateVo} 진단용 독립 공통 상태를 반환하고 내부 구독·실행 참조는 노출하지 않습니다.
+     */
+    get runtime(): UTimelineStateVo;
+    /**
+     * A3F 전용 표시에서 읽을 작은 프레임 정의 사본을 반환합니다.
+     *
+     * @returns {Array<import('./a3fTimeSeries.js').UA3FTimelineFrame>} 프레임 독립 사본
+     */
+    get frames(): Array<UA3FFrameVo>;
+    #private;
+}
+
+type UA3FSettingsPanel$1 = {
+    form: HTMLFormElement;
+    dirty: boolean;
+    busy: boolean;
+    error: string | null;
+    appliedKey: string | null;
+};
+type UA3FSettingsRuntime$1 = {
+    /**
+     * 소유 패널 루트
+     */
+    root: HTMLElement | null;
+    /**
+     * UI 종료 여부
+     */
+    disposed: boolean;
+    /**
+     * 상태 구독 해제
+     */
+    unsubscribe: null | (() => void);
+    /**
+     * 소유 위임 이벤트
+     */
+    listeners: Map<string, EventListener>;
+    /**
+     * 영역별 DOM·초안 상태
+     */
+    panels: Map<UA3FSettingsSection, UA3FSettingsPanel$1>;
+    /**
+     * 마지막 독립 상태 사본
+     */
+    lastState: UA3FSessionStateVo | null;
+    /**
+     * 자료 식별자
+     */
+    sourceKey: string | null;
+    /**
+     * 마지막 세션 상태
+     */
+    lastStatus: string | null;
+    /**
+     * 자료·수명 세대, 0 이상 정수
+     */
+    epoch: number;
+    /**
+     * 활성 탭
+     */
+    active: UA3FSettingsSection | null;
+    /**
+     * 마지막 기능 조회 시각, 밀리초
+     */
+    capabilityCheckedAt: number;
+    /**
+     * 영역별 기능 조회 실패
+     */
+    capabilityErrors: Map<UA3FSettingsSection, string>;
+    /**
+     * 색상 필드 사본
+     */
+    colors: Array<UA3FFieldVo>;
+    /**
+     * 표시 지원 사본
+     */
+    capabilities: UA3FDisplayCapabilitiesVo;
+    /**
+     * 명시한 메타 벡터 사본
+     */
+    metadataVectors: Array<UA3FVectorFieldVo>;
+    /**
+     * 메타 벡터와 현재 적용 벡터
+     */
+    vectors: Map<string, UA3FVectorFieldVo>;
+};
+type UA3FSettingsViewCO$1 = {
+    /**
+     * 빌린 컨테이너
+     */
+    container: HTMLElement;
+    /**
+     * 빌린 공개 세션
+     */
+    session: UA3FPlaybackSession;
+    /**
+     * 패널 구성
+     */
+    options?: UA3FSettingsOptionsVo | UA3FSettingsOptions | undefined;
+};
+/**
+ * UA3FTimelineView 생성자 옵션입니다.
+ */
+type UA3FTimelineViewCO_Content$1 = {
+    /**
+     * 소유 섹션을 추가할 빌린 컨테이너
+     */
+    container: HTMLElement;
+    /**
+     * 빌린 세션, 신규 외부 사용의 권장 연결
+     */
+    session?: UA3FPlaybackSession | undefined;
+    /**
+     * 기존 예제 전환용 제어기, session과 동시 지정 불가
+     */
+    controller?: UA3FTimelineController | undefined;
+};
+/**
+ * UA3FTimelineView 생성자 옵션입니다.
+ */
+type UA3FTimelineViewCO$1 = UA3FTimelineViewCO_Content$1;
+/**
+ * 기존 A3F 위젯 타입 이름은 공통 View의 같은 계약을 가리킵니다.
+ */
+type UA3FTimelineClock$1 = UTimelineClock;
+/**
+ * 기존 A3F 위젯 타입 이름은 공통 View의 같은 계약을 가리킵니다.
+ */
+type UA3FTimelineSeekListener$1 = (arg0: UTimelineSeekEvent) => void;
+/**
+ * 기존 A3F 위젯 타입 이름은 공통 View의 같은 계약을 가리킵니다.
+ */
+type UA3FTimelineWidget$1 = UTimelineWidget;
+/**
+ * 기존 A3F 위젯 타입 이름은 공통 View의 같은 계약을 가리킵니다.
+ */
+type UA3FTimelineClockViewModel$1 = UTimelineClockViewModel;
+/**
+ * 기존 A3F 위젯 타입 이름은 공통 View의 같은 계약을 가리킵니다.
+ */
+type UA3FTimelineAnimationViewModel$1 = UTimelineAnimationViewModel;
+/**
+ * 기존 A3F 위젯 타입 이름은 공통 View의 같은 계약을 가리킵니다.
+ */
+type UA3FTimelineAnimationWidget$1 = UTimelineAnimationWidget;
+/**
+ * 기존 A3F 위젯 타입 이름은 공통 View의 같은 계약을 가리킵니다.
+ */
+type UA3FTimelineUnsubscribe$1 = UTimelineUnsubscribe;
+/**
+ * 기존 A3F 위젯 타입 이름은 공통 View의 같은 계약을 가리킵니다.
+ */
+type UA3FTimelineAnimationSubscription$1 = {
+    dispose: () => void;
+};
+/**
+ * View가 소유하는 표시 자원과 정리 참조입니다.
+ */
+type UA3FTimelineViewRuntime$1 = {
+    /**
+     * 소유 공통 포트 연결기
+     */
+    adapter: UA3FTimelineAdapter$1 | null;
+    /**
+     * 소유 공통 HTML View
+     */
+    commonView: UTimelineView | null;
+    /**
+     * 전용 명령 완료를 구분하는 세대
+     */
+    commandGeneration: number;
+    /**
+     * 전용 오류와 구분한 공통 View의 마지막 명령 오류
+     */
+    commonError: Error | null;
+    /**
+     * 소유 섹션
+     */
+    root: HTMLElement | null;
+    /**
+     * 가상 표시 시계
+     */
+    clock: UA3FTimelineClock$1 | null;
+    /**
+     * 소유 위젯
+     */
+    timeline: UA3FTimelineWidget$1 | null;
+    /**
+     * 가상 기준 날짜
+     */
+    epoch: number | null;
+    /**
+     * 원본 한 단위의 초 환산값, 단위 미확정은 null
+     */
+    sourceTimeScale: number | null;
+    /**
+     * 상태 조회 interval ID, 재생 시간 진행 없음
+     */
+    poll: number | null;
+    /**
+     * 읽기 전용 표시 목록
+     */
+    frames: Array<UA3FFrameVo>;
+    /**
+     * 표시 중인 자료 구분 키
+     */
+    sourceKey: string | null;
+    /**
+     * 다음 입력 또는 명령 성공까지 보존할 UI 검증 오류
+     */
+    inputError: string | null;
+    /**
+     * 종료 여부
+     */
+    disposed: boolean;
+    /**
+     * 상태 구독 해제
+     */
+    unsubscribe: UA3FTimelineUnsubscribe$1 | null;
+    /**
+     * 위젯의 원래 리스너 참조
+     */
+    seekListener: UA3FTimelineSeekListener$1 | null;
+    /**
+     * DOM 리스너 원래 참조
+     */
+    listeners: Array<{
+        target: EventTarget;
+        type: string;
+        handler: EventListener;
+    }>;
+    /**
+     * 소유 크기 감시
+     */
+    resizeObserver: ResizeObserver | null;
+    /**
+     * 소유 ClockViewModel
+     */
+    clockViewModel: UA3FTimelineClockViewModel$1 | null;
+    /**
+     * 원형 위젯의 모델
+     */
+    animationViewModel: UA3FTimelineAnimationViewModel$1 | null;
+    /**
+     * 자료 변경 때 재바인딩할 원래 공통 포맷터, 미부착 null
+     */
+    animationTimeFormatter: ((arg0: number) => string) | null;
+    /**
+     * 소유 원형 위젯
+     */
+    animation: UA3FTimelineAnimationWidget$1 | null;
+    /**
+     * 배속·재생 UI 구독
+     */
+    animationSubscriptions: Array<UA3FTimelineAnimationSubscription$1>;
+    /**
+     * 상태 반영을 입력으로 다시 처리하지 않도록 막는 구간
+     */
+    syncingAnimation: boolean;
+    /**
+     * UI 복합 변경 전달 대기 여부
+     */
+    animationQueued: boolean;
+    /**
+     * 실시간 명령 차단 구독 해제
+     */
+    realtimeUnsubscribe: UA3FTimelineUnsubscribe$1 | null;
+    /**
+     * 마지막 적용 정책 표시 키
+     */
+    policyKey: string;
+    /**
+     * 마지막으로 표시한0기반 연속 프레임 위치
+     */
+    lastTime: number | null;
+};
+type UA3FTimelineAdapterCO$1 = {
+    /**
+     * 빌린 세션, controller와 정확히 하나 선택합니다.
+     */
+    session?: UA3FPlaybackSession | undefined;
+    /**
+     * 빌린 기존 제어기, 시간 진행은 호출자가 담당합니다.
+     */
+    controller?: UA3FTimelineController | undefined;
+};
+
+type UA3FTimelineAdapterSubscription$1 = {
+    listener: UTimelineStateListener;
+};
+type UA3FTimelineAdapterRuntime$1 = {
+    /**
+     * 마지막 공통 상태 사본입니다.
+     */
+    state: UTimelineStateVo;
+    /**
+     * 실제 값 변화 판별 키입니다.
+     */
+    signature: string | null;
+    /**
+     * 값만 복사한 프레임 목록입니다.
+     */
+    frames: Array<UA3FFrameVo>;
+    /**
+     * 관찰한 자료 교체·열기 세대입니다.
+     */
+    sourceGeneration: number;
+    /**
+     * 직전 조회가 loading 상태인지 여부입니다.
+     */
+    loading: boolean;
+    /**
+     * 소유 수신 기록입니다.
+     */
+    subscriptions: Set<UA3FTimelineAdapterSubscription$1>;
+    /**
+     * 단일 backend 구독 해제 함수입니다.
+     */
+    unsubscribe: UTimelineUnsubscribe | null;
+    /**
+     * 수신자 통지 중 변경 명령 재진입 차단 여부입니다.
+     */
+    notifying: boolean;
+    /**
+     * 자기 연결 종료 여부입니다.
+     */
+    disposed: boolean;
+    /**
+     * 격리한 수신자 오류입니다.
+     */
+    notificationError: Error | null;
+};
+
+/**
  * 공개 세션 API에 선택형 설정 패널을 연결합니다.
  */
 declare class UA3FSettingsView {
@@ -3034,7 +3587,7 @@ declare class UA3FSettingsView {
      *
      * @param {import('./a3fTimeSeries.js').UA3FSettingsViewCO} opt 생성 설정, container·session 필수
      */
-    constructor(opt: UA3FSettingsViewCO);
+    constructor(opt: UA3FSettingsViewCO$1);
     /** @type {HTMLElement} */ _container: HTMLElement;
     /** @type {UA3FSettingsViewCO['session']} */ _session: UA3FSettingsViewCO["session"];
     /**
@@ -3098,13 +3651,13 @@ declare class UA3FSettingsView {
      *
      * @param {import('./a3fTimeSeries.js').UA3FSettingsRuntime} value 생성 시 연결한 UI 상태(교체 불가)
      */
-    set state(value: UA3FSettingsRuntime);
+    set state(value: UA3FSettingsRuntime$1);
     /**
      * 외부 변경 없이 점검할 소유 UI 상태 참조를 반환합니다.
      *
      * @returns {import('./a3fTimeSeries.js').UA3FSettingsRuntime} 외부 변경 없이 점검할 소유 UI 상태 참조
      */
-    get state(): UA3FSettingsRuntime;
+    get state(): UA3FSettingsRuntime$1;
     #private;
 }
 /**
@@ -3143,6 +3696,7 @@ declare class UA3FSettingsView {
  * @property {UA3FTimelineClock | null} clock 가상 표시 시계
  * @property {UA3FTimelineWidget | null} timeline 소유 위젯
  * @property {number | null} epoch 가상 기준 날짜
+ * @property {number | null} sourceTimeScale 원본 한 단위의 초 환산값, 단위 미확정은 null
  * @property {number | null} poll 상태 조회 interval ID, 재생 시간 진행 없음
  * @property {Array<import('./backend/vo/UA3FDataVos.js').UA3FFrameVo>} frames 읽기 전용 표시 목록
  * @property {string | null} sourceKey 표시 중인 자료 구분 키
@@ -3177,7 +3731,7 @@ declare class UA3FTimelineAdapter {
      *
      * @param {import('./a3fTimeSeries.js').UA3FTimelineAdapterCO} opt 빌릴 재생기 설정
      */
-    constructor(opt: UA3FTimelineAdapterCO);
+    constructor(opt: UA3FTimelineAdapterCO$1);
     /** @type {import('./core/a3fTimeSeries.runtime.js').UA3FPlaybackSession|null} */ _session: UA3FPlaybackSession | null;
     /**
      * @type {import('./backend/UA3FTimelineController.js').UA3FTimelineController | null}
@@ -3220,10 +3774,10 @@ declare class UA3FTimelineAdapter {
      */
     pause(): Promise<void>;
     /**
-     * 공통 정수 목록 위치를 공개 Session 탐색 또는 Controller의 비연속 원본 ID 탐색으로 전달합니다. <br>
-     * 원본 수치 시간을 ID로 사용하지 않습니다.
+     * 시간축의 경과 초를 원본 수치 시각으로 변환하여 공개 재생기에 전달합니다. <br>
+     * 시간 단위 미확정 시에는 기존 프레임 위치 탐색을 유지합니다.
      *
-     * @param {number} position 0 기반 목록 위치, 0..frameCount-1의 안전 정수, null·소수·범위 밖 거부
+     * @param {number} position 시간축은 범위 안의 유한 경과 초, 프레임축은 0 기반 안전 정수 위치
      * @returns {Promise<void>} 실제 프레임 적용 완료
      */
     seek(position: number): Promise<void>;
@@ -3494,6 +4048,10 @@ type UA3FTimelineViewRuntime = {
      */
     epoch: number | null;
     /**
+     * 원본 한 단위의 초 환산값, 단위 미확정은 null
+     */
+    sourceTimeScale: number | null;
+    /**
      * 상태 조회 interval ID, 재생 시간 진행 없음
      */
     poll: number | null;
@@ -3645,7 +4203,7 @@ declare class UA3FTimelineView {
      *
      * @param {import('./a3fTimeSeries.js').UA3FTimelineViewCO} opt 필수 container와 재생 대상, session 또는 controller 중 정확히 하나를 지정
      */
-    constructor(opt: UA3FTimelineViewCO);
+    constructor(opt: UA3FTimelineViewCO$1);
     /** @type {HTMLElement} */ _container: HTMLElement;
     /** @type {import('./core/a3fTimeSeries.runtime.js').UA3FPlaybackSession | null} */ _session: UA3FPlaybackSession | null;
     /**
@@ -3664,7 +4222,7 @@ declare class UA3FTimelineView {
      */
     resize(): void;
     /**
-     * 공통 View의 균등 프레임 축 전체를 표시합니다. <br>
+     * 공통 View의 전체 시간 범위를 표시합니다. <br>
      * 원본 시간·재생 범위는 유지합니다.
      */
     fitTimeline(): void;
@@ -3726,13 +4284,13 @@ declare class UA3FTimelineView {
      *
      * @param {import('./a3fTimeSeries.js').UA3FTimelineViewRuntime} value 기존 UI 상태, 동일 참조만 허용
      */
-    set state(value: UA3FTimelineViewRuntime);
+    set state(value: UA3FTimelineViewRuntime$1);
     /**
      * 외부 변경 없이 점검할 소유 UI 자원 참조를 반환합니다.
      *
      * @returns {import('./a3fTimeSeries.js').UA3FTimelineViewRuntime} 외부 변경 없이 점검할 소유 UI 자원 참조
      */
-    get state(): UA3FTimelineViewRuntime;
+    get state(): UA3FTimelineViewRuntime$1;
     #private;
 }
 
@@ -3772,9 +4330,9 @@ export type { UA3FTerrainChange };
 export type { UA3FTerrainListener };
 export type { UA3FTimelineController };
 export type { UA3FWaterOptions };
-export type {UTimelineView} from "../../types/extensions/Cz-zFqUa.js";
-export type * from "../../types/extensions/Cz-zFqUa.js";
-export type {UTimelineAxisVo, UTimelineCapabilitiesVo, UTimelineStateVo} from "../../types/extensions/BSwjxfuO.js";
-export type * from "../../types/extensions/BSwjxfuO.js";
-export type {UA3FArrayLayoutVo, UA3FArrayStatisticsVo, UA3FBufferVo, UA3FCacheBudgetOptionsVo, UA3FCacheBudgetStatusVo, UA3FChildMetadataVo, UA3FCoordinateVo, UA3FDecodedArrayVo, UA3FDecodedBufferVo, UA3FFieldVo, UA3FFlowOptionsVo, UA3FFrameCacheOptionsVo, UA3FFrameCacheStatusVo, UA3FFrameLeaseVo, UA3FFrameResourceVo, UA3FFrameVo, UA3FGeometryResultVo, UA3FGeometryVo, UA3FHeightDisplayVo, UA3FHeightPolicyVo, UA3FLayoutVo, UA3FMetadataLoader, UA3FMetadataVo, UA3FNodeVo, UA3FParticleFlowOptionsVo, UA3FSpatialOptionsVo, UA3FSpatialSelectionVo, UA3FSpatialViewVo, UA3FTaskContextVo, UA3FTaskManager, UA3FTimelineOptionsVo, UA3FTimelineStateVo, UA3FVectorFieldVo} from "../../types/extensions/DTddTPud.js";
-export type * from "../../types/extensions/DTddTPud.js";
+export type {UTimelineView} from "../../types/extensions/D4IBE5_A.js";
+export type * from "../../types/extensions/D4IBE5_A.js";
+export type {UTimelineAxisVo, UTimelineStateVo} from "../../types/extensions/zPpP5OYU.js";
+export type * from "../../types/extensions/zPpP5OYU.js";
+export type {UA3FCacheBudgetOptionsVo, UA3FCacheBudgetStatusVo, UA3FFieldVo, UA3FFlowOptionsVo, UA3FFrameCacheOptionsVo, UA3FFrameVo, UA3FHeightDisplayVo, UA3FHeightPolicyVo, UA3FMetadataLoader, UA3FMetadataVo, UA3FNodeVo, UA3FParticleFlowOptionsVo, UA3FSpatialOptionsVo, UA3FSpatialSelectionVo, UA3FSpatialViewVo, UA3FTaskManager, UA3FTimelineOptionsVo, UA3FTimelineStateVo, UA3FVectorFieldVo} from "../../types/extensions/Dum1HA8p.js";
+export type * from "../../types/extensions/Dum1HA8p.js";

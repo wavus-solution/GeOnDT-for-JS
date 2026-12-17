@@ -1,6 +1,6 @@
 // 참조용 타입 선언입니다. 실행 시에는 dist/GeOnDT.modules.js에서 import하십시오.
 import * as three from "../../../dist/types/three/build/three.module.js";
-import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, ShaderMaterial, Mesh, Quaternion, Frustum, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, Matrix4, EventDispatcher, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../../dist/types/three/build/three.module.js";
+import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, Mesh, Quaternion, Frustum, EventDispatcher, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, ShaderMaterial, Matrix4, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../../dist/types/three/build/three.module.js";
 import * as three_examples_jsm_lines_LineSegments2_js from "../../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import { LineSegments2 } from "../../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import GUI from "../../../dist/types/three/examples/jsm/libs/lil-gui.module.min.js";
@@ -350,6 +350,13 @@ declare class UTerrainWorkerScheduler {
      * @returns {boolean} 알려진 단계를 기록했으면 `true`입니다.
      */
     recordPhaseWait(phase: "admission" | "payloadReady" | "queueResident" | "workerSlot" | "dispatch", elapsed: number): boolean;
+    /**
+     * 도형 커밋과 모든 Worker 대기열의 동기 준비 시간을 합산한다.
+     * Worker 응답을 기다린 시간은 다음 프레임의 작업 예산에서 차감하지 않는다.
+     * @param {number} elapsed 메인 스레드에서 사용한 시간(ms)
+     * @ignore
+     */
+    _recordPreparationTime(elapsed: number): void;
     /**
      * Manager가 폐기한 오래된 Worker 결과를 집계합니다.
      */

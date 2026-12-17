@@ -33,8 +33,12 @@
 #average-height-panel th:first-child, #average-height-panel td:first-child {text-align: left; overflow-wrap: anywhere;}
 #average-height-panel th:last-child, #average-height-panel td:last-child {width: 44%; white-space: nowrap;}
 #average-height-panel .average-object summary {display: list-item; list-style: disclosure-closed inside; min-height: 28px; padding: 4px 0; color: var(--theme-text); cursor: pointer;}
-#average-height-panel .average-object[open] summary {list-style-type: disclosure-open;}
+#average-height-panel .average-object[open] > summary, #average-height-panel .average-object-key[open] > summary {list-style-type: disclosure-open;}
 #average-height-panel .average-object summary::marker {color: var(--theme-accent);}
+#average-height-panel .average-object-info {margin: 6px 0 12px; font-size: 12px; line-height: 1.6;}
+#average-height-panel .average-object-info dt {margin-top: 8px; color: var(--average-muted);}
+#average-height-panel .average-object-info dd {margin: 2px 0 0; overflow-wrap: anywhere;}
+#average-height-panel .average-object-key > summary {color: var(--average-muted); font-size: 11px;}
 #average-height-panel .average-object-id {display: block; margin-top: 6px; padding: 8px; border-radius: 4px; background: var(--average-field); color: var(--theme-text); font: 11px/1.6 Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text;}
 #average-height-panel caption {position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%);}
 @media (max-width: 480px) {

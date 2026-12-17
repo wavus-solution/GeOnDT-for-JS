@@ -38,7 +38,7 @@ verification:
   network:
     allowedRequestFailures:
       - urlPrefix: https://3d-api.geon.kr/flight/
-        reason: 실시간 항공 정보 서버가 배포 도메인만 CORS로 허용해 localhost에서는 데이터 요청이 차단됩니다. 검증 대상인 패널 조작과 목록 필터는 데이터 없이도 동작합니다.
+        reason: 비교용 기존 예제는 항공 원본 서버를 직접 호출하므로 로컬에서 CORS 오류가 발생할 수 있습니다.
   scenarios:
     - id: flight-panel-visible
       states:

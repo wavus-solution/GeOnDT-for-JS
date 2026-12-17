@@ -1,6 +1,6 @@
 // 참조용 타입 선언입니다. 실행 시에는 dist/GeOnDT.modules.js에서 import하십시오.
 import * as three from "../../dist/types/three/build/three.module.js";
-import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, ShaderMaterial, Mesh, Quaternion, Frustum, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, Matrix4, EventDispatcher, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
+import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, Mesh, Quaternion, Frustum, EventDispatcher, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, ShaderMaterial, Matrix4, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
 import * as three_examples_jsm_lines_LineSegments2_js from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import { LineSegments2 } from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import GUI from "../../dist/types/three/examples/jsm/libs/lil-gui.module.min.js";
@@ -174,6 +174,7 @@ declare class U3dQuadSet extends U3dObject {
     /**
      * 명시적 요청 또는 민감도 기준에 따라 현재 카메라 상태로 타일을 업데이트합니다.
      * 실행하는 경우 위치·회전·투영 행렬을 함께 저장하여 다음 틱의 비교 기준으로 삼습니다.
+     * 앱의 갱신이 중지되면 직접 호출도 건너뛰고 현재 선택·카메라 비교 기준을 보존합니다.
      *
      * @param {unknown} [layername] 기존 호출 형식의 레이어 지정값. 현재는 사용하지 않음
      * @param {unknown} [type] 기존 호출 형식의 업데이트 종류. 현재는 사용하지 않음

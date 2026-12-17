@@ -228,6 +228,7 @@
 </div>
 
 
+<script src="../common/proxy-prefix.js"></script>
 <script src="../common/jquery/jquery-3.7.1.min.js"></script>
 <script src="../common/jquery/jquery-ui.min.js"></script>
 <script src="../common/bootstrap/bootstrap.min.js"></script>
@@ -238,7 +239,7 @@
 <script src="../common/dateformat.js"></script>
 <script src="../common/license.js"></script>
 <script src="js/layerInfo.js"></script>
-<script id="GeOnDT" src="../dist/GeOnDT.min.js"></script>
+<script id="GeOnDT" src="../../dist/GeOnDT.min.js"></script>
 
 <script id="execute-event">
     var strings = document.location.href.split('/');
@@ -669,7 +670,8 @@
                     error: function (e) {
                         console.info(e);
                     }
-                }).then(function (result) {
+                }).then(async function (result) {
+                    const {resolveDataProxyOptions} = globalThis.GeOnDT_Proxy;
                     let infos = result.params.data;
                     for (let i = 0; i < infos.length; i++) {
                         let info = infos[i];
@@ -678,7 +680,7 @@
                             let baseName = info.fileName;
                             if(!baseName || baseName ==='')
                                 baseName = info.name;
-                            let options = {
+                            let options = resolveDataProxyOptions({
                                 name: info.name,
                                 basename: baseName,
                                 baseurl: info.baseUrl,
@@ -688,7 +690,7 @@
                                 compressmodel: true,
                                 isShareMaterial: false,
                                 makeU3FPackage: 1
-                            };
+                            }, window.location.origin);
                             let subLayer = app.create3DFModelLayer(options);
                             if(subLayer){
                                 subLayer.ready.then(function (layer) {

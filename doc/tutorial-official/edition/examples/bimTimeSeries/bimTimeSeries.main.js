@@ -11,7 +11,10 @@ let nextLayerId=0;
 export async function initialize(context){
     // Editor의 Blob 모듈에서도 같은 웹 루트 모듈을 읽도록 HTTP 자산 URL을 기준으로 해석합니다.
     const moduleUrl=new URL("/extension/sequence/sequence.js",context.runtime.resolveAsset("assets/bridge.source.json")).href;
-    const {USequenceSessionManager,USequenceSourceVo}=await import(moduleUrl);
+    // 실행 문맥에서 결정한 URL을 일반 Viewer와 Blob 예제에서 동일하게 불러온다.
+    const {USequenceSessionManager,USequenceSourceVo}=await import(/* @vite-ignore */ moduleUrl);
+    const {resolveDataProxyUrl}=globalThis.GeOnDT_Proxy;
+    const bimDataPath=`${globalThis.GeOnDT_Proxy_Prefix}/data/bim/sample/`;
     const sourceUrl=context.runtime.resolveAsset('assets/bridge.source.json'),response=await fetch(sourceUrl);
     if(!response.ok)throw new Error('교량 연결 설정을 읽지 못했습니다: '+response.status);
     const raw=await response.json(),initialSource=new USequenceSourceVo(raw);
@@ -28,11 +31,12 @@ export async function initialize(context){
          * @returns {U3dModelTilesLayer} 기본 그룹화에 의존하지 않는 전용 타일 레이어
          */
         content=>{
-            const calibratedUri=new URL('https://3d-dev.geon.kr/data/bim/sample/28.2-4_교량공_태장교_통합 BIM(As-Built BIM)_R24 (초안)/tileset.json').href;
-            const matchesBridgeSource=content.id==='bridge-taejang'&&content.uri===calibratedUri
+            const baseUrl=resolveDataProxyUrl(content.uri,window.location.origin);
+            const calibratedUri=new URL(`${bimDataPath}28.2-4_교량공_태장교_통합%20BIM%28As-Built%20BIM%29_R24%20%28초안%29/tileset.json`,window.location.origin).href;
+            const matchesBridgeSource=content.id==='bridge-taejang'&&baseUrl===calibratedUri
                 &&content.revision==='sha256:f90396040000e5ca5f249703a89f341a930efa47eec2c95eadfbe4e5c30e6f38';
             const layer=new GeOnDT.model.U3dModelTilesLayer({
-                name:'sequence-bridge-'+(++nextLayerId),baseUrl:content.uri,visible:true,useProxy:false,
+                name:'sequence-bridge-'+(++nextLayerId),baseUrl,visible:true,useProxy:false,
                 autoHeight:false,heightOffset:matchesBridgeSource?-98.86:0,
                 setLevelGroup:false,maximumScreenSpaceError:16,viewSizeOffset:10
             });
@@ -59,7 +63,7 @@ export async function initialize(context){
     try{
         referenceLayer=new GeOnDT.model.U3dModelTilesLayer({
             name:'reference-hojeo2-'+(++nextLayerId),
-            baseUrl:new URL("https://3d-dev.geon.kr/data/bim/sample/19.2-4_구교_C(함)호저제2 1.5X1(서원기(현) 9km 045.17_)_통합 BIM(As-Built BIM)_R24 (초안)/tileset.json").href,
+            baseUrl:`${bimDataPath}19.2-4_구교_C%28함%29호저제2%201.5X1%28서원기%28현%29%209km%20045.17_%29_통합%20BIM%28As-Built%20BIM%29_R24%20%28초안%29/tileset.json`,
             visible:false,useProxy:false,autoHeight:false,setLevelGroup:false,
             maximumScreenSpaceError:16,viewSizeOffset:10
         });
@@ -69,7 +73,7 @@ export async function initialize(context){
         context.app.addLayer(referenceLayer);
         usanLayer=new GeOnDT.model.U3dModelTilesLayer({
             name:'reference-usan1-'+(++nextLayerId),
-            baseUrl:new URL("https://3d-dev.geon.kr/data/bim/sample/27.2-4_구교_B(함)우산제1 5.0X1(서원기(현) 9km527.06)_통합 BIM(As-Built BIM)_R24 (초안)/tileset.json").href,
+            baseUrl:`${bimDataPath}27.2-4_구교_B%28함%29우산제1%205.0X1%28서원기%28현%29%209km527.06%29_통합%20BIM%28As-Built%20BIM%29_R24%20%28초안%29/tileset.json`,
             visible:false,useProxy:false,autoHeight:false,setLevelGroup:false,
             maximumScreenSpaceError:16,viewSizeOffset:10
         });
@@ -79,7 +83,7 @@ export async function initialize(context){
         context.app.addLayer(usanLayer);
         slopeLayer=new GeOnDT.model.U3dModelTilesLayer({
             name:'reference-slope-'+(++nextLayerId),
-            baseUrl:new URL("https://3d-dev.geon.kr/data/bim/sample/33.2-4_토공_비탈면_통합 BIM(As-Built BIM)_R24 (초안)/tileset.json").href,
+            baseUrl:`${bimDataPath}33.2-4_토공_비탈면_통합%20BIM%28As-Built%20BIM%29_R24%20%28초안%29/tileset.json`,
             visible:false,useProxy:false,autoHeight:false,setLevelGroup:false,
             maximumScreenSpaceError:16,viewSizeOffset:10
         });
@@ -89,7 +93,7 @@ export async function initialize(context){
         context.app.addLayer(slopeLayer);
         noiseBarrierLayer=new GeOnDT.model.U3dModelTilesLayer({
             name:'reference-noise-barrier-'+(++nextLayerId),
-            baseUrl:new URL("https://3d-dev.geon.kr/data/bim/sample/15.2-4_방음벽공_방음벽_10km120_통합 BIM(As-Built BIM)_R24 (초안)/tileset.json").href,
+            baseUrl:`${bimDataPath}15.2-4_방음벽공_방음벽_10km120_통합%20BIM%28As-Built%20BIM%29_R24%20%28초안%29/tileset.json`,
             visible:false,useProxy:false,autoHeight:false,setLevelGroup:false,
             maximumScreenSpaceError:16,viewSizeOffset:10
         });
@@ -99,7 +103,7 @@ export async function initialize(context){
         context.app.addLayer(noiseBarrierLayer);
         noiseBarrier9km400Layer=new GeOnDT.model.U3dModelTilesLayer({
             name:'reference-noise-barrier-9km400-'+(++nextLayerId),
-            baseUrl:new URL("https://3d-dev.geon.kr/data/bim/sample/18.2-4_방음벽공_방음벽_9km400_통합 BIM(As-Built BIM)_R24 (초안)/tileset.json").href,
+            baseUrl:`${bimDataPath}18.2-4_방음벽공_방음벽_9km400_통합%20BIM%28As-Built%20BIM%29_R24%20%28초안%29/tileset.json`,
             visible:false,useProxy:false,autoHeight:false,setLevelGroup:false,
             maximumScreenSpaceError:16,viewSizeOffset:10
         });

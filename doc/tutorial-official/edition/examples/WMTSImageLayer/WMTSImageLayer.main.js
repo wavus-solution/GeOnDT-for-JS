@@ -9,8 +9,8 @@ export async function initialize(context) {
     // 브이월드 WMTS(api.vworld.kr/req/wmts/1.0.0)와 GeoServer WMTS는 CORS를 지원하지 않으므로
     // Capabilities와 GetTile 모두 같은 출처의 프록시 경로를 사용합니다.
     // 로컬은 _vite.config.js가 전달하며, 배포 서버에도 같은 경로의 역방향 프록시가 필요합니다.
-    const VWORLD_PROXY_URL = '/vworld';
-    const GEOSERVER_WMTS_URL = '/geoserver/gwc/service/wmts';
+    const VWORLD_PROXY_URL = `${GeOnDT_Proxy_Prefix}/vworld`;
+    const GEOSERVER_WMTS_URL = `${GeOnDT_Proxy_Prefix}/geoserver/gwc/service/wmts`;
     const GEOSERVER_LAYER_NAME = 'gcs:gis_osm_roads_free_1';
     const GEOSERVER_STYLE_NAME = 'gcs:gis_osm_roads_free_1_default';
     const layers = {};
@@ -83,7 +83,7 @@ export async function initialize(context) {
             return;
         }
         // 원본 서비스: https://api.vworld.kr/req/wmts/1.0.0
-        // CORS 미지원 API이므로 Capabilities와 GetTile 모두 같은 출처의 프록시(/vworld)를 사용합니다.
+        // CORS 미지원 API이므로 Capabilities와 GetTile 모두 같은 출처의 프록시(/dt-proxy/vworld)를 사용합니다.
         // 로컬은 _vite.config.js가 전달하며, 배포 서버에도 같은 경로의 역방향 프록시가 필요합니다.
         const serviceUrl = VWORLD_PROXY_URL + '/req/wmts/1.0.0/' + encodeURIComponent(VWORLD_API_KEY);
         try {

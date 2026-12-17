@@ -45,9 +45,12 @@ export function initializeUI(context, example) {
         input.addEventListener('change', () => run(() => example.setLayerVisible(layer.id, input.checked)), {signal});
     }
 
-    /** 현재 입력 상태와 영역 결과를 안전한 텍스트로 표시합니다. */
+    /** 현재 입력 상태·모드별 도움말·영역 결과를 화면에 반영합니다. */
     function render() {
         const state = example.readState();
+        const helpKey = type.selectedOptions[0].dataset.apiHelp;
+        type.dataset.apiHelp = helpKey;
+        root.querySelector('[data-section-start]').dataset.apiHelp = helpKey;
         status.textContent = state.message;
         status.dataset.state = state.drawing ? 'drawing' : 'idle';
         root.querySelector('[data-section-cancel]').disabled = !state.drawing;
@@ -71,14 +74,42 @@ export function initializeUI(context, example) {
             row.dataset.sectionResult = result.id;
             const details = document.createElement('details');
             details.dataset.sectionDisclosure = result.id;
-            details.open = open.has(result.id);
+            details.open = open.has(String(result.id));
             const summary = document.createElement('summary');
             summary.textContent = '영역 ' + result.number + ' · ' + result.type + ' · ' + result.models.length + '개';
             const info = document.createElement('p');
             info.className = 'section-note';
-            info.textContent = '영역 ID: ' + result.id + (Number.isFinite(result.height) ? ' / 높이: ' + result.height + ' m' : '');
+            info.textContent = Number.isFinite(result.height) ? '높이: ' + result.height + ' m' : '';
             const list = document.createElement('ul');
-            result.models.forEach(id => {const item = document.createElement('li'); item.textContent = '모델 ID: ' + id; list.append(item);});
+            result.models.forEach((model, index) => {
+                const item = document.createElement('li');
+                const label = document.createElement('p');
+                label.className = 'section-model-label';
+                label.textContent = '객체 ' + (index + 1) + ' · ' + model.layerLabel;
+                const developer = document.createElement('details');
+                developer.className = 'section-developer';
+                developer.dataset.sectionDisclosure = JSON.stringify([result.id, model.uuid || model.id, index]);
+                developer.open = open.has(developer.dataset.sectionDisclosure);
+                const developerSummary = document.createElement('summary');
+                developerSummary.textContent = '개발용 정보';
+                const values = document.createElement('dl');
+                for (const [name, value] of [
+                    ['소속 레이어 ID', model.layerName || '레이어 정보 없음'],
+                    ['URL 정보', model.url || 'URL 정보 없음'], ['메시 UUID', model.uuid || '제공되지 않음']
+                ]) {
+                    const term = document.createElement('dt');
+                    term.textContent = name;
+                    const description = document.createElement('dd');
+                    description.textContent = value;
+                    values.append(term, description);
+                }
+                const note = document.createElement('p');
+                note.className = 'section-note';
+                note.textContent = 'URL은 원본 모델 데이터의 주소입니다. 메시 UUID는 모델 재생성 시 바뀔 수 있습니다.';
+                developer.append(developerSummary, values, note);
+                item.append(label, developer);
+                list.append(item);
+            });
             if (!result.models.length) {const item = document.createElement('li'); item.textContent = '포함된 모델이 없습니다.'; list.append(item);}
             const remove = document.createElement('button');
             remove.type = 'button';
@@ -87,7 +118,17 @@ export function initializeUI(context, example) {
             remove.setAttribute('aria-label', '영역 ' + result.number + ' 삭제');
             remove.textContent = '삭제';
             remove.disabled = state.drawing;
-            details.append(summary, info, list);
+            const areaDeveloper = document.createElement('details');
+            areaDeveloper.className = 'section-developer';
+            areaDeveloper.dataset.sectionDisclosure = JSON.stringify([result.id, 'area']);
+            areaDeveloper.open = open.has(areaDeveloper.dataset.sectionDisclosure);
+            const areaSummary = document.createElement('summary');
+            areaSummary.textContent = '영역 개발용 정보';
+            const areaId = document.createElement('p');
+            areaId.className = 'section-note';
+            areaId.textContent = '영역 ID: ' + result.id;
+            areaDeveloper.append(areaSummary, areaId);
+            details.append(summary, info, list, areaDeveloper);
             row.append(details, remove);
             return row;
         });

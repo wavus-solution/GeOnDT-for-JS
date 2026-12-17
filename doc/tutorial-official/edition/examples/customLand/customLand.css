@@ -1,0 +1,512 @@
+.example-app #analy-popup.custom-land-panel {
+    top: auto;
+    right: auto;
+    bottom: 64px;
+    left: 16px;
+    width: 440px;
+    max-width: calc(100% - 92px);
+    height: max-content;
+    font-size: 13px;
+    line-height: 1.5;
+    container-type: inline-size;
+}
+
+#analy-popup.custom-land-panel .div-popup {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: auto;
+    max-height: min(560px, calc(100dvh - 96px));
+    overflow: hidden;
+    border-radius: 14px;
+}
+
+#analy-popup.custom-land-panel .land-panel-header {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    height: auto;
+    padding: 11px 16px;
+    border-bottom: 1px solid var(--theme-line);
+    text-align: left;
+}
+
+.custom-land-panel .land-panel-header h2 {
+    margin: 0;
+    color: var(--theme-text);
+    font-size: 17px;
+    font-weight: 750;
+    letter-spacing: -.025em;
+    line-height: 1.4;
+}
+
+.custom-land-panel .land-panel-close {
+    flex: 0 0 30px;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: 1px solid var(--theme-line);
+    border-radius: 8px;
+    color: var(--theme-text);
+    background: var(--theme-surface);
+    font-size: 22px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.custom-land-panel .land-tabs {
+    display: grid;
+    flex: 0 0 auto;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    padding: 8px 16px;
+    border-bottom: 1px solid var(--theme-line);
+}
+
+.custom-land-panel .land-tab {
+    min-width: 0;
+    min-height: 36px;
+    padding: 6px 8px;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    color: var(--theme-muted);
+    background: transparent;
+    font-size: 13px;
+    font-weight: 600;
+    word-break: keep-all;
+    cursor: pointer;
+}
+
+.custom-land-panel .land-tab:hover {
+    color: var(--theme-text);
+    background: var(--theme-surface-hover);
+}
+
+.custom-land-panel .land-tab[aria-selected="true"] {
+    border-color: var(--theme-line);
+    color: var(--theme-selected-text);
+    background: var(--theme-selected-bg);
+    box-shadow: inset 0 -2px var(--theme-accent);
+}
+
+#analy-popup.custom-land-panel .land-workspace {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+}
+
+.custom-land-panel .land-tab-panel {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+    padding: 14px 16px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.custom-land-panel .land-tab-panel[hidden] {
+    display: none;
+}
+
+.custom-land-panel .land-tools-section {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.custom-land-panel .land-tools-section legend,
+.custom-land-panel .land-import > label {
+    display: block;
+    width: auto;
+    margin: 0 0 10px;
+    padding: 0;
+    border: 0;
+    color: var(--theme-text);
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.4;
+}
+
+.custom-land-panel .land-mode-list,
+.custom-land-panel .land-list-actions,
+.custom-land-panel .land-danger-actions,
+.custom-land-panel .land-item-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.custom-land-panel .land-mode {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    min-height: 38px;
+    margin: 0;
+    padding: 7px 10px;
+    border: 1px solid var(--theme-line);
+    border-radius: 9px;
+    background: rgba(15, 48, 67, .2);
+    cursor: pointer;
+}
+
+.custom-land-panel .land-mode--measure {
+    grid-column: 1 / -1;
+}
+
+.custom-land-panel .land-mode:hover {
+    background: var(--theme-surface-hover);
+}
+
+.custom-land-panel .land-mode:has(input:checked) {
+    border-color: var(--theme-accent);
+    background: var(--theme-selected-bg);
+    box-shadow: inset 3px 0 var(--theme-accent);
+}
+
+.custom-land-panel input[type="radio"] {
+    flex: 0 0 16px;
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    accent-color: var(--theme-accent);
+    cursor: pointer;
+}
+
+.custom-land-panel .land-mode strong {
+    min-width: 0;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+    color: var(--theme-text);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.custom-land-panel .land-options {
+    display: none;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 10px;
+    padding: 12px;
+    border: 1px solid var(--theme-line);
+    border-radius: 9px;
+    background: rgba(15, 48, 67, .24);
+}
+
+.custom-land-panel .land-tools:has(input[value="dynamicEdit"]:checked) .land-dynamic-options {
+    display: grid;
+}
+
+.custom-land-panel .land-tools:has(input:is([value="terrainRaise"], [value="terrainLower"], [value="terrainSmooth"]):checked) .land-brush-options {
+    display: grid;
+}
+
+.custom-land-panel .land-options label,
+.custom-land-panel .land-item-fields label {
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+    margin: 0;
+    color: var(--theme-muted);
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.custom-land-panel .land-tools:has(input[value="terrainSmooth"]:checked) label[for="terrain-brush-strength"],
+.custom-land-panel .land-tools:not(:has(input[value="terrainSmooth"]:checked)) label[for="terrain-brush-smooth-strength"] {
+    display: none;
+}
+
+.custom-land-panel .input-axis-value,
+.custom-land-panel .update-height,
+.custom-land-panel .update-incline {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    height: 34px;
+    padding: 6px 9px;
+    border: 1px solid var(--theme-line);
+    border-radius: 7px;
+    color: var(--theme-text);
+    background: rgba(15, 48, 67, .5);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+}
+
+.custom-land-panel .land-mode-hint {
+    display: none;
+    margin: 10px 0 0;
+    color: var(--theme-muted);
+    font-size: 11px;
+    line-height: 1.65;
+    word-break: keep-all;
+}
+
+.custom-land-panel .land-tools:has(input[value="edit"]:checked) [data-land-hint="edit"],
+.custom-land-panel .land-tools:has(input[value="dynamicEdit"]:checked) [data-land-hint="dynamic"],
+.custom-land-panel .land-tools:has(input:is([value="terrainRaise"], [value="terrainLower"], [value="terrainSmooth"]):checked) [data-land-hint="brush"] {
+    display: block;
+}
+
+.custom-land-panel .land-list-section {
+    display: grid;
+    align-content: start;
+    gap: 12px;
+}
+
+.custom-land-panel .land-import {
+    padding-top: 12px;
+    border-top: 1px solid var(--theme-line);
+}
+
+.custom-land-panel .land-import input[type="file"] {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    padding: 6px;
+    border: 1px dashed var(--theme-line);
+    border-radius: 8px;
+    color: var(--theme-muted);
+    background: rgba(15, 48, 67, .2);
+    font-size: 11px;
+}
+
+.custom-land-panel .land-import input::file-selector-button {
+    margin-right: 8px;
+    padding: 6px 9px;
+    border: 0;
+    border-radius: 5px;
+    color: #173f55;
+    background: var(--theme-accent);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.custom-land-panel .land-button {
+    min-width: 0;
+    min-height: 34px;
+    margin: 0;
+    padding: 7px 10px;
+    border: 1px solid var(--theme-line);
+    border-radius: 7px;
+    color: var(--theme-text);
+    background: var(--theme-surface);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.5;
+    white-space: normal;
+    word-break: keep-all;
+    cursor: pointer;
+}
+
+.custom-land-panel .land-button:hover,
+.custom-land-panel .land-panel-close:hover {
+    border-color: var(--theme-accent);
+    background: var(--theme-surface-hover);
+}
+
+.custom-land-panel .land-state-drop {
+    border-style: dashed;
+}
+
+.custom-land-panel .land-state-drop small {
+    display: block;
+    color: var(--theme-muted);
+    font-size: 11px;
+    font-weight: 400;
+    pointer-events: none;
+}
+
+.custom-land-panel .land-state-drop.is-drag-over {
+    border-color: var(--theme-accent);
+    background: var(--theme-selected-bg);
+}
+
+.custom-land-panel .land-button--danger {
+    color: #ffdbd5;
+    border-color: rgba(255, 183, 173, .4);
+    background: rgba(112, 43, 43, .25);
+}
+
+.custom-land-panel .land-button--danger:hover {
+    border-color: #ffb7ad;
+    background: rgba(142, 57, 57, .4);
+}
+
+.custom-land-panel .land-edit-list {
+    display: grid;
+    align-content: start;
+    gap: 8px;
+}
+
+.custom-land-panel .land-list-empty {
+    margin: 0;
+    padding: 20px 14px;
+    border: 1px dashed var(--theme-line);
+    border-radius: 10px;
+    color: var(--theme-muted);
+    background: rgba(15, 48, 67, .16);
+    font-size: 12px;
+    line-height: 1.7;
+    text-align: center;
+    white-space: normal;
+}
+
+.custom-land-panel .edit-item {
+    display: grid;
+    gap: 8px;
+    min-width: 0;
+    padding: 12px;
+    border: 1px solid var(--theme-line);
+    border-radius: 10px;
+    background: rgba(15, 48, 67, .22);
+}
+
+.custom-land-panel .land-item-detail {
+    margin: 0;
+    color: var(--theme-muted);
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.custom-land-panel .land-item-title {
+    color: var(--theme-text);
+    font-size: 13px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.custom-land-panel .land-item-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 6px;
+}
+
+.custom-land-panel .land-footer {
+    display: grid;
+    flex: 0 0 auto;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 16px;
+    border-top: 1px solid var(--theme-line);
+    background: var(--theme-panel-strong);
+}
+
+.custom-land-panel .land-status {
+    min-height: 1.5em;
+    margin: 0;
+    color: var(--theme-muted);
+    font-size: 11px;
+    overflow-wrap: anywhere;
+    word-break: keep-all;
+}
+
+.custom-land-panel .land-history-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+}
+
+.custom-land-panel button:focus-visible,
+.custom-land-panel input:focus-visible {
+    outline: 2px solid var(--theme-focus);
+    outline-offset: 2px;
+}
+
+.box {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 15px;
+    height: 15px;
+    background: red;
+    z-index: 999;
+    pointer-events: none;
+    display: none;
+}
+
+.u3-popup {
+    position: absolute;
+    z-index: 1;
+    min-width: 240px;
+    height: fit-content;
+    padding: 14px;
+    border: 1px solid var(--theme-line);
+    border-radius: 10px;
+    color: var(--theme-text);
+    background: var(--theme-panel-strong);
+    box-shadow: var(--theme-shadow);
+    pointer-events: auto;
+}
+
+.u3-popup .form-inline {
+    margin-left: 0;
+}
+
+.u3-popup .form-group {
+    margin-bottom: 10px;
+}
+
+.u3-popup label {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 12px;
+}
+
+.u3-popup .form-control {
+    width: 100%;
+    height: 34px;
+    border: 1px solid var(--theme-line);
+    border-radius: 6px;
+    color: var(--theme-text);
+    background: rgba(15, 48, 67, .5);
+}
+
+.u3-popup input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--theme-accent);
+}
+
+.u3-popup .btn-default {
+    padding: 6px 12px;
+    border-color: var(--theme-line);
+    border-radius: 6px;
+    color: var(--theme-text);
+    background: var(--theme-surface);
+}
+
+@media (min-width: 761px) {
+    .example-editor-open .example-app #analy-popup.custom-land-panel {
+        left: calc(var(--editor-pane-width, min(40vw, 600px)) + 16px);
+        max-width: calc(100vw - var(--editor-pane-width, min(40vw, 600px)) - 92px);
+    }
+}
+
+@media (max-width: 760px) {
+    .example-app #analy-popup.custom-land-panel {
+        left: 12px;
+        max-width: calc(100% - 88px);
+    }
+}
+
+@container (max-width: 300px) {
+    .custom-land-panel .land-mode-list,
+    .custom-land-panel .land-footer {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .custom-land-panel .land-history-actions {
+        justify-self: end;
+    }
+}

@@ -683,7 +683,8 @@ class U3dModelShapeLayer extends U3dModelLayer {
                         mesh.userData.buildHeight = depth;
 
                         try {
-                            let height = self._drawArg.getHeightAtPoint(center.x, center.y); //확인됨
+                            // 건물의 월드 위치에서 조회하고 자동 높이 갱신과 같은 렌더 Z 단위를 사용합니다.
+                            let height = self._drawArg.getRenderHeightAtPoint(mesh.position.x, mesh.position.y);
                             if(!defined(height) || height === UDEF.INVALID || height === UDEF.TERRAIN_NO_DATA)
                                 height = 0;
 

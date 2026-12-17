@@ -4,7 +4,7 @@
 
 ## 1. 개요
 
-입력 정점의 XY 다각형을 평면 또는 높이가 있는 입체로 만든다. U3dGeometry에 UMesh를 mixin으로 연결하며 기본 외곽선은 켜진다. 본체의 실제 모서리를 U3dLine으로 그리는 전략을 등록하고 외곽선의 생성·교체·표시·해제를 공통 컨트롤러에 위임한다.
+입력 정점의 XY 다각형을 평면 또는 높이가 있는 입체로 만든다. U3dGeometry에 UMesh를 mixin으로 연결하며 기본 외곽선은 켜진다. _createOutline 훅에서 본체의 실제 모서리를 추출해 공통 캡슐 튜브 Mesh를 반환하고, 교체·표시·등록·해제는 공통 컨트롤러에 위임한다.
 
 ## 3. 정규 자연어 수도코드
 
@@ -30,7 +30,7 @@ U3dUserGeometry extends U3dGeometry 클래스 정의
         높이의 위도 보정 배율이다.
     _needMaterial: boolean
         재질 갱신 대기 상태다.
-    _outline: Mesh | undefined
+    _outline: UGeometryOutlineMesh | undefined
         컨트롤러가 관리하는 현재 외곽선이다.
     material: Material | Array<Material>
         현재 렌더 재질이다.
@@ -55,20 +55,18 @@ U3dUserGeometry extends U3dGeometry 클래스 정의
             UBufferGeometry — 정점·위도 판정과 본체 형상 생성; 함수: {UBufferGeometry()}
             UExtrudeGeometry — 정점·위도 판정과 본체 형상 생성; 함수: {UExtrudeGeometry()}
             defined — 정점·위도 판정과 본체 형상 생성; 함수: {defined()}
-            U3dGeometry — 정점·위도 판정과 본체 형상 생성; 함수: {U3dGeometry.prototype.setRelativePosition.call()}
+            U3dGeometry — 본체 위치; 함수: {U3dGeometry.prototype.setRelativePosition.call()}; 속성 읽기: {_outlineController}
+            U3dOutline(_outlineController) — 외곽선 갱신; 함수: {_update()}
             UMathEngine — 정점·위도 판정과 본체 형상 생성; 함수: {UMathEngine.getRealScaleAtGeographic()}
             THREE — 정점·위도 판정과 본체 형상 생성; 함수: {CatmullRomCurve3(), ShapeGeometry()}
         동작:
-            정점이 없으면 기존 본체 형상을 해제하고 이름이 있는 빈 UBufferGeometry로 교체한다. _bbox를 비우고 외곽선도 공통 전략으로 정리한 뒤 종료한다.
+            정점이 없으면 기존 본체 형상을 해제하고 이름이 있는 빈 UBufferGeometry로 교체한다. _bbox를 비우고 공통 컨트롤러에 외곽선 정리를 요청한 뒤 종료한다.
             정점이 하나이면 현재 형상을 유지하고 종료한다.
             usecurve가 참이면 각 연속 쌍을 5분할로 표본화하고 아니면 원래 정점을 사용하여 XY 다각형을 만든다.
             첫 위도에서 크기 배율을 구한다. height<=0이면 ShapeGeometry, 아니면 보정 높이·steps 1·bevel 비활성인 UExtrudeGeometry를 만든다. 그룹과 기존 본체 형상을 정리하고 새 형상으로 교체한다.
-            부모 setRelativePosition으로 정점을 중심 기준으로 옮기고 position.z에 0.1을 더한 뒤 위경도 기반 밑면 높이를 적용하고 외곽선을 갱신한다.
-    _updateOutline() -> void
-        의존:
-            U3dGeometry — 전략 등록과 모서리 추출; 함수: {_replaceOutline(), _createEdgeOutline()}
-            U3dLine — 공유 정점과 인덱스 선분 생성; 생성자: {U3dLine}
-        동작: 갱신 시점의 geometry에서 깊이 검사와 임계각 1도로 U3dLine 모서리를 추출하는 전략을 등록한다. 빈 형상·표시 전환·이전 외곽선 해제는 공통 컨트롤러가 처리한다.
+            부모 setRelativePosition으로 정점을 중심 기준으로 옮기고 position.z에 0.1을 더한 뒤 위경도 기반 밑면 높이를 적용하고 공통 컨트롤러에 외곽선 갱신을 요청한다.
+    override _createOutline(geometry: BufferGeometry) -> UGeometryOutlineMesh | undefined
+        의존: U3dOutline(INTERNAL) — 모서리 추출과 실제 튜브 생성; 함수: {createEdgeTubeOutline()}
     #applyBaseElevation() -> void
         의존:
             defined — 좌표 존재 판정과 월드 높이 환산; 함수: {defined()}

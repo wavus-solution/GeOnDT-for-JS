@@ -14,11 +14,11 @@
 
 ### 1.3 주요 동작 방식
 
-작업 예약은 microtask로 실행 루프를 시작한다. 각 실행 구간에서 작업 수와 경과 시간을 확인하고, 대기 작업이 남으면 양보 함수를 기다린 뒤 다음 구간을 처리한다. 실행 중 작업의 완료 Promise는 기다리지만 작업 예약 자체는 완료 Promise를 반환하지 않는다.
+작업 예약은 microtask로 실행 루프를 시작한다. 화면이 표시 중일 때는 대기열이 비어도 작업 수와 처리 시간을 이어서 계산한다. 시간 한도만 소진하면 다음 Task에 양보하고, 작업 수 한도에 도달하면 다음 화면 갱신 기회를 거친 Task까지 기다린다. 실행 중 작업의 완료 Promise는 기다리지만 작업 예약 자체는 완료 Promise를 반환하지 않는다.
 
 ### 1.4 주요 사용처와 연계 대상
 
-`UShaderTerrainDecalManager.worker.resultScheduler`가 Worker 결과의 후속 반영에 사용한다. `union3d/util/Yield.js`가 실행 구간 사이의 양보 기능을 제공한다.
+`UShaderTerrainDecalManager.worker.resultScheduler`가 Worker 결과의 후속 반영에 사용한다. `union3d/util/Yield.js`가 화면 갱신과 다음 Task를 기다리는 기능을 제공한다.
 
 ## 3. 정규 자연어 수도코드
 
@@ -40,7 +40,7 @@ UTerrainFrameScheduler 클래스 정의
         초기값은 false이며 enqueue와 #schedule의 예약 거절 및 #drain의 바깥 반복 조건으로 읽는다.
         true이면 새 작업 예약과 다음 바깥 실행 구간 진입을 막는다.
     maxQueueLength, yieldCount, processedCount, failedCount: number = 0
-        관찰한 최대 대기 길이, 양보 요청 수, 종료 작업 수, 실패 작업 수다.
+        관찰한 최대 대기 길이, 대기 작업이 남아 다음 구간까지 양보한 횟수, 종료 작업 수, 실패 작업 수다.
 
     constructor(opt: Partial<{frameBudgetMs:number, maxTasksPerSlice:number, name:string}> = {})
         동작:
@@ -72,6 +72,21 @@ UTerrainFrameScheduler 클래스 정의
             processing을 true로 설정한다.
             microtask에서 실행 루프를 호출하도록 등록한다.
 
+    #frame: object | undefined
+        표시 중인 문서가 예약기별로 공유하는 현재 실행 구간이다.
+
+    #acquireSlice() -> object
+        의존:
+            yieldForRendering — 화면 갱신 기회와 다음 Task 대기; 함수: {yieldForRendering()}
+            forceYield — 화면 갱신 예약 실패 시 대체 양보; 함수: {forceYield()}
+        동작:
+            document.hidden이 false가 아니거나 requestAnimationFrame이 함수가 아니면 사용량이 0이고 ready가 없는 새 구간을 반환한다.
+            #frame이 없으면 다음 순서로 만든다.
+                yieldForRendering을 호출하고 실패하면 forceYield를 시도한다.
+                양보가 끝나면 성공 여부와 무관하게 #frame을 비운다.
+                count와 elapsedMs를 0으로 두고 위 정리의 완료 Promise를 ready로 둔다.
+            #frame을 반환한다.
+
     async #drain() -> Promise<void>
         의존:
             Web API — 실행 구간 경과 시간; 함수: {performance.now()}
@@ -79,14 +94,17 @@ UTerrainFrameScheduler 클래스 정의
             Console API — 개별 작업 실패 출력; 함수: {console.error()}
         동작:
             disposed가 false이고 대기 배열이 비어 있지 않은 동안 실행 구간을 반복한다.
-                현재 시각을 구간 시작으로 기록하고 처리 수를 0으로 둔다.
-                대기 배열이 비어 있지 않고 처리 수가 maxTasksPerSlice보다 작은 동안 작업을 처리한다.
-                    이미 하나 이상 처리했고 경과 시간이 frameBudgetMs 이상이면 현재 구간을 끝낸다.
+                사용할 구간을 가져오고 현재 시각을 처리 시작으로 기록한다.
+                대기 배열이 비어 있지 않고 구간 처리 수가 maxTasksPerSlice보다 작은 동안 작업을 처리한다.
+                    이미 하나 이상 처리했고 누적 사용 시간과 이번 처리 경과 시간의 합이 frameBudgetMs 이상이면 반복을 끝낸다.
                     배열 앞 항목을 제거하며 항목이 없으면 현재 구간을 끝낸다.
                     해당 항목의 task를 호출하고 반환값의 완료를 기다린다.
                     task가 던지거나 거부되면 failedCount를 증가시키고 이름과 오류를 출력한다.
                     작업 성공·실패와 관계없이 구간 처리 수와 processedCount를 증가시킨다.
-                대기 작업이 남으면 yieldCount를 증가시키고 forceYield의 완료를 기다린다.
+                처리 시작부터 현재까지 걸린 시간을 구간의 elapsedMs에 더한다.
+                대기 작업이 남으면 yieldCount를 증가시킨다.
+                    ready가 있고 처리 수가 maxTasksPerSlice 이상이면 ready의 완료를 기다린다.
+                    그 외에는 elapsedMs만 0으로 바꾸고 forceYield의 완료를 기다린다.
             마지막 정리에서 processing을 false로 되돌린다.
             마지막 정리 시 disposed가 false이고 대기 작업이 남으면 실행을 다시 예약한다.
 
@@ -106,7 +124,7 @@ UTerrainFrameScheduler 클래스 정의
 ## 4. 공통 처리 기준과 제약
 
 ```spec
-처리 예산은 개별 task를 중단하지 않는다. 한 작업의 동기 실행 또는 완료 대기가 예산보다 길어질 수 있다.
+큐가 비어 다음 메시지를 기다리는 시간은 사용량에 합산하지 않는다. 처리 예산은 개별 task를 중단하지 않는다. 한 작업의 동기 실행 또는 완료 대기가 예산보다 길어질 수 있다.
 같은 slot의 실행 중 작업은 이미 대기 배열에서 제거되었으므로 새 예약으로 취소되지 않는다.
 slot 교체는 새 예약 시각과 우선순위를 사용하며 교체된 task의 취소·자원 해제 callback을 실행하지 않는다.
 clear와 dispose는 실행 중 task를 중단하거나 기다리지 않고 대기 task만 제거한다.

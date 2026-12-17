@@ -15,7 +15,7 @@
     <!-- 한글 본문용 가변 서체입니다. 내려받지 못해도 styles/jaguar.css의 대체 서체로 그대로 표시됩니다. -->
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-    <link type="text/css" rel="stylesheet" href="styles/jaguar.css?v=mwkfcrzx">
+    <link type="text/css" rel="stylesheet" href="styles/jaguar.css?v=mxraeol5">
     <script>
         // 화면이 그려지기 전에 테마를 정해 화면이 한 번 번쩍이는 것을 막습니다.
         // 상단 전환 버튼으로 직접 고른 적이 없으면 운영체제 설정을 따릅니다.
@@ -59,13 +59,18 @@
         <a href="../home/index.html">Home</a>
         <a href="./index.html" class="active" aria-current="page">API</a>
         <a href="../tutorial-official/index.html">Examples</a>
-        <a href="../dataGuide/index.html">Guide</a>
-        <details class="more-menu">
-            <summary>더보기</summary>
+        <details class="more-menu data-guide-menu" name="docs-nav">
+            <summary>Data Resources</summary>
+            <div>
+                <a href="../dataGuide/index.html">Data Format Guide</a>
+                <a href="../tutorial-official/edition/data-viewer.html">3D Data Viewer</a>
+            </div>
+        </details>
+        <details class="more-menu" name="docs-nav">
+            <summary>More</summary>
             <div>
                 <a class="mobile-nav-link" href="../home/index.html">Home</a>
                 <a class="mobile-nav-link" href="../tutorial-official/index.html">Examples</a>
-                <a class="mobile-nav-link" href="../dataGuide/index.html">Guide</a>
                 <a href="../media/index.html">Media</a>
                 <a href="../integration/index.html" target="_blank" rel="noopener">Integration</a>
                 <a href="../service/index.html">Service Ex</a>
@@ -97,7 +102,7 @@
         <li class="navigation-global">
             <a href="global.html">
                 <span>Global</span>
-                <span class="navigation-badge" data-total-count="17">17</span>
+                <span class="navigation-badge" data-total-count="18">18</span>
             </a>
         </li>
         
@@ -141,6 +146,10 @@
                     <a href="U3dApp.html#_stopMapRegionMotion">_stopMapRegionMotion</a>
                 </li>
             
+                <li data-name="_updateheightlayersforaddition">
+                    <a href="U3dApp.html#_updateHeightLayersForAddition">_updateHeightLayersForAddition</a>
+                </li>
+            
                 <li data-name="activeanalysis">
                     <a href="U3dApp.html#activeAnalysis">activeAnalysis</a>
                 </li>
@@ -155,6 +164,10 @@
             
                 <li data-name="addautoheightupdate">
                     <a href="U3dApp.html#addAutoHeightUpdate">addAutoHeightUpdate</a>
+                </li>
+            
+                <li data-name="addcameratrackevent">
+                    <a href="U3dApp.html#addCameraTrackEvent">addCameraTrackEvent</a>
                 </li>
             
                 <li data-name="addlayer">
@@ -227,6 +240,10 @@
             
                 <li data-name="clearanalysis">
                     <a href="U3dApp.html#clearAnalysis">clearAnalysis</a>
+                </li>
+            
+                <li data-name="clearcameratrackevents">
+                    <a href="U3dApp.html#clearCameraTrackEvents">clearCameraTrackEvents</a>
                 </li>
             
                 <li data-name="clearclippingaxis">
@@ -485,6 +502,10 @@
                     <a href="U3dApp.html#endloadingBar">endloadingBar</a>
                 </li>
             
+                <li data-name="exportcameratrack">
+                    <a href="U3dApp.html#exportCameraTrack">exportCameraTrack</a>
+                </li>
+            
                 <li data-name="findlightbyname">
                     <a href="U3dApp.html#findLightByName">findLightByName</a>
                 </li>
@@ -587,6 +608,26 @@
             
                 <li data-name="getcameratargetposition">
                     <a href="U3dApp.html#getCameraTargetPosition">getCameraTargetPosition</a>
+                </li>
+            
+                <li data-name="getcameratrackcamera">
+                    <a href="U3dApp.html#getCameraTrackCamera">getCameraTrackCamera</a>
+                </li>
+            
+                <li data-name="getcameratrackduration">
+                    <a href="U3dApp.html#getCameraTrackDuration">getCameraTrackDuration</a>
+                </li>
+            
+                <li data-name="getcameratrackevents">
+                    <a href="U3dApp.html#getCameraTrackEvents">getCameraTrackEvents</a>
+                </li>
+            
+                <li data-name="getcameratrackoffset">
+                    <a href="U3dApp.html#getCameraTrackOffset">getCameraTrackOffset</a>
+                </li>
+            
+                <li data-name="getcameratrackspeed">
+                    <a href="U3dApp.html#getCameraTrackSpeed">getCameraTrackSpeed</a>
                 </li>
             
                 <li data-name="getcameratype">
@@ -945,6 +986,14 @@
                     <a href="U3dApp.html#getTerrainDecalManager">getTerrainDecalManager</a>
                 </li>
             
+                <li data-name="getterraineditor">
+                    <a href="U3dApp.html#getTerrainEditor">getTerrainEditor</a>
+                </li>
+            
+                <li data-name="getterrainheightatpoints">
+                    <a href="U3dApp.html#getTerrainHeightAtPoints">getTerrainHeightAtPoints</a>
+                </li>
+            
                 <li data-name="getterrainlayer">
                     <a href="U3dApp.html#getTerrainLayer">getTerrainLayer</a>
                 </li>
@@ -1009,6 +1058,10 @@
                     <a href="U3dApp.html#getViewList">getViewList</a>
                 </li>
             
+                <li data-name="getviewstate">
+                    <a href="U3dApp.html#getViewState">getViewState</a>
+                </li>
+            
                 <li data-name="getworking">
                     <a href="U3dApp.html#getWorking">getWorking</a>
                 </li>
@@ -1037,6 +1090,10 @@
                     <a href="U3dApp.html#hideDevToolView">hideDevToolView</a>
                 </li>
             
+                <li data-name="importcameratrack">
+                    <a href="U3dApp.html#importCameraTrack">importCameraTrack</a>
+                </li>
+            
                 <li data-name="intersectatpixel">
                     <a href="U3dApp.html#intersectAtPixel">intersectAtPixel</a>
                 </li>
@@ -1063,6 +1120,10 @@
             
                 <li data-name="isautoclear">
                     <a href="U3dApp.html#isAutoClear">isAutoClear</a>
+                </li>
+            
+                <li data-name="iscameratrackmode">
+                    <a href="U3dApp.html#isCameraTrackMode">isCameraTrackMode</a>
                 </li>
             
                 <li data-name="isdebug">
@@ -1167,6 +1228,10 @@
             
                 <li data-name="removeautoheightupdatebyid">
                     <a href="U3dApp.html#removeAutoHeightUpdateById">removeAutoHeightUpdateById</a>
+                </li>
+            
+                <li data-name="removecameratrackevent">
+                    <a href="U3dApp.html#removeCameraTrackEvent">removeCameraTrackEvent</a>
                 </li>
             
                 <li data-name="removecloud">
@@ -1319,6 +1384,22 @@
             
                 <li data-name="setcameratargetzeroz">
                     <a href="U3dApp.html#setCameraTargetZeroZ">setCameraTargetZeroZ</a>
+                </li>
+            
+                <li data-name="setcameratrackduration">
+                    <a href="U3dApp.html#setCameraTrackDuration">setCameraTrackDuration</a>
+                </li>
+            
+                <li data-name="setcameratrackmode">
+                    <a href="U3dApp.html#setCameraTrackMode">setCameraTrackMode</a>
+                </li>
+            
+                <li data-name="setcameratrackoffset">
+                    <a href="U3dApp.html#setCameraTrackOffset">setCameraTrackOffset</a>
+                </li>
+            
+                <li data-name="setcameratrackspeed">
+                    <a href="U3dApp.html#setCameraTrackSpeed">setCameraTrackSpeed</a>
                 </li>
             
                 <li data-name="setcameratype">
@@ -1581,6 +1662,14 @@
                     <a href="U3dApp.html#setUndergroundFogStartHeight">setUndergroundFogStartHeight</a>
                 </li>
             
+                <li data-name="setundergroundmindepth">
+                    <a href="U3dApp.html#setUndergroundMinDepth">setUndergroundMinDepth</a>
+                </li>
+            
+                <li data-name="setviewstate">
+                    <a href="U3dApp.html#setViewState">setViewState</a>
+                </li>
+            
                 <li data-name="setvisibleloading">
                     <a href="U3dApp.html#setVisibleLoading">setVisibleLoading</a>
                 </li>
@@ -1741,6 +1830,10 @@
                     <a href="CustomLand.html#fillVolume">fillVolume</a>
                 </li>
             
+                <li data-name="geovertex">
+                    <a href="CustomLand.html#geoVertex">geoVertex</a>
+                </li>
+            
                 <li data-name="geometry">
                     <a href="CustomLand.html#geometry">geometry</a>
                 </li>
@@ -1828,6 +1921,10 @@
                     <a href="CustomLand.html#getDifference">getDifference</a>
                 </li>
             
+                <li data-name="geteditdefinition">
+                    <a href="CustomLand.html#getEditDefinition">getEditDefinition</a>
+                </li>
+            
                 <li data-name="getheight">
                     <a href="CustomLand.html#getHeight">getHeight</a>
                 </li>
@@ -1902,29 +1999,6 @@
             
                 <li data-name="setlandheight">
                     <a href="CustomLand.html#setLandHeight">setLandHeight</a>
-                </li>
-            
-            </ul>
-        </section>
-
-        <section class="navigation-member-list" data-type="typedefs">
-            <h3>Type Definitions</h3>
-            <ul>
-            
-                <li data-name="customlandco">
-                    <a href="CustomLand.html#~CustomLandCO">CustomLandCO</a>
-                </li>
-            
-                <li data-name="demmask">
-                    <a href="CustomLand.html#~DemMask">DemMask</a>
-                </li>
-            
-                <li data-name="demtile">
-                    <a href="CustomLand.html#~DemTile">DemTile</a>
-                </li>
-            
-                <li data-name="volumeresult">
-                    <a href="CustomLand.html#~VolumeResult">VolumeResult</a>
                 </li>
             
             </ul>
@@ -2722,6 +2796,10 @@
                     <a href="UAnalyCustomLand.html#addEditLand">addEditLand</a>
                 </li>
             
+                <li data-name="cancelbrushinput">
+                    <a href="UAnalyCustomLand.html#cancelBrushInput">cancelBrushInput</a>
+                </li>
+            
                 <li data-name="checkheightbylayer">
                     <a href="UAnalyCustomLand.html#checkHeightByLayer">checkHeightByLayer</a>
                 </li>
@@ -2736,6 +2814,14 @@
             
                 <li data-name="editcustomland">
                     <a href="UAnalyCustomLand.html#editCustomLand">editCustomLand</a>
+                </li>
+            
+                <li data-name="finishbrushinput">
+                    <a href="UAnalyCustomLand.html#finishBrushInput">finishBrushInput</a>
+                </li>
+            
+                <li data-name="finishdynamiceditinput">
+                    <a href="UAnalyCustomLand.html#finishDynamicEditInput">finishDynamicEditInput</a>
                 </li>
             
                 <li data-name="getcustomland">
@@ -2762,6 +2848,10 @@
                     <a href="UAnalyCustomLand.html#getParam">getParam</a>
                 </li>
             
+                <li data-name="getterraineditor">
+                    <a href="UAnalyCustomLand.html#getTerrainEditor">getTerrainEditor</a>
+                </li>
+            
                 <li data-name="getvolume">
                     <a href="UAnalyCustomLand.html#getVolume">getVolume</a>
                 </li>
@@ -2786,12 +2876,20 @@
                     <a href="UAnalyCustomLand.html#setApp">setApp</a>
                 </li>
             
+                <li data-name="setbrushinput">
+                    <a href="UAnalyCustomLand.html#setBrushInput">setBrushInput</a>
+                </li>
+            
                 <li data-name="setcustomlandtoapp">
                     <a href="UAnalyCustomLand.html#setCustomLandToApp">setCustomLandToApp</a>
                 </li>
             
                 <li data-name="setdrawstyle">
                     <a href="UAnalyCustomLand.html#setDrawStyle">setDrawStyle</a>
+                </li>
+            
+                <li data-name="setdynamiceditinput">
+                    <a href="UAnalyCustomLand.html#setDynamicEditInput">setDynamicEditInput</a>
                 </li>
             
                 <li data-name="setparam">
@@ -2808,29 +2906,6 @@
             
                 <li data-name="stopdraw">
                     <a href="UAnalyCustomLand.html#stopDraw">stopDraw</a>
-                </li>
-            
-            </ul>
-        </section>
-
-        <section class="navigation-member-list" data-type="typedefs">
-            <h3>Type Definitions</h3>
-            <ul>
-            
-                <li data-name="customlandstyleco">
-                    <a href="UAnalyCustomLand.html#~CustomLandStyleCO">CustomLandStyleCO</a>
-                </li>
-            
-                <li data-name="dataopt">
-                    <a href="UAnalyCustomLand.html#~DataOPT">DataOPT</a>
-                </li>
-            
-                <li data-name="dataopt_input">
-                    <a href="UAnalyCustomLand.html#~DataOPT_Input">DataOPT_Input</a>
-                </li>
-            
-                <li data-name="uanalycustomlandco">
-                    <a href="UAnalyCustomLand.html#~UAnalyCustomLandCO">UAnalyCustomLandCO</a>
                 </li>
             
             </ul>
@@ -4533,6 +4608,10 @@
             <h3>Methods</h3>
             <ul>
             
+                <li data-name="_refreshroadlayout">
+                    <a href="UAnalyRoad.html#_refreshRoadLayout">_refreshRoadLayout</a>
+                </li>
+            
                 <li data-name="active">
                     <a href="UAnalyRoad.html#active">active</a>
                 </li>
@@ -4577,6 +4656,10 @@
                     <a href="UAnalyRoad.html#getGrid">getGrid</a>
                 </li>
             
+                <li data-name="getintersectionmode">
+                    <a href="UAnalyRoad.html#getIntersectionMode">getIntersectionMode</a>
+                </li>
+            
                 <li data-name="getintersections">
                     <a href="UAnalyRoad.html#getIntersections">getIntersections</a>
                 </li>
@@ -4585,8 +4668,16 @@
                     <a href="UAnalyRoad.html#getLayer">getLayer</a>
                 </li>
             
-                <li data-name="getroadbyname">
-                    <a href="UAnalyRoad.html#getRoadByName">getRoadByName</a>
+                <li data-name="getlinewidthscale">
+                    <a href="UAnalyRoad.html#getLineWidthScale">getLineWidthScale</a>
+                </li>
+            
+                <li data-name="getroad">
+                    <a href="UAnalyRoad.html#getRoad">getRoad</a>
+                </li>
+            
+                <li data-name="getroadinfo">
+                    <a href="UAnalyRoad.html#getRoadInfo">getRoadInfo</a>
                 </li>
             
                 <li data-name="getroads">
@@ -4609,6 +4700,10 @@
                     <a href="UAnalyRoad.html#isDrawRoad">isDrawRoad</a>
                 </li>
             
+                <li data-name="load">
+                    <a href="UAnalyRoad.html#load">load</a>
+                </li>
+            
                 <li data-name="removeclickedroad">
                     <a href="UAnalyRoad.html#removeClickedRoad">removeClickedRoad</a>
                 </li>
@@ -4629,8 +4724,8 @@
                     <a href="UAnalyRoad.html#revertRoad">revertRoad</a>
                 </li>
             
-                <li data-name="saveroad">
-                    <a href="UAnalyRoad.html#saveRoad">saveRoad</a>
+                <li data-name="save">
+                    <a href="UAnalyRoad.html#save">save</a>
                 </li>
             
                 <li data-name="setapp">
@@ -4641,8 +4736,16 @@
                     <a href="UAnalyRoad.html#setDrawGridImage">setDrawGridImage</a>
                 </li>
             
+                <li data-name="setintersectionmode">
+                    <a href="UAnalyRoad.html#setIntersectionMode">setIntersectionMode</a>
+                </li>
+            
                 <li data-name="setlayer">
                     <a href="UAnalyRoad.html#setLayer">setLayer</a>
+                </li>
+            
+                <li data-name="setlinewidthscale">
+                    <a href="UAnalyRoad.html#setLineWidthScale">setLineWidthScale</a>
                 </li>
             
                 <li data-name="setroad">
@@ -4676,12 +4779,24 @@
                     <a href="UAnalyRoad.html#~UAnalyRoadCO">UAnalyRoadCO</a>
                 </li>
             
+                <li data-name="uanalyroadconnection">
+                    <a href="UAnalyRoad.html#~UAnalyRoadConnection">UAnalyRoadConnection</a>
+                </li>
+            
                 <li data-name="uanalyroaddata">
                     <a href="UAnalyRoad.html#~UAnalyRoadData">UAnalyRoadData</a>
                 </li>
             
+                <li data-name="uanalyroadinfo">
+                    <a href="UAnalyRoad.html#~UAnalyRoadInfo">UAnalyRoadInfo</a>
+                </li>
+            
                 <li data-name="uanalyroadintersection">
                     <a href="UAnalyRoad.html#~UAnalyRoadIntersection">UAnalyRoadIntersection</a>
+                </li>
+            
+                <li data-name="uanalyroadnetwork">
+                    <a href="UAnalyRoad.html#~UAnalyRoadNetwork">UAnalyRoadNetwork</a>
                 </li>
             
                 <li data-name="ugizmocontrolsex">
@@ -5227,12 +5342,20 @@
                     <a href="UAnalySlopeAspect.html#max">max</a>
                 </li>
             
+                <li data-name="maxlevel">
+                    <a href="UAnalySlopeAspect.html#maxLevel">maxLevel</a>
+                </li>
+            
                 <li data-name="mesh">
                     <a href="UAnalySlopeAspect.html#mesh">mesh</a>
                 </li>
             
                 <li data-name="min">
                     <a href="UAnalySlopeAspect.html#min">min</a>
+                </li>
+            
+                <li data-name="minlevel">
+                    <a href="UAnalySlopeAspect.html#minLevel">minLevel</a>
                 </li>
             
                 <li data-name="mode">
@@ -5427,6 +5550,10 @@
             
                 <li data-name="clear">
                     <a href="UAnalySun.html#clear">clear</a>
+                </li>
+            
+                <li data-name="clearsunamountpass">
+                    <a href="UAnalySun.html#clearSunAmountPass">clearSunAmountPass</a>
                 </li>
             
                 <li data-name="deactive">
@@ -8108,12 +8235,35 @@
             <span class="navigation-primary-link"><a href="U3dHeightLayer.html">U3dHeightLayer</a></span>
         </summary>
         <div class="navigation-symbol-details">
+        <section class="navigation-member-list" data-type="members">
+            <h3>Members</h3>
+            <ul>
+            
+                <li data-name="g_taskprocessor">
+                    <a href="U3dHeightLayer.html#.g_taskProcessor">g_taskProcessor</a>
+                </li>
+            
+                <li data-name="terrains">
+                    <a href="U3dHeightLayer.html#.terrains">terrains</a>
+                </li>
+            
+            </ul>
+        </section>
+
         <section class="navigation-member-list" data-type="methods">
             <h3>Methods</h3>
             <ul>
             
+                <li data-name="_tryapplyflateditaddition">
+                    <a href="U3dHeightLayer.html#_tryApplyFlatEditAddition">_tryApplyFlatEditAddition</a>
+                </li>
+            
                 <li data-name="changeheight">
                     <a href="U3dHeightLayer.html#changeHeight">changeHeight</a>
+                </li>
+            
+                <li data-name="checkdembufvalidation">
+                    <a href="U3dHeightLayer.html#checkDEMBufValidation">checkDEMBufValidation</a>
                 </li>
             
                 <li data-name="createheight">
@@ -8134,6 +8284,14 @@
             
                 <li data-name="getheightscale">
                     <a href="U3dHeightLayer.html#getHeightScale">getHeightScale</a>
+                </li>
+            
+                <li data-name="getworkinglevel2">
+                    <a href="U3dHeightLayer.html#getWorkingLevel2">getWorkingLevel2</a>
+                </li>
+            
+                <li data-name="getworkinglevel3">
+                    <a href="U3dHeightLayer.html#getWorkingLevel3">getWorkingLevel3</a>
                 </li>
             
                 <li data-name="setheightscale">
@@ -8178,6 +8336,10 @@
         <section class="navigation-member-list" data-type="typedefs">
             <h3>Type Definitions</h3>
             <ul>
+            
+                <li data-name="u3dheighteditappliedstate">
+                    <a href="U3dHeightLayer.html#~U3dHeightEditAppliedState">U3dHeightEditAppliedState</a>
+                </li>
             
                 <li data-name="u3dheightlayerco">
                     <a href="U3dHeightLayer.html#~U3dHeightLayerCO">U3dHeightLayerCO</a>
@@ -8239,16 +8401,16 @@
                     <a href="U3dHeightXYZLayer.html#dispose">dispose</a>
                 </li>
             
-                <li data-name="disposetile">
-                    <a href="U3dHeightXYZLayer.html#disposeTile">disposeTile</a>
-                </li>
-            
                 <li data-name="getboundingbox">
                     <a href="U3dHeightXYZLayer.html#getBoundingBox">getBoundingBox</a>
                 </li>
             
                 <li data-name="getheightatpoints">
                     <a href="U3dHeightXYZLayer.html#getHeightAtPoints">getHeightAtPoints</a>
+                </li>
+            
+                <li data-name="getmetadata">
+                    <a href="U3dHeightXYZLayer.html#getMetaData">getMetaData</a>
                 </li>
             
                 <li data-name="initialize">
@@ -8265,6 +8427,10 @@
             
                 <li data-name="readxml">
                     <a href="U3dHeightXYZLayer.html#readXml">readXml</a>
+                </li>
+            
+                <li data-name="setapp">
+                    <a href="U3dHeightXYZLayer.html#setApp">setApp</a>
                 </li>
             
             </ul>
@@ -8952,6 +9118,10 @@
             <h3>Methods</h3>
             <ul>
             
+                <li data-name="_cleargrouponhide">
+                    <a href="U3dLayer.html#_clearGroupOnHide">_clearGroupOnHide</a>
+                </li>
+            
                 <li data-name="add">
                     <a href="U3dLayer.html#add">add</a>
                 </li>
@@ -9564,6 +9734,10 @@
         <section class="navigation-member-list" data-type="methods">
             <h3>Methods</h3>
             <ul>
+            
+                <li data-name="_cleargrouponhide">
+                    <a href="U3dModelBasicLayer.html#_clearGroupOnHide">_clearGroupOnHide</a>
+                </li>
             
                 <li data-name="_ismodelloadready">
                     <a href="U3dModelBasicLayer.html#_isModelLoadReady">_isModelLoadReady</a>
@@ -14393,6 +14567,10 @@
                     <a href="U3dFlowPipe.html#setFlowOpacity">setFlowOpacity</a>
                 </li>
             
+                <li data-name="setflowoptions">
+                    <a href="U3dFlowPipe.html#setFlowOptions">setFlowOptions</a>
+                </li>
+            
                 <li data-name="setloop">
                     <a href="U3dFlowPipe.html#setLoop">setLoop</a>
                 </li>
@@ -15228,10 +15406,6 @@
         <section class="navigation-member-list" data-type="methods">
             <h3>Methods</h3>
             <ul>
-            
-                <li data-name="_getoutlineworldwidth">
-                    <a href="U3dPathGeometry.html#_getOutlineWorldWidth">_getOutlineWorldWidth</a>
-                </li>
             
                 <li data-name="addpoint">
                     <a href="U3dPathGeometry.html#addPoint">addPoint</a>
@@ -18853,6 +19027,21 @@
             <span class="navigation-primary-link"><a href="URaycaster.html">URaycaster</a></span>
         </summary>
         <div class="navigation-symbol-details">
+        <section class="navigation-member-list" data-type="members">
+            <h3>Members</h3>
+            <ul>
+            
+                <li data-name="firsthitonly">
+                    <a href="URaycaster.html#firstHitOnly">firstHitOnly</a>
+                </li>
+            
+                <li data-name="iscameraanchor">
+                    <a href="URaycaster.html#isCameraAnchor">isCameraAnchor</a>
+                </li>
+            
+            </ul>
+        </section>
+
         <section class="navigation-member-list" data-type="methods">
             <h3>Methods</h3>
             <ul>
@@ -18890,10 +19079,6 @@
             
                 <li data-name="uintersectpoint">
                     <a href="URaycaster.html#~UIntersectPoint">UIntersectPoint</a>
-                </li>
-            
-                <li data-name="uraycasterco">
-                    <a href="URaycaster.html#~URaycasterCO">URaycasterCO</a>
                 </li>
             
             </ul>
@@ -19429,6 +19614,78 @@
             </details>
         </li>
         
+        <li class="navigation-group-shell" data-group-key="loader">
+            <details class="navigation-group" id="nav-group-loader-nixb84">
+                <summary class="navigation-group-summary">
+                    <span class="navigation-group-label">Loader</span>
+                    <span class="navigation-badge" data-total-count="1">1</span>
+                </summary>
+                <ul class="navigation-group-items">
+                
+                    
+<li class="navigation-item item-class" data-longname="UFileImporter" data-name="UFileImporter" data-group-key="loader">
+    
+    <details class="navigation-symbol">
+        <summary class="navigation-symbol-summary">
+            <span class="navigation-kind" aria-hidden="true">C</span>
+            <span class="navigation-primary-link"><a href="UFileImporter.html">UFileImporter</a></span>
+        </summary>
+        <div class="navigation-symbol-details">
+        <section class="navigation-member-list" data-type="members">
+            <h3>Members</h3>
+            <ul>
+            
+                <li data-name="analysis">
+                    <a href="UFileImporter.html#Analysis">Analysis</a>
+                </li>
+            
+                <li data-name="definition">
+                    <a href="UFileImporter.html#Definition">Definition</a>
+                </li>
+            
+                <li data-name="directory">
+                    <a href="UFileImporter.html#Directory">Directory</a>
+                </li>
+            
+                <li data-name="display">
+                    <a href="UFileImporter.html#Display">Display</a>
+                </li>
+            
+                <li data-name="placement">
+                    <a href="UFileImporter.html#Placement">Placement</a>
+                </li>
+            
+                <li data-name="sourcetypes">
+                    <a href="UFileImporter.html#sourceTypes">sourceTypes</a>
+                </li>
+            
+            </ul>
+        </section>
+
+        <section class="navigation-member-list" data-type="methods">
+            <h3>Methods</h3>
+            <ul>
+            
+                <li data-name="createlayeradapters">
+                    <a href="UFileImporter.html#.createLayerAdapters">createLayerAdapters</a>
+                </li>
+            
+                <li data-name="createruntime">
+                    <a href="UFileImporter.html#.createRuntime">createRuntime</a>
+                </li>
+            
+            </ul>
+        </section>
+</div>
+    </details>
+    
+</li>
+
+                
+                </ul>
+            </details>
+        </li>
+        
     </ul>
 </nav>
 
@@ -19508,7 +19765,7 @@
             <td class="type">
             
                 
-<span class="param-type"><a href="UAnalyCustomLand.html#~UAnalyCustomLandCO">UAnalyCustomLandCO</a></span>
+<span class="param-type">UAnalyCustomLandCO</span>
 
 
             
@@ -19675,6 +19932,10 @@
 <dd>
     
     
+    <div class="description">
+        <p>브러시 입력을 해제하고 영역 그리기를 활성화합니다.</p>
+    </div>
+    
 
     
     
@@ -19775,7 +20036,7 @@
             <td class="type">
             
                 
-<span class="param-type"><a href="UAnalyCustomLand.html#~DataOPT_Input">DataOPT_Input</a></span>
+<span class="param-type">DataOPT_Input</span>
 
 
             
@@ -19850,7 +20111,7 @@
                         
                     
             </td>
-            <td class="description last">추가 완료. 잘못된 입력이나 처리 오류는 거부합니다.</td>
+            <td class="description last">추가와 화면 반영 완료. 활성 고도 배치 안에서는 등록 완료이며 최종 반영은 배치 종료가 기다립니다. 잘못된 입력이나 처리 오류는 거부합니다.</td>
         </tr>
     
     </tbody>
@@ -19981,7 +20242,7 @@
             <td class="type">
             
                 
-<span class="param-type"><a href="UAnalyCustomLand.html#~DataOPT_Input">DataOPT_Input</a></span>
+<span class="param-type">DataOPT_Input</span>
 
 
             
@@ -20059,6 +20320,101 @@
                     
             </td>
             <td class="description last">추가 완료. 잘못된 입력이나 처리 오류는 거부합니다.</td>
+        </tr>
+    
+    </tbody>
+</table>
+
+    
+    
+    
+</dd>
+
+        
+            
+<dt>
+    <div class="nameContainer">
+        <h4 class="name" id="cancelBrushInput">
+            
+             cancelBrushInput<span class="signature">()</span><span class="returns-arrow" aria-hidden="true"></span><span class="type-signature returnType">Promise.&lt;void></span>
+        </h4>
+    
+    </div>
+
+    
+</dt>
+<dd>
+    
+    
+    <div class="description">
+        <p>현재 브러시 획의 입력을 즉시 멈추고 획 시작 전 표면으로 복원합니다.</p>
+    </div>
+    
+
+    
+    
+    
+    
+    
+    
+    
+<dl class="details">
+    
+        
+    
+    
+    
+
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+</dl>
+
+    
+    
+
+    
+
+    
+    
+    
+    
+    
+    <h5>Returns:</h5>
+    
+
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Type</th>
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+    <tbody>
+    
+        <tr>
+            
+            <td class="type">
+            
+                        Promise.&lt;void>
+                        
+                    
+            </td>
+            <td class="description last">획의 취소 또는 이전 입력의 종료 반영 완료</td>
         </tr>
     
     </tbody>
@@ -20226,7 +20582,7 @@
     
     
     <div class="description">
-        <p>draw feature 와 poi를 삭제하고, 분석 영역을 원래대로 되돌립니다.</p>
+        <p>브러시 입력과 그리기 표시를 해제하고 옵션에 따라 편집 지형을 제거합니다.</p>
     </div>
     
 
@@ -20351,6 +20707,10 @@
 <dd>
     
     
+    <div class="description">
+        <p>브러시 입력을 해제하고 영역 그리기를 비활성화합니다.</p>
+    </div>
+    
 
     
     
@@ -20474,7 +20834,7 @@
             <td class="type">
             
                 
-<span class="param-type"><a href="UAnalyCustomLand.html#~DataOPT_Input">DataOPT_Input</a></span>
+<span class="param-type">DataOPT_Input</span>
 
 
             
@@ -20552,7 +20912,7 @@
                         
                     
             </td>
-            <td class="description last">수정 완료 또는 입력·대상 지형이 없으면 undefined</td>
+            <td class="description last">수정과 화면 반영 완료 또는 입력·대상 지형이 없으면 undefined. 활성 고도 배치 안에서는 등록 완료를 반환합니다.</td>
         </tr>
     
     </tbody>
@@ -20568,6 +20928,256 @@
     <pre class="language-javascript"><code>analy.editCustomLand("editLand", { id: "editLand_update", height: 55, geoVertex: [{x: 129.154, y: 35.164, z: 15}] });</code></pre>
     
 
+    
+</dd>
+
+        
+            
+<dt>
+    <div class="nameContainer">
+        <h4 class="name" id="finishBrushInput">
+            
+             finishBrushInput<span class="signature">()</span><span class="returns-arrow" aria-hidden="true"></span><span class="type-signature returnType">Promise.&lt;void></span>
+        </h4>
+    
+    </div>
+
+    
+</dt>
+<dd>
+    
+    
+    <div class="description">
+        <p>현재 브러시 획의 입력을 즉시 멈추고 남은 표본을 확정합니다.</p>
+    </div>
+    
+
+    
+    
+    
+    
+    
+    
+    
+<dl class="details">
+    
+        
+    
+    
+    
+
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+</dl>
+
+    
+    
+
+    
+
+    
+    
+    
+    
+    
+    <h5>Returns:</h5>
+    
+
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Type</th>
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+    <tbody>
+    
+        <tr>
+            
+            <td class="type">
+            
+                        Promise.&lt;void>
+                        
+                    
+            </td>
+            <td class="description last">획의 확정 또는 이전 입력의 종료 반영 완료</td>
+        </tr>
+    
+    </tbody>
+</table>
+
+    
+    
+    
+</dd>
+
+        
+            
+<dt>
+    <div class="nameContainer">
+        <h4 class="name" id="finishDynamicEditInput">
+            
+             finishDynamicEditInput<span class="signature">(<span class="optional">cancel</span>)</span><span class="returns-arrow" aria-hidden="true"></span><span class="type-signature returnType">Promise.&lt;void></span>
+        </h4>
+    
+    </div>
+
+    
+</dt>
+<dd>
+    
+    
+    <div class="description">
+        <p>현재 동적 편집 획의 입력을 즉시 멈추고 확정 또는 취소 반영을 기다립니다.</p>
+    </div>
+    
+
+    
+    
+    
+    
+    
+        
+
+<table class="params">
+    <thead>
+	<tr>
+		
+		<th>Name</th>
+		
+		
+		<th>Type</th>
+		
+		
+		<th>Default</th>
+		
+		
+		<th class="last">Description</th>
+	</tr>
+	</thead>
+	
+	<tbody>
+	
+	
+        <tr>
+            
+                <td class="name"><code>cancel</code></td>
+            
+            
+            <td class="type">
+            
+                
+<span class="param-type">boolean</span>
+
+
+            
+            </td>
+            
+            
+                <td class="default">
+                
+                    false
+                
+                </td>
+            
+            
+            <td class="description last">
+                
+                    
+                        <span class="optional">optional</span>
+                    
+                    
+                        
+                    
+                
+                <p>획을 취소하고 편집 시작 전 지형을 복원할지 여부</p></td>
+        </tr>
+	
+	
+	</tbody>
+</table>
+    
+    
+    
+<dl class="details">
+    
+        
+    
+    
+    
+
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+</dl>
+
+    
+    
+
+    
+
+    
+    
+    
+    
+    
+    <h5>Returns:</h5>
+    
+
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Type</th>
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+    <tbody>
+    
+        <tr>
+            
+            <td class="type">
+            
+                        Promise.&lt;void>
+                        
+                    
+            </td>
+            <td class="description last">획 또는 이전 입력의 종료 반영 완료</td>
+        </tr>
+    
+    </tbody>
+</table>
+
+    
+    
     
 </dd>
 
@@ -21069,7 +21679,7 @@
     <div class="nameContainer">
         <h4 class="name" id="getParam">
             
-             getParam<span class="signature">()</span><span class="returns-arrow" aria-hidden="true"></span><span class="type-signature returnType">Array.&lt;(<a href="CustomLand.html#~CustomLandCO">CustomLandCO</a>|Partial.&lt;{heightEditOrder: number}>)></span>
+             getParam<span class="signature">()</span><span class="returns-arrow" aria-hidden="true"></span><span class="type-signature returnType">Array.&lt;(CustomLandCO|Partial.&lt;{heightEditOrder: number}>)></span>
         </h4>
     
     </div>
@@ -21123,6 +21733,33 @@
     
     
     
+    <h5>Throws:</h5>
+    
+            
+
+<dl>
+    <dt>
+        <div class="param-desc">
+        <p>브러시 등 기존 저장 형식으로 표현할 수 없는 편집이 이 분석에 포함된 경우. 전체 상태는 getTerrainEditor().exportState()로 저장합니다.</p>
+        </div>
+    </dt>
+    <dt>
+        <dl>
+            <dt>
+                Type
+            </dt>
+            <dd>
+                
+<span class="param-type">Error</span>
+
+
+            </dd>
+        </dl>
+    </dt>
+</dl>
+
+
+        
     
     
     <h5>Returns:</h5>
@@ -21143,7 +21780,7 @@
             
             <td class="type">
             
-                        Array.&lt;(<a href="CustomLand.html#~CustomLandCO">CustomLandCO</a>|Partial.&lt;{heightEditOrder: number}>)>
+                        Array.&lt;(CustomLandCO|Partial.&lt;{heightEditOrder: number}>)>
                         
                     
             </td>
@@ -21161,6 +21798,136 @@
 
     
     <pre class="language-javascript"><code>param {  name: 'customLand1', height: 50, inclineEdit: true, inclineRate: 10,  geoVertex: [{x: 129.154, y: 35.164, z: 15}]}</code></pre>
+    
+
+    
+</dd>
+
+        
+            
+<dt>
+    <div class="nameContainer">
+        <h4 class="name" id="getTerrainEditor">
+            
+             getTerrainEditor<span class="signature">()</span><span class="returns-arrow" aria-hidden="true"></span><span class="type-signature returnType"><a href="UTerrainEditor.html#~UTerrainEditor">UTerrainEditor</a></span>
+        </h4>
+    
+    </div>
+
+    
+</dt>
+<dd>
+    
+    
+    <div class="description">
+        <p>브러시 편집, 실행 취소, 전체 편집 상태 저장에 사용하는 앱의 공통 지형 편집기를 반환합니다.</p>
+    </div>
+    
+
+    
+    
+    
+    
+    
+    
+    
+<dl class="details">
+    
+        
+    
+    
+    
+
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+</dl>
+
+    
+    
+
+    
+
+    
+    
+    
+    <h5>Throws:</h5>
+    
+            
+
+<dl>
+    <dt>
+        <div class="param-desc">
+        <p>공통 편집기를 제공하는 앱이 연결되지 않은 경우</p>
+        </div>
+    </dt>
+    <dt>
+        <dl>
+            <dt>
+                Type
+            </dt>
+            <dd>
+                
+<span class="param-type">Error</span>
+
+
+            </dd>
+        </dl>
+    </dt>
+</dl>
+
+
+        
+    
+    
+    <h5>Returns:</h5>
+    
+
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Type</th>
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+    <tbody>
+    
+        <tr>
+            
+            <td class="type">
+            
+                        <a href="UTerrainEditor.html#~UTerrainEditor">UTerrainEditor</a>
+                        
+                    
+            </td>
+            <td class="description last">연결된 공통 편집기</td>
+        </tr>
+    
+    </tbody>
+</table>
+
+    
+    
+    
+        <h5>Example</h5>
+        
+
+    
+    <pre class="language-javascript"><code>const editor = analy.getTerrainEditor();const session = editor.beginSession({kind: 'add', definition: {  ownerId: analy.name, region: null,  operation: {kind: 'brush', mode: 'raise', radius: 20, strength: 1, samples: [{x: worldX, y: worldY}]}}});await editor.updateSession(session, {appendSamples: [{x: nextWorldX, y: nextWorldY}]});await editor.commitSession(session).applied;</code></pre>
     
 
     
@@ -21689,6 +22456,10 @@
 <dd>
     
     
+    <div class="description">
+        <p>브러시·동적 편집 입력을 해제하고 앱의 공통 편집기에 편집 지형과 획의 텍스처를 연결합니다.</p>
+    </div>
+    
 
     
     
@@ -21733,7 +22504,7 @@
             
             <td class="description last">
                 
-                </td>
+                <p>연결할 앱</p></td>
         </tr>
 	
 	
@@ -21777,6 +22548,211 @@
     
     
     
+    
+</dd>
+
+        
+            
+<dt>
+    <div class="nameContainer">
+        <h4 class="name" id="setBrushInput">
+            
+             setBrushInput<span class="signature">(options)</span>
+        </h4>
+    
+    </div>
+
+    
+</dt>
+<dd>
+    
+    
+    <div class="description">
+        <p>마우스·펜 입력으로 지형을 높이거나 낮추거나 주변 높이에 맞춰 다듬는 브러시를 연결합니다.
+mode·radius·strength·textureUrl을 복사해 보관하며 설정을 바꾸려면 다시 호출합니다.
+raise·lower는 누른 시간에 따라 적용하고, smooth는 클릭 위치와 드래그 경로에 적용합니다.
+raise·lower에서 textureUrl을 지정하면 실제로 편집한 획에 이미지를 붙입니다. 'default'는 기본 편집 지형 이미지입니다.
+다시 연결하면 진행 중인 획을 취소하고 새 설정으로 입력을 연결합니다.
+버튼을 떼면 확정하고 Escape는 취소합니다. null을 전달하면 입력과 커서를 해제하고 현재 획을 취소합니다.
+이전 획의 취소가 끝날 때까지 새 획을 시작하지 않으며 종료 반영은 finishBrushInput 또는 cancelBrushInput으로 기다립니다.</p>
+    </div>
+    
+
+    
+    
+    
+    
+    
+        
+
+<table class="params">
+    <thead>
+	<tr>
+		
+		<th>Name</th>
+		
+		
+		<th>Type</th>
+		
+		
+		
+		<th class="last">Description</th>
+	</tr>
+	</thead>
+	
+	<tbody>
+	
+	
+        <tr>
+            
+                <td class="name"><code>options</code></td>
+            
+            
+            <td class="type">
+            
+                
+<span class="param-type">UAnalyCustomLandBrushInputOptions</span>
+|
+
+<span class="param-type">null</span>
+
+
+            
+            </td>
+            
+            
+            
+            <td class="description last">
+                
+                <p>입력 설정 또는 해제</p></td>
+        </tr>
+	
+	
+	</tbody>
+</table>
+    
+    
+    
+<dl class="details">
+    
+        
+    
+    
+    
+
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+</dl>
+
+    
+    
+
+    
+
+    
+    
+    
+    <h5>Throws:</h5>
+    <ul>
+            <li>
+
+<dl>
+    <dt>
+        <div class="param-desc">
+        <p>앱 또는 브러시에 사용할 캔버스가 연결되지 않은 경우</p>
+        </div>
+    </dt>
+    <dt>
+        <dl>
+            <dt>
+                Type
+            </dt>
+            <dd>
+                
+<span class="param-type">Error</span>
+
+
+            </dd>
+        </dl>
+    </dt>
+</dl>
+
+</li>
+        
+            <li>
+
+<dl>
+    <dt>
+        <div class="param-desc">
+        <p>입력 옵션·브러시 모드·텍스처 URL 또는 분석 이름이 올바르지 않은 경우</p>
+        </div>
+    </dt>
+    <dt>
+        <dl>
+            <dt>
+                Type
+            </dt>
+            <dd>
+                
+<span class="param-type">TypeError</span>
+
+
+            </dd>
+        </dl>
+    </dt>
+</dl>
+
+</li>
+        
+            <li>
+
+<dl>
+    <dt>
+        <div class="param-desc">
+        <p>반경·강도가 양수 유한값이 아니거나 smooth 강도가 1보다 큰 경우</p>
+        </div>
+    </dt>
+    <dt>
+        <dl>
+            <dt>
+                Type
+            </dt>
+            <dd>
+                
+<span class="param-type">RangeError</span>
+
+
+            </dd>
+        </dl>
+    </dt>
+</dl>
+
+</li>
+        </ul>
+    
+    
+    
+    
+        <h5>Example</h5>
+        
+
+    
+    <pre class="language-javascript"><code>analy.setBrushInput({mode: 'raise', radius: 20, strength: 1, textureUrl: 'default'});</code></pre>
+    
+
     
 </dd>
 
@@ -21920,6 +22896,33 @@
     
     
     
+    <h5>Throws:</h5>
+    
+            
+
+<dl>
+    <dt>
+        <div class="param-desc">
+        <p>기존 조회 함수를 재정의했거나 다른 공통 편집기에 연결된 객체인 경우</p>
+        </div>
+    </dt>
+    <dt>
+        <dl>
+            <dt>
+                Type
+            </dt>
+            <dd>
+                
+<span class="param-type">TypeError</span>
+
+
+            </dd>
+        </dl>
+    </dt>
+</dl>
+
+
+        
     
     
     
@@ -22049,6 +23052,174 @@
             
 <dt>
     <div class="nameContainer">
+        <h4 class="name" id="setDynamicEditInput">
+            
+             setDynamicEditInput<span class="signature">(options)</span>
+        </h4>
+    
+    </div>
+
+    
+</dt>
+<dd>
+    
+    
+    <div class="description">
+        <p>드래그한 영역을 목표 높이로 바꾸는 동적 편집 입력을 연결합니다.
+입력을 시작할 때 읽은 설정을 한 획에 적용하고, 버튼을 놓으면 편집 한 건으로 확정합니다.
+null을 전달하거나 입력을 다시 연결하면 진행 중인 획을 취소하고 기존 리스너를 해제합니다.</p>
+    </div>
+    
+
+    
+    
+    
+    
+    
+        
+
+<table class="params">
+    <thead>
+	<tr>
+		
+		<th>Name</th>
+		
+		
+		<th>Type</th>
+		
+		
+		
+		<th class="last">Description</th>
+	</tr>
+	</thead>
+	
+	<tbody>
+	
+	
+        <tr>
+            
+                <td class="name"><code>options</code></td>
+            
+            
+            <td class="type">
+            
+                
+<span class="param-type">UAnalyCustomLandDynamicEditInputOptions</span>
+|
+
+<span class="param-type">null</span>
+
+
+            
+            </td>
+            
+            
+            
+            <td class="description last">
+                
+                <p>입력 설정 또는 해제</p></td>
+        </tr>
+	
+	
+	</tbody>
+</table>
+    
+    
+    
+<dl class="details">
+    
+        
+    
+    
+    
+
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+</dl>
+
+    
+    
+
+    
+
+    
+    
+    
+    <h5>Throws:</h5>
+    <ul>
+            <li>
+
+<dl>
+    <dt>
+        <div class="param-desc">
+        <p>앱·공통 편집기·지도 캔버스가 연결되지 않은 경우</p>
+        </div>
+    </dt>
+    <dt>
+        <dl>
+            <dt>
+                Type
+            </dt>
+            <dd>
+                
+<span class="param-type">Error</span>
+
+
+            </dd>
+        </dl>
+    </dt>
+</dl>
+
+</li>
+        
+            <li>
+
+<dl>
+    <dt>
+        <div class="param-desc">
+        <p>입력 옵션 또는 분석 이름이 올바르지 않은 경우</p>
+        </div>
+    </dt>
+    <dt>
+        <dl>
+            <dt>
+                Type
+            </dt>
+            <dd>
+                
+<span class="param-type">TypeError</span>
+
+
+            </dd>
+        </dl>
+    </dt>
+</dl>
+
+</li>
+        </ul>
+    
+    
+    
+    
+</dd>
+
+        
+            
+<dt>
+    <div class="nameContainer">
         <h4 class="name" id="setParam">
             
              setParam<span class="signature">(param)</span>
@@ -22062,7 +23233,7 @@
     
     
     <div class="description">
-        <p>준비된 월드 박스를 가진 생성 파라미터와 선택적 적용 순번을 복원합니다.</p>
+        <p>위경도 외곽선을 가진 기존 저장 형식과 선택적 적용 순번을 복원합니다.</p>
     </div>
     
 
@@ -22099,7 +23270,7 @@
             <td class="type">
             
                 
-<span class="param-type">Array.&lt;(<a href="CustomLand.html#~CustomLandCO">CustomLandCO</a>|Partial.&lt;{heightEditOrder: number}>)></span>
+<span class="param-type">Array.&lt;(CustomLandCO|Partial.&lt;{heightEditOrder: number}>)></span>
 
 
             
@@ -22141,7 +23312,7 @@
     <dt class="tag-see">See:</dt>
     <dd class="tag-see">
         <ul>
-            <li><a href="CustomLand.html#~CustomLandCO">CustomLandCO</a></li>
+            <li>CustomLandCO</li>
         </ul>
     </dd>
     
@@ -22331,7 +23502,7 @@
 <span class="param-type"><a href="global.html#OLStyle">OLStyle</a></span>
 |
 
-<span class="param-type"><a href="UAnalyCustomLand.html#~CustomLandStyleCO">CustomLandStyleCO</a></span>
+<span class="param-type">CustomLandStyleCO</span>
 
 
             
@@ -22468,1790 +23639,6 @@
     
     
     
-        <h3 class="subsection-title">Type Definitions</h3>
-        
-        <dl>
-                    
-<dt>
-    <div class="nameContainer">
-        <h4 class="name" id="~CustomLandStyleCO">CustomLandStyleCO<span class="type-signature type object"><a href="object_.html">object</a></span> </h4>
-    </div>
-    
-    
-</dt>
-<dd>
-    
-    <div class="description">
-        <p>편집지형 draw 스타일</p>
-    </div>
-    
-    
-    
-<dl class="details">
-    
-        
-        <h5 class="subsection-title">Properties:</h5>
-        
-        <dl>
-
-<table class="props">
-    <thead>
-	<tr>
-		
-		<th>Name</th>
-		
-		
-		<th>Type</th>
-		
-		
-		<th>Argument</th>
-		
-		
-		
-		<th>Default</th>
-		
-		
-		<th class="last">Description</th>
-	</tr>
-	</thead>
-	
-	<tbody>
-	
-	
-        <tr>
-            
-                <td class="name"><code>fill</code></td>
-            
-            
-            <td class="type">
-            
-                
-<span class="param-type">string</span>
-
-
-            
-            </td>
-            
-            
-                <td class="attributes">
-                
-                    &lt;optional><br>
-                
-                    
-                
-                </td>
-            
-            
-            
-                <td class="default">
-                
-                    'rgba(255,0,0,0.2)'
-                
-                </td>
-            
-            
-            <td class="description last"><p>편집지형 draw 영역 채우기 색상</p></td>
-        </tr>
-	
-	
-	
-        <tr>
-            
-                <td class="name"><code>stroke</code></td>
-            
-            
-            <td class="type">
-            
-                
-<span class="param-type">string</span>
-
-
-            
-            </td>
-            
-            
-                <td class="attributes">
-                
-                    &lt;optional><br>
-                
-                    
-                
-                </td>
-            
-            
-            
-                <td class="default">
-                
-                    'rgba(255,0,0,0.5)'
-                
-                </td>
-            
-            
-            <td class="description last"><p>편집지형 draw 영역 외곽선(획) 색상</p></td>
-        </tr>
-	
-	
-	
-        <tr>
-            
-                <td class="name"><code>width</code></td>
-            
-            
-            <td class="type">
-            
-                
-<span class="param-type">number</span>
-
-
-            
-            </td>
-            
-            
-                <td class="attributes">
-                
-                    &lt;optional><br>
-                
-                    
-                
-                </td>
-            
-            
-            
-                <td class="default">
-                
-                    1
-                
-                </td>
-            
-            
-            <td class="description last"><p>편집지형 draw 영역 외곽선(획) 두께</p></td>
-        </tr>
-	
-	
-	
-        <tr>
-            
-                <td class="name"><code>radius</code></td>
-            
-            
-            <td class="type">
-            
-                
-<span class="param-type">number</span>
-
-
-            
-            </td>
-            
-            
-                <td class="attributes">
-                
-                    &lt;optional><br>
-                
-                    
-                
-                </td>
-            
-            
-            
-                <td class="default">
-                
-                    3
-                
-                </td>
-            
-            
-            <td class="description last"><p>편집지형 draw 영역 반지름</p></td>
-        </tr>
-	
-	
-	</tbody>
-</table></dl>
-        
-    
-        
-    
-    
-    
-
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-</dl>
-
-    
-    
-</dd>
-
-                
-                    
-<dt>
-    <div class="nameContainer">
-        <h4 class="name" id="~DataOPT">DataOPT<span class="type-signature type object"><a href="object_.html">object</a></span> </h4>
-    </div>
-    
-    
-</dt>
-<dd>
-    
-    <div class="description">
-        <p>편집 지형 내부 데이터 흐름 객체.
-입력 옵션(DataOPT_Input)에 setLandOption → setInclineLandOption → setDataOption 순으로
-좌표 변환·경계 박스·경사면·HeightXYZLayer 정보가 단계적으로 주입된다.
-(주입 필드는 단계에 따라 존재 여부가 달라 모두 선택적으로 표기)</p>
-    </div>
-    
-    
-    
-<dl class="details">
-    
-        
-        <h5 class="subsection-title">Properties:</h5>
-        
-        <dl>
-
-<table class="props">
-    <thead>
-	<tr>
-		
-		<th>Name</th>
-		
-		
-		<th>Type</th>
-		
-		
-		<th>Argument</th>
-		
-		
-		
-		
-		<th class="last">Description</th>
-	</tr>
-	</thead>
-	
-	<tbody>
-	
-	
-        <tr>
-            
-                <td class="name"><code>id</code></td>
-            
-            
-            <td class="type">
-            
-                
-<span class="param-type">string</span>
-
-
-            
-            </td>
-            
-            
-                <td class="attributes">
-                
-                    &lt;optional><br>
-                
-                    
-                
-                </td>
-            
-            
-            
-            
-            <td class="description last"><p>편집 지형의 고유 식별자</p></td>
-        </tr>
-	
-	
-	
-        <tr>
-            
-                <td class="name"><code>geoVertex</code></td>
-            
-            
-            <td class="type">
-            
-                
-<span class="param-type">Array.&lt;<a href="global.html#GeoPosition">GeoPosition</a>></span>
-
-
-            
-            </td>
-            
-            
-                <td class="attributes">
-                
-                    &lt;optional><br>
-                
-                    
-                
-                </td>
-            
-            
-            
-            
-            <td class="description last"><p>외곽선 위경도 좌표 배열 (setLandOption에서 Vector3 변환본으로 갱신)</p></td>
-        </tr>
-	
-	
-	
-        <tr>
-            
-                <td class="name"><code>height</code></td>
-            
-            
-            <td class="type">
-            
-                
-<span class="param-type">number</span>
-
-
-            
-            </td>
-            
-            
-                <td class="attributes">
-                
-                    &lt;optional><br>
-                
-                    
-                
-                </td>
-            
-            
-            
-            
-            <td class="description last"><p>편집 지형의 고도값</p></td>
-        </tr>
-	
-	
-	
-        <tr>
-            
-                <td class="name"><code>heightEditOrder</code></td>
-            
-            
-            <td class="type">
-            
-                
-<span class="param-type">number</span>
-
-
-            
-            </td>
-            
-            
-                <td class="attributes">
-                
-                    &lt;optional><br>
-                
-                    
-                
-                </td>
-            
-            
-            
-            
-            <td class="description last"><p>저장·복원할 앱 내 적용 순번. 0 이상 Number.MAX_SAFE_INTEGER 미만 안전한 정수이며 생략하면 신규 순번 발급</p></td>
-        </tr>
-	
-	
-	
-        <tr>
-            
-                <td class="name"><code>inclineEdit</code></td>
-            
-            
-            <td class="type">
-            
-                
-<span class="param-type">boolean</span>
-
-
-            
-            </td>
-            
-            
-                <td class="attributes">
-                
-                    &lt;optional><br>
-                
-                    
-                
-                </td>
-            
-            
-            
-            
-            <td class="description last"><p>경사면 편집 활성화 여부</p></td>
-        </tr>
-	
-	
-	
-        <tr>
-            
-                <td class="name"><code>insideIncline</code></td>
-            
-            
-            <td class="type">
-            
-                
-<span class="param-type">boolean</span>
-
-
-            
-            </td>
-            
-            
-                <td class="attributes">
-                
-                    &lt;optional><br>
-                
-                    
-                
-                </td>
-            
-            
-            
-            
-            <td class="description last"><p>내부 경사면 생성 여부</p></td>
-        </tr>
-	
-	
-	
-        <tr>
-            
-                <td class="name"><code>inclineRate</code></td>
-            
-            
-            <td class="type">
-            
-                
-<span class="param-type">number</span>
-
-
-            
-            </td>
-            
-            
-                <td class="attributes">
-                
-                    &lt;optional><br>
-                
-                    
-                
-                </td>
-            
-            
-            
-            
-            <td class="description last"><p>경사율</p></td>
-        </tr>
-	
-	
-	
-        <tr>
-            
-                <td class="name"><code>insidePrecision</code></td>
-            
-            
-            <td class="type">
-            
-                
-<span class="param-type">number</span>
-
-
-            
-            </td>
-            
-            
-                <td class="attributes">
-                
-                    &lt;optional><br>
-                
-                    
-                
-                </td>
-            
-            
-            
-            
-            <td class="description last"><p>경사면 외곽선 보간 정밀도</p></td>
-        </tr>
-	
-	
-	
-        <tr>
-            
-                <td class="name"><code>dataLevel</code></td>
-            
-            
-            <td class="type">
-            
-                
-<span class="param-type">number</span>
-
-
-            
-            </td>
-            
-            
-                <td class="attributes">
-                
-                    &lt;optional><br>
-                
-                    
-                
-                </td>
-            
-            
-            
-            
-            <td class="description last"><p>편집 지형 고도 데이터의 타일 레벨</p></td>
-        </tr>
-	
-	
-	
-        <tr>
-            
-                <td class="name"><code>drawarg</code></td>
-            
-            
-            <td class="type">
-            
-                
-<span class="param-type"><a href="UDrawArg.html#~UDrawArg">UDrawArg</a></span>
-
-
-            
-            </td>
-            
-            
-                <td class="attributes">
-                
-                    &lt;optional><br>
-                
-                    
-                
-                </td>
-            
-            
-            
-            
-            <td class="description last"><p>내부 드로우 인자 객체. 좌표 변환 및 지형 높이 조회에 사용</p></td>
-        </tr>
-	
-	
-	
-        <tr>
-            
-                <td class="name"><code>center</code></td>
-            
-            
-            <td class="type">
-            
-                
-<span class="param-type"><a href="global.html#WorldPositionVector3">WorldPositionVector3</a></span>
-
-
-            
-            </td>
-            
-            
-                <td class="attributes">
-                
-                    &lt;optional><br>
-                
-                    
-                
-                </td>
-            
-            
-            
-            
-            <td class="description last"><p>편집 영역의 중심 좌표 (월드 좌표계 기준). Z값은 해당 지점의 지형 높이</p></td>
-        </tr>
-	
-	
-	
-        <tr>
-            
-                <td class="name"><code>box</code></td>
-            
-            
-            <td class="type">
-            
-                
-<span class="param-type"><a href="UBox3.html#~UBox3">UBox3</a></span>
-
-
-            
-            </td>
-            
-            
-                <td class="attributes">
-                
-                    &lt;optional><br>
-                
-                    
-                
-                </td>
-            
-            
-            
-            
-            <td class="description last"><p>편집 영역 전체를 감싸는 경계 박스</p></td>
-        </tr>
-	
-	
-	
-        <tr>
-            
-                <td class="name"><code>geos</code></td>
-            
-            
-            <td class="type">
-            
-                
-<span class="param-type"><a href="global.html#Double_Array">Double_Array</a>.&lt;number></span>
-
-
-            
-            </td>
-            
-            
-                <td class="attributes">
-                
-                    &lt;optional><br>
-                
-                    
-                
-                </td>
-            
-            
-            
-            
-            <td class="description last"><p>다각형을 구성하는 폐합 좌표 배열 ([x, y, z] 형태)</p></td>
-        </tr>
-	
-	
-	
-        <tr>
-            
-                <td class="name"><code>vertex</code></td>
-            
-            
-            <td class="type">
-            
-                
-<span class="param-type">Array.&lt;<a href="global.html#WorldPositionVector3">WorldPositionVector3</a>></span>
-
-
-            
-            </td>
-            
-            
-                <td class="attributes">
-                
-                    &lt;optional><br>
-                
-                    
-                
-                </td>
-            
-            
-            
-            
-            <td class="description last"><p>편집 영역 외곽선의 월드 좌표 배열</p></td>
-        </tr>
-	
-	
-	
-        <tr>
-            
-                <td class="name"><code>oriVertex</code></td>
-            
-            
-            <td class="type">
-            
-                
-<span class="param-type">Array.&lt;<a href="global.html#GeoPositionVector3">GeoPositionVector3</a>></span>
-
-
-            
-            </td>
-            
-            
-                <td class="attributes">
-                
-                    &lt;optional><br>
-                
-                    
-                
-                </td>
-            
-            
-            
-            
-            <td class="description last"><p>사용자 최초 입력 원본 지리 좌표 배열</p></td>
-        </tr>
-	
-	
-	
-        <tr>
-            
-                <td class="name"><code>textureGeoVertex</code></td>
-            
-            
-            <td class="type">
-            
-                
-<span class="param-type">Array.&lt;<a href="global.html#GeoPositionVector3">GeoPositionVector3</a>></span>
-
-
-            
-            </td>
-            
-            
-                <td class="attributes">
-                
-                    &lt;optional><br>
-                
-                    
-                
-                </td>
-            
-            
-            
-            
-            <td class="description last"><p>텍스처 매핑용 버퍼 확장 좌표. 비경사 모드일 때만 생성</p></td>
-        </tr>
-	
-	
-	
-        <tr>
-            
-                <td class="name"><code>insideError</code></td>
-            
-            
-            <td class="type">
-            
-                
-<span class="param-type">boolean</span>
-
-
-            
-            </td>
-            
-            
-                <td class="attributes">
-                
-                    &lt;optional><br>
-                
-                    
-                
-                </td>
-            
-            
-            
-            
-            <td class="description last"><p>내부 경사면 생성 실패 여부</p></td>
-        </tr>
-	
-	
-	
-        <tr>
-            
-                <td class="name"><code>inclineBevelThickness</code></td>
-            
-            
-            <td class="type">
-            
-                
-<span class="param-type">number</span>
-
-
-            
-            </td>
-            
-            
-                <td class="attributes">
-                
-                    &lt;optional><br>
-                
-                    
-                
-                </td>
-            
-            
-            
-            
-            <td class="description last"><p>경사면 두께값. 중심점 Z값과 고도 중 큰 값 기준으로 계산</p></td>
-        </tr>
-	
-	
-	
-        <tr>
-            
-                <td class="name"><code>inclineBevelSize</code></td>
-            
-            
-            <td class="type">
-            
-                
-<span class="param-type">number</span>
-
-
-            
-            </td>
-            
-            
-                <td class="attributes">
-                
-                    &lt;optional><br>
-                
-                    
-                
-                </td>
-            
-            
-            
-            
-            <td class="description last"><p>경사면 외곽 폴리곤 축소 크기. inclineBevelThickness × inclineRate</p></td>
-        </tr>
-	
-	
-	
-        <tr>
-            
-                <td class="name"><code>inclineVertex</code></td>
-            
-            
-            <td class="type">
-            
-                
-<span class="param-type">Array.&lt;<a href="global.html#WorldPositionVector3">WorldPositionVector3</a>></span>
-
-
-            
-            </td>
-            
-            
-                <td class="attributes">
-                
-                    &lt;optional><br>
-                
-                    
-                
-                </td>
-            
-            
-            
-            
-            <td class="description last"><p>경사면 외곽선의 월드 좌표 배열</p></td>
-        </tr>
-	
-	
-	
-        <tr>
-            
-                <td class="name"><code>inclineGeoVertex</code></td>
-            
-            
-            <td class="type">
-            
-                
-<span class="param-type">Array.&lt;<a href="global.html#GeoPositionVector3">GeoPositionVector3</a>></span>
-
-
-            
-            </td>
-            
-            
-                <td class="attributes">
-                
-                    &lt;optional><br>
-                
-                    
-                
-                </td>
-            
-            
-            
-            
-            <td class="description last"><p>경사면 외곽선의 위경도 좌표 배열</p></td>
-        </tr>
-	
-	
-	
-        <tr>
-            
-                <td class="name"><code>drawGeoVertex</code></td>
-            
-            
-            <td class="type">
-            
-                
-<span class="param-type">Array.&lt;<a href="global.html#GeoPositionVector3">GeoPositionVector3</a>></span>
-
-
-            
-            </td>
-            
-            
-                <td class="attributes">
-                
-                    &lt;optional><br>
-                
-                    
-                
-                </td>
-            
-            
-            
-            
-            <td class="description last"><p>경사면 시각화용 외곽 버퍼 지리 좌표 배열</p></td>
-        </tr>
-	
-	
-	
-        <tr>
-            
-                <td class="name"><code>inclineBox</code></td>
-            
-            
-            <td class="type">
-            
-                
-<span class="param-type"><a href="UBox3.html#~UBox3">UBox3</a></span>
-
-
-            
-            </td>
-            
-            
-                <td class="attributes">
-                
-                    &lt;optional><br>
-                
-                    
-                
-                </td>
-            
-            
-            
-            
-            <td class="description last"><p>경사면 영역의 경계 박스</p></td>
-        </tr>
-	
-	
-	
-        <tr>
-            
-                <td class="name"><code>url</code></td>
-            
-            
-            <td class="type">
-            
-                
-<span class="param-type">string</span>
-
-
-            
-            </td>
-            
-            
-                <td class="attributes">
-                
-                    &lt;optional><br>
-                
-                    
-                
-                </td>
-            
-            
-            
-            
-            <td class="description last"><p>편집 대상 HeightXYZLayer의 base URL</p></td>
-        </tr>
-	
-	
-	
-        <tr>
-            
-                <td class="name"><code>unitHeight</code></td>
-            
-            
-            <td class="type">
-            
-                
-<span class="param-type">number</span>
-
-
-            
-            </td>
-            
-            
-                <td class="attributes">
-                
-                    &lt;optional><br>
-                
-                    
-                
-                </td>
-            
-            
-            
-            
-            <td class="description last"><p>레이어의 단위 높이값 (기본값: 4)</p></td>
-        </tr>
-	
-	
-	
-        <tr>
-            
-                <td class="name"><code>dataLayer</code></td>
-            
-            
-            <td class="type">
-            
-                
-<span class="param-type"><a href="U3dHeightXYZLayer.html#~U3dHeightXYZLayer">U3dHeightXYZLayer</a></span>
-
-
-            
-            </td>
-            
-            
-                <td class="attributes">
-                
-                    &lt;optional><br>
-                
-                    
-                
-                </td>
-            
-            
-            
-            
-            <td class="description last"><p>편집 영역을 포함하는 레이어</p></td>
-        </tr>
-	
-	
-	
-        <tr>
-            
-                <td class="name"><code>heightScale</code></td>
-            
-            
-            <td class="type">
-            
-                
-<span class="param-type">number</span>
-
-
-            
-            </td>
-            
-            
-                <td class="attributes">
-                
-                    &lt;optional><br>
-                
-                    
-                
-                </td>
-            
-            
-            
-            
-            <td class="description last"><p>UMF 1.x에 적용하는 레이어 전역 고도 복원 배율 (기본값: 1.0)</p></td>
-        </tr>
-	
-	
-	
-        <tr>
-            
-                <td class="name"><code>heightOffset</code></td>
-            
-            
-            <td class="type">
-            
-                
-<span class="param-type">number</span>
-
-
-            
-            </td>
-            
-            
-                <td class="attributes">
-                
-                    &lt;optional><br>
-                
-                    
-                
-                </td>
-            
-            
-            
-            
-            <td class="description last"><p>UMF 1.x에 적용하는 레이어 전역 고도 복원 오프셋 (기본값: 0.0)</p></td>
-        </tr>
-	
-	
-	</tbody>
-</table></dl>
-        
-    
-        
-    
-    
-    
-
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-</dl>
-
-    
-    
-</dd>
-
-                
-                    
-<dt>
-    <div class="nameContainer">
-        <h4 class="name" id="~DataOPT_Input">DataOPT_Input<span class="type-signature type object"><a href="object_.html">object</a></span> </h4>
-    </div>
-    
-    
-</dt>
-<dd>
-    
-    <div class="description">
-        <p>addCustomLand/editCustomLand에 전달할 편집 지형 입력 옵션입니다.</p>
-    </div>
-    
-    
-    
-<dl class="details">
-    
-        
-        <h5 class="subsection-title">Properties:</h5>
-        
-        <dl>
-
-<table class="props">
-    <thead>
-	<tr>
-		
-		<th>Name</th>
-		
-		
-		<th>Type</th>
-		
-		
-		<th>Argument</th>
-		
-		
-		
-		
-		<th class="last">Description</th>
-	</tr>
-	</thead>
-	
-	<tbody>
-	
-	
-        <tr>
-            
-                <td class="name"><code>id</code></td>
-            
-            
-            <td class="type">
-            
-                
-<span class="param-type">string</span>
-
-
-            
-            </td>
-            
-            
-                <td class="attributes">
-                
-                    &lt;optional><br>
-                
-                    
-                
-                </td>
-            
-            
-            
-            
-            <td class="description last"><p>편집 지형의 고유 식별자. 미지정 시 GUID로 자동 생성</p></td>
-        </tr>
-	
-	
-	
-        <tr>
-            
-                <td class="name"><code>geoVertex</code></td>
-            
-            
-            <td class="type">
-            
-                
-<span class="param-type">Array.&lt;<a href="global.html#GeoPosition">GeoPosition</a>></span>
-
-
-            
-            </td>
-            
-            
-                <td class="attributes">
-                
-                    
-                
-                </td>
-            
-            
-            
-            
-            <td class="description last"><p>편집 지형 외곽선의 위경도 좌표 배열 (필수)</p></td>
-        </tr>
-	
-	
-	
-        <tr>
-            
-                <td class="name"><code>height</code></td>
-            
-            
-            <td class="type">
-            
-                
-<span class="param-type">number</span>
-
-
-            
-            </td>
-            
-            
-                <td class="attributes">
-                
-                    
-                
-                </td>
-            
-            
-            
-            
-            <td class="description last"><p>편집 지형의 고도값 (양수: 지면 위, 음수: 지면 아래) (필수)</p></td>
-        </tr>
-	
-	
-	
-        <tr>
-            
-                <td class="name"><code>heightEditOrder</code></td>
-            
-            
-            <td class="type">
-            
-                
-<span class="param-type">number</span>
-
-
-            
-            </td>
-            
-            
-                <td class="attributes">
-                
-                    &lt;optional><br>
-                
-                    
-                
-                </td>
-            
-            
-            
-            
-            <td class="description last"><p>getParam에서 저장한 앱 내 적용 순번. 0 이상 Number.MAX_SAFE_INTEGER 미만 안전한 정수. 생략하면 신규 순번을 발급하며 기존 편집 수정은 원래 순번을 유지</p></td>
-        </tr>
-	
-	
-	
-        <tr>
-            
-                <td class="name"><code>inclineEdit</code></td>
-            
-            
-            <td class="type">
-            
-                
-<span class="param-type">boolean</span>
-
-
-            
-            </td>
-            
-            
-                <td class="attributes">
-                
-                    &lt;optional><br>
-                
-                    
-                
-                </td>
-            
-            
-            
-            
-            <td class="description last"><p>경사면 편집 활성화 여부</p></td>
-        </tr>
-	
-	
-	
-        <tr>
-            
-                <td class="name"><code>insideIncline</code></td>
-            
-            
-            <td class="type">
-            
-                
-<span class="param-type">boolean</span>
-
-
-            
-            </td>
-            
-            
-                <td class="attributes">
-                
-                    &lt;optional><br>
-                
-                    
-                
-                </td>
-            
-            
-            
-            
-            <td class="description last"><p>내부 경사면 생성 여부. inclineEdit가 true일 때 함께 사용</p></td>
-        </tr>
-	
-	
-	
-        <tr>
-            
-                <td class="name"><code>inclineRate</code></td>
-            
-            
-            <td class="type">
-            
-                
-<span class="param-type">number</span>
-
-
-            
-            </td>
-            
-            
-                <td class="attributes">
-                
-                    &lt;optional><br>
-                
-                    
-                
-                </td>
-            
-            
-            
-            
-            <td class="description last"><p>경사율. 중심점과 고도 차이에 곱해져 경사 깊이를 결정 (기본값: 1)</p></td>
-        </tr>
-	
-	
-	
-        <tr>
-            
-                <td class="name"><code>insidePrecision</code></td>
-            
-            
-            <td class="type">
-            
-                
-<span class="param-type">number</span>
-
-
-            
-            </td>
-            
-            
-                <td class="attributes">
-                
-                    &lt;optional><br>
-                
-                    
-                
-                </td>
-            
-            
-            
-            
-            <td class="description last"><p>경사면 외곽선 보간 정밀도. 값이 클수록 더 부드럽게 생성 (기본값: 10)</p></td>
-        </tr>
-	
-	
-	
-        <tr>
-            
-                <td class="name"><code>dataLevel</code></td>
-            
-            
-            <td class="type">
-            
-                
-<span class="param-type">number</span>
-
-
-            
-            </td>
-            
-            
-                <td class="attributes">
-                
-                    &lt;optional><br>
-                
-                    
-                
-                </td>
-            
-            
-            
-            
-            <td class="description last"><p>편집 지형 고도 데이터의 타일 레벨</p></td>
-        </tr>
-	
-	
-	</tbody>
-</table></dl>
-        
-    
-        
-    
-    
-    
-
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-</dl>
-
-    
-    
-</dd>
-
-                
-                    
-<dt>
-    <div class="nameContainer">
-        <h4 class="name" id="~UAnalyCustomLandCO">UAnalyCustomLandCO<span class="type-signature type object"><a href="object_.html">object</a></span> </h4>
-    </div>
-    
-    
-</dt>
-<dd>
-    
-    <div class="description">
-        <p>~extends <a href="UAnaly.html#~UAnalyCO">UAnaly~UAnalyCO</a> <br>
-UAnalyCustomLand 생성자 옵션</p>
-    </div>
-    
-    
-    
-<dl class="details">
-    
-        
-        <h5 class="subsection-title">Properties:</h5>
-        
-        <dl>
-
-<table class="props">
-    <thead>
-	<tr>
-		
-		<th>Name</th>
-		
-		
-		<th>Type</th>
-		
-		
-		<th>Argument</th>
-		
-		
-		
-		<th>Default</th>
-		
-		
-		<th class="last">Description</th>
-	</tr>
-	</thead>
-	
-	<tbody>
-	
-	
-        <tr>
-            
-                <td class="name"><code>name</code></td>
-            
-            
-            <td class="type">
-            
-                
-<span class="param-type">string</span>
-
-
-            
-            </td>
-            
-            
-                <td class="attributes">
-                
-                    &lt;optional><br>
-                
-                    
-                
-                </td>
-            
-            
-            
-                <td class="default">
-                
-                    'CustomLand'
-                
-                </td>
-            
-            
-            <td class="description last"><p>분석 클래스 이름</p></td>
-        </tr>
-	
-	
-	
-        <tr>
-            
-                <td class="name"><code>maxarea</code></td>
-            
-            
-            <td class="type">
-            
-                
-<span class="param-type">number</span>
-
-
-            
-            </td>
-            
-            
-                <td class="attributes">
-                
-                    &lt;optional><br>
-                
-                    
-                
-                </td>
-            
-            
-            
-                <td class="default">
-                
-                    1000000
-                
-                </td>
-            
-            
-            <td class="description last"><p>지형편집 영역제한 너비(km²)</p></td>
-        </tr>
-	
-	
-	
-        <tr>
-            
-                <td class="name"><code>height</code></td>
-            
-            
-            <td class="type">
-            
-                
-<span class="param-type">number</span>
-
-
-            
-            </td>
-            
-            
-                <td class="attributes">
-                
-                    &lt;optional><br>
-                
-                    
-                
-                </td>
-            
-            
-            
-                <td class="default">
-                
-                    0
-                
-                </td>
-            
-            
-            <td class="description last"><p>편집지형 높이</p></td>
-        </tr>
-	
-	
-	
-        <tr>
-            
-                <td class="name"><code>style</code></td>
-            
-            
-            <td class="type">
-            
-                
-<span class="param-type"><a href="UAnalyCustomLand.types.html#~CustomLandStyleCO">UAnalyCustomLand.types~CustomLandStyleCO</a></span>
-
-
-            
-            </td>
-            
-            
-                <td class="attributes">
-                
-                    &lt;optional><br>
-                
-                    
-                
-                </td>
-            
-            
-            
-                <td class="default">
-                
-                </td>
-            
-            
-            <td class="description last"><p>편집지형 draw 스타일</p></td>
-        </tr>
-	
-	
-	
-        <tr>
-            
-                <td class="name"><code>drawStyle</code></td>
-            
-            
-            <td class="type">
-            
-                
-<span class="param-type">any</span>
-
-
-            
-            </td>
-            
-            
-                <td class="attributes">
-                
-                    &lt;optional><br>
-                
-                    
-                
-                </td>
-            
-            
-            
-                <td class="default">
-                
-                </td>
-            
-            
-            <td class="description last"><p>편집지형 draw 스타일</p></td>
-        </tr>
-	
-	
-	</tbody>
-</table></dl>
-        
-    
-        
-    
-    
-    
-
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-</dl>
-
-    
-    
-</dd>
-
-                </dl>
-    
     
     
 </article>
@@ -24266,7 +23653,7 @@ UAnalyCustomLand 생성자 옵션</p>
 
     </div>
 </div>
-<script src="scripts/prism.js?v=mwkfcrzx"></script>
-<script src="scripts/main.js?v=mwkfcrzx"></script>
+<script src="scripts/prism.js?v=mxraeol5"></script>
+<script src="scripts/main.js?v=mxraeol5"></script>
 </body>
 </html>

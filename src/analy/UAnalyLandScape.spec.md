@@ -63,8 +63,10 @@ UAnalyLandScapeAnimationCallback 함수 타입 정의
     인터페이스: this는 분석 객체이며 알림 시점의 두 관측점을 받는다. 전체 종료 직후 vt는 undefined일 수 있다.
 UAnalyLandScapeAnimateCO 부분 타입 명세
     이 명세에서 사용하는 필드:
-        onStart, onEnd, onComplete?: UAnalyLandScapeAnimationCallback
-            이동 시작·이행·전체 종료 알림이다.
+        onStart, onEnd?: UAnalyLandScapeAnimationCallback
+            이동 시작·이행 알림이다. 이행 처리 전에 순회가 취소되거나 교체되면 onEnd를 호출하지 않는다.
+        onComplete?: UAnalyLandScapeAnimationCallback
+            남은 이동이 없을 때 호출한다. 대기 중인 다음 순회 예약을 취소하는 것만으로는 호출하지 않는다.
         onUpdate?: UAnalyLandScapeUpdateCallback
             카메라 fly 이벤트 알림이다.
 UAnalyLandScapeLineOptions_Content 부분 타입 명세
@@ -161,6 +163,10 @@ UAnalyLandScape extends UAnaly 클래스 정의
     #selectorEndListener(event: UAnalyLandScapeSelectEvent) -> void
         인터페이스: 현재 분석에 고정된 콜백이며 반복 활성화·교체 시 같은 참조로 구독을 해제한다.
         동작: 선택 완료 결과를 분석 대상·POI 갱신으로 전달한다.
+    #tourRevision: number = 0
+        순회의 유효성을 구별하는 번호다. 시작·중단·초기화할 때마다 증가하며 이동 자체의 완료 여부와 구별한다.
+    #nextMoveTimer: ReturnType<typeof setTimeout> | undefined = undefined
+        다음 순회의 예약 ID이며 타이머 실행 또는 취소 시 undefined로 비운다.
     _currentTweenPromise: DeferredPromise<void> | undefined = undefined
         flyTo 완료·중단에 사용하는 deferredPromise다.
 
@@ -254,10 +260,10 @@ UAnalyLandScape extends UAnaly 클래스 정의
             UAnaly — 기반 분석의 상태·장면·이벤트·갱신; 속성 읽기: {_app}; 함수: {update()}
             U3dApp — 주석 장면과 갱신 시각; 함수: {getSceneComment(), setUpdateDate()}
         동작:
-            클릭과 선택 입력·완료 구독을 먼저 중단하고 가시영역·시점·조망점·선택을 정리한다.
+            이전 순회의 완료 처리와 이동 예약을 먼저 무효화한 뒤 클릭과 선택 입력·완료 구독을 중단하고 가시영역·시점·조망점·선택을 정리한다.
             내부·외부 선택기의 인스턴스·설정·참조·소유 여부와 선택기·분석 객체의 사용자 이벤트를 유지한다. 다음 선택 활성화에서 같은 선택기를 재사용한다.
             _app의 주석 장면에서 POI 그룹을 분리하고 갱신한 뒤 _app이 있으면 갱신 시각을 바꾼다.
-            이동·회전·순회 예약 타이머는 이 메서드에서 중단하지 않는다. [확인 Q-004]
+            진행 중인 이동·회전은 유지한다.
     isBuilding() -> boolean
         동작: _building이 undefined가 아니면 true를 반환하며 _selected·isSelected는 검사하지 않는다.
     drawLine(viewPointKey?: number | string, viewTargetKey?: number | string, options?: UAnalyLandScapeLineOptions) -> void
@@ -281,7 +287,7 @@ UAnalyLandScape extends UAnaly 클래스 정의
             UScene(_scene) — 가시영역 분리; 함수: {remove()}
             UAnaly — 기반 분석의 상태·장면·이벤트·갱신; 함수: {update()}; 속성 읽기: {_scene}
             defined — null·undefined 판정; 함수: {defined()}
-        동작: _viewbox가 있으면 mesh를 분리하고 참조를 비운 뒤 갱신한다. UViewBox 자원 해제는 호출하지 않는다.
+        동작: _viewbox가 있으면 mesh를 분리하고 참조를 비운다. UViewBox 자원 해제는 호출하지 않는다. _viewbox가 없어도 마지막에 갱신한다.
     detectCollision() -> void
         의존:
             UAnaly — 상속받은 분석 연결·갱신; 속성 읽기: {_drawArg}
@@ -430,6 +436,7 @@ UAnalyLandScape extends UAnaly 클래스 정의
             UDEF — 경관 모드; 상수: {APP_MODE._LANDSCAPE}
             UEventDispatcher — 제어 이벤트; 함수: {addEventListener(), removeEventListener()}
             deferredPromise — 완료 제어; 함수: {deferredPromise()}
+            UAbortError — 이동 교체·중단 사유; 생성자: {new UAbortError()}
         동작:
             _app이 없으면 undefined를 반환하며 기존 모드가 lookAt이 아니면 키 검사보다 먼저 상태 저장·경관 모드 전환을 한다.
             _app이 있으면 -1 키만 0으로 바꾸어 조회하고 하나라도 없으면 undefined를 반환한다.
@@ -440,23 +447,30 @@ UAnalyLandScape extends UAnaly 클래스 정의
             원본 시점·새 목표로 앱 이동을 요청하고 현재 요청이 미완료이면 앱의 _currentTween을 이동 시작 직후 저장한다. 앱 이동의 동기·비동기 실패도 반환 Promise로 전달한다.
             새 deferredPromise를 저장하고 반환하며 앱 Promise의 이행 자체가 반환 Promise의 완료는 아니다.
     animate(options?: UAnalyLandScapeAnimateCO) -> void
-        동작: falsy options를 빈 객체로 바꾸어 순회를 시작하며 완료 Promise는 반환하지 않는다.
+        동작: 이전 순회의 완료 처리와 이동 예약을 무효화하고 falsy options를 빈 객체로 바꾸어 순회를 시작하며 완료 Promise는 반환하지 않는다.
     #animate_(options: UAnalyLandScapeAnimateCO) -> void
         의존:
             defined — null·undefined 판정; 함수: {defined()}
             Web API — 다음 이동 예약; 함수: {setTimeout()}
             UAnalyLandScapeAnimateCO — 사용자 콜백; 콜백: {onStart, onEnd, onComplete}
         동작:
-            다음 조망점 이동 결과가 없으면 조망점 인덱스를 0으로 저장한 뒤 다음 시점 이동을 요청한다.
+            이동 요청 전 #tourRevision을 보관한다. 다음 조망점 이동 결과가 없으면 조망점 인덱스를 0으로 저장한 뒤 다음 시점 이동을 요청한다.
             다시 결과가 없으면 시점 인덱스 0·조망점 인덱스 -1로 초기화한 뒤 함수인 onComplete를 this와 현재 두 관측점으로 호출하고 종료한다.
             이동이 있으면 함수인 onStart를 this와 현재 두 관측점으로 호출한다.
             현재 관측점 조회는 즉시 호출과 완료 callback 안 호출을 모두 사용한다.
-            이동 Promise 이행 시 함수인 onEnd를 같은 방식으로 호출한 뒤 2500밀리초 후 자기 자신을 예약한다.
-            이동 거절은 다음 순회를 예약하지 않으며 UAbortError 외 오류는 진단한다. 예약 키는 저장하지 않는다. [확인 Q-004]
+            이동 Promise 이행 처리 시 번호가 바뀌었으면 종료한다. 함수인 onEnd를 this와 현재 두 관측점으로 호출하고 콜백에서 중단·초기화·재시작하여 번호가 바뀌었으면 예약 없이 종료한다.
+            같은 순회이면 2500밀리초 타이머의 ID를 #nextMoveTimer에 저장한다. 타이머 실행 시에도 번호가 같을 때만 ID를 비우고 순회를 이어간다.
+            이동 거절은 다음 순회를 예약하지 않으며 UAbortError 외 오류는 진단한다.
+    #cancelTour() -> void
+        의존: Web API — 다음 이동 예약 취소; 함수: {clearTimeout()}
+        동작:
+            타이머가 없어도 #tourRevision을 1 증가시켜 이전 순회의 미실행 완료 처리를 무효화한다.
+            #nextMoveTimer가 정의되어 있으면 clearTimeout으로 예약을 취소하고 ID를 undefined로 비운다. 이동 자체는 중단하지 않는다.
     stopAnimate() -> void
         의존:
             defined — null·undefined 판정; 함수: {defined()}
-        동작: 현재 핸들이 있으면 stop·현재 deferredPromise가 있으면 reject하며 순회 예약 타이머는 취소하지 않는다. [확인 Q-004]
+            UAbortError — 명시적 이동 중단 사유; 생성자: {new UAbortError()}
+        동작: 이전 순회의 완료 처리와 이동 예약을 먼저 무효화하고 현재 핸들이 있으면 stop, 현재 deferredPromise가 있으면 UAbortError로 reject를 요청한다. 이미 이행된 결과는 바뀌지 않는다.
     computeViewPointByFloor(start: number, end: number, options?: UComputeFloorCO) -> Array<ViewPoint>
         동작: 시점 저장소를 대상으로 층별 생성 결과를 반환한다.
     computeViewTargetByFloor(start: number, end: number, options?: UComputeFloorCO) -> Array<ViewPoint>
@@ -519,8 +533,8 @@ UAnalyLandScape extends UAnaly 클래스 정의
             U3dSelect — 분석 소유의 완료 구독과 입력 해제; 함수: {off(), deactive()}; 상수: {EVENT.END}
             defined — 클릭 키 판정; 함수: {defined()}
         동작:
-            클릭 키가 있고 앱이 있으면 그 키의 click 해제를 요청한 뒤 키를 비운다.
-            #selectActive가 true이고 선택기가 있으면 false로 바꾸고 #selectorEndListener만 해제한 뒤 선택기를 비활성화한다. 사용자가 등록한 이벤트는 해제하지 않는다.
+            클릭 키가 있고 앱이 있으면 그 키의 click 해제를 요청한다. 앱이나 키가 없어도 _clickId를 undefined로 비운다.
+            #selectActive가 true이고 선택기가 있으면 false로 바꾸고 off에 등록 때와 같은 #selectorEndListener 참조를 전달한 뒤 선택기를 비활성화한다. 이때 콜백을 실행하거나 사용자 이벤트를 해제하지 않는다.
     startFlyRotation(position: WorldPositionVector3, repeat: boolean = true, height: number = 200, duration: number = 10000, slow: number = 1, size?: number) -> UTween | undefined
         의존:
             UAnaly — 상속받은 분석 연결·갱신; 속성 읽기: {_drawArg}

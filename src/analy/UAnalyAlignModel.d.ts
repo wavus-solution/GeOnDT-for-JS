@@ -1,6 +1,6 @@
 // 참조용 타입 선언입니다. 실행 시에는 dist/GeOnDT.modules.js에서 import하십시오.
 import * as three from "../../dist/types/three/build/three.module.js";
-import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, ShaderMaterial, Mesh, Quaternion, Frustum, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, Matrix4, EventDispatcher, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
+import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, Mesh, Quaternion, Frustum, EventDispatcher, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, ShaderMaterial, Matrix4, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from "../../dist/types/three/build/three.module.js";
 import * as three_examples_jsm_lines_LineSegments2_js from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import { LineSegments2 } from "../../dist/types/three/examples/jsm/lines/LineSegments2.js";
 import GUI from "../../dist/types/three/examples/jsm/libs/lil-gui.module.min.js";
@@ -20,7 +20,7 @@ import type { UAlignControls } from "../mode/UAlignControls.js";
  *
  * @example
  * const analy = app.activeAnalysis('AlignModel');
- * @tutorial {@link http://geon.kr:14144/doc/tutorial-official/componentControlAtIndoor.html}
+ * @tutorial {@link https://3d.geon.kr/doc/tutorial-official/edition/componentControlAtIndoor.html?editor=1}
  */
 declare class UAnalyAlignModel extends UAnalyGizmoModel {
     /**
@@ -63,11 +63,11 @@ declare class UAnalyAlignModel extends UAnalyGizmoModel {
      * ~extends UAnalyGizmoModelCO <br>
      *
      * 모델 정렬 분석의 생성 옵션입니다. <br>
-     * 현재 생성자는 name만 사용하며 상속 옵션 객체를 부모에게 전달하지 않습니다.
+     * 상속된 type 옵션은 호환성을 위해 허용하지만 정렬 분석에서는 무시하며 유형은 'analy'입니다.
      */
     type UAnalyAlignModelCO_Content = {
         /**
-         * 분석 클래스 이름
+         * 앱의 분석 등록·조회에 사용하는 이름
          */
         name?: string;
     };
@@ -76,7 +76,7 @@ declare class UAnalyAlignModel extends UAnalyGizmoModel {
      * ~extends UAnalyGizmoModelCO <br>
      *
      * 모델 정렬 분석의 생성 옵션입니다. <br>
-     * 현재 생성자는 name만 사용하며 상속 옵션 객체를 부모에게 전달하지 않습니다.
+     * 상속된 type 옵션은 호환성을 위해 허용하지만 정렬 분석에서는 무시하며 유형은 'analy'입니다.
      */
     type UAnalyAlignModelCO = Omit<Omit<UAnalyGizmoModelCO, never> & UAnalyAlignModelCO_Content, never>;
 

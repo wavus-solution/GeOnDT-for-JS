@@ -123,7 +123,7 @@ UAnalyParticle extends UAnaly 클래스 정의
         의존:
             defined — 값 유무; 함수: {defined()}
             UAnaly — 활성·연결 상태; 속성 읽기: {_isActive, _app}
-            U3dApp — 엔진 목록·카메라·렌더 요청; 속성 읽기: {_particles}; 함수: {getCameraPosition(), drawFast()}
+            U3dApp — 엔진 목록과 카메라 위치; 속성 읽기: {_particles}; 함수: {getCameraPosition()}
             UParticleEngine — 갱신 조건과 실행; 함수: {update()}; 속성 읽기: {isStop, particleMesh.visible, speed, useTraceCamera, positionBase, name}
             Vector3 — 카메라 위치 대체값; 생성자: {new Vector3()}
             Yield — 작업권 양보; 함수: {Yield()}
@@ -137,11 +137,10 @@ UAnalyParticle extends UAnaly 클래스 정의
                         _maskLayer가 정의되어 있지 않으면 dt × speed로 즉시 갱신한다.
                             p.useTraceCamera가 truthy이면:
                                 현재 카메라 위치를 읽으며 앱이 없어졌으면 영벡터를 사용한다.
-                        해당 엔진에 대해 Yield()를 기다리지만 바깥 순회·재생성·drawFast()는 그 완료를 기다리지 않는다.
+                        해당 엔진에 대해 Yield()를 기다리지만 바깥 순회와 재생성은 그 완료를 기다리지 않는다.
                 재생성 목록에서 particle.name이 truthy인 경우:
-                    같은 이름의 첫 옵션 원본을 찾아 position에 현재 카메라 위치 또는 undefined를 쓴다. 옵션이 없으면 속성 대입에서 예외가 발생하여 남은 재생성과 drawFast()에 도달하지 않는다.
+                    같은 이름의 첫 옵션 원본을 찾아 position에 현재 카메라 위치 또는 undefined를 쓴다. 옵션이 없으면 속성 대입에서 예외가 발생하여 남은 재생성을 중단한다.
                     옵션을 다시 초기화하여 새 엔진을 먼저 추가한 뒤 이름에 해당하는 첫 엔진을 제거한다.
-            현재 앱이 있으면 drawFast()를 요청하며 마스크 후속 갱신의 완료를 기다리지 않는다.
 
     #getOptionByName(name: string) -> UAnalyParticleCO | undefined
         의존:
@@ -154,7 +153,7 @@ UAnalyParticle extends UAnaly 클래스 정의
     override deactive() -> void
         의존:
             UAnaly — 활성 해제; 함수: {deactive()}; 속성 읽기: {_isActive, _app}
-            U3dApp — 렌더·이벤트 복원; 함수: {drawDefault(), unkey(), off()}; 속성 읽기: {_particles}
+            U3dApp — 이벤트 해제와 파티클 목록 조회; 함수: {unkey(), off()}; 속성 읽기: {_particles}
             UParticleEngine — 표시 해제; 함수: {show()}
             U3dEvent — 검색 이벤트; 상수: {APP.SEARCHED}
             defined — 클릭 등록 유무; 함수: {defined()}
@@ -163,7 +162,7 @@ UAnalyParticle extends UAnaly 클래스 정의
             진입 시 _isActive가 truthy인 경우:
                 부모 deactive()로 _isActive를 false로 바꾸고 이 분석 객체의 이벤트를 해제한다.
                 앱이 없으면 종료하며, _app이 truthy이면:
-                    기본 렌더 주기를 요청하고 _clickId가 정의되어 있으면 click 이벤트 키를 해제하고 undefined로 비운다.
+                    _clickId가 정의되어 있으면 click 이벤트 키를 해제하고 undefined로 비운다.
                     모든 엔진에 show(false)를 호출하고 동일한 검색 callback을 앱에서 해제한다.
                     비활성 상태에서 파티클 목록과 헬퍼를 정리한다.
 
@@ -399,7 +398,8 @@ UAnalyParticleTarget 부분 타입 명세
 ```spec
 initialize()의 옵션 보관과 범위·마스크 설정 및 조회, 이름 기반 파티클 조회는 원본 참조를 사용한다. 생성자의 옵션 키 정규화는 별칭을 변환할 때 복사할 수 있다.
 앱 파티클 목록의 교체는 _particles 별칭과 _options를 비우지 않으며 clear()도 _maskLayer·_extentBox·_options를 유지한다.
-마스크 적용 후 엔진 갱신과 작업권 양보는 update()의 반환·drawFast()와 별도 비동기 완료 경계를 갖는다.
+파티클 갱신과 비활성화는 앱의 유휴 렌더링 속도를 변경하지 않는다.
+update()는 마스크 적용 후의 엔진 갱신과 작업권 양보가 완료되기를 기다리지 않는다.
 ```
 
 > 공개 참조용 발췌본입니다. 비공개 구현 설명과 내부 관리 정보는 생략했습니다.

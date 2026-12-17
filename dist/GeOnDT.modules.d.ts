@@ -1,5 +1,5 @@
 import * as three from './types/three/build/three.module.js';
-import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, ShaderMaterial, Mesh, Quaternion, Frustum, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, Matrix4, EventDispatcher, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from './types/three/build/three.module.js';
+import { BufferGeometry, MeshPhongMaterial, Material, Color, ColorRepresentation, Sphere, Object3D, Vector2, Raycaster, Vector3, Mesh, Quaternion, Frustum, EventDispatcher, Euler, DataTexture, GLBufferAttribute, InstancedBufferAttribute, WebGLRenderTarget, MeshDepthMaterial, ShaderMaterial, Matrix4, Loader, Group, Scene, LineSegments, Points, MeshLambertMaterial } from './types/three/build/three.module.js';
 export { three as THREE };
 import * as three_examples_jsm_lines_LineSegments2_js from './types/three/examples/jsm/lines/LineSegments2.js';
 import { LineSegments2 } from './types/three/examples/jsm/lines/LineSegments2.js';
@@ -374,6 +374,337 @@ declare class UBox3 extends three.Box3 {
      * @ignore
      */
     inSphere(sphere: three.Sphere): void;
+}
+
+/**
+ * 지표면 편집 기록과 이력을 관리하고, 원본 고도가 연결되면 편집 높이를 계산합니다.
+ * 높이 계산과 캐시는 편집기가 관리하며 결과의 타일 반영은 앱의 변경 협력자가 수행합니다.
+ *
+ * @group terrain
+ */
+declare class UTerrainEditor {
+    /**
+     * @type {Array<string>}
+     *
+     * @ignore
+     */
+    static OPT_KEYS: Array<string>;
+    /**
+     * 편집 정본을 소유하는 편집기를 생성합니다.
+     * historyByteLimit는 이력 JSON의 UTF-16 크기 추정 한도입니다.
+     *
+     * @param {UTerrainEditorCO} [opt={}] 생성 옵션
+     */
+    constructor(opt?: UTerrainEditorCO);
+    /** @type {boolean} */ _disposed: boolean;
+    /**
+     * 마지막으로 확정한 변경 번호를 반환합니다.
+     *
+     * @returns {number} 확정 revision
+     */
+    getRevision(): number;
+    /**
+     * 편집기의 종료 여부를 반환합니다.
+     *
+     * @returns {boolean} 종료 여부
+     */
+    isDisposed(): boolean;
+    /**
+     * 확정된 편집 정의를 독립 복사하여 반환합니다.
+     *
+     * @param {string} editId 편집 식별자
+     * @returns {UTerrainEditRecord | null} 편집 정의 또는 null
+     */
+    get(editId: string): UTerrainEditRecord | null;
+    /**
+     * 확정된 편집을 적용 순서대로 독립 복사하여 반환합니다.
+     *
+     * @param {string} [ownerId] 선택할 소유자 또는 분석 이름
+     * @returns {Array<UTerrainEditRecord>} 독립 편집 목록
+     */
+    list(ownerId?: string): Array<UTerrainEditRecord>;
+    /**
+     * 현재 확정 결과와 최신 미리보기를 담은 독립 자료를 반환합니다.
+     *
+     * @returns {UTerrainSnapshot} 반영할 전체 편집 정의
+     */
+    getSnapshot(): UTerrainSnapshot;
+    /**
+     * 현재 확정·미리보기의 참조를 공유하는 엔진용 읽기 전용 자료입니다.
+     *
+     * @returns {UTerrainSnapshot} 현재 편집 자료
+     * @ignore
+     */
+    _getSnapshot(): UTerrainSnapshot;
+    /**
+     * 엔진 내부에서 공유한 영역의 안전한 사각형 추가 시작 위치를 확인합니다.
+     *
+     * @param {UTerrainRegion | null} previousRegion 이전 편집 영역
+     * @param {UTerrainRegion | null} nextRegion 다음 편집 영역
+     * @returns {number | null} 이전 영역의 사각형 개수 또는 재사용할 수 없으면 null
+     * @ignore
+     */
+    _getRectangleAppendStart(previousRegion: UTerrainRegion | null, nextRegion: UTerrainRegion | null): number | null;
+    /**
+     * 같은 획의 브러시 텍스처에서 다시 확인할 첫 표본을 구합니다.
+     *
+     * @param {UTerrainOperation} previousOperation 이전 미리보기 연산
+     * @param {UTerrainOperation} nextOperation 다음 미리보기 연산
+     * @returns {number | null} 새 원을 확인할 시작 인덱스 또는 추가 관계를 확인할 수 없으면 null
+     * @ignore
+     */
+    _getBrushAppendStart(previousOperation: UTerrainOperation, nextOperation: UTerrainOperation): number | null;
+    /**
+     * 타일 표시 영역에 사용할 사각형을 좁힙니다.
+     *
+     * @param {UTerrainRectanglesRegion} region 사각형 영역
+     * @param {UTerrainBounds} bounds 타일 월드 범위
+     * @returns {ReadonlyArray<UTerrainBounds>} 읽기 전용 사각형 후보
+     * @ignore
+     */
+    _getRectangleCandidates(region: UTerrainRectanglesRegion, bounds: UTerrainBounds): ReadonlyArray<UTerrainBounds>;
+    /**
+     * 비동기 표시·조회 결과가 현재 편집 입력에 속하는지 복사 없이 확인합니다.
+     *
+     * @param {UTerrainSnapshot} snapshot 결과를 준비한 편집 상태
+     * @returns {boolean} 현재 확정·미리보기 토큰과의 일치 여부
+     *
+     * @ignore
+     */
+    _isSnapshotCurrent(snapshot: UTerrainSnapshot): boolean;
+    /**
+     * 영역과 보간에 필요한 한 셀의 여유 표본을 비동기로 준비합니다.
+     * 편집 자료는 준비와 조회가 끝날 때까지 같은 값으로 유지해야 합니다.
+     *
+     * @param {UTerrainSnapshot} snapshot 순서 있는 편집 자료
+     * @param {UTerrainBounds} bounds EPSG:3857 준비 영역
+     * @returns {Promise<void>} 지정 영역의 높이 준비 완료
+     */
+    prepareRegion(snapshot: UTerrainSnapshot, bounds: UTerrainBounds): Promise<void>;
+    /**
+     * 준비된 표면에서 해당 XY의 실제 미터 높이를 동기로 조회합니다.
+     * 아직 준비되지 않은 조회에는 pending 상태를 반환합니다.
+     *
+     * @param {number} x EPSG:3857 X
+     * @param {number} y EPSG:3857 Y
+     * @param {UTerrainSnapshot} snapshot 준비와 조회에 사용하는 편집 자료
+     * @returns {UHeightSurfaceSample} 높이와 준비 상태
+     */
+    sampleHeight(x: number, y: number, snapshot: UTerrainSnapshot): UHeightSurfaceSample;
+    /**
+     * 여러 위치의 높이와 편집 선택 표시를 입력 순서대로 반환합니다.
+     *
+     * @param {ReadonlyArray<UTerrainPoint>} points EPSG:3857 조회 위치
+     * @param {UTerrainSnapshot} snapshot 준비와 조회에 사용하는 편집 자료
+     * @param {boolean} [cachePoints=true] 최종점 결과의 조회·보관 여부
+     * @returns {UHeightSurfaceSamples} 높이·유효성·선택 표시의 독립 배열
+     */
+    samplePoints(points: ReadonlyArray<UTerrainPoint>, snapshot: UTerrainSnapshot, cachePoints?: boolean): UHeightSurfaceSamples;
+    /**
+     * 준비된 화면 정점 묶음의 높이를 점별 최종 결과 캐시 없이 조회합니다.
+     * 마지막 순서에 추가한 높이기·낮추기 미리보기에서는 같은 위치의 확정 높이를 재사용합니다.
+     *
+     * @param {ReadonlyArray<UTerrainPoint>} points EPSG:3857 화면 정점 목록
+     * @param {UTerrainSnapshot} snapshot 준비와 조회에 사용하는 편집 자료
+     * @param {boolean} [displayOnly=false] 현재 화면 미리보기에서 단계별 결과 버전 생략과 높이 재사용 허용 여부
+     * @returns {UHeightSurfaceSamples} 입력 순서의 높이·유효성·선택 표시
+     * @ignore
+     */
+    _sampleTilePoints(points: ReadonlyArray<UTerrainPoint>, snapshot: UTerrainSnapshot, displayOnly?: boolean): UHeightSurfaceSamples;
+    /**
+     * 타일과 겹치는 편집 후보를 적용 순서대로 반환합니다.
+     * 입력 편집 자료에서 가져온 레코드 참조는 읽기 전용으로 사용합니다.
+     *
+     * @param {UTerrainSnapshot} snapshot 검색할 편집 자료
+     * @param {UTerrainBounds} bounds 검색할 월드 영역
+     * @returns {Array<UTerrainEditRecord>} 중복 없는 후보 목록
+     * @ignore
+     */
+    _searchEditRecords(snapshot: UTerrainSnapshot, bounds: UTerrainBounds): Array<UTerrainEditRecord>;
+    /**
+     * 조회 영역과 겹치는 편집 단계와 적용 순서의 레코드를 반환합니다.
+     * 부모 후보는 같은 스냅샷에서 조회 영역을 모두 포함하는 범위로 구한 자료입니다.
+     * 부모의 빈 목록도 유효하며 반환 자료는 읽기 전용으로 사용합니다.
+     *
+     * @param {UTerrainSnapshot} snapshot 검색할 편집 자료
+     * @param {UTerrainBounds} bounds 검색할 월드 영역
+     * @param {ReadonlyArray<UTerrainEditCandidate>} [parentEntries] 재사용할 부모의 단계별 쓰기 후보
+     * @returns {UTerrainEditCandidates} 검색 범위와 그 범위에 걸치는 후보
+     * @ignore
+     */
+    _searchEditCandidates(snapshot: UTerrainSnapshot, bounds: UTerrainBounds, parentEntries?: ReadonlyArray<UTerrainEditCandidate>): UTerrainEditCandidates;
+    /**
+     * 편집이 바뀐 범위와 그 높이를 읽는 후속 평활화 결과를 무효화합니다.
+     *
+     * @param {UTerrainChange | null} [change=null] 지역 변경 내용
+     * @param {UTerrainSnapshot} [snapshot] 후속 평활화의 영향을 판정할 최신 편집 자료
+     * @param {UTerrainSnapshot} [previousSnapshot] 계산 단계의 차이를 비교할 이전 편집 자료
+     * @returns {UHeightSurfaceDirtyBounds | null} 영향 영역과 점별 미리보기 토큰. 이전 자료를 비교할 때 null은 변경 없음
+     * @ignore
+     */
+    _invalidateHeightResults(change?: UTerrainChange | null, snapshot?: UTerrainSnapshot, previousSnapshot?: UTerrainSnapshot): UHeightSurfaceDirtyBounds | null;
+    /**
+     * 바뀐 원본 고도와 그 고도를 사용한 편집 결과를 무효화합니다.
+     *
+     * @param {UTerrainBounds | null} [bounds=null] 원본 변경 영역, null이면 전체
+     * @ignore
+     */
+    _invalidateHeightSources(bounds?: UTerrainBounds | null): void;
+    /**
+     * 지정한 미리보기의 높이 결과와 진행 중인 준비를 해제합니다.
+     *
+     * @param {string} [previewId] 해제할 미리보기 ID, 생략하면 모든 미리보기
+     */
+    releasePreview(previewId?: string): void;
+    /**
+     * 정본을 바꾸지 않고 변경 입력을 검증하여 준비합니다.
+     * 준비 객체는 발급한 편집기에서 현재 revision에 한 번만 확정할 수 있습니다.
+     * 잘못된 타입은 TypeError, 수치·도형 범위 오류는 RangeError로 전달합니다.
+     * 같은 소유자의 사용자 ID 또는 편집 식별자가 중복되면 오류로 거절합니다.
+     *
+     * @param {UTerrainChangeRequest} request 변경 요청
+     * @returns {UTerrainPreparedChange} 준비 객체
+     */
+    prepareChange(request: UTerrainChangeRequest): UTerrainPreparedChange;
+    /**
+     * 준비한 변경을 확정하고 후속 반영 Promise를 반환합니다.
+     * 후속 반영 실패는 applied로 전달하며 확정된 정의를 자동으로 되돌리지 않습니다.
+     *
+     * @param {UTerrainPreparedChange} prepared 현재 편집기에서 준비한 변경
+     * @returns {UTerrainCommitReceipt} 확정 결과와 후속 반영 완료
+     */
+    commitChange(prepared: UTerrainPreparedChange): UTerrainCommitReceipt;
+    /**
+     * 하나의 편집 세션을 시작합니다.
+     * 브러시는 첫 입력 표본을 포함한 정의로 시작하십시오.
+     *
+     * @param {UTerrainChangeRequest} request 초기 편집 요청
+     * @returns {string} 세션 식별자
+     */
+    beginSession(request: UTerrainChangeRequest): string;
+    /**
+     * 신규 사각형 높이 편집의 미리보기를 엔진 타일에 즉시 전달합니다.
+     *
+     * @param {string} sessionId 세션 식별자
+     * @param {Array<UTerrainBounds>} rectangles 새 사각형. 첫 호출에는 빈 배열로 시작 도장을 표시할 수 있습니다.
+     * @returns {Promise<void>} 수신자의 후속 반영 완료
+     * @ignore
+     */
+    _previewRectangleSession(sessionId: string, rectangles: Array<UTerrainBounds>): Promise<void>;
+    /**
+     * 브러시가 표본을 모은 프레임에서 미리보기 반영을 시작합니다.
+     * 호출자가 반영 대기를 보관한 뒤 알림을 받을 수 있도록 마이크로태스크에서 시작합니다.
+     *
+     * @param {string} sessionId 세션 식별자
+     * @param {Array<UTerrainBrushSample>} appendSamples 이번 프레임에 모은 브러시 표본
+     * @returns {Promise<void>} 해당 표본을 포함한 미리보기 반영 완료
+     * @ignore
+     */
+    _previewBrushSession(sessionId: string, appendSamples: Array<UTerrainBrushSample>): Promise<void>;
+    /**
+     * 세션 입력을 바꾸고 최신 입력의 미리보기 반영을 기다립니다.
+     * appendRectangles는 rectangles 영역의 setHeight 세션에 단독으로 사용합니다.
+     * 빈 사각형 배열은 준비된 영역을 미리보기에 반영합니다.
+     * appendSamples는 프레임 사이 입력의 적용 시간을 보존합니다.
+     * 시간형 raise·lower에는 시작 표본과 같은 방식으로 duration(초)을 포함한 표본을 추가하십시오.
+     * 연속된 시간 표본의 XY와 압력이 정확히 같으면 적용 시간을 합산해 보관합니다.
+     *
+     * @param {string} sessionId 세션 식별자
+     * @param {UTerrainSessionUpdate} update 부분 정의, 추가 표본 또는 추가 사각형
+     * @returns {Promise<void>} 해당 요청을 포함한 미리보기 반영 완료
+     */
+    updateSession(sessionId: string, update: UTerrainSessionUpdate): Promise<void>;
+    /**
+     * 최신 세션 입력을 변경 한 건으로 확정합니다.
+     *
+     * @param {string} sessionId 세션 식별자
+     * @returns {UTerrainCommitReceipt} 확정 결과와 후속 반영 완료
+     */
+    commitSession(sessionId: string): UTerrainCommitReceipt;
+    /**
+     * 세션을 취소하고 확정 결과의 재표시를 기다립니다.
+     * 확정된 편집과 변경 이력은 바꾸지 않습니다.
+     *
+     * @param {string} sessionId 세션 식별자
+     * @returns {Promise<void>} 확정 결과의 재표시 완료
+     */
+    cancelSession(sessionId: string): Promise<void>;
+    /**
+     * 실행 취소할 변경의 존재 여부를 반환합니다.
+     *
+     * @returns {boolean} 실행 취소 가능 여부
+     */
+    canUndo(): boolean;
+    /**
+     * 다시 실행할 변경의 존재 여부를 반환합니다.
+     *
+     * @returns {boolean} 다시 실행 가능 여부
+     */
+    canRedo(): boolean;
+    /**
+     * 보관 중인 변경 이력의 개수와 크기 추정치를 반환합니다.
+     *
+     * @returns {UTerrainHistoryState} 이력 상태
+     */
+    getHistoryState(): UTerrainHistoryState;
+    /**
+     * 마지막 변경의 이전 정의를 새 revision으로 복원합니다.
+     *
+     * @returns {UTerrainCommitReceipt | null} 복원 결과 또는 이력이 없으면 null
+     */
+    undo(): UTerrainCommitReceipt | null;
+    /**
+     * 실행 취소한 변경의 이후 정의를 새 revision으로 복원합니다.
+     *
+     * @returns {UTerrainCommitReceipt | null} 복원 결과 또는 이력이 없으면 null
+     */
+    redo(): UTerrainCommitReceipt | null;
+    /**
+     * 확정 편집을 형식 버전이 있는 독립 저장 자료로 반환합니다.
+     *
+     * @returns {UTerrainExportState} 저장 자료
+     */
+    exportState(): UTerrainExportState;
+    /**
+     * 같은 재생 설정의 저장 자료를 검증한 뒤 전체 편집을 교체합니다.
+     * 잘못된 형식이나 중복 식별자는 현재 정본을 바꾸지 않습니다.
+     *
+     * @param {UTerrainExportState} state 저장 자료
+     * @returns {UTerrainCommitReceipt} 전체 교체 결과
+     */
+    importState(state: UTerrainExportState): UTerrainCommitReceipt;
+    /**
+     * 변경 리스너를 등록하고 멱등적인 해제 함수를 반환합니다.
+     * 한 리스너의 오류는 다른 리스너 호출을 막지 않으며 applied에 전달됩니다.
+     *
+     * @param {UTerrainChangeListener} listener 변경 수신 함수
+     * @param {UTerrainChangeListenerOptions} [options={}] 수신할 변경 옵션
+     * @returns {function():void} 등록 해제 함수
+     */
+    addChangeListener(listener: UTerrainChangeListener, options?: UTerrainChangeListenerOptions): () => void;
+    /**
+     * 변경과 편집 자료를 읽기 전용으로 공유하는 엔진 리스너를 등록합니다.
+     *
+     * @param {UTerrainSnapshotListener} listener 엔진의 변경 수신 함수
+     * @returns {() => void} 멱등적인 등록 해제 함수
+     * @ignore
+     */
+    _addSnapshotListener(listener: UTerrainSnapshotListener): () => void;
+    /**
+     * 편집기 종료 시 외부 표시 자원을 해제할 동기 콜백을 등록합니다.
+     *
+     * @param {() => void} listener 종료 수신 함수
+     * @returns {() => void} 멱등적인 등록 해제 함수
+     *
+     * @ignore
+     */
+    _addDisposeListener(listener: () => void): () => void;
+    /**
+     * 편집기를 종료하고 소유 예약·이력·높이 캐시·대기 Promise를 정리합니다.
+     * 반복 호출은 무동작입니다.
+     */
+    dispose(): void;
+    #private;
 }
 
 declare class UFrameState {
@@ -1182,6 +1513,14 @@ declare class U3dGroupLayer extends U3dLayer {
  */
 declare class UCache {
     /**
+     * 문자열 키 캐시를 만들고, spatialIndex를 지정한 경우 공간 검색도 준비합니다.
+     * getBounds는 항목이나 캐시를 변경하지 않는 동기 함수여야 합니다.
+     *
+     * @param {UCacheCO} [opt={}] 선택적 공간 검색 설정
+     * @throws {TypeError} spatialIndex가 객체가 아니거나 getBounds가 함수가 아닐 때 발생합니다.
+     */
+    constructor(opt?: UCacheCO);
+    /**
      * 항목 추가·교체·제거 세대입니다. 내부 소비자는 이 값으로 목록 재열거를 생략합니다.
      * 저장된 객체 내부의 변경은 포함하지 않으므로 그 객체의 값은 조회 시 직접 읽어야 합니다.
      *
@@ -1240,9 +1579,13 @@ declare class UCache {
      */
     containByPosition(key: string, position: three.Vector3, limit: number | undefined, drawArg: UDrawArg, maxHeight?: number): boolean;
     /**
-     * 캐시에 아이템을 추가하는 메서드
+     * 키에 항목을 저장하고, 공간 검색을 설정한 경우 경계도 함께 등록합니다.
+     * 같은 객체의 경계가 바뀌면 같은 키로 다시 호출하여 공간 등록을 갱신하십시오.
+     * 경계 추출·검증에 실패하면 이 호출은 기존 값과 공간 등록을 변경하지 않습니다.
+     *
      * @param {string} key 캐시 key
      * @param {any} item 저장할 아이템
+     * @throws {RangeError} getBounds가 null 또는 유효한 XY 경계를 반환하지 않을 때 발생합니다.
      */
     add(key: string, item: any): void;
     /**
@@ -1251,6 +1594,17 @@ declare class UCache {
      * @returns {any | undefined} 저장된 아이템
      */
     get(key: string): any | undefined;
+    /**
+     * 지정한 XY 범위와 겹치는 현재 저장 항목을 반환합니다.
+     * 경계는 getBounds와 같은 좌표계를 사용하며, 접하는 경계도 검색에 포함합니다.
+     * 비활성 캐시는 빈 배열을 반환하고, 서로 다른 키의 같은 값은 각각 포함합니다.
+     *
+     * @param {UCacheBounds} bounds 유한한 최소·최대 XY 검색 경계
+     * @returns {Array<unknown>} 검색된 항목의 새 배열이며 순서는 보장하지 않습니다.
+     * @throws {Error} 생성 시 spatialIndex를 설정하지 않았을 때 발생합니다.
+     * @throws {RangeError} 경계가 유한하지 않거나 최소가 최대를 넘을 때 발생합니다.
+     */
+    search(bounds: UCacheBounds): Array<unknown>;
     /**
      * 캐시에 저장된 아이템 목록을 반환하는 메서드
      * @returns {Array<any>} 저장된 아이템 목록
@@ -1262,27 +1616,33 @@ declare class UCache {
      */
     keys(): Array<string>;
     /**
-     * 캐시에서 key에 해당하는 아이템을 삭제하는 메서드
+     * 키에 해당하는 항목과 선택적 공간 등록을 함께 제거합니다.
+     *
      * @param {string} key 삭제할 캐시 key
      */
     remove(key: string): void;
     /**
-     * 캐시를 모두 비우는 메서드
+     * 키 저장소와 선택적 공간 인덱스를 모두 비웁니다.
      */
     clear(): void;
     /**
-     * 캐시에서 key에 해당하는 아이템을 삭제하고 콜백을 실행하는 메서드
+     * 정리 콜백을 실행한 뒤 해당 키의 현재 항목과 공간 등록을 제거합니다.
+     * 콜백이 실패하면 이 메서드의 후속 삭제를 진행하지 않고 예외를 전달합니다.
+     *
      * @param {any} self 콜백 실행 시 this로 사용할 객체
      * @param {string} key 삭제할 캐시 key
      * @param {Function} [func] 삭제할 항목을 하나만 전달받아 제거 전에 실행할 콜백
      */
     delete(self: any, key: string, func?: Function): void;
     /**
-     * 캐시에 저장된 모든 아이템을 삭제하고 콜백을 실행하는 메서드
+     * 저장 항목마다 정리 콜백과 삭제를 수행한 뒤 키 저장소와 공간 인덱스를 비웁니다.
+     * 콜백이 실패하면 이후 항목의 삭제와 마지막 전체 초기화를 진행하지 않습니다.
+     *
      * @param {any} self 콜백 실행 시 this로 사용할 객체
      * @param {Function} [func] 각 삭제 항목을 하나씩 전달받아 제거 전에 실행할 콜백
      */
     deleteAll(self: any, func?: Function): void;
+    #private;
 }
 
 declare class ULight {
@@ -1295,6 +1655,7 @@ declare class ULight {
     _scene: any;
     _drawArg: any;
     _shadow: boolean;
+    /** @type {ULightSunSearch | null} */ _sunSearch: ULightSunSearch | null;
     set visible(visible: boolean);
     get visible(): boolean;
     dispose(): void;
@@ -1305,13 +1666,41 @@ declare class ULight {
     isShadowEnable(): boolean;
     isInitialized(): boolean;
     computeSunPosition(date: any, geo: any, world: any, dist?: number): three.Vector3;
-    isShadowAtTime(date: any, position: any, intersects: any, targets: any, dist?: number): boolean;
+    /**
+     * 지정 시각에 태양과 분석 지점 사이의 차폐 여부를 반환합니다.
+     * 밤이거나 대상 표면의 교차를 확인하지 못하면 그늘로 처리합니다.
+     * 교차 목록을 요청하지 않은 기본 메시 검색은 차폐가 확인되면 종료합니다.
+     *
+     * @this {import('@union3d/env/ULight').ULight}
+     * @param {Date | number} date 분석 시각 또는 밀리초 타임스탬프
+     * @param {GeoPosition} position 분석 지점의 위경도 좌표
+     * @param {Array<import('three').Intersection>} [intersects] 메시 교차를 누적할 배열
+     * @param {Array<import('three').Object3D>} [targets] 검색 대상. 없거나 비어 있으면 모델·지형 장면 사용
+     * @param {number} [dist=5000] 월드 분석 지점에서 태양까지의 광선 길이와 검색 반경
+     * @returns {boolean} 그늘로 판정되면 true
+     */
+    isShadowAtTime(this: ULight, date: Date | number, position: GeoPosition, intersects?: Array<three.Intersection>, targets?: Array<three.Object3D>, dist?: number): boolean;
     getParam(): void;
-    analySunAmount(start: any, end: any, position: any, step: any, dist: number, intersects: any, rtargets: any): false | {
+    /**
+     * 분석 간격별 그림자 판정을 연속 일조 구간으로 묶어 반환합니다.
+     * 마지막 샘플은 종료 시각까지만 누적하며 모든 구간의 amount는 실제 누적 시간의 분 단위 값입니다.
+     *
+     * @this {import('@union3d/env/ULight').ULight}
+     * @param {Date} start 분석 시작 시각
+     * @param {Date} end 분석 종료 시각
+     * @param {GeoPosition} position 분석 지점의 위경도 좌표
+     * @param {number} [step=1] 분 단위 분석 간격
+     * @param {number} [dist=5000] 태양 광선 길이와 검색 반경
+     * @param {Array<import('three').Intersection>} [intersects] 메시 교차를 누적할 배열
+     * @param {Array<import('three').Object3D>} [rtargets] 선별된 검색 대상을 받을 배열
+     * @param {boolean} [prepareTargetsOnly=false] 색상 표출용 대상 준비를 유지하며 미사용 교차 누적 생략 <hidden>
+     * @returns {Array<{start: Date, end: Date, amount: number}> | false} 연속 일조 구간 배열 또는 초기화·해제 상태 오류
+     */
+    analySunAmount(this: ULight, start: Date, end: Date, position: GeoPosition, step?: number, dist?: number, intersects?: Array<three.Intersection>, rtargets?: Array<three.Object3D>, prepareTargetsOnly?: boolean): Array<{
         start: Date;
         end: Date;
         amount: number;
-    }[];
+    }> | false;
     _sunAmountStep: number;
     #private;
 }
@@ -1332,8 +1721,8 @@ declare class U3dQuadModelTile extends U3dQuadTile {
     static g_mesh: UMesh;
     isU3dQuadModelTile: boolean;
     /**
-     * 현재 지형에서 유효한 중심 고도를 찾으며 재생성 중 자료 없음과 고도 0을 구분합니다.
-     * @returns {number} 중심 고도 또는 TERRAIN_NO_DATA
+     * 적용할 고도 레이어가 없으면 평면으로 복귀하고, 고도 자료를 기다리는 동안은 이전 경계를 유지합니다.
+     * @returns {number} 유효한 지형 중심 고도, 기본 고도 0 또는 준비 중인 TERRAIN_NO_DATA
      */
     searchTileHeight(): number;
     /**
@@ -1616,6 +2005,7 @@ declare class U3dQuadSet extends U3dObject {
     /**
      * 명시적 요청 또는 민감도 기준에 따라 현재 카메라 상태로 타일을 업데이트합니다.
      * 실행하는 경우 위치·회전·투영 행렬을 함께 저장하여 다음 틱의 비교 기준으로 삼습니다.
+     * 앱의 갱신이 중지되면 직접 호출도 건너뛰고 현재 선택·카메라 비교 기준을 보존합니다.
      *
      * @param {unknown} [layername] 기존 호출 형식의 레이어 지정값. 현재는 사용하지 않음
      * @param {unknown} [type] 기존 호출 형식의 업데이트 종류. 현재는 사용하지 않음
@@ -3331,7 +3721,7 @@ declare class U3dLayer extends U3dObject {
     /**
      * 타일 결과물(메시)이 모이는 레이어의 그룹 객체를 반환합니다. <br>
      * `UGroup`은 three.js `Group`을 확장한 컨테이너로 레이어 Scene 안에 있으며, 캐시된 타일 메시가 여기에 추가·제거됩니다.
-     * `show(false)`나 `refresh()`가 호출되면 비워지므로 자식 목록을 오래 보관하지 않아야 합니다.
+     * 기본 구현의 `show(false)`나 `refresh()`에서 비워지므로 자식 목록을 오래 보관하지 않아야 합니다. 일반 모델은 숨길 때 원본 그룹을 보존합니다.
      *
      * @returns {import('@UGroup').UGroup} 타일 메시 컨테이너(레이어 내부 객체)
      */
@@ -3514,9 +3904,18 @@ declare class U3dLayer extends U3dObject {
      */
     render(drawArg?: UDrawArg): void;
     /**
-     * 레이어의 가시화(show/hide) 여부를 설정합니다. <br>
-     * 상태가 바뀔 때만 동작하며 `SHOW`/`HIDE` 이벤트를 dispatch합니다. 숨길 때는 타일 그룹을 비우고 타일 상태를 초기화하며
-     * 진행 중인 타일 작업을 모두 취소합니다. 보이게 하면 다음 `LOADED` 이벤트까지 초기 로딩 상태로 표시됩니다.
+     * 숨길 때 타일 표시 그룹의 자식 연결을 비웁니다.
+     * 원본 모델을 보관하는 하위 레이어는 이 동작을 재정의합니다.
+     *
+     * @protected
+     */
+    protected _clearGroupOnHide(): void;
+    /**
+     * 레이어를 표시하거나 숨깁니다. 표시 상태가 바뀔 때만 `SHOW` 또는 `HIDE` 이벤트가 발생합니다.<br>
+     * 첫 화면을 그리기 전에도 레이어를 숨길 수 있습니다. 숨길 때는 후처리 설정과 관계없이
+     * 이 레이어의 그룹에 등록된 객체의 선택 윤곽선만 해제합니다.<br>
+     * 이어서 레이어 종류에 맞게 그룹을 정리하고 타일 상태를 초기화한 뒤 진행 중인 타일 작업을 취소합니다.<br>
+     * 표시하면 다음 `LOADED` 이벤트까지 초기 로딩 상태가 유지됩니다.
      *
      * @param {boolean} show true면 표시하고 false면 숨깁니다
      * @param {boolean} [refresh=true] true면 앱에 즉시 다시 그리기(`forceUpdate`)를 요청합니다
@@ -4080,7 +4479,10 @@ declare class UTileMesh extends UMesh {
 }
 
 /**
- * ~extends U3dObject
+ * ~extends U3dObject <br>
+ *
+ * 지형 타일의 공간 경계·메시·작업·자식과 LOD 표시 전환을 관리합니다. <br>
+ * 레이어와 메시의 정리가 끝나면 등록된 공동 자원을 반환하며, 지형 순회와 고도 레이어가 이 수명을 사용합니다.
  *
  * @extends {U3dObject}
  */
@@ -4129,6 +4531,16 @@ declare class U3dQuadTile extends U3dObject {
      */
     _lodPresentPending: boolean;
     isU3dQuadTile: boolean;
+    /**
+     * 레이어·메시 정리가 끝난 뒤 한 번 실행할 자원 반환 콜백을 등록합니다.
+     *
+     * @param {() => void} callback 타일 종료 시 자원을 반환하는 함수입니다. 같은 함수는 한 번만 등록됩니다.
+     *
+     * @throws {Error} 이미 해제를 시작한 타일에 등록하면 발생합니다.
+     *
+     * @ignore
+     */
+    _addDisposeCallback(callback: () => void): void;
     _classtype: string;
     _scene: any;
     _quadset: any;
@@ -4377,7 +4789,7 @@ declare class U3dQuadTile extends U3dObject {
     /**
      * 타일과 하위 타일의 작업·자원을 한 번만 해제합니다.
      * 정리 단계가 실패해도 나머지 단계와 자식을 처리한 뒤 수집한 오류를 전달합니다.
-     * 자식 우선 해제 후 자신의 lease와 레이어 자원을 정리합니다.
+     * 자식 우선 해제 후 자신의 lease·레이어·메시를 정리하고 공동 자원의 종료 콜백을 실행합니다.
      *
      * @param {boolean | function(import('@U3dQuadTile').U3dQuadTile): void} [callback] 타일별 해제 완료 콜백
      * @throws {Error} 하나의 실패는 원래 오류를, 여러 실패는 errors 배열을 가진 오류를 전달합니다.
@@ -5069,6 +5481,7 @@ declare class U3dImageLayer extends U3dLayer {
      * 이 메서드는 하위 이미지 레이어가 프로토콜별 전처리/후처리를 추가할 수 있도록 protected 성격의 `_`
      * 메서드로 제공합니다. 하위 구현은 `_activeTextureRequests`의 단일 소유자 규칙과 상태 객체의 `cancel()`
      * 종료 규칙을 유지해야 합니다.
+     * 유효한 요청 실패는 LOAD_ERROR로 알리며 개별 파일의 빈 타일과 취소·구세대 요청은 제외합니다.
      *
      * @param {import('@U3dQuadTile').U3dQuadTile} tile 텍스처를 적용할 타일
      * @param {import('@UDrawArg').UDrawArg} drawArg DrawArg
@@ -7152,6 +7565,13 @@ declare class UTerrainWorkerScheduler {
      */
     recordPhaseWait(phase: "admission" | "payloadReady" | "queueResident" | "workerSlot" | "dispatch", elapsed: number): boolean;
     /**
+     * 도형 커밋과 모든 Worker 대기열의 동기 준비 시간을 합산한다.
+     * Worker 응답을 기다린 시간은 다음 프레임의 작업 예산에서 차감하지 않는다.
+     * @param {number} elapsed 메인 스레드에서 사용한 시간(ms)
+     * @ignore
+     */
+    _recordPreparationTime(elapsed: number): void;
+    /**
      * Manager가 폐기한 오래된 Worker 결과를 집계합니다.
      */
     recordStaleResult(): void;
@@ -7196,6 +7616,42 @@ declare class UMercator {
     GoogleTile(tx: any, ty: any, zoom: any, tx2: any, ty2: any): void;
     QuadTree(tx: any, ty: any, zoom: any): string;
 }
+
+type ULocalDirectory = {
+    /**
+     * 선택한 폴더의 상대 경로
+     */
+    path: string;
+    /**
+     * 파일 조회 권한을 가진 폴더 핸들
+     */
+    handle: FileSystemDirectoryHandle;
+};
+/**
+ * 로컬 파일 묶음의 소유 핸들입니다. 마지막 소유자가 해제될 때 자원 주소를 정리합니다.
+ */
+type ULocalFileSession = {
+    /**
+     * 파일 묶음의 가상 기준 폴더 주소
+     */
+    baseUrl: string;
+    /**
+     * 상대 경로나 가상 주소를 실제 파일 주소로 변환하는 함수
+     */
+    resolve: (path: string) => string;
+    /**
+     * 필요한 폴더 파일만 조회하여 실제 주소로 변환하는 함수
+     */
+    resolveAsync: (path: string, signal?: AbortSignal) => Promise<string>;
+    /**
+     * 같은 자원을 유지하는 별도 소유 핸들을 만드는 함수
+     */
+    retain: () => ULocalFileSession;
+    /**
+     * 이 핸들의 소유권을 한 번 반납하는 함수
+     */
+    dispose: () => void;
+};
 
 /**
  * 같은 URL의 다운로드 결과를 기다리는 개별 소비자 콜백 정보이다.
@@ -7246,6 +7702,39 @@ declare class UFileLoader extends three.FileLoader<any> {
      */
     static loading: Record<string, Array<UFileLoaderCallback> | undefined>;
     /**
+     * 상대 경로를 보존한 로컬 파일 묶음을 등록합니다. 레이어에 가상 주소를 전달하고 삭제할 때 핸들을 해제합니다.
+     *
+     * @param {Iterable<File | {path: string, file: Blob}>} files 파일 또는 상대 경로와 원본 바이트 목록
+     * @param {{directories?: Array<{path:string,handle:FileSystemDirectoryHandle}>}} [options] 비동기 파일 조회를 지원하는 로더가 요청 시 읽을 폴더. 그 외 형식의 참조 파일은 files에 먼저 등록합니다.
+     * @returns {import('@union3d/core/loader/ULocalFileResources').ULocalFileSession} 파일 묶음의 소유 핸들
+     * @throws {Error} 상대 경로가 잘못됐거나 중복된 경우
+     */
+    static registerLocalFiles(files: Iterable<File | {
+        path: string;
+        file: Blob;
+    }>, options?: {
+        directories?: Array<{
+            path: string;
+            handle: FileSystemDirectoryHandle;
+        }>;
+    }): ULocalFileSession;
+    /**
+     * 로컬 파일의 가상 주소를 실제 요청 주소로 변환합니다. 외부 주소는 그대로 유지합니다.
+     *
+     * @param {string} url 요청 주소
+     * @returns {string} 실제 파일 주소 또는 외부 주소
+     * @throws {Error} 로컬 파일이 없거나 해제된 경우
+     */
+    static resolveLocalUrl(url: string): string;
+    /**
+     * 로컬 폴더의 요청된 파일만 읽어 실제 주소로 연결합니다.
+     * @param {string} url 원본 요청 주소
+     * @param {AbortSignal} [signal] 요청 취소 신호
+     * @returns {Promise<string>} 실제 요청 주소
+     * @throws {Error} 파일을 찾지 못하거나 취소·해제된 경우
+     */
+    static resolveLocalUrlAsync(url: string, signal?: AbortSignal): Promise<string>;
+    /**
      * 소비자 ID로 조회하는 콜백 맵입니다.
      *
      * @type {Record<string, UFileLoaderCallback | undefined>}
@@ -7280,6 +7769,7 @@ declare class UFileLoader extends three.FileLoader<any> {
      * 같은 URL의 취소되지 않은 요청이 진행 중이면 콜백만 등록하며, three `Cache`에 있으면 즉시 그 데이터를 반환합니다. <br>
      * 취소 직후 같은 URL을 다시 요청할 수 있으므로, 비동기 응답 처리는 URL의 현재 등록값이 아닌
      * 각 네트워크 요청이 소유한 콜백 목록을 사용합니다. 이전 요청의 종료가 새 요청을 정리하지 않도록 보호합니다.
+     * 로컬 묶음의 논리 주소는 서버용 URL 변환기를 거치지 않고 요청 식별자로 유지합니다. <br>
      * 요청 주소·헤더·Request 생성 또는 fetch 시작의 동기 실패도 원래 사유로 onError에 전달합니다. <br>
      * 시작 전 실패에는 itemStart·itemEnd를 호출하지 않으며, 진행 중인 다른 소비자 등록을 정리하지 않습니다.
      *
@@ -9001,9 +9491,15 @@ type RuntimeFeatureUpdate = Partial<{
     dynamicRadiusRequest: {
         radius: number;
         reset: boolean;
+        projected?: boolean;
     };
 }>;
 type FeatureOrigin = "runtime" | "wfs";
+type RuntimeGeometryLod = {
+    minTerrainLevel?: number;
+    lodPriority?: number;
+    lodGroupKey?: string | number;
+};
 /**
  * Layer가 보관하는 feature 한 건의 전체 상태입니다.
  *
@@ -9018,6 +9514,10 @@ type FeatureEntry = {
      * feature를 만든 source 종류입니다.
      */
     origin: FeatureOrigin;
+    /**
+     * 지형 LOD 선별에 참여하는 addGeometry 도형의 기본값입니다.
+     */
+    lod?: RuntimeGeometryLod;
     /**
      * 이 Feature 를 만든 원본 객체입니다. <br>
      * `runtime` 출처에서는 `addGeometry` 계열로 넘어온 OpenLayers feature 가 들어가고, `wfs` 출처에서는 tile 응답을 옮긴 평면 객체가 들어갑니다.
@@ -9162,6 +9662,8 @@ declare class U2dVectorShaderLayer extends U3dImageLayer {
     _terrainLodQuery: TerrainLodQuery | undefined;
     /** @type {import('@union3d/manager/terrain/UTerrainWfsRequestQueue').UTerrainWfsRequestQueue} */
     _terrainWfsRequestQueue: UTerrainWfsRequestQueue;
+    /** @type {Promise<void> | undefined} */
+    _terrainWfsCommitWait: Promise<void> | undefined;
     /** @type {number} */
     _terrainWfsCacheTtlMs: number;
     /** @type {number} */
@@ -9212,12 +9714,13 @@ declare class U2dVectorShaderLayer extends U3dImageLayer {
     /**
      * runtime 입력 준비와 타일 연결 검사를 각각 재사용하며 GPU 적용 이력과 구분합니다.
      *
-     * @type {Map<string, {signature?: string, mesh?: object, bindings?: {signature: string, ids: Array<string>}}>}
+     * @type {Map<string, {signature?: string, mesh?: object, empty?: boolean, bindings?: {signature: string, ids: Array<string>}}>}
      *
      */
     _terrainRuntimePreparedState: Map<string, {
         signature?: string;
         mesh?: object;
+        empty?: boolean;
         bindings?: {
             signature: string;
             ids: Array<string>;
@@ -9628,6 +10131,13 @@ declare class U2dVectorShaderLayer extends U3dImageLayer {
      */
     processMaterial(tile: U3dQuadTile, features: Array<object>, index?: number): Array<UMeasureFeature>;
     /**
+     * 숨긴 레이어의 미완료 소스 요청과 재시도만 취소합니다. 완료된 타일과 공유 지형 합성은 유지합니다.
+     * @protected
+     * @ignore
+     * @returns {void} 반환값이 없습니다.
+     */
+    protected _cancelPendingTerrainSourceRequests(): void;
+    /**
      * Feature 하나 또는 여러 개에 개별 스타일을 지정하고 영향받은 타일의 지형 합성을 다시 만듭니다. <br>
      * 지정하지 않은 항목은 레이어 기본 스타일로 채워지며, `feature` 나 `style` 이 없거나 레이어가 해제되었으면 아무것도 하지 않습니다.
      *
@@ -9751,9 +10261,13 @@ declare class U2dVectorShaderLayer extends U3dImageLayer {
      * `U2dGeometry` 가 아닌 값이나 레이어가 해제된 뒤의 호출은 무시합니다.
      *
      * @param {import('@U2dGeometry').U2dGeometry} geom 추가할 2D Geometry 객체
+     * @param {{lod?: RuntimeGeometryLod}} [options] lod 객체를 지정한 도형만 지형 LOD 선별과 레이어별 제한에 참여합니다.
+     * 도형 속성이 등록 기본값보다 우선하며 선택·강조한 도형은 유지합니다. 예시 `{lod: {minTerrainLevel: 11, lodPriority: 80}}`
      * @returns {undefined} 반환값이 없습니다.
      */
-    addGeometry(geom: U2dGeometry): undefined;
+    addGeometry(geom: U2dGeometry, options?: {
+        lod?: RuntimeGeometryLod;
+    }): undefined;
     /**
      * 입력한 2D Geometry 와 겹치는 이 레이어의 도형을 찾아 목록으로 반환합니다. <br>
      * `excludeSearch` 스타일을 지정한 도형과 검색 기준 도형 자신은 검색 대상에서 제외합니다. <br>
@@ -10793,6 +11307,7 @@ declare class UShaderTerrainDecalManager {
     _unobserveTerrainSource(owner: object, entry: Pick<U2dVectorSourceEntry, "changeListener">): void;
     /**
      * 등록에서 분리한 원본 자원을 기존 결과 큐로 나누어 회수합니다.
+     * 대기 중인 타일이 있으면 한 건만 회수하고, 큐가 비면 한 작업의 시간 예산 안에서 최대 32건을 처리합니다.
      *
      * @param {object} owner 자원 해제를 책임지는 등록 소유자입니다.
      * @param {string} key 대기 작업의 고유 진단 식별자입니다.
@@ -12136,7 +12651,7 @@ declare class UDraw extends UEventDispatcher {
     setApp(app: U3dApp): void;
     /**
      * 그리기 모듈 활성화 함수 <br/>
-     * 클릭, 더블클릭 이벤트 리스너를 등록한다.
+     * 클릭, 더블클릭 이벤트 리스너를 등록하고 그리기 커서를 표시한다.
      */
     active(): void;
     /**
@@ -12255,7 +12770,7 @@ declare class UDraw extends UEventDispatcher {
      */
     getClickCount(): number;
     /**
-     * draw 작업 종료 함수
+     * 현재 도형을 확정하고 기존 커서를 복원한다. 다음 클릭으로 새 도형을 그릴 수 있다.
      */
     finish(): void;
     #private;
@@ -12350,13 +12865,25 @@ declare class UTextureLoader extends three.Loader<UTexture | UCanvasTexture, str
      */
     override load(url: string | Blob | ArrayBuffer, onLoad?: (arg0: (UTexture | UCanvasTexture)) => void, onProgress?: ((arg0: ProgressEvent) => void) | null, onError?: ((arg0: unknown) => void) | null, onAbort?: ((arg0: unknown) => void) | null, onParse?: undefined | null | ((arg0: ArrayBuffer) => (HTMLCanvasElement | Promise<HTMLCanvasElement | undefined> | undefined)), requestOptions?: TextureLoadRequestOptions): Promise<UCanvasTexture> | CancelableTextureRequest | HTMLImageElement | undefined;
     /**
+     * 반환할 디버그 이미지는 즉시 만들고 로컬 파일 준비 뒤에만 해당 이미지의 로딩을 시작합니다.
+     * @param {string} url 로컬 파일의 가상 주소
+     * @param {function(import('@UTexture').UTexture):void} [onLoad] 텍스처 준비 콜백
+     * @param {function(unknown):void} [onError] 파일 조회 또는 이미지 해석 실패 콜백
+     * @param {function(unknown):void} [onAbort] 취소 또는 파일 묶음 해제 콜백
+     * @returns {HTMLImageElement & {abort:()=>boolean,cancel:()=>boolean}} 준비 중에도 취소할 수 있는 디버그 이미지
+     */
+    _loadLocalDebugImage(url: string, onLoad?: (arg0: UTexture) => void, onError?: (arg0: unknown) => void, onAbort?: (arg0: unknown) => void): HTMLImageElement & {
+        abort: () => boolean;
+        cancel: () => boolean;
+    };
+    /**
      * 일반 이미지 한 건을 URL 공유 캐시 없이 fetch하고, 그 요청만 중단할 수 있는 제어 객체를 반환합니다.
      *
      * Three.js `ImageBitmapLoader`는 동일 URL의 진행 Promise를 전역 Cache에 저장합니다. 이는 일반 텍스처
      * 재사용에는 유리하지만, 화면에서 제외된 이미지 타일의 구세대 요청을 중단하고 즉시 같은 URL을 다시
      * 요청하는 경우에는 새 작업까지 이전 AbortController의 결과를 공유하게 만듭니다. 이 메서드는 WMS/XYZ
      * 등 일반 래스터 이미지의 abortable 호출에 독립 AbortController를 사용해 "타일 작업 하나 = 네트워크
-     * 요청 하나"라는 소유권을 보장합니다. PBF/MVT와 기존 비취소 로드 경로는 이 메서드를 사용하지 않습니다.
+     * 요청 하나"라는 소유권을 보장합니다. 로컬 텍스처도 파일 조회·해제 경계를 유지하기 위해 이 경로를 사용합니다.
      *
      * @param {string} url 이미지 URL
      * @param {function((import('@UTexture').UTexture | import('@UCanvasTexture').UCanvasTexture)):void} [onLoad] 성공 callback
@@ -12387,10 +12914,33 @@ declare class UTextureLoader extends three.Loader<UTexture | UCanvasTexture, str
  * @see UAnalyCustomLand
  */
 declare class CustomLand {
+    /**
+     * @type {Array<string>}
+     * @ignore
+     */
+    static OPT_KEYS: Array<string>;
+    /**
+     * geoCoordinates로 들어온 위경도 좌표를 geoVertex로 정리합니다.
+     *
+     * @template {CustomLandCO | UTerrainMetadata | undefined} T
+     * @param {T} options 편집 옵션 또는 저장된 옵션
+     * @returns {T} 두 키가 모두 있으면 geoVertex를 사용하는 옵션
+     * @ignore
+     */
+    static _normalizeGeoVertexOptions<T extends CustomLandCO | UTerrainMetadata | undefined>(options: T): T;
     static textureDefaultUrl: string;
     static textureCache: Map<any, any>;
-    /** @param {CustomLandCO} options */
-    constructor(options: CustomLandCO);
+    /**
+     * @param {CustomLandCO} options 도형과 경계가 준비된 편집 지형 옵션
+     * @param {CustomLandCO} [legacyInput] 준비 과정에서 외곽선이 바뀌기 전의 기존 편집 입력
+     */
+    constructor(options: CustomLandCO, legacyInput?: CustomLandCO);
+    /** @type {string | null} */ _terrainEditId: string | null;
+    /** @type {number} */ _terrainEditVersion: number;
+    /** @type {null | function(CustomLandCO): void} */ _terrainParameterSetter: null | ((arg0: CustomLandCO) => void);
+    /** @type {boolean} */ _resourcesActivated: boolean;
+    /** @type {Promise<void>} */ _terrainApplied: Promise<void>;
+    /** @type {OLFeature | undefined} */ _terrainFeature: OLFeature | undefined;
     /** @type {number} */ beforeVolume: number;
     /** @type {number} */ volume: number;
     /** @type {number} */ cutVolume: number;
@@ -12414,7 +12964,6 @@ declare class CustomLand {
     drawArg: any;
     height: any;
     vertex: any;
-    geoVertex: any;
     textureGeoVertex: any;
     oriVertex: any;
     box: any;
@@ -12458,6 +13007,37 @@ declare class CustomLand {
     _textureReady: DeferredPromise<void> | undefined;
     _disposed: boolean;
     /**
+     * 지정한 편집 영역의 텍스처를 취득하고 이미지 레이어에 연결합니다.
+     *
+     * @ignore
+     */
+    _activateResources(): void;
+    /**
+     * 공통 편집의 현재 영역을 텍스처 합성에 연결합니다.
+     * 텍스처 적용 영역이 바뀐 타일의 변경 픽셀을 원본에서 다시 합성합니다.
+     *
+     * @param {UTerrainEditRecord} record 사각형 묶음 또는 브러시 편집 정의
+     * @param {number | null} [appendFrom=null] 편집기가 확인한 추가 사각형의 시작 순번
+     * @param {ReadonlyArray<UTerrainBounds>} [directRectangles] 직접 편집에서 새로 들어온 사각형
+     * @param {boolean} [preview=false] 확정 전 편집인지 여부
+     * @param {{from: number, previous: UTerrainEditRecord} | null} [brushAppend=null] 첫 변경 후보 브러시 표본 순번과 앞부분 재사용의 기준이 되는 이전 정의
+     * @ignore
+     */
+    _setTerrainTextureRecord(record: UTerrainEditRecord, appendFrom?: number | null, directRectangles?: ReadonlyArray<UTerrainBounds>, preview?: boolean, brushAppend?: {
+        from: number;
+        previous: UTerrainEditRecord;
+    } | null): void;
+    /**
+     * 공통 편집기의 정의와 호환 객체를 연결하며 편집 버전이 달라진 체적 결과를 무효화합니다.
+     *
+     * @param {UTerrainEditRecord} record 확정된 편집 정의
+     * @param {function(CustomLandCO): void} updateParameter 기존 setter가 전달할 편집 변경
+     * @param {boolean} [preparedMesh=false] 이번 확정 정의를 만든 사면 메시와 외곽선의 재사용 허용 여부
+     *
+     * @ignore
+     */
+    _bindTerrainEdit(record: UTerrainEditRecord, updateParameter: (arg0: CustomLandCO) => void, preparedMesh?: boolean): void;
+    /**
      * 편집지형 경사면의 Z값(Incline ZValue)을 반환하는 함수
      * @param {number} x x값
      * @param {number} y y값
@@ -12467,10 +13047,11 @@ declare class CustomLand {
     getInclineZValue(x: number, y: number, z: number): number;
     getResolutionMask(): Map<any, any>;
     /**
-     * CustomLand의 도형과 그리드의 정점을 비교하여
-     * 포함되는 정점만 계산하기 위해 Mask 생성
-     * @param {DemTile} tile
-     * @return {DemMask} mask
+     * DEM 셀 중심이 편집 영역 내부인 표본의 마스크를 만듭니다.
+     * 도형 경계 상자로 후보를 줄이고, 경계점은 제외합니다.
+     *
+     * @param {DemTile} tile 셀 중심과 해상도를 제공하는 DEM 타일
+     * @returns {DemMask} 원본 영역과 선택적인 경사 영역의 표본 인덱스
      *
      * @ignore
      */
@@ -12550,9 +13131,26 @@ declare class CustomLand {
      * }
      */
     getBox(): UBox3 | undefined;
+    /**
+     * 평탄한 사각 편집의 덮어쓰기 순서를 최적화할 수 있는지 판정합니다. <br>
+     * 조회 함수가 재정의된 객체는 호출 순서에 영향을 받을 수 있어 최적화에서 제외합니다.
+     *
+     * @returns {boolean | null} 기본 평탄 사각형이면 true, 그 밖의 기본 편집이면 false, 조회 함수가 재정의됐으면 null
+     *
+     * @ignore
+     */
+    _getFlatOverwriteMode(): boolean | null;
     clone(): void;
     /**
-     * 편집 지형의 파라미터를 반환하는 함수
+     * 형상을 준비하거나 편집기에 연결할 때 보관한 정의를 반환합니다.
+     * 정의가 갱신되기 전에는 같은 객체를 반환합니다. 하위 객체와 배열은 공유 참조이므로 읽기 전용으로 사용합니다.
+     *
+     * @returns {Readonly<CustomLandEditDefinition>} 최상위 속성이 고정된 편집 정의
+     * @throws {Error} 외곽선 또는 사면 메시가 준비되지 않았거나 지형이 해제된 경우
+     */
+    getEditDefinition(): Readonly<CustomLandEditDefinition>;
+    /**
+     * 편집 지형의 파라미터를 반환합니다. 저장할 위경도 좌표는 geoVertex로 제공합니다.
      * @return {CustomLandCO} 편집 지형 Parameter
      *
      * @example
@@ -12569,6 +13167,16 @@ declare class CustomLand {
      * }
      */
     getParameter(): CustomLandCO;
+    /**
+     * 편집 외곽선의 위경도 좌표를 바꿉니다.
+     * @param {Array<GeoPosition>} value 새 위경도 좌표
+     */
+    set geoVertex(value: Array<GeoPosition>);
+    /**
+     * 편집 외곽선의 위경도 좌표를 조회합니다.
+     * @returns {Array<GeoPosition>} 현재 위경도 좌표
+     */
+    get geoVertex(): Array<GeoPosition>;
     /** @return {Array<GeoPositionVector3>} */
     getVertex(): Array<GeoPositionVector3>;
     /**
@@ -12593,6 +13201,7 @@ declare class CustomLand {
     /**
      * 편집된 지형의 높이를 수정하는 함수
      * @param {number} height 수정할 높이
+     * @throws {import('@union3d/error/UAbortError').UAbortError} 이 객체가 이미 교체·제거된 경우
      */
     setLandHeight(height: number): void;
     /**
@@ -12686,14 +13295,6 @@ declare class CustomLand {
     #private;
 }
 
-/**
- * 생성자 옵션
- */
-type URaycasterCO = {
-    usevisible?: boolean;
-    useFaster?: boolean;
-    params?: three.RaycasterParameters;
-};
 type UIntersectOption = {
     /**
      * 실행 전 검색 점
@@ -12719,16 +13320,6 @@ type UIntersectOption = {
     noPoint?: boolean;
     searchFrustum?: three.Frustum;
 };
-/**
- * 생성자 옵션
- * @memberof URaycaster
- * @inner
- *
- * @typedef {object} URaycasterCO
- * @property {boolean} [usevisible]
- * @property {boolean} [useFaster]
- * @property {import("three").RaycasterParameters} [params]
- */
 /**
  * @memberof URaycaster
  * @inner
@@ -12765,26 +13356,65 @@ type UIntersectOption = {
  */
 declare class URaycaster extends Raycaster {
     /**
-     * @param {URaycasterCO} [opt={}]
+     * 광선과 객체 검색 설정을 초기화합니다.
+     *
+     * @param {URaycasterCO} [opt={}] 가시성·가속·최근접 검색 설정
      * @param {import("three").Vector3} [origin]
      * @param {import("three").Vector3} [direction]
      * @param {number} [near]
      * @param {number} [far]
      */
     constructor(opt?: URaycasterCO, origin?: three.Vector3, direction?: three.Vector3, near?: number, far?: number);
+    /**
+     * 지원하는 메시 검색 경로에서 메시별 최근접 교차를 요청합니다.
+     * 전체 대상 중 하나만 반환하는 설정은 아니며, 후처리에 전체 교차가 필요한 검색에는 적용하지 않습니다.
+     *
+     * @type {boolean}
+     */
+    firstHitOnly: boolean;
     /** @type {boolean} */ _useFaster: boolean;
     /** @type {boolean} */ _useVisible: boolean;
     /**
-     * @param {URaycasterCO} [options={}]
-     * @return {this}
+     * 카메라 앵커 전용 검색인지 반환합니다. 정밀 조회는 기본 검색 목적을 사용합니다.
+     *
+     * @returns {boolean} 앵커용 대체 표면 검색 여부
+     */
+    get isCameraAnchor(): boolean;
+    /**
+     * 준비 검색과 일반 검색이 같은 선·점 제외 옵션을 사용하도록 판정합니다.
+     *
+     * @param {import('three').Object3D} object 검사할 객체
+     * @param {import('@union3d/core/URaycaster').UIntersectOption | undefined} option 검색 옵션
+     * @returns {boolean} 옵션에 따라 객체를 제외할지 여부
+     *
+     * @ignore
+     */
+    _isExcludedBySearchOption(object: three.Object3D, option: UIntersectOption | undefined): boolean;
+    /**
+     * 후보 선별이 끝난 삼각형 범위에 가속 또는 원본 교차 검사를 적용합니다.
+     * 후보 생성·BVH 탐색은 호출자가 담당하며 이 메서드는 교차 연산만 선택합니다.
+     *
+     * @param {import('three').Mesh} object 후보 범위의 원본 메시
+     * @param {URaycasterMeshRangeQuery} candidates 이번 후보 범위와 최근접 결과의 재사용 자료
+     * @returns {boolean} 기본 경로로 위임하기 위해 후보 탐색을 중단할지 여부
+     *
+     * @ignore
+     */
+    _intersectMeshRange(object: three.Mesh, candidates: URaycasterMeshRangeQuery): boolean;
+    /**
+     * 검색 목적과 가시성·가속 옵션을 새 설정으로 교체합니다.
+     * firstHitOnly를 생략하면 최근접 검색 요청을 해제합니다.
+     *
+     * @param {URaycasterCO} [options={}] 교체할 검색 설정
+     * @returns {this} 현재 광선 검사기
      */
     setParams(options?: URaycasterCO): this;
     /**
-     * 월드 좌표 광선을 설정하고 이전 직교 화면 검색의 깊이 제한을 해제합니다.
+     * 월드 좌표(EPSG:3857) 광선을 설정하고 이전 직교 화면 검색의 깊이 제한을 해제합니다.
      *
      * @override
      *
-     * @param {import("three").Vector3} origin 광선이 시작하는 월드 좌표입니다.
+     * @param {import("three").Vector3} origin 광선이 시작하는 월드 좌표(EPSG:3857)입니다.
      * @param {import("three").Vector3} direction 정규화된 광선 방향입니다.
      * @returns {this} 현재 광선 검사기입니다.
      */
@@ -12801,27 +13431,31 @@ declare class URaycaster extends Raycaster {
      */
     override setFromCamera(coords: three.Vector2, camera: three.Camera): this;
     /**
+     * 객체의 교차 결과에 기존 필터와 거리 정렬을 적용합니다.
+     *
      * @override
      *
      * @template {import('three').Object3D} TIntersected
      * @param {import("three").Object3D} object
      * @param {boolean} [recursive=true]
      * @param {Array<import("three").Intersection<TIntersected>>} [result=[]]
-     * @param {UIntersectOption} [option={}]
-     * @return {Array<import("three").Intersection<TIntersected>>}
+     * @param {import('@union3d/core/URaycaster').UIntersectOption} [option={}]
+     * @returns {Array<import("three").Intersection<TIntersected>>}
      */
     override intersectObject<TIntersected extends three.Object3D>(object: three.Object3D, recursive?: boolean, result?: Array<three.Intersection<TIntersected>>, option?: UIntersectOption): Array<three.Intersection<TIntersected>>;
     /**
+     * 대상별 교차를 병합하고 같은 객체의 중복을 제거합니다.
+     *
      * @override
      *
      * @template {import('three').Object3D} TIntersected
      * @param {Array<import("three").Object3D>} objects
      * @param {boolean} recursive
      * @param {Array<import("three").Intersection<TIntersected>>} [result=[]]
-     * @param {object} [option]
-     * @return Array<import("three").Intersection<TIntersected>>
+     * @param {object} [option] 검색 범위와 제외 조건
+     * @returns {Array<import("three").Intersection<TIntersected>>} 객체별 교차 결과
      */
-    override intersectObjects<TIntersected extends three.Object3D>(objects: Array<three.Object3D>, recursive: boolean, result?: Array<three.Intersection<TIntersected>>, option?: object): three.Intersection<TIntersected>[];
+    override intersectObjects<TIntersected extends three.Object3D>(objects: Array<three.Object3D>, recursive: boolean, result?: Array<three.Intersection<TIntersected>>, option?: object): Array<three.Intersection<TIntersected>>;
     #private;
 }
 
@@ -12932,7 +13566,7 @@ declare class UAnaly extends UEventDispatcher {
      */
     deactive(): void;
     /**
-     * 분석 결과 표출 그룹의 자식을 정리하고 앱의 주석 장면에서 그룹을 분리합니다. <br>
+     * 정리 시작 시점의 분석 결과 표출 그룹 자식을 모두 정리하고 앱의 주석 장면에서 그룹을 분리합니다. <br>
      * 앱이 연결되지 않았으면 아무 작업도 하지 않으며 하이라이트 선택 목록은 비우지 않습니다.
      */
     clear(): void;
@@ -13173,13 +13807,13 @@ declare class UAnaly extends UEventDispatcher {
      */
     getIntersectsFromScenes(raycaster: URaycaster, scenes: Array<UScene>, recursive?: boolean): Array<three.Intersection>;
     /**
-     * 기반 분석의 저장 식별 문자열을 반환합니다.
+     * 하위 분석이 저장 데이터를 반환하는 확장 지점입니다.
      *
-     * @returns {string} 기반 구현의 고정 문자열 'Object'
+     * @returns {string | object} 기반 구현의 고정 문자열 'Object' 또는 하위 분석이 정의한 저장 데이터
      *
      * @ignore
      */
-    save(): string;
+    save(): string | object;
     /**
      * 하위 클래스가 저장 데이터를 복원하는 확장 지점입니다. <br>
      * 기반 구현은 전달한 데이터를 사용하지 않습니다.
@@ -13333,6 +13967,69 @@ declare class UAnalyCustomLand extends UAnaly {
      * @ignore
      */ _iclineEdit: three.Object3D | undefined;
     /**
+     * 브러시 편집, 실행 취소, 전체 편집 상태 저장에 사용하는 앱의 공통 지형 편집기를 반환합니다.
+     *
+     * @returns {import('@union3d/core/height/UTerrainEditor').UTerrainEditor} 연결된 공통 편집기
+     * @throws {Error} 공통 편집기를 제공하는 앱이 연결되지 않은 경우
+     *
+     * @example
+     * const editor = analy.getTerrainEditor();
+     * const session = editor.beginSession({kind: 'add', definition: {
+     *   ownerId: analy.name, region: null,
+     *   operation: {kind: 'brush', mode: 'raise', radius: 20, strength: 1, samples: [{x: worldX, y: worldY}]}
+     * }});
+     * await editor.updateSession(session, {appendSamples: [{x: nextWorldX, y: nextWorldY}]});
+     * await editor.commitSession(session).applied;
+     */
+    getTerrainEditor(): UTerrainEditor;
+    /**
+     * 마우스·펜 입력으로 지형을 높이거나 낮추거나 주변 높이에 맞춰 다듬는 브러시를 연결합니다.
+     * mode·radius·strength·textureUrl을 복사해 보관하며 설정을 바꾸려면 다시 호출합니다.
+     * raise·lower는 누른 시간에 따라 적용하고, smooth는 클릭 위치와 드래그 경로에 적용합니다.
+     * raise·lower에서 textureUrl을 지정하면 실제로 편집한 획에 이미지를 붙입니다. 'default'는 기본 편집 지형 이미지입니다.
+     * 다시 연결하면 진행 중인 획을 취소하고 새 설정으로 입력을 연결합니다.
+     * 버튼을 떼면 확정하고 Escape는 취소합니다. null을 전달하면 입력과 커서를 해제하고 현재 획을 취소합니다.
+     * 이전 획의 취소가 끝날 때까지 새 획을 시작하지 않으며 종료 반영은 finishBrushInput 또는 cancelBrushInput으로 기다립니다.
+     *
+     * @param {UAnalyCustomLandBrushInputOptions | null} options 입력 설정 또는 해제
+     * @throws {Error} 앱 또는 브러시에 사용할 캔버스가 연결되지 않은 경우
+     * @throws {TypeError} 입력 옵션·브러시 모드·텍스처 URL 또는 분석 이름이 올바르지 않은 경우
+     * @throws {RangeError} 반경·강도가 양수 유한값이 아니거나 smooth 강도가 1보다 큰 경우
+     *
+     * @example
+     * analy.setBrushInput({mode: 'raise', radius: 20, strength: 1, textureUrl: 'default'});
+     */
+    setBrushInput(options: UAnalyCustomLandBrushInputOptions | null): void;
+    /**
+     * 현재 브러시 획의 입력을 즉시 멈추고 남은 표본을 확정합니다.
+     *
+     * @returns {Promise<void>} 획의 확정 또는 이전 입력의 종료 반영 완료
+     */
+    finishBrushInput(): Promise<void>;
+    /**
+     * 현재 브러시 획의 입력을 즉시 멈추고 획 시작 전 표면으로 복원합니다.
+     *
+     * @returns {Promise<void>} 획의 취소 또는 이전 입력의 종료 반영 완료
+     */
+    cancelBrushInput(): Promise<void>;
+    /**
+     * 드래그한 영역을 목표 높이로 바꾸는 동적 편집 입력을 연결합니다.
+     * 입력을 시작할 때 읽은 설정을 한 획에 적용하고, 버튼을 놓으면 편집 한 건으로 확정합니다.
+     * null을 전달하거나 입력을 다시 연결하면 진행 중인 획을 취소하고 기존 리스너를 해제합니다.
+     *
+     * @param {UAnalyCustomLandDynamicEditInputOptions | null} options 입력 설정 또는 해제
+     * @throws {Error} 앱·공통 편집기·지도 캔버스가 연결되지 않은 경우
+     * @throws {TypeError} 입력 옵션 또는 분석 이름이 올바르지 않은 경우
+     */
+    setDynamicEditInput(options: UAnalyCustomLandDynamicEditInputOptions | null): void;
+    /**
+     * 현재 동적 편집 획의 입력을 즉시 멈추고 확정 또는 취소 반영을 기다립니다.
+     *
+     * @param {boolean} [cancel=false] 획을 취소하고 편집 시작 전 지형을 복원할지 여부
+     * @returns {Promise<void>} 획 또는 이전 입력의 종료 반영 완료
+     */
+    finishDynamicEditInput(cancel?: boolean): Promise<void>;
+    /**
      * 분석 지역 그리기를 중단하는 함수 <br>
      * 클릭이벤트와 더블클릭 이벤트가 해제되고 그리기중이던 draw feature 들이 삭제됩니다.
      */
@@ -13342,6 +14039,7 @@ declare class UAnalyCustomLand extends UAnaly {
      *
      * @param {import('@union3d/analy/CustomLand').CustomLand} customLand 등록할 편집 객체
      * @param {number} [sequence] 저장하거나 수정 전에 발급받은 순번(생략하거나 충돌하면 새 순번 발급)
+     * @throws {TypeError} 기존 조회 함수를 재정의했거나 다른 공통 편집기에 연결된 객체인 경우
      */
     setCustomLandToApp(customLand: CustomLand, sequence?: number): void;
     areaPoiClear(): void;
@@ -13371,7 +14069,8 @@ declare class UAnalyCustomLand extends UAnaly {
      */
     setDrawStyle(style: OLStyle): void;
     /**
-     * draw feature 와 poi를 삭제하고, 분석 영역을 원래대로 되돌립니다.
+     * 브러시 입력과 그리기 표시를 해제하고 옵션에 따라 편집 지형을 제거합니다.
+     *
      * @override
      *
      * @param {boolean} [useRemoveEditLandAll=true] 분석영역 삭제 여부
@@ -13395,6 +14094,7 @@ declare class UAnalyCustomLand extends UAnaly {
      * 생성 파라미터와 적용 순번을 반환합니다.
      *
      * @returns {Array<CustomLandCO & Partial<{ heightEditOrder: number; }>>} 생성 파라미터와 앱 내 우선순위
+     * @throws {Error} 브러시 등 기존 저장 형식으로 표현할 수 없는 편집이 이 분석에 포함된 경우. 전체 상태는 getTerrainEditor().exportState()로 저장합니다.
      *
      * @example
      * param {
@@ -13406,7 +14106,7 @@ declare class UAnalyCustomLand extends UAnaly {
         heightEditOrder: number;
     }>>;
     /**
-     * 준비된 월드 박스를 가진 생성 파라미터와 선택적 적용 순번을 복원합니다.
+     * 위경도 외곽선을 가진 기존 저장 형식과 선택적 적용 순번을 복원합니다.
      *
      * @param {Array<CustomLandCO & Partial<{ heightEditOrder: number; }>>} param getParam으로 저장한 편집 지형 생성 옵션과 적용 순번
      *
@@ -13441,7 +14141,7 @@ declare class UAnalyCustomLand extends UAnaly {
     /**
      * 편집한 지형을 추가하는 기능
      * @param {DataOPT_Input} options
-     * @returns {Promise<void>} 추가 완료. 잘못된 입력이나 처리 오류는 거부합니다.
+     * @returns {Promise<void>} 추가와 화면 반영 완료. 활성 고도 배치 안에서는 등록 완료이며 최종 반영은 배치 종료가 기다립니다. 잘못된 입력이나 처리 오류는 거부합니다.
      *
      * @example
      * analy.addCustomLand({
@@ -13456,7 +14156,7 @@ declare class UAnalyCustomLand extends UAnaly {
      *
      * @param {string} id 수정할 편집지형 ID
      * @param {DataOPT_Input} option 새 도형과 목표 높이(m)를 담은 편집 옵션
-     * @returns {undefined | Promise<void>} 수정 완료 또는 입력·대상 지형이 없으면 undefined
+     * @returns {undefined | Promise<void>} 수정과 화면 반영 완료 또는 입력·대상 지형이 없으면 undefined. 활성 고도 배치 안에서는 등록 완료를 반환합니다.
      *
      * @example
      * analy.editCustomLand("editLand", { id: "editLand_update", height: 55, geoVertex: [{x: 129.154, y: 35.164, z: 15}] });
@@ -14870,7 +15570,8 @@ declare class UDrawArg {
      */
     _grRectangle: UGeoRect | undefined;
     /**
-     * 업데이트되어 작업이 완료된 QuadTile이 저장되는 Cache
+     * 업데이트되어 작업이 완료된 QuadTile을 키와 월드 XY 범위로 조회하는 캐시입니다.
+     *
      * @type {import('@union3d/core/UCache').UCache}
      */
     _cacheTiles: UCache;
@@ -14905,10 +15606,8 @@ declare class UDrawArg {
      */
     _terrainShadowLevel: number;
     /**
-     * UDrawArg가 보관한 app, scene, camera, frustum, cache 참조를 해제한다.
-     * 주 사용처: U3dApp.dispose에서 앱 종료 시 _drawArg를 정리할 때 호출한다.
-     * 사용처 점검: constructor가 app 또는 scene 누락으로 조기 return한 경우 cache가 없을 수 있으나, 현재 정상 생성된 UDrawArg를 dispose하는 흐름이 유지된다.
-     * @returns {void}
+     * 앱·렌더링 참조와 타일 캐시·terrain 공간 인덱스를 정리합니다.
+     * U3dApp.dispose()가 앱 종료 시 호출합니다.
      *
      * @ignore
      */
@@ -15023,23 +15722,23 @@ declare class UDrawArg {
      */
     getSceneComment(): UScene | undefined;
     /**
-     * tile type에 따라 terrain 또는 model tile cache에 tile을 추가한다.
-     * 주 사용처: UFrameState.finishWork, UModelFrameState.doWork, UModelFrameState.finishWork에서 작업 대상 child tile을 drawArg cache에 등록할 때 사용한다.
-     * 사용처 점검: tile.getType() 값이 terrain/model이 아니면 저장되지 않으며, 현재 사용처는 U3dQuadTile과 U3dQuadModelTile 흐름에서 호출된다.
+     * 종류에 맞는 타일 캐시에 등록하고 terrain 경계는 공간 인덱스에 함께 반영합니다.
+     * UFrameState와 UModelFrameState가 작업을 완료한 자식 타일을 등록할 때 사용합니다.
+     * terrain·model 이외의 종류는 저장하지 않습니다. terrain 등록 뒤 편집 보정을 알리며 완료를 기다리지 않습니다.
+     *
      * @param {string} key tile cache key.
      * @param {import('@U3dQuadTile').U3dQuadTile | import('@U3dQuadModelTile').U3dQuadModelTile} tile 저장할 tile.
-     * @returns {void}
      *
      * @ignore
      */
     addTile(key: string, tile: U3dQuadTile | U3dQuadModelTile): void;
     /**
-     * tile type에 맞는 cache에서 tile을 제거한다.
-     * 주 사용처: U3dQuadTile.dispose와 U3dQuadModelTile.dispose에서 tile 폐기 시 terrain/model cache 항목을 제거할 때 사용한다.
-     * 사용처 점검: type 기본값이 terrain이므로 model tile 제거 시 현재 사용처처럼 UDEF.TILE_TYPE.MODEL을 명시해야 한다.
+     * 종류에 맞는 캐시에서 타일을 제거하고 terrain 공간 항목도 함께 정리합니다.
+     * U3dQuadTile과 U3dQuadModelTile이 해제될 때 호출합니다.
+     * model 타일을 제거할 때는 UDEF.TILE_TYPE.MODEL을 명시하십시오.
+     *
      * @param {string} key 제거할 tile cache key.
      * @param {string} [type='terrain'] tile cache type.
-     * @returns {void}
      *
      * @ignore
      */
@@ -15055,6 +15754,30 @@ declare class UDrawArg {
      * @ignore
      */
     getTile(key: string, type?: string): U3dQuadTile | U3dQuadModelTile | undefined;
+    /**
+     * 편집 갱신에 사용할 terrain 캐시 목록을 복사하여 반환합니다.
+     * @returns {Array<import('@U3dQuadTile').U3dQuadTile>} 현재 캐시의 terrain 타일
+     * @ignore
+     */
+    _getTerrainTiles(): Array<U3dQuadTile>;
+    /**
+     * 월드 영역과 겹치는 현재 terrain 타일을 캐시의 공간 검색으로 조회합니다.
+     * 전체 타일 목록을 열거하지 않으며 결과 순서는 지정하지 않습니다.
+     *
+     * @param {UTerrainBounds} bounds 유한한 월드 EPSG:3857 최소·최대 XY
+     * @returns {Array<import('@U3dQuadTile').U3dQuadTile>} 현재 캐시와 같은 객체이고 해제되지 않은 후보
+     * @throws {RangeError} 경계가 유한하지 않거나 최소가 최대를 넘을 때 발생합니다.
+     *
+     * @ignore
+     */
+    _searchTerrainTiles(bounds: UTerrainBounds): Array<U3dQuadTile>;
+    /**
+     * 높이가 바뀐 타일에서 읽어 둔 근접 좌표 조회 결과를 제거합니다.
+     * @param {string} tileKey 변경된 terrain 타일 키
+     * @returns {void}
+     * @ignore
+     */
+    _invalidateTerrainHeightCache(tileKey: string): void;
     /**
      * base image layer 이름을 반환한다.
      * 주 사용처: U3dApp.getInstanceBaseLayer에서 기준 image layer를 찾을 때 U3dApp.getNameBaseLayer 래퍼 흐름으로 사용된다.
@@ -16065,7 +16788,7 @@ declare class UByteBuffer {
 }
 
 declare class IterableWeakMap {
-    static "__#11501@#cleanup"({ set, ref }: {
+    static "__#11658@#cleanup"({ set, ref }: {
         set: any;
         ref: any;
     }): void;
@@ -16811,7 +17534,7 @@ declare class UDEF {
      * @ignore
      */
     static createKey(x: number | string, y: number | string, level: number | string, title?: string): string;
-    static "__#11504@#uuidStorage": any[];
+    static "__#11661@#uuidStorage": any[];
     /**
      * UUID 캐시에서 UUID를 꺼내거나 캐시가 비어 있으면 새 UUID를 생성한다.
      * 주 사용처: U3dObject, U3DTileset, UFileLoader, geometry, select, quadtree 계열 객체의 식별자 생성에 사용한다.
@@ -16926,7 +17649,7 @@ declare class UDEF {
      *
      * @ignore
      */
-    static "__#11504@#textDecoder": TextDecoder;
+    static "__#11661@#textDecoder": TextDecoder;
     /**
      * UByteBuffer에서 지정 길이만큼 byte array를 읽어 문자열로 변환한다.
      * 주 사용처: UI3FParser, U3FParser, U3FPackageParser, U3FParser2 계열에서 바이너리 헤더와 문자열 필드 파싱에 사용한다.
@@ -17161,20 +17884,17 @@ declare class UDEF {
         value: number;
     };
     /**
-     * cloud image URL 경로를 설정한다.
-     * 주 사용처: 쓰이지 않음.
-     * 사용처 점검: 입력값을 검증하지 않고 저장하므로 getCloudImgUrl 반환 경로는 UDEF.path와 저장된 값의 단순 결합 결과가 된다.
-     * @param {string} val 설정할 cloud image URL 경로.
+     * 구름 이미지 경로를 그대로 저장한다. 실제 배포 주소는 getCloudImgUrl에서 조회한다.
+     * @param {string} val 제품 루트 뒤에 붙일 이미지 경로.
      * @returns {void}
      *
      * @ignore
      */
     static setCloudImgUrl(val: string): void;
     /**
-     * GeOnDT 기본 경로와 cloud image URL 경로를 결합해 반환한다.
-     * 주 사용처: U3dCloud와 UParticleEngine에서 rain cloud와 particle 기본 이미지 경로를 가져올 때 사용한다.
-     * 사용처 점검: UDEF.path 또는 UDEF.cloudImgUrl의 slash 포함 여부에 따라 결합 문자열이 달라질 수 있는 현재 동작이 유지된다.
-     * @returns {string} cloud image 전체 URL 경로.
+     * U3dCloud와 UParticleEngine에서 읽을 기본 이미지 주소를 반환한다.
+     * 제품 루트와 이미지 경로를 그대로 이어 붙여 등록된 배포 주소를 찾는다.
+     * @returns {string} 등록된 파일 또는 Blob의 URL. 등록되지 않은 경우 결합한 경로를 그대로 반환한다.
      *
      * @ignore
      */
@@ -18343,8 +19063,8 @@ declare const SIMPLE_TAIL_COLOR_FRAGMENT_VARS: string;
  * 이동 지점을 연결해 화면을 향하는 리본 궤적을 그립니다.
  */
 declare class USimpleTail extends three.Object3D<three.Object3DEventMap> {
-    static "__#11556@#normalizeDrawResult"(result: any, previous: any): any;
-    static "__#11556@#interpolateDrawNode"(a: any, b: any, t: any): Pick<USimpleTailNode, "x" | "y" | "z" | "time" | "colorFactor" | "pathDistance">;
+    static "__#11717@#normalizeDrawResult"(result: any, previous: any): any;
+    static "__#11717@#interpolateDrawNode"(a: any, b: any, t: any): Pick<USimpleTailNode, "x" | "y" | "z" | "time" | "colorFactor" | "pathDistance">;
     /**
      * 삼각형 한 면을 구성하는 인덱스 개수를 반환합니다.
      *
@@ -18500,7 +19220,7 @@ declare class USimpleTail extends three.Object3D<three.Object3DEventMap> {
     name: any;
     mesh: any;
     /** @type {number} */ maxLength: number;
-    limitMode: "none" | "time" | "distance" | "age";
+    limitMode: "distance" | "none" | "time" | "age";
     limitValue: number;
     limitAction: "dispose" | "hide";
     /** @type {number} */ pathDistance: number;
@@ -18797,16 +19517,16 @@ declare class USimpleTail extends three.Object3D<three.Object3DEventMap> {
  */
 declare class U3dCumulativePath {
     /** @type {Set<U3dCumulativePath>} */
-    static "__#11557@#drawPaths": Set<U3dCumulativePath>;
+    static "__#11718@#drawPaths": Set<U3dCumulativePath>;
     /** @type {number | undefined} */
-    static "__#11557@#drawFrame": number | undefined;
-    static "__#11557@#tickDraw"(): void;
-    static "__#11557@#scheduleDraw"(): void;
+    static "__#11718@#drawFrame": number | undefined;
+    static "__#11718@#tickDraw"(): void;
+    static "__#11718@#scheduleDraw"(): void;
     /**
      * @param {U3dCumulativePath} path
      * @param {boolean} enabled
      */
-    static "__#11557@#watchDraw"(path: U3dCumulativePath, enabled: boolean): void;
+    static "__#11718@#watchDraw"(path: U3dCumulativePath, enabled: boolean): void;
     /**
      * @param {U3dCumulativePathStyleFunc | null | undefined} value
      * @returns {U3dCumulativePathStyleFunc | null | undefined}
@@ -20952,8 +21672,8 @@ declare class U3dModelBasicLayer extends U3dModelLayer {
     /**@type {Array<ModelObject3D>} */
     _objectList: Array<ModelObject3D>;
     _center: three.Vector3;
-    /**@type {Array<string>} */
-    _xmlList: Array<string>;
+    /** @type {Array<Document>} */
+    _xmlList: Array<Document>;
     _color: any;
     _side: any;
     _drawLine: any;
@@ -21089,6 +21809,17 @@ declare class U3dModelBasicLayer extends U3dModelLayer {
      */
     _isModelLoadReady(model: ModelInfo): boolean;
     /**
+     * FBX를 읽어 기존 모델 등록·배치 후처리에 전달합니다.
+     * 하위 레이어는 파일 읽기만 재정의하고 공통 완료·후처리는 그대로 사용합니다.
+     *
+     * @param {ModelInfo & KeyValue} model 원본 파일명과 기준 폴더를 가진 모델 정보
+     * @returns {Promise<ModelObject3D>} FBX 로더가 반환한 모델 객체
+     *
+     * @protected
+     * @ignore
+     */
+    protected _loadFbx(model: ModelInfo & KeyValue): Promise<ModelObject3D>;
+    /**
      * 파일 확장자로 로더를 선택하고 형식별 후처리 결과를 전달합니다.
      * 입력 항목을 목록과 공유하고 파일 이름을 보완합니다. 모델 정보의 ready에는 이 호출과 같은 Promise를 기록합니다.
      * 로딩 성공 값은 반환 Promise와 모델의 성공 콜백에, 로더·후처리 실패는 반환 Promise와 모델의 실패 콜백에 전달합니다.
@@ -21142,12 +21873,13 @@ declare class U3dModelBasicLayer extends U3dModelLayer {
      */
     updateHeightByMetadata(): void;
     /**
-     * 앱과 장면이 연결되어 있으면 표시 객체를 추가하거나 분리합니다.
-     * 기즈모 UI를 정리한 뒤 부모의 표시 상태를 반영하며 부모 반환값은 전달하지 않습니다.
+     * 앱과 장면이 연결되어 있으면 메시를 보존한 표시 객체를 추가하거나 분리합니다.
+     * 기즈모 UI를 정리한 뒤 표시 상태·윤곽선 선택·작업 취소·화면 갱신은 부모 show()에 위임합니다.
      *
      * @override
      *
      * @param {boolean} show true이면 표시, false이면 장면에서 분리
+     * @returns {void}
      */
     override show(show: boolean): void;
     /**
@@ -22082,795 +22814,6 @@ declare class U3dMultipleComponentLayer extends U3dModelBasicLayer {
     #private;
 }
 
-/** subExtends/subSuper의 실제 멤버 선택을 반영한 빌드 전용 선언입니다. */
-interface GeOnDTMixedInstance_U3dSphere {
-"outline": boolean;
-"name": any;
-"color": three.ColorRepresentation;
-"opacity": number;
-readonly "type": string;
-"wireframe": boolean;
-"depthOffset": number | undefined;
-"dynamicDepthOffset": boolean;
-"_beforeRenderCallbacks": Map<any, any> | undefined;
-"_vertices": WorldPositionVector3[];
-"_coordinates": GeoPositionVector3[];
-"_needTransform": boolean;
-"_ulayer": U3dLayer | undefined;
-"_showLabel": boolean;
-"_properties": KeyValue;
-"geometry": three.BufferGeometry<three.NormalBufferAttributes, three.BufferGeometryEventMap>;
-"needUpdates": boolean;
-"_size": number;
-"_url": string;
-"_classtype": string;
-"_lineColor": any;
-"init"(): void;
-"setLayer"(layer: U3dLayer | undefined): void;
-"getLayer"(): U3dLayer | undefined;
-"updateVertex"(): void;
-"updateColor"(): void;
-"updateGeometry"(): void;
-"updateMaterial"(): void;
-"setVertex"(vertex: WorldPositionVector3[]): void;
-"getVertex"(): WorldPositionVector3[];
-"addVertex"(vec3: WorldPositionVector3): void;
-"removeVertex"(idx: number): void;
-"getVertexIndex"(vec3: GeoPositionVector3): number;
-"getGeometry"(): three.BufferGeometry<three.NormalBufferAttributes, three.BufferGeometryEventMap> | undefined;
-"setGeometry"(geometry: three.BufferGeometry<three.NormalBufferAttributes, three.BufferGeometryEventMap>): void;
-"getPositions"(): GeoPositionVector3[];
-"addPosition"(x: number | three.Vector3, y?: number | undefined, z?: number | undefined): void;
-"setLineColor"(lineColor: three.ColorRepresentation): void;
-"getLineColor"(): three.ColorRepresentation;
-"setOutline"(outline: boolean): void;
-"getOutline"(): boolean;
-"getOutlineObject"(): (three.Mesh<three.BufferGeometry<three.NormalBufferAttributes, three.BufferGeometryEventMap>, three.Material<three.MaterialEventMap> | three.Material<three.MaterialEventMap>[], three.Object3DEventMap> & { isOutline: true; }) | undefined;
-"useline": boolean;
-"useLine": boolean;
-"edge": boolean;
-"setUseLine"(outline: boolean): void;
-"setOutlineColor"(color: three.ColorRepresentation): void;
-"getOutlineColor"(): three.ColorRepresentation;
-"setOutlineWidth"(width: number): void;
-"getOutlineWidth"(): number;
-"setOutlineOpacity"(opacity: number): void;
-"getOutlineOpacity"(): number;
-"setLineWidth"(width: number): void;
-"getLineWidth"(): number;
-"setOutlineType"(type: "meter" | "pixel"): void;
-"getOutlineType"(): "meter" | "pixel";
-"setLineOpacity"(opacity: number): void;
-"getLineOpacity"(): number;
-"setOutlineTension"(tension: number): void;
-"getOutlineTension"(): number;
-"addWorldPosition"(x: number, y: number, z: number): void;
-"setPosition"(x: number | three.Vector3, y?: number | undefined, z?: number | undefined): void;
-"setHeightOffset"(z?: number | undefined): void;
-"_getGroundHeight"(x: number, y: number): number;
-"setPositions"(coordinates: GeoPositionVector3[]): void;
-"setRotation"(rotation: three.Euler): void;
-"setTransparent"(val: boolean): void;
-"setOpacity"(opacity: number): void;
-"_applyChildrenOpacity"(opacity: number): void;
-"getOpacity"(): any;
-"setBrightness"(input: any): void;
-"getBrightness"(): number;
-"setContrast"(contrast?: number | undefined): void;
-"getContrast"(): number;
-"removePosition"(idx: number): void;
-"getMaterial"(): three.Material<three.MaterialEventMap> | three.Material<three.MaterialEventMap>[] | undefined;
-"setMaterial"(material: any): void;
-"material": any;
-"setDepthOffset"(depthOffset: number | null | undefined): void;
-"getDepthOffset"(): number | undefined;
-"setDynamicDepthOffset"(enabled: boolean): void;
-"getDynamicDepthOffset"(): boolean;
-"setDepthOffsetFunction"(func: U3dDepthOffsetFunction): void;
-"getDepthOffsetFunction"(): U3dDepthOffsetFunction | undefined;
-"setColor"(color: three.ColorRepresentation): void;
-"getColor"(): any;
-"setWireframe"(wireframe: boolean): void;
-"getWireframe"(): boolean;
-"setImage"(url: string): void;
-"getImage"(): string | undefined;
-"needTransform"(): boolean;
-"getCenter"(): three.Vector3;
-"setRelativePosition"(): void;
-"setShowLabel"(val: boolean): void;
-"getShowLabel"(): boolean;
-"setShadow"(enabled?: boolean | undefined): void;
-"isShadow"(): boolean;
-"getProperties"(): KeyValue;
-"setProperties"(input: string | KeyValue): void;
-"addProperties"(key: string, value: any): void;
-"removeProperties"(key: string): void;
-"setParam"(param?: U3dGeometryStyleParam | undefined): void;
-"getParam"(): U3dGeometryStyleParam;
-"changeProperties"(key: string, value: any): void;
-"_listeners": Listeners | undefined;
-"addEventListener"<T extends keyof three.Object3DEventMap>(type: T, listener: three.EventListener<three.Object3DEventMap[T], T, this>): void;
-"on"(type: string, listener: EventCallBack, once?: boolean | undefined, name?: string | undefined): string | null;
-"once"(type: string, listener: EventCallBack, name?: string | undefined): string | null;
-"hasEventListener"<T extends keyof three.Object3DEventMap>(type: T, listener: three.EventListener<three.Object3DEventMap[T], T, this>): boolean;
-"hasEventType"(type: string): boolean;
-"removeEventListener"<T extends keyof three.Object3DEventMap>(type: T, listener: three.EventListener<three.Object3DEventMap[T], T, this>): void;
-"off"(type?: string | undefined, listener?: string | Function | undefined): void;
-"unkey"(type: string, key?: string | undefined): void;
-"removeEventListenerAll"(): void;
-"dispatchEvent"<T extends keyof three.Object3DEventMap>(event: three.BaseEvent<T> & three.Object3DEventMap[T]): void;
-"emit"(event: string | DispatchInputEvent, data?: any): void;
-"addBeforeRenderCallback"(key: string, callback: Function): void;
-"removeBeforeRenderCallback"(key: string): void;
-"getTile"(): U3dQuadTile | undefined;
-"getParent"(): three.Object3D<three.Object3DEventMap> | null;
-"getVertexes"(isAbsolute: any): number[] | NonNullable<three.BufferAttribute<three.BufferAttributeEventMap> | three.InterleavedBufferAttribute> | undefined;
-"getAbsoluteVertex"(vertexX: any, vertexY: any, vertexZ: any): three.Vector3;
-"traverseFace"(callback: any): void;
-"getMaterialIndexAsFace"(face: any): number | undefined;
-"getNormalAsFace"(face: any): any[] | undefined;
-"getVertexAsFace"(face: any, isAbsolute: any): any[] | undefined;
-"getMetaDataGroupName"(): any;
-"getUType"(): number | undefined;
-"setUType"(type: any): void;
-"setType"(type: any): void;
-"getType"(): number | undefined;
-"distanceToCameraPosition"(vec3: any, useSphere: any): number;
-"animationOpacity"(layer: U3dLayer, min?: number | undefined, max?: number | undefined): void;
-"computeBoundingBox"(): void;
-"getBoundingBox"(): three.Box3;
-"getBBox"(): three.Box3;
-"raycast"(a: any, b: any): void;
-"getUid"(): string;
-"getOid"(): string | number | number[] | undefined;
-"getLayerName"(): string | undefined;
-"setLayerName"(layername: any): void;
-"setLabelText"(labelText: any): void;
-"getLabel"(): any;
-"hasReachedShadowTime"(updateTime: any): boolean;
-"applyShadow"(apply: any, updateTime: any): void;
-"updateMorphTargets"(): void;
-"getVertexPosition"(index: number, target: three.Vector3): three.Vector3;
-"intersectsFrustum"(frustum: three.Frustum | three.FrustumArray): boolean;
-"toJSON"(meta?: three.JSONMeta | undefined): three.MeshJSON;
-"onBeforeShadow"(renderer: three.WebGLRenderer, scene: three.Scene<three.Object3DEventMap>, camera: three.Camera, shadowCamera: three.Camera, geometry: three.BufferGeometry<three.NormalBufferAttributes, three.BufferGeometryEventMap>, depthMaterial: three.Material<three.MaterialEventMap>, group: three.Group<three.Object3DEventMap>): void;
-"onAfterShadow"(renderer: three.WebGLRenderer, scene: three.Scene<three.Object3DEventMap>, camera: three.Camera, shadowCamera: three.Camera, geometry: three.BufferGeometry<three.NormalBufferAttributes, three.BufferGeometryEventMap>, depthMaterial: three.Material<three.MaterialEventMap>, group: three.Group<three.Object3DEventMap>): void;
-"onAfterRender"(renderer: three.WebGLRenderer, scene: three.Scene<three.Object3DEventMap>, camera: three.Camera, geometry: three.BufferGeometry<three.NormalBufferAttributes, three.BufferGeometryEventMap>, material: three.Material<three.MaterialEventMap>, group: three.Group<three.Object3DEventMap>): void;
-"applyMatrix4"(matrix: three.Matrix4): void;
-"applyQuaternion"(quaternion: three.Quaternion): this;
-"setRotationFromAxisAngle"(axis: three.Vector3, angle: number): void;
-"setRotationFromEuler"(euler: three.Euler): void;
-"setRotationFromMatrix"(m: three.Matrix4): void;
-"setRotationFromQuaternion"(q: three.Quaternion): void;
-"rotateOnAxis"(axis: three.Vector3, angle: number): this;
-"rotateOnWorldAxis"(axis: three.Vector3, angle: number): this;
-"rotateX"(angle: number): this;
-"rotateY"(angle: number): this;
-"rotateZ"(angle: number): this;
-"translateOnAxis"(axis: three.Vector3, distance: number): this;
-"translateX"(distance: number): this;
-"translateY"(distance: number): this;
-"translateZ"(distance: number): this;
-"localToWorld"(vector: three.Vector3): three.Vector3;
-"worldToLocal"(vector: three.Vector3): three.Vector3;
-"lookAt"(vector: three.Vector3): void;
-"lookAt"(x: number, y: number, z: number): void;
-"add"(...object: three.Object3D<three.Object3DEventMap>[]): this;
-"remove"(...object: three.Object3D<three.Object3DEventMap>[]): this;
-"removeFromParent"(): this;
-"clear"(): this;
-"attach"(object: three.Object3D<three.Object3DEventMap>): this;
-"getObjectById"(id: number): three.Object3D<three.Object3DEventMap> | undefined;
-"getObjectByName"(name: string): three.Object3D<three.Object3DEventMap> | undefined;
-"getObjectByProperty"(name: string, value: any): three.Object3D<three.Object3DEventMap> | undefined;
-"getObjectsByProperty"(name: string, value: any, optionalTarget?: three.Object3D<three.Object3DEventMap>[] | undefined): three.Object3D<three.Object3DEventMap>[];
-"getWorldPosition"(target: three.Vector3): three.Vector3;
-"getWorldQuaternion"(target: three.Quaternion): three.Quaternion;
-"getWorldScale"(target: three.Vector3): three.Vector3;
-"getWorldDirection"(target: three.Vector3): three.Vector3;
-"traverse"(callback: (object: three.Object3D<three.Object3DEventMap>) => any): void;
-"traverseVisible"(callback: (object: three.Object3D<three.Object3DEventMap>) => any): void;
-"traverseAncestors"(callback: (object: three.Object3D<three.Object3DEventMap>) => any): void;
-"updateMatrix"(): void;
-"updateMatrixWorld"(force?: boolean | undefined): void;
-"updateWorldMatrix"(updateParents: boolean, updateChildren: boolean, force?: boolean | undefined): void;
-"clone"(recursive?: boolean | undefined): this;
-"copy"(object: three.Object3D<three.Object3DEventMap>, recursive?: boolean | undefined): this;
-"puid": string | undefined;
-"_utype": number | undefined;
-"_ulayername": string | undefined;
-"_sphere": three.Sphere | undefined;
-"_bbox": three.Box3 | undefined;
-"_tile": U3dQuadTile | undefined;
-"_opt": any;
-"_uproperties": any;
-"_metaDataGroupName": any;
-"_uMemoryMaterialName": any;
-"_meta": UMeta | null | undefined;
-"castShadow": boolean;
-"receiveShadow": boolean;
-"_intersect": any;
-"onBeforeRender"(...args: any[]): void;
-readonly "isMesh": true;
-"morphTargetInfluences"?: number[] | undefined;
-"morphTargetDictionary"?: { [key: string]: number; } | undefined;
-"count": number;
-readonly "isObject3D": true;
-readonly "id": number;
-"uuid": string;
-"up": three.Vector3;
-readonly "quaternion": three.Quaternion;
-readonly "modelViewMatrix": three.Matrix4;
-readonly "normalMatrix": three.Matrix3;
-"matrix": three.Matrix4;
-"matrixWorldAutoUpdate": boolean;
-"matrixWorldNeedsUpdate": boolean;
-"layers": three.Layers;
-"frustumCulled": boolean;
-"animations": three.AnimationClip[];
-"customDepthMaterial"?: three.Material<three.MaterialEventMap> | undefined;
-"customDistanceMaterial"?: three.Material<three.MaterialEventMap> | undefined;
-"static": boolean;
-"pivot": three.Vector3 | null;
-"occlusionTest"?: boolean | undefined;
-}
-
-declare class LineMaterial extends ShaderMaterial {
-    constructor(parameters: any);
-    isLineMaterial: boolean;
-    set color(value: any);
-    get color(): any;
-    set worldUnits(value: boolean);
-    get worldUnits(): boolean;
-    set linewidth(value: any);
-    get linewidth(): any;
-    set dashed(value: boolean);
-    get dashed(): boolean;
-    set dashScale(value: any);
-    get dashScale(): any;
-    set dashSize(value: any);
-    get dashSize(): any;
-    set dashOffset(value: any);
-    get dashOffset(): any;
-    set gapSize(value: any);
-    get gapSize(): any;
-    set opacity(value: any);
-    get opacity(): any;
-    set resolution(value: any);
-    get resolution(): any;
-}
-
-/** subExtends/subSuper의 실제 멤버 선택을 반영한 빌드 전용 선언입니다. */
-interface GeOnDTMixedInstance_U3dLine {
-"outline": boolean;
-"name": string;
-"color": three.ColorRepresentation;
-"opacity": number;
-"type": string;
-"wireframe": boolean;
-"depthOffset": number | undefined;
-"dynamicDepthOffset": boolean;
-"_beforeRenderCallbacks": Map<string, (arg0: three.WebGLRenderer, arg1: three.Scene<three.Object3DEventMap>, arg2: three.Camera, arg3: three.BufferGeometry<three.NormalBufferAttributes, three.BufferGeometryEventMap>, arg4: three.Material<three.MaterialEventMap>, arg5: three.Group<three.Object3DEventMap>) => void>;
-"_vertices": WorldPositionVector3[];
-"_coordinates": GeoPositionVector3[];
-"_needTransform": boolean;
-"_ulayer": U3dLayer | undefined;
-"_showLabel": boolean;
-"_properties": KeyValue;
-"geometry": three.BufferGeometry<three.NormalBufferAttributes, three.BufferGeometryEventMap> | undefined;
-"needUpdates": boolean;
-"_size": number;
-"_url": string;
-"_classtype": string;
-"_lineColor": any;
-"init"(): void;
-"setLayer"(layer: U3dLayer | undefined): void;
-"getLayer"(): U3dLayer | undefined;
-"updateVertex"(): void;
-"updateColor"(): void;
-"updateGeometry"(): void;
-"updateMaterial"(): void;
-"setVertex"(vertex: WorldPositionVector3[]): void;
-"getVertex"(): WorldPositionVector3[];
-"addVertex"(vec3: WorldPositionVector3): void;
-"removeVertex"(idx: number): void;
-"getVertexIndex"(vec3: GeoPositionVector3): number;
-"getGeometry"(): three.BufferGeometry<three.NormalBufferAttributes, three.BufferGeometryEventMap> | undefined;
-"setGeometry"(geometry: three.BufferGeometry<three.NormalBufferAttributes, three.BufferGeometryEventMap>): void;
-"getPositions"(): GeoPositionVector3[];
-"addPosition"(x: number | three.Vector3, y?: number | undefined, z?: number | undefined): void;
-"setLineColor"(lineColor: three.ColorRepresentation): void;
-"getLineColor"(): three.ColorRepresentation;
-"setOutline"(outline: boolean): void;
-"getOutline"(): boolean;
-"getOutlineObject"(): (three.Mesh<three.BufferGeometry<three.NormalBufferAttributes, three.BufferGeometryEventMap>, three.Material<three.MaterialEventMap> | three.Material<three.MaterialEventMap>[], three.Object3DEventMap> & { isOutline: true; }) | undefined;
-"useline": boolean;
-"useLine": boolean;
-"edge": boolean;
-"setUseLine"(outline: boolean): void;
-"setOutlineColor"(color: three.ColorRepresentation): void;
-"getOutlineColor"(): three.ColorRepresentation;
-"setOutlineWidth"(width: number): void;
-"getOutlineWidth"(): number;
-"setOutlineOpacity"(opacity: number): void;
-"getOutlineOpacity"(): number;
-"setLineWidth"(width: number): void;
-"getLineWidth"(): number;
-"setOutlineType"(type: "meter" | "pixel"): void;
-"getOutlineType"(): "meter" | "pixel";
-"setLineOpacity"(opacity: number): void;
-"getLineOpacity"(): number;
-"setOutlineTension"(tension: number): void;
-"getOutlineTension"(): number;
-"addWorldPosition"(x: number, y: number, z: number): void;
-"setPosition"(x: number | three.Vector3, y?: number | undefined, z?: number | undefined): void;
-"setHeightOffset"(z?: number | undefined): void;
-"_getGroundHeight"(x: number, y: number): number;
-"setPositions"(coordinates: GeoPositionVector3[]): void;
-"setRotation"(rotation: three.Euler): void;
-"setTransparent"(val: boolean): void;
-"setOpacity"(opacity: number): void;
-"_applyChildrenOpacity"(opacity: number): void;
-"getOpacity"(): number | undefined;
-"setBrightness"(brightness?: number | undefined): void;
-"getBrightness"(): number;
-"setContrast"(contrast?: number | undefined): void;
-"getContrast"(): number;
-"removePosition"(idx: number): void;
-"getMaterial"(): three.Material<three.MaterialEventMap> | three.Material<three.MaterialEventMap>[] | undefined;
-"setMaterial"(material: any): void;
-"material": any;
-"setDepthOffset"(depthOffset: number | null | undefined): void;
-"getDepthOffset"(): number | undefined;
-"setDynamicDepthOffset"(enabled: boolean): void;
-"getDynamicDepthOffset"(): boolean;
-"setDepthOffsetFunction"(func: U3dDepthOffsetFunction): void;
-"getDepthOffsetFunction"(): U3dDepthOffsetFunction | undefined;
-"setColor"(color: three.ColorRepresentation): void;
-"getColor"(): three.ColorRepresentation | three.Color[] | undefined;
-"setWireframe"(wireframe: boolean): void;
-"getWireframe"(): boolean;
-"setImage"(url: string): void;
-"getImage"(): string | undefined;
-"needTransform"(): boolean;
-"getCenter"(): three.Vector3;
-"setRelativePosition"(): void;
-"setShowLabel"(val: boolean): void;
-"getShowLabel"(): boolean;
-"setShadow"(enabled?: boolean | undefined): void;
-"isShadow"(): boolean;
-"getProperties"(): KeyValue;
-"setProperties"(input: string | KeyValue): void;
-"addProperties"(key: string, value: any): void;
-"removeProperties"(key: string): void;
-"setParam"(param?: U3dGeometryStyleParam | undefined): void;
-"getParam"(): U3dGeometryStyleParam;
-"changeProperties"(key: string, value: any): void;
-"_listeners": Listeners | undefined;
-"addEventListener"<T extends keyof three.Object3DEventMap>(type: T, listener: three.EventListener<three.Object3DEventMap[T], T, this>): void;
-"on"(type: string, listener: EventCallBack, once?: boolean | undefined, name?: string | undefined): string | null;
-"once"(type: string, listener: EventCallBack, name?: string | undefined): string | null;
-"hasEventListener"<T extends keyof three.Object3DEventMap>(type: T, listener: three.EventListener<three.Object3DEventMap[T], T, this>): boolean;
-"hasEventType"(type: string): boolean;
-"removeEventListener"<T extends keyof three.Object3DEventMap>(type: T, listener: three.EventListener<three.Object3DEventMap[T], T, this>): void;
-"off"(type?: string | undefined, listener?: string | Function | undefined): void;
-"unkey"(type: string, key?: string | undefined): void;
-"removeEventListenerAll"(): void;
-"dispatchEvent"<T extends keyof three.Object3DEventMap>(event: three.BaseEvent<T> & three.Object3DEventMap[T]): void;
-"emit"(event: string | DispatchInputEvent, data?: any): void;
-"raycast"(raycaster: any, intersects: any): void;
-"updateMorphTargets"(): void;
-"getVertexPosition"(index: number, target: three.Vector3): three.Vector3;
-"intersectsFrustum"(frustum: three.Frustum | three.FrustumArray): boolean;
-"toJSON"(meta?: three.JSONMeta | undefined): three.MeshJSON;
-"onBeforeShadow"(renderer: three.WebGLRenderer, scene: three.Scene<three.Object3DEventMap>, camera: three.Camera, shadowCamera: three.Camera, geometry: three.BufferGeometry<three.NormalBufferAttributes, three.BufferGeometryEventMap>, depthMaterial: three.Material<three.MaterialEventMap>, group: three.Group<three.Object3DEventMap>): void;
-"onAfterShadow"(renderer: three.WebGLRenderer, scene: three.Scene<three.Object3DEventMap>, camera: three.Camera, shadowCamera: three.Camera, geometry: three.BufferGeometry<three.NormalBufferAttributes, three.BufferGeometryEventMap>, depthMaterial: three.Material<three.MaterialEventMap>, group: three.Group<three.Object3DEventMap>): void;
-"onBeforeRender"(renderer: three.WebGLRenderer, scene: three.Scene<three.Object3DEventMap>, camera: three.Camera, geometry: three.BufferGeometry<three.NormalBufferAttributes, three.BufferGeometryEventMap>, material: three.Material<three.MaterialEventMap>, group: three.Group<three.Object3DEventMap>): void;
-"onAfterRender"(renderer: three.WebGLRenderer, scene: three.Scene<three.Object3DEventMap>, camera: three.Camera, geometry: three.BufferGeometry<three.NormalBufferAttributes, three.BufferGeometryEventMap>, material: three.Material<three.MaterialEventMap>, group: three.Group<three.Object3DEventMap>): void;
-"applyMatrix4"(matrix: three.Matrix4): void;
-"applyQuaternion"(quaternion: three.Quaternion): this;
-"setRotationFromAxisAngle"(axis: three.Vector3, angle: number): void;
-"setRotationFromEuler"(euler: three.Euler): void;
-"setRotationFromMatrix"(m: three.Matrix4): void;
-"setRotationFromQuaternion"(q: three.Quaternion): void;
-"rotateOnAxis"(axis: three.Vector3, angle: number): this;
-"rotateOnWorldAxis"(axis: three.Vector3, angle: number): this;
-"rotateX"(angle: number): this;
-"rotateY"(angle: number): this;
-"rotateZ"(angle: number): this;
-"translateOnAxis"(axis: three.Vector3, distance: number): this;
-"translateX"(distance: number): this;
-"translateY"(distance: number): this;
-"translateZ"(distance: number): this;
-"localToWorld"(vector: three.Vector3): three.Vector3;
-"worldToLocal"(vector: three.Vector3): three.Vector3;
-"lookAt"(vector: three.Vector3): void;
-"lookAt"(x: number, y: number, z: number): void;
-"add"(...object: three.Object3D<three.Object3DEventMap>[]): this;
-"remove"(...object: three.Object3D<three.Object3DEventMap>[]): this;
-"removeFromParent"(): this;
-"clear"(): this;
-"attach"(object: three.Object3D<three.Object3DEventMap>): this;
-"getObjectById"(id: number): three.Object3D<three.Object3DEventMap> | undefined;
-"getObjectByName"(name: string): three.Object3D<three.Object3DEventMap> | undefined;
-"getObjectByProperty"(name: string, value: any): three.Object3D<three.Object3DEventMap> | undefined;
-"getObjectsByProperty"(name: string, value: any, optionalTarget?: three.Object3D<three.Object3DEventMap>[] | undefined): three.Object3D<three.Object3DEventMap>[];
-"getWorldPosition"(target: three.Vector3): three.Vector3;
-"getWorldQuaternion"(target: three.Quaternion): three.Quaternion;
-"getWorldScale"(target: three.Vector3): three.Vector3;
-"getWorldDirection"(target: three.Vector3): three.Vector3;
-"traverse"(callback: (object: three.Object3D<three.Object3DEventMap>) => any): void;
-"traverseVisible"(callback: (object: three.Object3D<three.Object3DEventMap>) => any): void;
-"traverseAncestors"(callback: (object: three.Object3D<three.Object3DEventMap>) => any): void;
-"updateMatrix"(): void;
-"updateMatrixWorld"(force?: boolean | undefined): void;
-"updateWorldMatrix"(updateParents: boolean, updateChildren: boolean, force?: boolean | undefined): void;
-"clone"(recursive?: boolean | undefined): this;
-"copy"(object: three.Object3D<three.Object3DEventMap>, recursive?: boolean | undefined): this;
-"isLine2": boolean;
-"isLineSegments2": boolean;
-readonly "isMesh": true;
-"morphTargetInfluences"?: number[] | undefined;
-"morphTargetDictionary"?: { [key: string]: number; } | undefined;
-"count": number;
-readonly "isObject3D": true;
-readonly "id": number;
-"uuid": string;
-"parent": three.Object3D<three.Object3DEventMap> | null;
-"children": three.Object3D<three.Object3DEventMap>[];
-"up": three.Vector3;
-readonly "position": three.Vector3;
-readonly "rotation": three.Euler;
-readonly "quaternion": three.Quaternion;
-readonly "scale": three.Vector3;
-readonly "modelViewMatrix": three.Matrix4;
-readonly "normalMatrix": three.Matrix3;
-"matrix": three.Matrix4;
-"matrixWorld": three.Matrix4;
-"matrixAutoUpdate": boolean;
-"matrixWorldAutoUpdate": boolean;
-"matrixWorldNeedsUpdate": boolean;
-"layers": three.Layers;
-"castShadow": boolean;
-"receiveShadow": boolean;
-"frustumCulled": boolean;
-"animations": three.AnimationClip[];
-"customDepthMaterial"?: three.Material<three.MaterialEventMap> | undefined;
-"customDistanceMaterial"?: three.Material<three.MaterialEventMap> | undefined;
-"static": boolean;
-"userData": Record<string, any>;
-"pivot": three.Vector3 | null;
-"occlusionTest"?: boolean | undefined;
-}
-
-declare const U3dLine_base: Omit<typeof U3dGeometry, "prototype"> & {
-    new (opt?: U3dGeometryCO, isInit?: boolean): GeOnDTMixedInstance_U3dLine & InstanceType<typeof U3dGeometry>;
-    prototype: GeOnDTMixedInstance_U3dLine & InstanceType<typeof U3dGeometry>;
-};
-/**
- * ~extends import('@U3dGeometry') <br>
- *
- * 여러 좌표를 연결해 3D 공간에 두께가 있는 선(폴리라인)을 표시하는 도형입니다. <br>
- * 좌표 사이는 Catmull-Rom 곡선으로 보간하며, 단색 또는 좌표별 그라디언트 색상과 미터 또는 화면 픽셀 단위의 두께를 지정할 수 있습니다. <br>
- * Catmull-Rom 곡선은 지정한 모든 좌표를 통과하면서 좌표 사이를 부드럽게 연결하는 곡선입니다. <br>
- * `drapeOnSurface`로 선의 높이를 모델·지형 표면에 맞출 수 있습니다. <br>
- *
- * 좌표는 2개 이상 필요합니다. <br>
- * `setVertex`로 월드 좌표(EPSG:3857)를 지정하면 즉시 형상을 생성하고, <br>
- * `setPositions`로 위경도 좌표계(EPSG:4326)를 지정하면 선이 속한 레이어가 월드 좌표(EPSG:3857)로 변환해 반영합니다. <br>
- *
- * @group geometry
- *
- * @extends {__GeOnDTMixinBase_U3dLine}
- 
- */
-declare class U3dLine extends U3dLine_base {
-    /**
-     * 일반 Three.js renderer에서 선 AA의 렌더 직전 갱신을 연결합니다.
-     * GeOnDT 앱에서는 자동 연결되므로 별도 호출이 필요하지 않습니다.
-     * 사용자 onBeforeRender를 클래스 필드로 선언해도 AA 갱신을 유지하며,
-     * renderer.dispose() 시 연결을 자동으로 해제합니다.
-     *
-     * @param {import('three').WebGLRenderer} renderer 선을 그릴 renderer
-     */
-    static attachRenderer(renderer: three.WebGLRenderer): void;
-    /**
-     * renderer의 선 AA 연결을 해제하고 연결이 소유한 함수를 복원합니다.
-     * renderer 자체와 장면의 geometry·material은 해제하지 않습니다.
-     *
-     * @param {import('three').WebGLRenderer} renderer 연결을 해제할 renderer
-     */
-    static detachRenderer(renderer: three.WebGLRenderer): void;
-    /**
-     * 선 도형을 생성합니다. <br>
-     * 생성 옵션 `vertices`에 월드 좌표(EPSG:3857)가 2개 이상 있으면 생성 시 형상을 생성합니다. <br>
-     * 위경도 좌표(`coordinates`)만 지정한 경우 생성 시 형상을 생성하지 않으므로, <br>
-     * 레이어에 추가한 후 `setPositions`로 좌표를 지정하십시오. <br>
-     * 생성 옵션 `opacity`와 `setOpacity`·`setParam`으로 선 재질의 불투명도를 지정합니다. <br>
-     *
-     * @param {U3dLineCO} [opt={}] 색상(또는 그라디언트 색상 배열)·두께·두께 단위·표본 간격과 좌표를 지정하는 생성 옵션 <br>
-     */
-    constructor(opt?: U3dLineCO);
-    /**
-     * 도형의 외곽선으로 생성된 선인지 나타냅니다. <br>
-     * 일반 선은 false이며, 도형이 자동 생성한 외곽선은 true입니다. <br>
-     *
-     * @type {boolean}
-     */
-    isOutline: boolean;
-    /**
-     * 도형 표시 여부입니다. 기본값은 true입니다. <br>
-     *
-     * @type {import('three').Object3D['visible']}
-     */
-    visible: three.Object3D["visible"];
-    /**
-     * 렌더링 정렬 순서입니다. 값이 작을수록 먼저 그리며, 깊이 검사를 비활성화하지는 않습니다. <br>
-     *
-     * @type {import('three').Object3D['renderOrder']}
-     */
-    renderOrder: three.Object3D["renderOrder"];
-    /**
-     * 사용자가 지정한 선 두께입니다. <br>
-     * 기본값은 1입니다. <br>
-     * `worldUnits`가 `true`이면 미터, `false`이면 화면 픽셀 단위입니다. <br>
-     * 미터 단위이고 위경도 좌표가 있으면 첫 좌표의 위도에 따라 월드 좌표(EPSG:3857) 길이로 환산해 재질에 적용하며, 적용된 값은 `getLineWidth`로 조회합니다. <br>
-     * 직접 대입한 값은 재질에 즉시 반영되지 않으며, 변경은 `setLineWidth` 또는 `setParam`으로 합니다. <br>
-     *
-     * @type {number}
-     */
-    linewidth: number;
-    /**
-     * 곡선 표본 간격입니다. <br>
-     * 단위는 월드 좌표(EPSG:3857) 길이이며 기본값은 10입니다. <br>
-     * 곡선 길이를 이 값으로 나눈 수(최소 좌표 수)만큼 표본을 생성하므로, 값이 작을수록 곡선이 매끄러워지고 정점 수가 증가합니다. <br>
-     * 0보다 큰 값을 지정하십시오. <br>
-     *
-     * @type {number}
-     */
-    divisions: number;
-    /**
-     * 닫힘 설정값입니다. <br>
-     * 기본값은 `false`입니다. <br>
-     * 생성 옵션이나 `setParam`으로 지정한 값을 보관하고 `getParam`으로 반환하지만, 선 형상 생성에는 사용되지 않으므로 `true`여도 끝점과 시작점이 연결되지 않습니다. <br>
-     * 값이 변경되면 `drapeOnSurface`로 적용한 표면 드레이프가 해제됩니다. <br>
-     *
-     * @type {boolean}
-     */
-    closed: boolean;
-    /**
-     * 선 두께 단위 설정입니다. <br>
-     * 기본값은 `true`입니다. <br>
-     * `true`이면 두께를 미터로 해석하므로 화면상 두께가 카메라 거리에 따라 달라지고, `false`이면 화면 픽셀로 해석하므로 화면상 두께가 일정합니다. <br>
-     * 이 필드에 직접 대입한 값은 재질에 반영되지 않으므로, 단위를 바꿀 때는 `setParam`을 사용하십시오. <br>
-     *
-     * @type {boolean}
-     */
-    worldUnits: boolean;
-    /**
-     * 월드 좌표(EPSG:3857) 보정 스케일 (1 / cos(lat)), worldUnits=true 일 때만 사용 <br>
-     *
-     * @type {number}
-     *
-     * @ignore
-     */
-    _googleScale: number;
-    /**
-     * 그라디언트용 색상 배열. null이면 단색 모드 <br>
-     *
-     * @type {Array<import('three').ColorRepresentation> | null}
-     *
-     * @ignore
-     */
-    _gradientColors: Array<three.ColorRepresentation> | null;
-    /**
-     * Line2에서 상속된 geometry (중복 방지) <br>
-     *
-     * @override
-     *
-     * @type {*}
-     *
-     * @ignore
-     */
-    override geometry: any;
-    /**
-     * Line2에서 상속된 material (중복 방지) <br>
-     *
-     * @override
-     *
-     * @type {import('@union3d/lib/three/lines/LineMaterial').LineMaterial}
-     *
-     * @ignore
-     */
-    override material: LineMaterial;
-    /**
-     * 고도 등 월드 위치 기반 후처리에서 Line2 실루엣을 재현하는 전용 material <br>
-     *
-     * @type {import('@union3d/lib/three/lines/LineMaterial').LineMaterial | undefined}
-     *
-     * @ignore
-     */
-    customWorldPositionMaterial: LineMaterial | undefined;
-    /**
-     * 레이어가 도형을 갱신할 때 `setMaterial`을 다시 호출할지 여부. 선은 자체 `LineMaterial`을 직접 만들므로 항상 false입니다. <br>
-     *
-     * @type {boolean}
-     *
-     * @ignore
-     */
-    _needMaterial: boolean;
-    /**
-     * 재질과 초기 형상을 구성하는 초기화 함수 <br>
-     *
-     * @ignore
-     */
-    _initLine(): void;
-    /**
-     * 점선 표시에 사용하는 선분별 누적 거리를 계산합니다. <br>
-     * 좌표를 설정해 instanceStart·instanceEnd 버퍼가 생성된 후 호출하며, 좌표 변경 후에는 다시 계산해야 합니다. <br>
-     * 계산 결과를 geometry의 instanceDistanceStart·instanceDistanceEnd 속성에 저장합니다. <br>
-     *
-     * @returns {this} 거리 계산을 마친 현재 선 객체 <br>
-     * @throws {TypeError} 지오메트리 또는 필요한 좌표 버퍼가 없으면 발생합니다 <br>
-     */
-    computeLineDistances(): this;
-    /**
-     * 곡선 장력을 설정합니다. 0이면 원본 정점을 직선으로 연결합니다. <br>
-     * @param {number} tension 0 이상의 유한수. 연속 경로의 기본값은 0.01이며 독립 선분은 0만 허용합니다 <br>
-     */
-    setTension(tension: number): void;
-    /** @returns {number} 현재 곡선 장력 <br> */
-    getTension(): number;
-    /**
-     * 공유 정점 인덱스 쌍으로 독립 선분을 지정합니다. 지정 시 tension은 0이 됩니다. <br>
-     * @param {Array<U3dLineSegment> | null} segments 인덱스 쌍. 빈 배열은 모든 선분을 숨기며 null은 연속 경로로 복귀합니다 <br>
-     */
-    setSegments(segments: Array<U3dLineSegment> | null): void;
-    /** @returns {Array<U3dLineSegment> | undefined} 인덱스 쌍의 복사본. 연속 경로는 undefined <br> */
-    getSegments(): Array<U3dLineSegment> | undefined;
-    /** @param {boolean} dashed 점선 표시 여부 <br> */
-    setDashed(dashed: boolean): void;
-    /** @returns {boolean} 점선 표시 여부 <br> */
-    getDashed(): boolean;
-    /** @param {number} dashSize 대시 길이. 형상 좌표 길이 기준의 0보다 큰 유한수 <br> */
-    setDashSize(dashSize: number): void;
-    /** @returns {number} 대시 길이 <br> */
-    getDashSize(): number;
-    /** @param {number} gapSize 대시 사이 간격. 형상 좌표 길이 기준의 0 이상 유한수 <br> */
-    setGapSize(gapSize: number): void;
-    /** @returns {number} 대시 사이 간격 <br> */
-    getGapSize(): number;
-    /**
-     * 공유 정점 목록을 변경하고 현재 선분 인덱스의 범위를 먼저 검증합니다. <br>
-     * @override
-     * @param {Array<WorldPositionVector3>} vertex 월드 정점 목록 <br>
-     */
-    override setVertex(vertex: Array<WorldPositionVector3>): void;
-    /**
-     * 재질에 적용된 선 두께를 반환합니다. <br>
-     * `worldUnits`가 `true`이고 위경도 좌표가 있으면 위도 환산 배율이 곱해진 값이므로 `linewidth`와 다를 수 있습니다. <br>
-     *
-     * @override
-     * @returns {number} 재질에 적용된 선 두께. 단위는 `worldUnits`에 따라 월드 좌표(EPSG:3857) 길이 또는 화면 픽셀 <br>
-     */
-    override getLineWidth(): number;
-    /**
-     * 선 두께를 설정하고 재질에 즉시 반영합니다. <br>
-     * `worldUnits`가 `true`이면 미터 값에 위도 환산 배율을 곱해 적용하고, `false`이면 화면 픽셀 값을 그대로 적용합니다. <br>
-     * 전달한 값은 요청값으로 `linewidth` 필드에 보관되며, 재질에는 배율을 적용한 두께가 들어갑니다. <br>
-     *
-     * @override
-     * @param {number} width 선 두께. `worldUnits`가 `true`이면 미터, `false`이면 화면 픽셀 <br>
-     */
-    override setLineWidth(width: number): void;
-    /**
-     * 선 재질 셰이더의 투명도 값을 반환합니다. <br>
-     * 0이면 완전 투명, 1이면 불투명입니다. <br>
-     *
-     * @override
-     *
-     * @returns {number | undefined} 투명도 (0~1). 재질에 투명도 값이 없으면 `undefined` <br>
-     */
-    override getOpacity(): number | undefined;
-    /**
-     * 선 재질 셰이더의 투명도 값을 설정합니다. <br>
-     * 0이면 완전 투명, 1이면 불투명입니다. <br>
-     * 재질의 투명 처리 설정(`transparent`)과 도형의 `opacity` 속성은 변경하지 않습니다. <br>
-     * 색상 선 재질은 경계 AA를 위해 항상 블렌딩하며, `transparent` 요청값과 관계없이 이 투명도를 반영합니다. `1`이면 선 내부는 불투명하게 유지됩니다. <br>
-     *
-     * @override
-     *
-     * @param {number} value 투명도 (0~1). 모든 하위 자식 재질에도 적용합니다 <br>
-     */
-    override setOpacity(value: number): void;
-    /**
-     * 선 색상을 설정하고 형상을 다시 생성합니다. <br>
-     * 단일 색상을 지정하면 선 전체에 적용하고, 색상 배열을 지정하면 좌표 사이 색상을 보간한 그라디언트로 표시합니다. <br>
-     * 배열 길이는 현재 좌표(`vertices`) 수와 같아야 하며, 길이가 다르면 콘솔에 오류를 출력하고 형상을 다시 생성하지 않습니다. <br>
-     *
-     * @override
-     *
-     * @param {import('three').ColorRepresentation | Array<import('three').ColorRepresentation>} color 선 전체 색상 또는 좌표 순서에 대응하는 그라디언트 색상 배열 <br>
-     */
-    override setColor(color: three.ColorRepresentation | Array<three.ColorRepresentation>): void;
-    /**
-     * 꼭짓점 좌표를 BufferAttribute로 변환하여 geometry에 적용 <br>
-     *
-     * @override
-     *
-     * @ignore
-     */
-    override updateVertex(): void;
-    /**
-     * 선의 높이를 모델·지형 표면에 맞춥니다. <br>
-     * 원본 좌표는 유지하고, `divisions` 간격으로 생성한 곡선 표본의 높이를 표면 높이에 `offset`을 더한 값으로 변경합니다. <br>
-     * 표면과 교차하지 않은 표본은 원래 높이를 유지하며, 모든 계산이 완료된 후 형상에 일괄 반영합니다. <br>
-     *
-     * - 원래 높이로 복원하려면 `clearSurfaceDrape`를 호출합니다. <br>
-     * - 다시 호출하면 진행 중인 이전 요청은 취소되고 마지막 요청의 결과만 반영됩니다. <br>
-     * - 색상·두께·투명도를 변경해도 적용 상태가 유지되며, 좌표나 `divisions`·`closed`를 변경하면 해제됩니다. <br>
-     * - 실행 중 지형이나 모델이 변경되면(LOD 변경 등) 최신 표면에 맞추려면 다시 호출해야 합니다. <br>
-     * - GPU에서 형태를 변형하는 인스턴스·배치 모델(본·모프 텍스처 사용)은 계산 대상에서 제외됩니다. <br>
-     *
-     * 화면 응답성을 유지하기 위해 계산을 여러 작업으로 나누어 실행하므로, 완료까지 여러 프레임이 소요될 수 있습니다. <br>
-     *
-     * @param {U3dLineDrapeOnSurfaceOptions} options 드레이프 옵션. 앱·높이 오프셋·표본 간격·취소 신호 <br>
-     * @returns {Promise<U3dLineDrapeOnSurfaceResult | undefined>} 성공 시 표본·교차·미교차 수. 입력 오류·실행 오류·취소 시 `undefined`이며, 다음 호출이나 `clearSurfaceDrape`·`dispose`로 중단된 경우에는 오류 메시지 없이 `undefined` <br>
-     *
-     * @example
-     * const result = await line.drapeOnSurface({
-     *     app,
-     *     offset: 3,
-     *     divisions: 5
-     * });
-     */
-    drapeOnSurface(options: U3dLineDrapeOnSurfaceOptions): Promise<U3dLineDrapeOnSurfaceResult | undefined>;
-    /**
-     * `drapeOnSurface`로 적용한 표면 드레이프를 해제하고 원래 좌표의 형상으로 복원합니다. <br>
-     * 진행 중인 드레이프 요청이 있으면 함께 취소하며, 적용한 드레이프가 없으면 아무 동작도 하지 않습니다. <br>
-     */
-    clearSurfaceDrape(): void;
-    /**
-     * 도형 공통 속성과 선 고유 속성을 일괄 변경하고 형상을 다시 생성합니다. <br>
-     * 지정하지 않은 항목은 현재 값을 유지합니다. <br>
-     * `linewidth`와 `lineWidth`를 함께 지정하면 `linewidth`를 사용하며, 두께는 `setLineWidth`와 같은 방식으로 적용합니다. <br>
-     *
-     * @override
-     *
-     * 정점과 선분 인덱스를 함께 변경하면 적용 전에 새 정점 목록 기준으로 인덱스를 검사합니다. <br>
-     * @param {U3dLineSetParam} [param] 공통 속성과 `vertices`·`coordinates`·`segments`·`tension`·`dashed`·`dashSize`·`gapSize`·`linewidth`(또는 `lineWidth`)·`divisions`·`closed`·`worldUnits` <br>
-     */
-    override setParam(param?: U3dLineSetParam): void;
-    /**
-     * 현재 도형 공통 속성과 선 고유 속성을 반환합니다. <br>
-     * `linewidth`는 입력한 두께이며 위도 보정 전 값입니다. 실제 재질 두께는 `getLineWidth`로 조회합니다. <br>
-     * 정점·인덱스·곡선·점선 설정과 위경도 좌표를 복사해 반환하므로 JSON 저장 후 생성 옵션이나 `setParam`으로 복원할 수 있습니다. <br>
-     * 그라디언트 색상 사용 중에는 공통 속성의 `color`가 흰색으로 반환됩니다. <br>
-     *
-     * @override
-     *
-     * @returns {U3dLineParam} 현재 속성. 호출할 때마다 새 객체를 반환 <br>
-     */
-    override getParam(): U3dLineParam;
-    /**
-     * 진행 중인 `drapeOnSurface` 요청을 중단하고 선 객체의 자원 해제를 요청합니다. <br>
-     * 두 번째 호출부터는 아무 동작도 하지 않습니다. <br>
-     * 레이어에서 선을 제거하지 않으므로, 레이어에 추가한 선은 레이어에서 제거하십시오. <br>
-     */
-    dispose(): void;
-    _disposed: boolean;
-    /**
-     * geometry position의 좌표를 중심점 기준 상대 좌표로 변환 <br>
-     *
-     * @param {Array<number>} positions 좌표 배열 <br>
-     * @param {Array<U3dLineSegment>} [pairs] 독립 선분의 정점 인덱스 쌍 <br>
-     *
-     * @ignore
-     */
-    _setRelativePosition(positions: Array<number>, pairs?: Array<U3dLineSegment>): void;
-    #private;
-}
-
 /**
  * ~extends import('@UEventDispatcher') <br>
  *
@@ -22917,6 +22860,13 @@ declare class U3dGeometry extends UEventDispatcher {
      * @type {boolean}
      */
     outline: boolean;
+    /**
+     * 도형이 직접 갱신·등록·해제를 요청하는 엔진 내부 외곽선 컨트롤러입니다.
+     * 실제 외곽선 렌더 객체는 _outline에 보관합니다.
+     *
+     * @type {import('@union3d/geometry/U3dOutline').U3dOutline}
+     */
+    _outlineController: U3dOutline;
     /**
      * 도형 이름입니다. <br>
      * 레이어에서 도형을 찾을 때 쓰는 식별자이며, 생성 옵션에 넣지 않으면 무작위 문자열이 자동으로 만들어집니다. <br>
@@ -23167,88 +23117,17 @@ declare class U3dGeometry extends UEventDispatcher {
      */
     addPosition(x: three.Vector3 | number, y?: number, z?: number): void;
     /**
-     * 전용 외곽선이 없는 도형의 메시 외곽선을 갱신합니다.
-     * @param {UGeometryOutlineTarget} [target] 실제 엔진 렌더 객체. 별도 메시를 사용하는 도형만 지정합니다.
-     * @protected
-     * @ignore
-     */
-    protected _updateCommonOutline(target?: UGeometryOutlineTarget): void;
-    /**
-     * @overload
-     * @param {import('three').BufferGeometry} geometry 본체 형상
-     * @param {boolean} depthTest 깊이 검사 여부
-     * @param {number} thresholdAngle 모서리 추출 기준각
-     * @param {typeof import('@union3d/geometry/U3dLine').U3dLine} LineType 선 생성자
-     * @returns {UGeometryOutlineLine} 인덱스 기반 모서리 외곽선
-     */
-    protected _createEdgeOutline(geometry: three.BufferGeometry, depthTest: boolean, thresholdAngle: number, LineType: typeof U3dLine): UGeometryOutlineLine;
-    /**
-     * @overload
-     * @param {import('three').BufferGeometry} geometry 본체 형상
-     * @param {boolean} depthTest 깊이 검사 여부
-     * @param {number} [thresholdAngle] 모서리 추출 기준각
-     * @returns {import('three/examples/jsm/lines/LineSegments2.js').LineSegments2} 기본 선분 외곽선
-     */
-    protected _createEdgeOutline(geometry: three.BufferGeometry, depthTest: boolean, thresholdAngle?: number): three_examples_jsm_lines_LineSegments2_js.LineSegments2;
-    /**
-     * @overload
-     * @param {import('three').BufferGeometry} edges 선분 형상
-     * @param {boolean} depthTest 깊이 검사 여부
-     * @param {typeof import('@union3d/geometry/U3dLine').U3dLine} LineType 선 생성자
-     * @returns {UGeometryOutlineLine} 인덱스 기반 모서리 외곽선
-     */
-    protected _createOutlineSegments(edges: three.BufferGeometry, depthTest: boolean, LineType: typeof U3dLine): UGeometryOutlineLine;
-    /**
-     * @overload
-     * @param {import('three').BufferGeometry} edges 선분 형상
-     * @param {boolean} [depthTest] 깊이 검사 여부
-     * @returns {import('three/examples/jsm/lines/LineSegments2.js').LineSegments2} 기본 선분 외곽선
-     */
-    protected _createOutlineSegments(edges: three.BufferGeometry, depthTest?: boolean): three_examples_jsm_lines_LineSegments2_js.LineSegments2;
-    /**
-     * 원의 경계를 중심으로 양쪽에 반 두께씩 확장한 공유 정점 띠로 그립니다.
-     * @param {import('three').BufferGeometry} geometry 원판 형상
-     * @param {boolean} depthTest 깊이 검사 여부
-     * @returns {import('three').Mesh} 원판 평면에서 월드 두께만큼 확장되는 테두리
-     * @protected
-     * @ignore
-     */
-    protected _createCircleOutline(geometry: three.BufferGeometry, depthTest: boolean): three.Mesh;
-    /**
-     * 곡면을 반 두께만 확장하고 축소한 실루엣을 제외하여 경계 중심의 테두리를 그립니다.
-     * 깊이 검사로 다른 객체의 가림을 유지합니다.
-     * @param {import('three').BufferGeometry} geometry 본체의 로컬 형상
-     * @param {boolean} [depthTest=true] 다른 객체에 대한 깊이 검사 여부
-     * @returns {import('three').Mesh} 독립된 형상과 재질을 소유하는 외곽선
-     * @protected
-     * @ignore
-     */
-    protected _createSilhouetteOutline(geometry: three.BufferGeometry, depthTest?: boolean): three.Mesh;
-    /**
-     * 공통 처리로 만든 외곽선만 제거하고, 본체·공유 텍스처·사용자 자식은 보존합니다.
-     * @protected
-     * @ignore
-     */
-    protected _disposeCommonOutline(): void;
-    /**
-     * 도형별 생성 전략과 외곽선의 자원 수명을 연결합니다.
-     * @param {U3dOutlineFactory} create 외곽선 생성 함수
-     * @param {number} [offset=0] 부모 기준 렌더 순서
-     * @protected
-     * @ignore
-     */
-    protected _replaceOutline(create: U3dOutlineFactory, offset?: number): void;
-    /**
-     * 외곽선의 렌더 순서를 도형의 현재 값에 연결합니다.
-     * 렌더 목록을 만들 때부터 적용되므로 부모 값을 직접 바꿔도 다음 정렬에 반영됩니다.
+     * 현재 형상과 본체 재질에 맞는 기본 외곽선을 공통 생성 함수로 구성합니다.
+     * 하위 도형은 이 훅을 재정의하며 등록·자식 연결·이전 자원 해제는 컨트롤러가 담당합니다.
      *
-     * @param {import('three').Object3D} outline 외곽선 객체
-     * @param {number} [offset=0] 부모 렌더 순서에 더할 값
-     * @param {UGeometryOutlineTarget} [owner] 외곽선을 포함하는 엔진 렌더 객체
-     * @protected
+     * @param {import('three').BufferGeometry} geometry 현재 본체 형상
+     * @param {import('three').Material | undefined} material 실제 렌더 본체의 첫 재질
+     * @param {UGeometryOutlineTarget} targetMesh 실제 렌더 본체
+     * @returns {import('three').Mesh | undefined} 생성한 외곽선. 본체 재질이 없으면 undefined
+     *
      * @ignore
      */
-    protected _bindOutlineRenderOrder(outline: three.Object3D, offset?: number, owner?: UGeometryOutlineTarget): void;
+    _createOutline(geometry: three.BufferGeometry, material: three.Material | undefined, targetMesh: UGeometryOutlineTarget): three.Mesh | undefined;
     /**
      * 외곽선(테두리 선) 색상을 설정합니다. <br>
      * 외곽선이 꺼져 있어도 색상을 보관하여 다음에 켤 때 적용합니다. <br>
@@ -23379,17 +23258,6 @@ declare class U3dGeometry extends UEventDispatcher {
     /** @returns {'meter' | 'pixel'} 외곽선 두께 단위. 기본값은 pixel <br> */
     getOutlineType(): "meter" | "pixel";
     /**
-     * 메시로 만든 외곽선에 정점 깊이별 픽셀 두께 환산을 연결합니다.
-     * 색상·좌표 출력 재질이 같은 두께를 사용하며 meter 모드의 기존 형상은 유지합니다.
-     * @param {import('three').Mesh & {customWorldPositionMaterial?: import('three').Material}} outline 외곽선 메시
-     * @param {number} [widthRatio=1] 전체 두께에 대한 비율
-     * @protected
-     * @ignore
-     */
-    protected _bindOutlinePixelWidth(outline: three.Mesh & {
-        customWorldPositionMaterial?: three.Material;
-    }, widthRatio?: number): void;
-    /**
      * 본체와 독립된 외곽선의 불투명도를 설정합니다. <br>
      * 외곽선이 꺼져 있어도 값을 보관하며 재생성할 때 다시 적용합니다. <br>
      * 0이면 외곽선 렌더링을 생략하고, 1이면 완전히 불투명하게 표시합니다. <br>
@@ -23403,33 +23271,37 @@ declare class U3dGeometry extends UEventDispatcher {
      */
     getLineOpacity(): number;
     /**
-     * 모서리 기반 외곽선의 코너가 둥근 정도를 설정합니다. <br>
-     * 0은 각진 연결, 1은 기존의 둥근 연결이며 중간 값은 반 두께에 대한 코너 반경 비율입니다. <br>
-     * 기본값은 1이며 선 두께·본체 형상·선분 경로는 유지합니다. 급각의 돌출은 반 두께의 네 배로 제한하며 곡면 실루엣의 곡률은 바꾸지 않습니다. <br>
+     * 모서리 튜브 외곽선의 코너 둥글기를 설정합니다. <br>
+     * 0은 각진 연결, 1은 기존 둥근 연결이며 중간 값은 두 형상 사이의 둥글기를 조절합니다. <br>
+     * 미터·픽셀 모두 적용하며 본체·직선 구간의 선폭은 유지합니다. <br>
+     * 부분 원호·저분할 원통의 고정 모서리에도 적용하며, 매끄러운 원둘레·움직이는 접선과 원판·구·파이프의 곡면 실루엣은 유지합니다. <br>
      *
      * @param {number} tension 0~1 범위의 유한한 숫자 <br>
      */
     setOutlineTension(tension: number): void;
     /**
-     * 모서리 기반 외곽선의 둥근 정도를 반환합니다. <br>
+     * 모서리 튜브 외곽선의 코너 둥글기를 반환합니다. <br>
      *
-     * @returns {number} 0은 각진 연결, 1은 둥근 연결인 반경 비율. 기본값은 1 <br>
+     * @returns {number} 0은 각진 연결, 1은 둥근 연결입니다. 기본값은 1 <br>
      */
     getOutlineTension(): number;
     /**
      * 본체와 같은 위도 보정을 적용한 렌더 월드 두께를 반환합니다.
+     * 상속 관계와 무관하게 공통 외곽선 생성 함수에서 사용하는 엔진 내부 조회입니다.
+     *
      * @returns {number} 렌더 좌표계의 외곽선 두께
-     * @protected
+     *
      * @ignore
      */
-    protected _getOutlineWorldWidth(): number;
+    _getOutlineWorldWidth(): number;
     /**
-     * 외곽선을 그리는 선 객체의 전체 월드 두께를 반환합니다.
-     * @returns {number} 선 렌더링 두께
-     * @protected
+     * 공통 외곽선 생성 함수에서 사용할 단위별 렌더 두께를 반환합니다.
+     *
+     * @returns {number} pixel이면 CSS 픽셀 두께, meter이면 위도 보정한 월드 두께
+     *
      * @ignore
      */
-    protected _getOutlineRenderWidth(): number;
+    _getOutlineRenderWidth(): number;
     /**
      * 월드 좌표(EPSG:3857)를 위경도로 변환해 도형에 좌표로 추가합니다. <br>
      * 월드 좌표(EPSG:3857)를 그대로 두려면 `addVertex`를 사용합니다. <br>
@@ -23828,6 +23700,360 @@ declare class U3dGeometry extends UEventDispatcher {
     #private;
 }
 
+/**
+ * 도형의 생성 훅을 호출하고 자동 외곽선의 등록·교체·렌더 연결·해제를 관리합니다.
+ * 도형당 외곽선 렌더 객체 하나를 owner._outline에 보관하며 getOutlineObject()로 조회합니다.
+ *
+ * @ignore
+ */
+declare class U3dOutline {
+    /**
+     * 자동 외곽선에 연결된 AO 계산용 법선 재질을 반환합니다.
+     *
+     * @param {import('three').Object3D} object AO에 기록할 외곽선
+     */
+    static _getNormalMaterial(object: three.Object3D): any;
+    /**
+     * 색상·투명도 등 외곽선 스타일을 갱신할 원본 재질을 반환합니다.
+     *
+     * @param {import('three').Object3D & Partial<{material: import('three').Material | Array<import('three').Material>}>} object 스타일을 갱신할 객체
+     */
+    static _getStyleMaterial(object: three.Object3D & Partial<{
+        material: three.Material | Array<three.Material>;
+    }>): three.Material<three.MaterialEventMap> | three.Material<three.MaterialEventMap>[];
+    /**
+     * 임시 렌더링 중 스타일 갱신에 사용할 원본 재질을 지정하고 이전 연결을 반환합니다.
+     *
+     * @param {import('three').Object3D} object 임시 재질을 사용하는 객체
+     * @param {import('three').Material | Array<import('three').Material> | undefined} material 원본 재질. undefined면 연결 해제
+     */
+    static _setStyleMaterial(object: three.Object3D, material: three.Material | Array<three.Material> | undefined): three.Material<three.MaterialEventMap> | three.Material<three.MaterialEventMap>[];
+    /**
+     * 객체의 재질을 보조 렌더링용으로 교체하고 복원에 필요한 기존 재질과 스타일 연결을 저장합니다.
+     * 중첩 패스도 색상 원본을 유지합니다.
+     *
+     * @param {Array<U3dOutlineMaterialState>} records 복원할 상태를 쌓을 배열
+     * @param {import('three').Mesh} object 임시 재질을 적용할 객체
+     * @param {import('three').Material | Array<import('three').Material>} material 보조 패스 재질
+     * @param {import('three').Material | Array<import('three').Material>} [originalMaterial=object.material] 복원할 재질
+     *
+     * @ignore
+     */
+    static _pushMaterialOverride(records: Array<U3dOutlineMaterialState>, object: three.Mesh, material: three.Material | Array<three.Material>, originalMaterial?: three.Material | Array<three.Material>): void;
+    /**
+     * 보조 렌더링에서 교체한 객체 재질과 스타일 연결을 원래 상태로 복원합니다.
+     * 저장한 상태를 역순으로 복원하고 배열을 비웁니다.
+     *
+     * @param {Array<U3dOutlineMaterialState>} records 복원할 상태
+     *
+     * @ignore
+     */
+    static _restoreMaterialOverrides(records: Array<U3dOutlineMaterialState>): void;
+    /**
+     * 보조 렌더링 함수를 실행한 뒤 렌더러와 장면을 실행 전 상태로 복원합니다.
+     * 렌더 타깃·뷰포트·배경 지우기 설정·장면의 임시 재질을 성공·실패 후 모두 복원합니다.
+     *
+     * @param {import('@union3d/core/URenderer').URenderer} renderer 현재 엔진 렌더러
+     * @param {import('@union3d/core/UScene').UScene} scene 보조 그리기의 엔진 장면
+     * @param {() => void} render 동기 보조 그리기
+     *
+     * @ignore
+     */
+    static _withRenderState(renderer: URenderer, scene: UScene, render: () => void): void;
+    /**
+     * 외곽선을 관리할 도형을 저장합니다.
+     *
+     * @param {import('@union3d/geometry/U3dGeometry').U3dGeometry} owner 외곽선 스타일과 _createOutline 생성 훅을 제공하는 도형
+     */
+    constructor(owner: U3dGeometry);
+    /**
+     * 외곽선을 추출할 형상을 가지며 생성된 외곽선을 자식으로 포함하는 실제 렌더 메시입니다.
+     *
+     * @type {UGeometryOutlineTarget | undefined}
+     */
+    _targetMesh: UGeometryOutlineTarget | undefined;
+    /**
+     * 현재 도형의 형상과 표시 설정에 맞춰 외곽선을 다시 생성하거나 제거합니다.
+     * 도형의 _createOutline 훅을 호출하는 형상 교체·표시 전환의 공통 진입점입니다.
+     *
+     * @ignore
+     */
+    _refresh(): void;
+    /**
+     * 실제 렌더 본체와 상대 렌더 순서를 저장하고 도형의 생성 훅으로 외곽선을 갱신합니다.
+     *
+     * @param {UGeometryOutlineTarget} [targetMesh] 실제 엔진 렌더 메시. 별도 메시를 사용하는 도형만 지정합니다.
+     * @param {number} [renderOrderOffset=0] 본체 renderOrder에 더할 값
+     *
+     * @ignore
+     */
+    _update(targetMesh?: UGeometryOutlineTarget, renderOrderOffset?: number): void;
+    /**
+     * 현재 외곽선을 도형에서 제거하고 외곽선이 소유한 형상과 재질을 해제합니다.
+     * 본체·공유 텍스처·사용자 자식은 보존합니다.
+     *
+     * @ignore
+     */
+    _dispose(): void;
+    /**
+     * 도형의 유일한 외곽선을 등록하고 기존 외곽선이 다르면 제거·해제합니다.
+     * 도형의 변환·렌더 순서와 보조 렌더링을 연결합니다.
+     * 외곽선의 렌더 순서를 도형의 현재 값에 연결합니다.
+     * 렌더 목록을 만들 때부터 적용되므로 부모 값을 직접 바꿔도 다음 정렬에 반영됩니다.
+     *
+     * @param {import('three').Object3D} outline 외곽선 객체
+     * @param {number} [renderOrderOffset=0] 본체 renderOrder에 더할 값
+     * @param {UGeometryOutlineTarget} [owner] 외곽선을 포함하는 엔진 렌더 객체
+     *
+     * @ignore
+     */
+    _register(outline: three.Object3D, renderOrderOffset?: number, owner?: UGeometryOutlineTarget): void;
+    /**
+     * 도형의 외곽선 불투명도를 재질에 반영하고 투명 처리와 표시 여부를 갱신합니다.
+     *
+     * @param {import('three').Object3D} outline 소유한 외곽선 객체
+     */
+    _applyOpacity(outline: three.Object3D): void;
+    #private;
+}
+
+/** subExtends/subSuper의 실제 멤버 선택을 반영한 빌드 전용 선언입니다. */
+interface GeOnDTMixedInstance_U3dSphere {
+"outline": boolean;
+"_outlineController": U3dOutline;
+"name": any;
+"color": three.ColorRepresentation;
+"opacity": number;
+readonly "type": string;
+"wireframe": boolean;
+"depthOffset": number | undefined;
+"dynamicDepthOffset": boolean;
+"_beforeRenderCallbacks": Map<any, any> | undefined;
+"_vertices": WorldPositionVector3[];
+"_coordinates": GeoPositionVector3[];
+"_needTransform": boolean;
+"_ulayer": U3dLayer | undefined;
+"_showLabel": boolean;
+"_properties": KeyValue;
+"geometry": three.BufferGeometry<three.NormalBufferAttributes, three.BufferGeometryEventMap>;
+"needUpdates": boolean;
+"_size": number;
+"_url": string;
+"_classtype": string;
+"_lineColor": any;
+"init"(): void;
+"setLayer"(layer: U3dLayer | undefined): void;
+"getLayer"(): U3dLayer | undefined;
+"updateVertex"(): void;
+"updateColor"(): void;
+"updateGeometry"(): void;
+"updateMaterial"(): void;
+"setVertex"(vertex: WorldPositionVector3[]): void;
+"getVertex"(): WorldPositionVector3[];
+"addVertex"(vec3: WorldPositionVector3): void;
+"removeVertex"(idx: number): void;
+"getVertexIndex"(vec3: GeoPositionVector3): number;
+"getGeometry"(): three.BufferGeometry<three.NormalBufferAttributes, three.BufferGeometryEventMap> | undefined;
+"setGeometry"(geometry: three.BufferGeometry<three.NormalBufferAttributes, three.BufferGeometryEventMap>): void;
+"getPositions"(): GeoPositionVector3[];
+"addPosition"(x: number | three.Vector3, y?: number | undefined, z?: number | undefined): void;
+"_createOutline"(geometry: three.BufferGeometry<three.NormalBufferAttributes, three.BufferGeometryEventMap>, material: three.Material<three.MaterialEventMap> | undefined, targetMesh: UGeometryOutlineTarget): three.Mesh<three.BufferGeometry<three.NormalBufferAttributes, three.BufferGeometryEventMap>, three.Material<three.MaterialEventMap> | three.Material<three.MaterialEventMap>[], three.Object3DEventMap> | undefined;
+"setLineColor"(lineColor: three.ColorRepresentation): void;
+"getLineColor"(): three.ColorRepresentation;
+"setOutline"(outline: boolean): void;
+"getOutline"(): boolean;
+"getOutlineObject"(): (three.Mesh<three.BufferGeometry<three.NormalBufferAttributes, three.BufferGeometryEventMap>, three.Material<three.MaterialEventMap> | three.Material<three.MaterialEventMap>[], three.Object3DEventMap> & { isOutline: true; }) | undefined;
+"useline": boolean;
+"useLine": boolean;
+"edge": boolean;
+"setUseLine"(outline: boolean): void;
+"setOutlineColor"(color: three.ColorRepresentation): void;
+"getOutlineColor"(): three.ColorRepresentation;
+"setOutlineWidth"(width: number): void;
+"getOutlineWidth"(): number;
+"setOutlineOpacity"(opacity: number): void;
+"getOutlineOpacity"(): number;
+"setLineWidth"(width: number): void;
+"getLineWidth"(): number;
+"setOutlineType"(type: "meter" | "pixel"): void;
+"getOutlineType"(): "meter" | "pixel";
+"setLineOpacity"(opacity: number): void;
+"getLineOpacity"(): number;
+"setOutlineTension"(tension: number): void;
+"getOutlineTension"(): number;
+"_getOutlineWorldWidth"(): number;
+"_getOutlineRenderWidth"(): number;
+"addWorldPosition"(x: number, y: number, z: number): void;
+"setPosition"(x: number | three.Vector3, y?: number | undefined, z?: number | undefined): void;
+"setHeightOffset"(z?: number | undefined): void;
+"_getGroundHeight"(x: number, y: number): number;
+"setPositions"(coordinates: GeoPositionVector3[]): void;
+"setRotation"(rotation: three.Euler): void;
+"setTransparent"(val: boolean): void;
+"setOpacity"(opacity: number): void;
+"_applyChildrenOpacity"(opacity: number): void;
+"getOpacity"(): any;
+"setBrightness"(input: any): void;
+"getBrightness"(): number;
+"setContrast"(contrast?: number | undefined): void;
+"getContrast"(): number;
+"removePosition"(idx: number): void;
+"getMaterial"(): three.Material<three.MaterialEventMap> | three.Material<three.MaterialEventMap>[] | undefined;
+"setMaterial"(material: any): void;
+"material": any;
+"setDepthOffset"(depthOffset: number | null | undefined): void;
+"getDepthOffset"(): number | undefined;
+"setDynamicDepthOffset"(enabled: boolean): void;
+"getDynamicDepthOffset"(): boolean;
+"setDepthOffsetFunction"(func: U3dDepthOffsetFunction): void;
+"getDepthOffsetFunction"(): U3dDepthOffsetFunction | undefined;
+"setColor"(color: three.ColorRepresentation): void;
+"getColor"(): any;
+"setWireframe"(wireframe: boolean): void;
+"getWireframe"(): boolean;
+"setImage"(url: string): void;
+"getImage"(): string | undefined;
+"needTransform"(): boolean;
+"getCenter"(): three.Vector3;
+"setRelativePosition"(): void;
+"setShowLabel"(val: boolean): void;
+"getShowLabel"(): boolean;
+"setShadow"(enabled?: boolean | undefined): void;
+"isShadow"(): boolean;
+"getProperties"(): KeyValue;
+"setProperties"(input: string | KeyValue): void;
+"addProperties"(key: string, value: any): void;
+"removeProperties"(key: string): void;
+"setParam"(param?: U3dGeometryStyleParam | undefined): void;
+"getParam"(): U3dGeometryStyleParam;
+"changeProperties"(key: string, value: any): void;
+"_listeners": Listeners | undefined;
+"addEventListener"<T extends keyof three.Object3DEventMap>(type: T, listener: three.EventListener<three.Object3DEventMap[T], T, this>): void;
+"on"(type: string, listener: EventCallBack, once?: boolean | undefined, name?: string | undefined): string | null;
+"once"(type: string, listener: EventCallBack, name?: string | undefined): string | null;
+"hasEventListener"<T extends keyof three.Object3DEventMap>(type: T, listener: three.EventListener<three.Object3DEventMap[T], T, this>): boolean;
+"hasEventType"(type: string): boolean;
+"removeEventListener"<T extends keyof three.Object3DEventMap>(type: T, listener: three.EventListener<three.Object3DEventMap[T], T, this>): void;
+"off"(type?: string | undefined, listener?: string | Function | undefined): void;
+"unkey"(type: string, key?: string | undefined): void;
+"removeEventListenerAll"(): void;
+"dispatchEvent"<T extends keyof three.Object3DEventMap>(event: three.BaseEvent<T> & three.Object3DEventMap[T]): void;
+"emit"(event: string | DispatchInputEvent, data?: any): void;
+"addBeforeRenderCallback"(key: string, callback: Function): void;
+"removeBeforeRenderCallback"(key: string): void;
+"getTile"(): U3dQuadTile | undefined;
+"getParent"(): three.Object3D<three.Object3DEventMap> | null;
+"getVertexes"(isAbsolute: any): number[] | NonNullable<three.BufferAttribute<three.BufferAttributeEventMap> | three.InterleavedBufferAttribute> | undefined;
+"getAbsoluteVertex"(vertexX: any, vertexY: any, vertexZ: any): three.Vector3;
+"traverseFace"(callback: any): void;
+"getMaterialIndexAsFace"(face: any): number | undefined;
+"getNormalAsFace"(face: any): any[] | undefined;
+"getVertexAsFace"(face: any, isAbsolute: any): any[] | undefined;
+"getMetaDataGroupName"(): any;
+"getUType"(): number | undefined;
+"setUType"(type: any): void;
+"setType"(type: any): void;
+"getType"(): number | undefined;
+"distanceToCameraPosition"(vec3: any, useSphere: any): number;
+"animationOpacity"(layer: U3dLayer, min?: number | undefined, max?: number | undefined): void;
+"computeBoundingBox"(): void;
+"getBoundingBox"(): three.Box3;
+"getBBox"(): three.Box3;
+"raycast"(a: any, b: any): void;
+"getUid"(): string;
+"getOid"(): string | number | number[] | undefined;
+"getLayerName"(): string | undefined;
+"setLayerName"(layername: any): void;
+"setLabelText"(labelText: any): void;
+"getLabel"(): any;
+"hasReachedShadowTime"(updateTime: any): boolean;
+"applyShadow"(apply: any, updateTime: any): void;
+"updateMorphTargets"(): void;
+"getVertexPosition"(index: number, target: three.Vector3): three.Vector3;
+"intersectsFrustum"(frustum: three.Frustum | three.FrustumArray): boolean;
+"toJSON"(meta?: three.JSONMeta | undefined): three.MeshJSON;
+"onBeforeShadow"(renderer: three.WebGLRenderer, scene: three.Scene<three.Object3DEventMap>, camera: three.Camera, shadowCamera: three.Camera, geometry: three.BufferGeometry<three.NormalBufferAttributes, three.BufferGeometryEventMap>, depthMaterial: three.Material<three.MaterialEventMap>, group: three.Group<three.Object3DEventMap>): void;
+"onAfterShadow"(renderer: three.WebGLRenderer, scene: three.Scene<three.Object3DEventMap>, camera: three.Camera, shadowCamera: three.Camera, geometry: three.BufferGeometry<three.NormalBufferAttributes, three.BufferGeometryEventMap>, depthMaterial: three.Material<three.MaterialEventMap>, group: three.Group<three.Object3DEventMap>): void;
+"onAfterRender"(renderer: three.WebGLRenderer, scene: three.Scene<three.Object3DEventMap>, camera: three.Camera, geometry: three.BufferGeometry<three.NormalBufferAttributes, three.BufferGeometryEventMap>, material: three.Material<three.MaterialEventMap>, group: three.Group<three.Object3DEventMap>): void;
+"applyMatrix4"(matrix: three.Matrix4): void;
+"applyQuaternion"(quaternion: three.Quaternion): this;
+"setRotationFromAxisAngle"(axis: three.Vector3, angle: number): void;
+"setRotationFromEuler"(euler: three.Euler): void;
+"setRotationFromMatrix"(m: three.Matrix4): void;
+"setRotationFromQuaternion"(q: three.Quaternion): void;
+"rotateOnAxis"(axis: three.Vector3, angle: number): this;
+"rotateOnWorldAxis"(axis: three.Vector3, angle: number): this;
+"rotateX"(angle: number): this;
+"rotateY"(angle: number): this;
+"rotateZ"(angle: number): this;
+"translateOnAxis"(axis: three.Vector3, distance: number): this;
+"translateX"(distance: number): this;
+"translateY"(distance: number): this;
+"translateZ"(distance: number): this;
+"localToWorld"(vector: three.Vector3): three.Vector3;
+"worldToLocal"(vector: three.Vector3): three.Vector3;
+"lookAt"(vector: three.Vector3): void;
+"lookAt"(x: number, y: number, z: number): void;
+"add"(...object: three.Object3D<three.Object3DEventMap>[]): this;
+"remove"(...object: three.Object3D<three.Object3DEventMap>[]): this;
+"removeFromParent"(): this;
+"clear"(): this;
+"attach"(object: three.Object3D<three.Object3DEventMap>): this;
+"getObjectById"(id: number): three.Object3D<three.Object3DEventMap> | undefined;
+"getObjectByName"(name: string): three.Object3D<three.Object3DEventMap> | undefined;
+"getObjectByProperty"(name: string, value: any): three.Object3D<three.Object3DEventMap> | undefined;
+"getObjectsByProperty"(name: string, value: any, optionalTarget?: three.Object3D<three.Object3DEventMap>[] | undefined): three.Object3D<three.Object3DEventMap>[];
+"getWorldPosition"(target: three.Vector3): three.Vector3;
+"getWorldQuaternion"(target: three.Quaternion): three.Quaternion;
+"getWorldScale"(target: three.Vector3): three.Vector3;
+"getWorldDirection"(target: three.Vector3): three.Vector3;
+"traverse"(callback: (object: three.Object3D<three.Object3DEventMap>) => any): void;
+"traverseVisible"(callback: (object: three.Object3D<three.Object3DEventMap>) => any): void;
+"traverseAncestors"(callback: (object: three.Object3D<three.Object3DEventMap>) => any): void;
+"updateMatrix"(): void;
+"updateMatrixWorld"(force?: boolean | undefined): void;
+"updateWorldMatrix"(updateParents: boolean, updateChildren: boolean, force?: boolean | undefined): void;
+"clone"(recursive?: boolean | undefined): this;
+"copy"(object: three.Object3D<three.Object3DEventMap>, recursive?: boolean | undefined): this;
+"puid": string | undefined;
+"_utype": number | undefined;
+"_ulayername": string | undefined;
+"_sphere": three.Sphere | undefined;
+"_bbox": three.Box3 | undefined;
+"_tile": U3dQuadTile | undefined;
+"_opt": any;
+"_uproperties": any;
+"_metaDataGroupName": any;
+"_uMemoryMaterialName": any;
+"_meta": UMeta | null | undefined;
+"castShadow": boolean;
+"receiveShadow": boolean;
+"_intersect": any;
+"onBeforeRender"(...args: any[]): void;
+readonly "isMesh": true;
+"morphTargetInfluences"?: number[] | undefined;
+"morphTargetDictionary"?: { [key: string]: number; } | undefined;
+"count": number;
+readonly "isObject3D": true;
+readonly "id": number;
+"uuid": string;
+"up": three.Vector3;
+readonly "quaternion": three.Quaternion;
+readonly "modelViewMatrix": three.Matrix4;
+readonly "normalMatrix": three.Matrix3;
+"matrix": three.Matrix4;
+"matrixWorldAutoUpdate": boolean;
+"matrixWorldNeedsUpdate": boolean;
+"layers": three.Layers;
+"frustumCulled": boolean;
+"animations": three.AnimationClip[];
+"customDepthMaterial"?: three.Material<three.MaterialEventMap> | undefined;
+"customDistanceMaterial"?: three.Material<three.MaterialEventMap> | undefined;
+"static": boolean;
+"pivot": three.Vector3 | null;
+"occlusionTest"?: boolean | undefined;
+}
+
 declare const U3dSphere_base: Omit<typeof U3dGeometry, "prototype"> & {
     new (opt?: U3dGeometryCO, isInit?: boolean): GeOnDTMixedInstance_U3dSphere & InstanceType<typeof U3dGeometry>;
     prototype: GeOnDTMixedInstance_U3dSphere & InstanceType<typeof U3dGeometry>;
@@ -24064,11 +24290,18 @@ declare class U3dSphere extends U3dSphere_base {
      */
     dispose(): void;
     /**
-     * 본체 형상을 유지하고 외곽선만 갱신합니다.
-     * @protected
+     * 구에는 곡면 실루엣을, 교체된 그 밖의 형상에는 모서리 외곽선을 생성합니다.
+     *
+     * @override
+     *
+     * @param {import('three').BufferGeometry} geometry 현재 본체 형상
+     * @param {import('three').Material | undefined} material 실제 렌더 본체의 첫 재질. 구의 깊이 검사는 true로 유지
+     * @param {UGeometryOutlineTarget} targetMesh 실제 렌더 본체
+     * @returns {import('three').Mesh} 깊이 검사를 사용하는 외곽선
+     *
      * @ignore
      */
-    protected _updateOutline(): void;
+    override _createOutline(geometry: three.BufferGeometry, material: three.Material | undefined, targetMesh: UGeometryOutlineTarget): three.Mesh;
     #private;
 }
 
@@ -24094,27 +24327,27 @@ declare class U3dAdaptedGeometry extends U3dSphere {
      */
     static override EVENT: U3dAdaptedGeometryEMI;
     /** @type {import("three").Vector3} */
-    static "__#11540@#TEMP_POSITION": three.Vector3;
+    static "__#11699@#TEMP_POSITION": three.Vector3;
     /** @type {import("three").Quaternion} */
-    static "__#11540@#TEMP_ROTATION": three.Quaternion;
+    static "__#11699@#TEMP_ROTATION": three.Quaternion;
     /** @type {import("three").Vector3} */
-    static "__#11540@#TEMP_SCALE": three.Vector3;
+    static "__#11699@#TEMP_SCALE": three.Vector3;
     /** @type {import("three").Matrix4} */
-    static "__#11540@#TEMP_MAT4": three.Matrix4;
+    static "__#11699@#TEMP_MAT4": three.Matrix4;
     /** @type {import("three").Sphere} */
-    static "__#11540@#TEMP_SPHERE": three.Sphere;
+    static "__#11699@#TEMP_SPHERE": three.Sphere;
     /** @type {import("three").Vector3} */
-    static "__#11540@#TEMP_VECTOR": three.Vector3;
+    static "__#11699@#TEMP_VECTOR": three.Vector3;
     /** @type {import("three").Vector3} */
-    static "__#11540@#TEMP_VECTOR2": three.Vector3;
+    static "__#11699@#TEMP_VECTOR2": three.Vector3;
     /** @type {import("three").Vector3} */
-    static "__#11540@#TEMP_CENTER": three.Vector3;
+    static "__#11699@#TEMP_CENTER": three.Vector3;
     /** @type {import("three").Box3} */
-    static "__#11540@#TEMP_BOX": three.Box3;
+    static "__#11699@#TEMP_BOX": three.Box3;
     /** @type {import("three").Vector3} */
-    static "__#11540@#LINE_DIRECTION": three.Vector3;
+    static "__#11699@#LINE_DIRECTION": three.Vector3;
     /** @type {import("three").Vector3} */
-    static "__#11540@#TEMP_DIR": three.Vector3;
+    static "__#11699@#TEMP_DIR": three.Vector3;
     /**
      * 어댑터 도형을 생성합니다. <br>
      * 인지 범위 배율(`buffer`), 연결선 색상·굵기(`lineColor`/`lineThick`), 범위 강조 색상(`boundColor`) 등을 옵션으로 지정할 수 있습니다. <br>
@@ -24764,6 +24997,7 @@ declare class UExtrudeGeometry extends UExtrudeBufferGeometry {
 /** subExtends/subSuper의 실제 멤버 선택을 반영한 빌드 전용 선언입니다. */
 interface GeOnDTMixedInstance_U3dPathGeometry {
 "outline": boolean;
+"_outlineController": U3dOutline;
 "name": any;
 "color": three.ColorRepresentation;
 "opacity": number;
@@ -24800,6 +25034,7 @@ readonly "type": string;
 "setGeometry"(geometry: three.BufferGeometry<three.NormalBufferAttributes, three.BufferGeometryEventMap>): void;
 "getPositions"(): GeoPositionVector3[];
 "addPosition"(x: number | three.Vector3, y?: number | undefined, z?: number | undefined): void;
+"_createOutline"(geometry: three.BufferGeometry<three.NormalBufferAttributes, three.BufferGeometryEventMap>, material: three.Material<three.MaterialEventMap> | undefined, targetMesh: UGeometryOutlineTarget): three.Mesh<three.BufferGeometry<three.NormalBufferAttributes, three.BufferGeometryEventMap>, three.Material<three.MaterialEventMap> | three.Material<three.MaterialEventMap>[], three.Object3DEventMap> | undefined;
 "setLineColor"(lineColor: three.ColorRepresentation): void;
 "getLineColor"(): three.ColorRepresentation;
 "setOutline"(outline: boolean): void;
@@ -24823,6 +25058,8 @@ readonly "type": string;
 "getLineOpacity"(): number;
 "setOutlineTension"(tension: number): void;
 "getOutlineTension"(): number;
+"_getOutlineWorldWidth"(): number;
+"_getOutlineRenderWidth"(): number;
 "addWorldPosition"(x: number, y: number, z: number): void;
 "setPosition"(x: number | three.Vector3, y?: number | undefined, z?: number | undefined): void;
 "setHeightOffset"(z?: number | undefined): void;
@@ -25421,6 +25658,16 @@ declare class U3dPathGeometry extends U3dPathGeometry_base {
     override setOutlineType(type: "meter" | "pixel"): void;
     /** @override @param {number} width 외곽선 두께 */
     override setLineWidth(width: number): void;
+    /**
+     * 엔진 내부 외곽선 생성에 사용할 경로 월드 좌표계의 두께를 반환합니다.
+     *
+     * @override
+     *
+     * @returns {number} 경로 월드 좌표에 맞춘 미터 두께
+     *
+     * @ignore
+     */
+    override _getOutlineWorldWidth(): number;
     /**
      * 경로 속성을 일괄 변경합니다. <br>
      * 지정하지 않은 항목은 현재 값을 유지합니다. <br>
@@ -27811,6 +28058,14 @@ declare class U3dView extends U3dOverlay {
      */
     setCanvasHeightStyle(height: string): void;
     /**
+     * 카메라 뷰를 앱에 연결하고 렌더링 자원을 초기화합니다.
+     *
+     * @param {import('@U3dApp').U3dApp} app 연결할 앱
+     *
+     * @ignore
+     */
+    _setApp(app: U3dApp): void;
+    /**
      * 카메라 이미지 뷰어를 랜더링
      * drawInterval 값을 체크해 랜더링 할지 말지 검사
      *
@@ -28037,17 +28292,24 @@ declare class U3dView extends U3dOverlay {
 }
 
 /**
- * @summary `광원뷰` 오버레이 클래스. 광원뷰 생성, 삭제, show, hide 등의 기능을 제공
- * @classdesc
- * `광원뷰` 오버레이 클래스. 광원뷰 생성, 삭제, show, hide 등의 기능을 제공
- * @memberOf GeOnDT.view
- * @constructor
- * @param {object} opt 생성자 옵션
- * @param {object} [opt.far=250] 광원뷰 최대 거리
+ * ~extends import('@union3d/view/U3dView').U3dView <br>
+ *
+ * 광원뷰의 생성, 제거 및 표시 상태 변경 기능을 제공합니다.
+ * 생성 시 폐기 예정과 대체 구성을 알리는 경고를 최초 한 번 출력합니다.
+ *
+ * @summary 광원과 카메라 뷰를 결합한 기존 광원뷰 오버레이 클래스입니다.
+ * @memberof GeOnDT.view
+ * @inner
  * @extends {U3dView}
+ * @deprecated 향후 제거될 예정입니다. 광원은 {@link USpotLight}, 카메라 뷰는 {@link U3dView}로 구성하십시오. 제거 버전은 정해지지 않았습니다.
+ *
+ * @param {object} [opt={}] 생성자 옵션
+ * @param {number} [opt.far=250] 광원뷰 최대 거리
+ *
  * @tutorial {@link http://geon.kr:14144/doc/tutorial-official/clickViewLight.html}
  */
 declare class U3dViewLight extends U3dView {
+    static "__#11809@#deprecationWarningShown": boolean;
     constructor(opt?: {});
     light: three.SpotLight;
     lightHelper: three.SpotLightHelper;
@@ -29562,6 +29824,478 @@ declare class UFrustumTerrainProjectionHelper extends LineSegments2 {
      */
     getLoadedTerrainStamps(): Array<UTerrainStamp>;
     #private;
+}
+
+/**
+ * ~extends import('three').LineSegments2 <br>
+ *
+ * 프러스텀(frustum)을 굵은 선과 선택적 채움으로 표시합니다. <br>
+ * 프러스텀은 카메라에 가장 가까운 경계인 near 평면과 가장 먼 경계인 far 평면 사이의 공간이며, 외곽선은 두 평면의 네 꼭짓점을 잇는 선분으로 그립니다. <br>
+ * 지형 모드를 켜면 far 평면을 현재 지형 높이에 맞춰 촬영·관측 범위를 확인할 수 있습니다. 이때 지형과 만나는 구간은 지형 표면에 직접 그리는 stamp로 출력하고, 지형과 만나는 구간(hit)과 만나지 않는 구간(miss)의 경계는 프레임 사이에서 급격히 움직이지 않도록 완화합니다. <br>
+ * 생성 직후 한 번 그려지며, 프러스텀이 변경 알림(UFrustum의 addChangeListener)을 제공하면 이후 변경 시 자동으로 다시 그립니다. 다른 프러스텀으로 바꿀 때는 setFrustum()을 사용하십시오. <br>
+ *
+ * @group helpers
+ *
+ * @extends {LineSegments2}
+ *
+ * @example
+ * const helper = new UFrustumHelper(frustum, {
+ *     color: 0x00ffff,
+ *     lineWidth: 3,
+ *     opacity: 0.6
+ * });
+ * scene.add(helper);
+ *
+ */
+declare class UFrustumHelper extends LineSegments2 {
+    /**
+     * UFrustumHelper 클래스 생성자입니다. <br>
+     * 생성 직후 update()를 한 번 실행하고 프러스텀의 변경 알림에 연결합니다. 생성 중 오류가 나면 이미 만든 자원을 해제한 뒤 오류를 다시 던집니다. <br>
+     *
+     * @param {UFrustumHelperFrustum} [frustum=new Frustum()] 표시할 프러스텀입니다. 이 값을 바꾸면 외곽선의 위치와 모양이 달라집니다. <br>
+     * @param {UFrustumHelperCO} [options={}] 선·지형·채움·투영선의 초기 표현과 계산 방식을 정하는 옵션 <br>
+     */
+    constructor(frustum?: UFrustumHelperFrustum, options?: UFrustumHelperCO);
+    /** @type {boolean} */ _disposed: boolean;
+    /**
+     * 외곽선을 계산하는 현재 프러스텀입니다. 다른 프러스텀으로 바꿀 때는 setFrustum()을 사용하십시오. <br>
+     * 이 프로퍼티에 직접 대입하면 다음 update()까지 외곽선 모양이 바뀌지 않고, 변경 알림도 이전 프러스텀에 연결된 채 남습니다. <br>
+     *
+     * @type {UFrustumHelperFrustum}
+     */
+    frustum: UFrustumHelperFrustum;
+    /**
+     * helper 선에 사용하는 현재 색상입니다. <br>
+     *
+     * @type {import('three').Color}
+     */
+    color: three.Color;
+    /**
+     * 지형 높이 조회와 메인 카메라 컬링에 사용하는 GeOnDT 렌더링 정보입니다. 값이 없으면 지형 투영을 계산할 수 없습니다. <br>
+     *
+     * @type {import('@UDrawArg').UDrawArg|undefined}
+     */
+    drawArg: UDrawArg | undefined;
+    /**
+     * far 평면을 지형 높이에 맞출지 나타내는 값입니다. true이면 현재 지형 높이에 맞춥니다. <br>
+     *
+     * @type {boolean}
+     */
+    useTerrain: boolean;
+    /**
+     * 지형 교차 누락을 raycast(한 점에서 광선을 쏘아 지형과 만나는 점을 찾는 검사)로 재확인할지 나타내는 값입니다. true이면 이전에 맞았던 표본이 빗나가기 직전에 한 번 더 확인합니다. <br>
+     *
+     * @type {boolean}
+     */
+    raycastMissConfirmation: boolean;
+    /**
+     * 찾은 지형 교차점 높이에 더하는 보정값입니다. <br>
+     *
+     * @type {number}
+     */
+    zOffset: number;
+    /**
+     * 다른 표면과 겹칠 때 깜빡임을 줄이기 위해 화면 깊이에 더하는 bias입니다. <br>
+     *
+     * @type {number}
+     */
+    depthOffset: number;
+    /**
+     * 지형 외곽선 표본의 기본 간격이며 단위는 world 좌표의 미터(m)입니다. 값이 작을수록 굴곡은 세밀하지만 계산량이 증가합니다. <br>
+     *
+     * @type {number}
+     */
+    sampleSpacing: number;
+    /**
+     * near에서 far까지 지형 교차 구간을 찾을 분할 수이며 값이 클수록 탐색은 세밀하지만 계산량이 증가합니다. 2보다 작은 값은 2로 보정됩니다. <br>
+     *
+     * @type {number}
+     */
+    intersectionSteps: number;
+    /**
+     * 부분 교차 stamp를 판정할 far 평면 위 정규화 좌표(UV, 0 이상 1 이하) 격자 한 변의 표본 수이며 3 이상 17 이하로 보정됩니다. <br>
+     *
+     * @type {number}
+     */
+    terrainStampGridSize: number;
+    /**
+     * 지형 경계의 볼록한 모서리를 나눌 단계 수이며 0이면 추가 분할하지 않습니다. 2를 넘는 값은 2로 보정됩니다. <br>
+     *
+     * @type {number}
+     */
+    terrainBoundaryFilletSegments: number;
+    /**
+     * 인접 edge 중 짧은 쪽 길이에 곱할 지형 경계 모서리 반경 비율이며 0 이상 0.3 이하로 보정됩니다. <br>
+     *
+     * @type {number}
+     */
+    terrainBoundaryFilletRatio: number;
+    /**
+     * 메인 카메라 컬링(화면 밖 helper의 계산 생략)의 사용 여부입니다. true이면 메인 카메라 밖의 helper 갱신과 표시를 건너뜁니다. <br>
+     *
+     * @type {boolean}
+     */
+    cullByMainCamera: boolean;
+    /**
+     * 지형 높이 굴곡을 매끄럽게 표시할지 설정합니다. true이면 지형 외곽선과 채움 내부의 각 표본을 이웃 표본의 평균 위치에 가깝게 이동합니다. <br>
+     *
+     * @type {boolean}
+     */
+    smoothing: boolean;
+    /**
+     * 지형 높이를 매끄럽게 만드는 계산 반복 횟수입니다. 값이 클수록 굴곡이 부드러워지지만 계산량이 증가합니다. <br>
+     *
+     * @type {number}
+     */
+    smoothingIterations: number;
+    /**
+     * 각 표본이 이웃 평균 위치로 이동하는 비율입니다. <br>
+     *
+     * @type {number}
+     */
+    smoothingFactor: number;
+    /**
+     * 지형과 만나는 구간(hit)과 만나지 않는 구간(miss)의 경계가 프레임 사이에서 급격히 이동하지 않게 할지 설정합니다. <br>
+     *
+     * @type {boolean}
+     */
+    terrainTemporalSmoothing: boolean;
+    /**
+     * 지형 교차 경계가 새 위치를 따라가는 속도를 정하는 주파수입니다. 값이 클수록 새 위치에 빠르게 도달합니다. <br>
+     *
+     * @type {number}
+     */
+    terrainSmoothingFrequency: number;
+    /**
+     * 지형 교차 경계가 새 위치에 도달할 때의 흔들림을 조절하는 감쇠비입니다. 1보다 작으면 목표 위치 주변에서 흔들릴 수 있습니다. <br>
+     *
+     * @type {number}
+     */
+    terrainSmoothingDamping: number;
+    /**
+     * 지형 표본 계산에서 표본 수가 바뀌지 않는 동안 다시 사용하는 UV·ray 좌표 배치 cache입니다. helper가 내부에서 만들고 갱신하므로 값을 직접 바꾸지 마십시오. <br>
+     *
+     * @type {TerrainHeightSampleLayout|undefined}
+     */
+    terrainHeightSampleLayout: TerrainHeightSampleLayout | undefined;
+    /**
+     * 현재 바닥면·옆면·지형 stamp 표현 설정입니다. <br>
+     *
+     * @type {UFrustumHelperFillCO|undefined}
+     */
+    fillOptions: UFrustumHelperFillCO | undefined;
+    /**
+     * 지형 채움 stamp를 실제로 사용할 수 있는지 나타냅니다. <br>
+     *
+     * @type {boolean}
+     */
+    useTerrainFillStamp: boolean;
+    /**
+     * 지형 외곽선 stamp를 실제로 사용할 수 있는지 나타냅니다. <br>
+     *
+     * @type {boolean}
+     */
+    useTerrainOutlineStamp: boolean;
+    /**
+     * 지형 외곽선 stamp에 적용할 현재 두께이며 단위는 terrainOutlineWidthUnits를 따릅니다. <br>
+     *
+     * @type {number}
+     */
+    terrainOutlineWidth: number;
+    /**
+     * 지형 외곽선 stamp 두께를 화면 픽셀 또는 3D 공간 거리로 해석하는 단위입니다. <br>
+     *
+     * @type {'pixels'|'meters'}
+     */
+    terrainOutlineWidthUnits: "pixels" | "meters";
+    /**
+     * 비지형 모드의 far 평면을 채우는 mesh이며 채움이 꺼져 있으면 없습니다. <br>
+     *
+     * @type {UFrustumHelperFillMesh|undefined}
+     */
+    nonTerrainFillMesh: UFrustumHelperFillMesh | undefined;
+    /**
+     * 프러스텀 옆면을 채우는 mesh이며 옆면 색상과 불투명도가 모두 없으면 없습니다. <br>
+     *
+     * @type {UFrustumHelperFillMesh|undefined}
+     */
+    sideFillMesh: UFrustumHelperFillMesh | undefined;
+    /**
+     * 투영 중심선(projectionLine.origin에서 투영 중심까지 잇는 점선)의 현재 표현 설정입니다. 투영 중심은 far 평면의 중심점이며 지형 모드에서는 그 중심이 지형과 만나는 점입니다. <br>
+     *
+     * @type {UFrustumHelperProjectionLineCO|undefined}
+     */
+    projectionLineOptions: UFrustumHelperProjectionLineCO | undefined;
+    /**
+     * 선택적으로 생성한 투영 중심선이며 projectionLine 옵션의 visible이 true이고 origin이 있을 때만 만듭니다. <br>
+     *
+     * @type {import('three/examples/jsm/lines/LineSegments2.js').LineSegments2|undefined}
+     */
+    projectionLine: three_examples_jsm_lines_LineSegments2_js.LineSegments2 | undefined;
+    type: string;
+    /**
+     * 표시 대상을 새 프러스텀(frustum)으로 바꾸고 현재 평면 정보로 외곽선을 즉시 다시 만듭니다. <br>
+     *
+     * @param {UFrustumHelperFrustum} frustum 새로 표시할 프러스텀입니다. 이 값을 바꾸면 외곽선의 위치와 모양이 달라집니다. <br>
+     * @returns {UFrustumHelper} 갱신이 끝난 현재 helper입니다. 이어서 다른 설정 메서드를 호출할 수 있습니다. <br>
+     */
+    setFrustum(frustum: UFrustumHelperFrustum): UFrustumHelper;
+    /**
+     * 현재 프러스텀과 지형 상태로 외곽선·채움·투영 중심선을 다시 만들어 화면에 반영합니다. <br>
+     * setVisible(false) 상태이거나 프러스텀 평면이 유효하지 않거나 cullByMainCamera가 true이고 메인 카메라 밖이면 출력과 지형 stamp를 숨기고 visible을 false로 둡니다. <br>
+     * 실행 중 다시 호출되면 추가 계산 없이 현재 helper를 반환합니다. <br>
+     *
+     * @returns {this} 갱신이 끝난 현재 helper입니다. 이어서 다른 설정 메서드를 호출할 수 있습니다. <br>
+     */
+    update(): this;
+    /**
+     * helper 외곽선과 지형 외곽선 stamp의 색상을 함께 바꿉니다. <br>
+     *
+     * @param {import('three').Color|string|number} color Three.js가 해석할 색상입니다. 이 값을 바꾸면 모든 외곽선 색상이 달라집니다. <br>
+     * @returns {this} 색상이 반영된 현재 helper입니다. 이어서 다른 설정 메서드를 호출할 수 있습니다. <br>
+     */
+    setColor(color: three.Color | string | number): this;
+    /**
+     * helper 외곽선과 지형 외곽선 stamp의 두께를 함께 바꿉니다. <br>
+     *
+     * @param {number} lineWidth 선 두께입니다. 단위는 생성 옵션 worldUnits를 따르며(false이면 화면 픽셀, true이면 3D 공간 거리) 지형 외곽선 stamp에는 terrainOutlineWidthUnits가 적용됩니다. 값이 클수록 외곽선이 굵게 표시됩니다. <br>
+     * @returns {this} 두께가 반영된 현재 helper입니다. 이어서 다른 설정 메서드를 호출할 수 있습니다. <br>
+     */
+    setLineWidth(lineWidth: number): this;
+    /**
+     * helper 외곽선과 지형 외곽선 stamp의 불투명도를 함께 바꿉니다. <br>
+     *
+     * @param {number} opacity 불투명도입니다. 0에 가까울수록 투명하고 1이면 완전히 불투명하게 표시됩니다. <br>
+     * @returns {this} 불투명도가 반영된 현재 helper입니다. 이어서 다른 설정 메서드를 호출할 수 있습니다. <br>
+     */
+    setOpacity(opacity: number): this;
+    /**
+     * 지형 채움의 두 번째 그라데이션(gradient) 색상을 설정하거나 제거합니다. <br>
+     * texture가 설정되어 있으면 이미지가 우선하므로 그라데이션은 화면에 표시되지 않습니다. <br>
+     *
+     * @param {import('three').Color|string|number|undefined} color 기본 채움 색상과 섞을 색상입니다. undefined이면 그라데이션을 제거합니다. <br>
+     * @returns {UFrustumHelper} 채움이 다시 계산된 현재 helper입니다. 이어서 다른 설정 메서드를 호출할 수 있습니다. <br>
+     */
+    setGradientColor(color: three.Color | string | number | undefined): UFrustumHelper;
+    /**
+     * 현재 지형 채움의 두 번째 그라데이션(gradient) 색상을 조회합니다. <br>
+     *
+     * @returns {import('three').Color|string|number|undefined} 현재 두 번째 그라데이션 색상입니다. Color이면 내부 상태와 분리된 복제본이고, 설정되지 않았으면 undefined입니다. <br>
+     */
+    getGradientColor(): three.Color | string | number | undefined;
+    /**
+     * 지형 채움의 그라데이션(gradient) 방향을 세로 또는 가로로 바꿉니다. <br>
+     *
+     * @param {'vertical'|'horizontal'} direction 색상이 변하는 방향입니다. vertical은 세로, horizontal은 가로 방향을 선택합니다. <br>
+     * @returns {UFrustumHelper} 채움이 다시 계산된 현재 helper입니다. 이어서 다른 설정 메서드를 호출할 수 있습니다. <br>
+     */
+    setGradientDirection(direction: "vertical" | "horizontal"): UFrustumHelper;
+    /**
+     * 현재 지형 채움의 그라데이션(gradient) 방향을 조회합니다. <br>
+     *
+     * @returns {'vertical'|'horizontal'|undefined} 현재 설정된 세로·가로 방향입니다. 설정되지 않았으면 undefined입니다. <br>
+     */
+    getGradientDirection(): "vertical" | "horizontal" | undefined;
+    /**
+     * far 평면 채움(fill)과 지형 채움 stamp의 색상을 함께 바꿉니다. <br>
+     * 지형 채움은 update()에서 새 색상을 읽어 다시 계산합니다. 채움은 생성 옵션 fill.enabled가 true일 때만 표시되며, 꺼져 있으면 값만 저장됩니다. <br>
+     *
+     * @param {import('three').Color|string|number|undefined} color 채움에 사용할 색상입니다. undefined이면 기본 helper 선 색상을 사용합니다. <br>
+     * @returns {UFrustumHelper} 채움이 다시 계산된 현재 helper입니다. 이어서 다른 설정 메서드를 호출할 수 있습니다. <br>
+     */
+    setFillColor(color: three.Color | string | number | undefined): UFrustumHelper;
+    /**
+     * 현재 far 평면 채움(fill) 색상을 조회합니다. <br>
+     *
+     * @returns {import('three').Color|string|number|undefined} 현재 far 평면 채움 색상입니다. Color이면 내부 상태와 분리된 복제본이고, 설정되지 않았으면 undefined입니다. <br>
+     */
+    getFillColor(): three.Color | string | number | undefined;
+    /**
+     * far 평면 채움(fill)과 지형 채움 stamp의 불투명도를 함께 바꿉니다. <br>
+     * 채움은 생성 옵션 fill.enabled가 true일 때만 표시되며, 꺼져 있으면 값만 저장됩니다. <br>
+     *
+     * @param {number|undefined} opacity 채움 불투명도입니다. 0에 가까울수록 투명하고 1이면 완전히 불투명하며 undefined이면 기본값 0.12를 사용합니다. <br>
+     * @returns {UFrustumHelper} 채움이 다시 계산된 현재 helper입니다. 이어서 다른 설정 메서드를 호출할 수 있습니다. <br>
+     */
+    setFillOpacity(opacity: number | undefined): UFrustumHelper;
+    /**
+     * 현재 far 평면 채움(fill)의 불투명도를 조회합니다. <br>
+     *
+     * @returns {number|undefined} 현재 설정된 채움 불투명도입니다. 별도로 설정하지 않았으면 undefined입니다. <br>
+     */
+    getFillOpacity(): number | undefined;
+    /**
+     * 프러스텀 옆면 채움 색상을 바꾸고 필요한 옆면 채움을 생성하거나 제거합니다. <br>
+     * 채움이 활성화되어 있고 색상이나 불투명도가 있으면 옆면을 표시하며 둘 다 없으면 제거합니다. <br>
+     *
+     * @param {import('three').Color|string|number|undefined} color 옆면 색상입니다. undefined이면 sideOpacity와 기본 채움 색상에 따라 표시 여부가 결정됩니다. <br>
+     * @returns {UFrustumHelper} 옆면이 다시 계산된 현재 helper입니다. 이어서 다른 설정 메서드를 호출할 수 있습니다. <br>
+     */
+    setSideColor(color: three.Color | string | number | undefined): UFrustumHelper;
+    /**
+     * 현재 프러스텀 옆면 채움 색상을 조회합니다. <br>
+     *
+     * @returns {import('three').Color|string|number|undefined} 현재 옆면 채움 색상입니다. Color이면 내부 상태와 분리된 복제본이고, 설정되지 않았으면 undefined입니다. <br>
+     */
+    getSideColor(): three.Color | string | number | undefined;
+    /**
+     * 프러스텀 옆면 채움 불투명도를 바꾸고 필요한 옆면 채움을 생성하거나 제거합니다. <br>
+     * 채움이 활성화되어 있고 색상이나 불투명도가 있으면 옆면을 표시하며 둘 다 없으면 제거합니다. <br>
+     *
+     * @param {number|undefined} opacity 옆면 불투명도입니다. 0에 가까울수록 투명하고 undefined이면 sideColor에 따라 표시 여부가 결정됩니다. <br>
+     * @returns {UFrustumHelper} 옆면이 다시 계산된 현재 helper입니다. 이어서 다른 설정 메서드를 호출할 수 있습니다. <br>
+     */
+    setSideOpacity(opacity: number | undefined): UFrustumHelper;
+    /**
+     * 현재 프러스텀 옆면 채움의 불투명도를 조회합니다. <br>
+     *
+     * @returns {number|undefined} 현재 설정된 옆면 불투명도입니다. 별도로 설정하지 않았으면 undefined입니다. <br>
+     */
+    getSideOpacity(): number | undefined;
+    /**
+     * helper가 만든 외곽선·채움·투영선과 지형 stamp를 함께 표시하거나 숨깁니다. <br>
+     * false이면 즉시 모두 숨기고 true이면 현재 프러스텀 상태로 다시 계산합니다. <br>
+     *
+     * @param {boolean} visible helper 출력의 표시 여부입니다. true이면 표시하고 false이면 모든 출력을 숨깁니다. <br>
+     * @returns {this} 표시 상태가 반영된 현재 helper입니다. 이어서 다른 설정 메서드를 호출할 수 있습니다. <br>
+     */
+    setVisible(visible: boolean): this;
+    /**
+     * 메인 카메라 컬링과 별개로 사용자가 설정한 전체 표시 상태를 조회합니다. <br>
+     *
+     * @returns {boolean} setVisible()로 마지막에 지정한 표시 여부 <br>
+     */
+    getVisible(): boolean;
+    /**
+     * 지형 투영 모드에서 현재 지형에 그려진 far 평면(지형 채움 stamp와 지형 외곽선 stamp)을 JSON으로 저장할 수 있는 스냅샷으로 반환합니다. <br>
+     * 좌표는 월드 좌표(EPSG:3857)이므로 helper의 위치나 프러스텀 없이도 load()로 같은 자리에 되살릴 수 있습니다. <br>
+     * 반환값은 JSON.stringify()로 그대로 문자열이 되며, load()는 그 객체와 문자열을 모두 받습니다. <br>
+     * 지형 투영 모드(생성 옵션 terrain이 true)가 아니거나 지금 지형에 그려진 stamp가 없으면 안내 메시지를 남기고 undefined를 반환합니다. <br>
+     * load()로 불러온 스냅샷 stamp는 저장 대상이 아니며 현재 프러스텀이 만든 stamp만 담습니다. <br>
+     *
+     * @param {UFrustumHelperSaveOption} [options={}] 저장 범위를 정하는 옵션 <br>
+     * @returns {UFrustumHelperTerrainStampSnapshot|undefined} 현재 지형 투영면 스냅샷이며, 저장할 수 없으면 undefined입니다. <br>
+     */
+    save(options?: UFrustumHelperSaveOption): UFrustumHelperTerrainStampSnapshot | undefined;
+    /**
+     * save()가 돌려준 스냅샷(객체 또는 JSON 문자열)을 읽어 저장 당시의 지형 투영면을 지형 위에 다시 그립니다. <br>
+     * 불러온 stamp는 현재 프러스텀이 만드는 stamp와 별도의 스냅샷 묶음으로 보관되므로 프러스텀이 움직여 update()가 실행되어도 바뀌거나 사라지지 않고, 메인 카메라 컬링에도 영향을 받지 않습니다. <br>
+     * 저장된 색·불투명도 등 표현 값이 그대로 재현되며 setColor()·setFillColor() 같은 helper의 표현 설정 메서드는 불러온 stamp에 적용되지 않습니다. 다른 표현으로 보이게 하려면 options.styleOverride를 사용하십시오. <br>
+     * setVisible(false)이면 함께 숨겨지고 dispose()로 함께 해제되며, clearLoadedTerrainStamps()로 따로 지울 수 있습니다. <br>
+     * 기본은 이전에 불러온 스냅샷을 지우고 교체하며, options.append가 true이면 누적합니다. <br>
+     * 지형 투영 모드(생성 옵션 terrain이 true)가 아니거나, drawArg가 없어 stamp를 등록할 app을 알 수 없거나, 스냅샷 형식이 맞지 않으면 오류 메시지를 남기고 false를 반환합니다. <br>
+     * 일부 stamp만 값이 올바르지 않으면 그 stamp만 건너뛰고 나머지를 복원합니다. <br>
+     *
+     * @param {UFrustumHelperTerrainStampSnapshot|string} snapshot save()가 돌려준 스냅샷 객체 또는 그것을 JSON.stringify()한 문자열 <br>
+     * @param {UFrustumHelperLoadOption} [options={}] 복원 방식을 정하는 옵션 <br>
+     * @returns {boolean} stamp가 하나 이상 복원되었으면 true, 아무 것도 복원하지 못했으면 false <br>
+     */
+    load(snapshot: UFrustumHelperTerrainStampSnapshot | string, options?: UFrustumHelperLoadOption): boolean;
+    /**
+     * load()로 불러온 지형 투영면 stamp를 모두 지형에서 제거하고 해제합니다. <br>
+     * 현재 프러스텀이 만드는 stamp에는 영향을 주지 않습니다. <br>
+     *
+     * @returns {this} 스냅샷 stamp가 비워진 현재 helper입니다. 이어서 다른 설정 메서드를 호출할 수 있습니다. <br>
+     */
+    clearLoadedTerrainStamps(): this;
+    /**
+     * load()로 불러와 현재 보관 중인 지형 투영면 stamp 목록을 복사해 반환합니다. <br>
+     * 배열은 복사본이지만 요소는 실제 stamp이므로 개별 stamp의 표현을 직접 바꿀 수 있습니다. 배열에서 빼거나 dispose()해도 helper의 보관 목록은 바뀌지 않으므로 지우려면 clearLoadedTerrainStamps()를 사용하십시오. <br>
+     *
+     * @returns {Array<import('@union3d/helpers/UTerrainStamp').UTerrainStamp>} 불러온 stamp 목록의 복사본이며, 불러온 것이 없으면 빈 배열입니다. <br>
+     */
+    getLoadedTerrainStamps(): Array<UTerrainStamp>;
+    #private;
+}
+
+declare class PointerLockControls extends EventDispatcher<any> {
+    constructor(camera: any, domElement: any);
+    camera: any;
+    domElement: any;
+    isLocked: boolean;
+    minPolarAngle: number;
+    maxPolarAngle: number;
+    pointerSpeed: number;
+    _onMouseMove: any;
+    _onPointerlockChange: any;
+    _onPointerlockError: any;
+    connect(): void;
+    disconnect(): void;
+    dispose(): void;
+    getObject(): any;
+    getDirection(v: any): any;
+    moveForward(distance: any): void;
+    moveRight(distance: any): void;
+    lock(): void;
+    unlock(): void;
+}
+
+declare class UPointLockFlyControls extends PointerLockControls {
+    constructor(opt?: {});
+    _app: any;
+    _moveState: {
+        up: number;
+        down: number;
+        left: number;
+        right: number;
+        forward: number;
+        back: number;
+        pitchUp: number;
+        pitchDown: number;
+        yawLeft: number;
+        yawRight: number;
+        rollLeft: number;
+        rollRight: number;
+    };
+    _zone: number;
+    _isKeyInput: boolean;
+    _component: any;
+    _pointerElement: any;
+    _horizonElement: any;
+    _speedElement: any;
+    _heightElement: any;
+    _maxSpeed: any;
+    _minSpeed: any;
+    _accSpeed: any;
+    _rollSpeed: any;
+    _flyShift: any;
+    _flyRotation: any;
+    _personView: any;
+    _acceleration: number;
+    _lastTimestamp: any;
+    _moveVector: three.Vector3;
+    _rotationVector: three.Vector3;
+    _velocity: three.Vector3;
+    _tmpQuaternion: three.Quaternion;
+    _updateDistance: number;
+    _prePosition: three.Vector3;
+    _setIntersect: any;
+    _clock: UClock;
+    _effectGroups: any[];
+    _setEffect: boolean;
+    _preCamDir: number;
+    isStart: boolean;
+    drawCount: number;
+    setEvent(): void;
+    _onCursorMove: any;
+    _isUsePad: number;
+    _onGamepadConneted: any;
+    update(timestamp: any): void;
+    update_(timestamp: any): void;
+    _preCamDirZ: any;
+    updateMovementVector(): void;
+    updateRotationVector(): void;
+    mousemove(event: any): void;
+    keydown(event: any): void;
+    keyup(event: any): void;
+    getContainerDimensions(): {
+        size: any[];
+        offset: any[];
+    };
+    setAcceleration(value: any): void;
+    getObjectMesh(): any;
+    setPersonView(view: any): void;
+    getPersonView(): any;
 }
 
 declare class SelectionBox {
@@ -31893,7 +32627,7 @@ declare class U3dObjectBarrier {
      */
     static selectBackupStyleMap: WeakMap<object, any>;
     /**
-     * 하이라이트를 그리려고 따로 만든 보조 객체들을 담는 그룹이며 생성자가 장면에 붙입니다.
+     * 기존 단일 지도에서 참조하던 기본 보조 그룹입니다. 다른 지도에는 별도 그룹을 연결합니다.
      */
     static barrierGroup: UGroup;
     static barrierMeshMap: Map<UInstancedMeshType, three.InstancedMesh>;
@@ -31974,14 +32708,14 @@ declare class U3dObjectBarrier {
      */
     dispose(): void;
     /**
-     * 객체에 외곽선 하이라이트를 겁니다.<br>
-     * 후처리를 쓸 수 있으면 외곽선 pass에 등록하고, 쓸 수 없으면 하이라이트 재질로 바꿔치기해 같은 모양을 냅니다.<br>
-     * 타일 지형 mesh는 대상에서 제외합니다.<br>
-     * useEffect가 false이면 선택 하이라이트로 취급해 선택이 풀릴 때 함께 사라지고, true이면 사용자 효과로 남습니다.<br>
-     * 사용자 효과를 거는 시점에 이미 선택 하이라이트가 켜져 있으면 방금 건 스타일을 백업하고 선택 스타일을 위에 덮어, 선택이 계속 보이게 합니다.<br>
-     * 반대로 선택이 사용자 효과를 덮을 때도 기존 스타일을 백업하므로 선택이 풀리면 사용자 효과가 되살아납니다.<br>
-     * 움직이는 표현을 쓰는 스타일이면 매 프레임 갱신을 함께 켭니다.
-     * farPoint를 생략하면 선택기와 같은 기본 보정을 사용하며, 부분 입력은 기본값을 보완합니다. null 또는 enabled:false이면 보정을 해제합니다.
+     * 객체에 사용자 외곽선이나 선택 강조를 적용합니다. <br>
+     * 후처리 외곽선 패스를 사용할 수 없으면 대체 재질로 강조하며, 간략 윤곽은 표시하지 않습니다. <br>
+     * 지형 타일은 제외합니다. <br>
+     * 같은 객체에 사용자 효과와 선택 강조를 서로 다른 도구로 등록하면 선택 강조가 우선합니다. <br>
+     * 사용자 효과를 유지한 채 선택 강조만 해제하면 등록 순서에 관계없이 사용자 스타일이 다시 보입니다. <br>
+     * 같은 도구가 같은 객체에 다시 적용하면 등록 수를 늘리지 않고 스타일을 갱신합니다. <br>
+     * 움직이는 스타일은 매 프레임 갱신합니다. <br>
+     * `farPoint`의 생략한 항목에는 기본값을 적용하며, null 또는 `enabled: false`이면 간략 윤곽을 끕니다.
      *
      * @param object 하이라이트를 적용할 대상
      * @param style 적용할 외곽선 스타일이며 UOutlineStyleOption 형태
@@ -32015,9 +32749,13 @@ declare class U3dObjectBarrier {
      */
     setMaterialBarrier(object: three.Mesh | U3dComponentPosition | U3dGeometry, color?: three.Color | string | number, opacity?: number, pulse?: number): boolean;
     /**
-     * barrier 제거 함수
-     * @param {THREE.Mesh | import('@union3d/3dLayer/U3dComponentPosition').U3dComponentPosition | import('@U3dGeometry').U3dGeometry} object 제거 대상 object
-     * @param {boolean} [useEffect = true] effect로 사용 여부 (U3dSelect와 구분하기 위해)
+     * 이 도구가 등록한 강조만 해제합니다. <br>
+     * 이미 해제한 객체에 다시 호출해도 다른 도구의 등록은 유지됩니다. <br>
+     * 일반 메시의 공유 외곽선 등록과 대체 재질은 마지막 도구가 해제할 때 정리됩니다.
+     *
+     * @param object 이 도구로 강조한 대상
+     * @param useEffect 등록할 때와 같은 구분값. 사용자 효과는 true, 선택 강조는 false로 지정합니다.
+     * @returns 이미 해제된 경우를 포함해 처리 후 true
      */
     removeBarrier(object: three.Mesh | U3dComponentPosition | U3dGeometry, useEffect?: boolean): boolean;
     /**
@@ -32043,7 +32781,8 @@ declare class U3dObjectBarrier {
     removeMaterialBarrier(object: three.Mesh | U3dComponentPosition | U3dGeometry, isSwap?: boolean): boolean;
     /**
      * barrier Material 생성 함수
-     * @param {Color} color 색상
+     *
+     * @param {import('three').ColorRepresentation} color 색상
      * @param {number} opacity 투명도
      * @param {number} pulseScale 크기 offset
      * @param {boolean} isInstanced  instancedMesh 여부
@@ -32372,15 +33111,14 @@ declare class U3dSelect extends UEventDispatcher {
      */
     getSelectBox(): U3dSelectionBox | undefined;
     /**
-     * 선택 하이라이트 타입을 설정하는 함수 <br>
-     * - `UDEF.SELECT_TYPE.OUTLINE`||['outline'] : 외곽선 강조 <br>
-     * - `UDEF.SELECT_TYPE.COLOR`||['color'] : 색상 강조 <br>
-     * - `UDEF.SELECT_TYPE.RING`||['ring'] : 지정한 크기의 회전 링 <br>
-     * 링으로 전환하거나 링에서 다른 타입으로 전환하면 기존 선택을 해제합니다.
-     * 외곽선은 초기값과 지정한 farPoint 필드를 보완하여 저장합니다. farPoint가 null이면 간략 윤곽을 해제합니다.
+     * 선택한 객체를 강조하는 방식과 옵션을 설정합니다. <br>
+     * 일반 GLB에서 색상과 외곽선을 전환하면 선택 목록을 유지하고 이 선택기의 이전 강조만 지웁니다. <br>
+     * 기존 선택에 새 방식을 바로 표시하려면 전환 후 `setSelectedColor()`를 호출합니다. <br>
+     * 링으로 전환하거나 링에서 다른 방식으로 전환하면 기존 선택이 해제됩니다. <br>
+     * 외곽선의 `farPoint`를 생략하면 기본값을 적용하고, null로 지정하면 간략 윤곽을 끕니다.
      *
-     * @param {string} val 선택 타입
-     * @param {KeyValue | U3dSelectRingOption} [typeOption] 외곽선 옵션 또는 회전 링 옵션
+     * @param {string} val 외곽선(`outline`), 색상(`color`), 회전 링(`ring`) 중 사용할 방식
+     * @param {KeyValue | U3dSelectRingOption} [typeOption] 외곽선의 선 두께와 간략 윤곽 설정 또는 링의 크기와 회전 설정
      * @throws {TypeError} 외곽선의 farPoint가 옵션 객체 또는 null이 아닌 경우
      */
     setSelectType(val: string, typeOption?: KeyValue | U3dSelectRingOption): void;
@@ -32465,18 +33203,20 @@ declare class U3dSelect extends UEventDispatcher {
     clearHover(object?: USelect | Array<USelect>): void;
     _measureGeom: OLGeometry;
     /**
-     * 선택 객체에 Outline(외곽선) 하이라이트를 적용하는 함수 <br>
-     * `selectType === UDEF.SELECT_TYPE.OUTLINE`|| 'outline' 에서 사용되며, 외부에서 직접 호출할 수도 있습니다.
-     * 생성 옵션 또는 setSelectType()에 저장한 mode·bounceSpeed·renderOrder·lineWidth·width·farPoint를 배리어에 전달합니다.
+     * 지정한 객체에 선택 색상과 외곽선 옵션을 적용합니다. <br>
+     * 이 선택기에 등록된 일반 GLB에서는 이전 선택 강조를 지우고 외곽선을 표시합니다. <br>
+     * 직접 호출해도 선택기의 기본 강조 방식은 바뀌지 않습니다. <br>
+     * 외곽선은 `mode`, `bounceSpeed`, `renderOrder`, `lineWidth`, `width`, `farPoint` 옵션을 사용합니다.
      *
-     * @param {USelect} selected 선택 객체(모델/메시)
+     * @param {USelect} selected 외곽선을 표시할 객체 또는 `getSelected()`로 얻은 개별 배치 메시
      *
      */
     setOutline(selected: USelect): void;
     /**
-     * 지정한 크기의 회전 링을 적용하거나 기존 링의 대상과 스타일을 갱신합니다.
-     * 지형 타일 및 광선 검사에서 grounded_로 분류하는 지형 평면에는 표시하지 않습니다.
-     * @param {USelect} selected 선택 대상
+     * 대상 위치에 회전 링을 표시하거나 기존 링의 스타일을 갱신합니다. <br>
+     * 지형 타일과 지형 평면은 제외합니다.
+     *
+     * @param {USelect} selected 링을 표시할 객체 또는 개별 배치 메시
      */
     setRing(selected: USelect): void;
     /**
@@ -32617,9 +33357,11 @@ declare class U3dSelect extends UEventDispatcher {
      */
     clearSelect(isCheckIdle?: boolean): void;
     /**
-     * 선택된 객체를 반환하는 함수
+     * 현재 선택 목록을 새 배열로 반환합니다. <br>
+     * 3D Tiles의 개별 배치를 선택하면 원본 메시(`instanceMesh`)와 그 안의 번호(`instanceId`)를 가진 선택 메시가 반환됩니다. <br>
+     * 한 배치만 해제하려면 이 선택 메시를 `removeSelected()`에 전달합니다.
      *
-     * @returns {Array<USelect>} 선택된 Mesh 객체 리스트
+     * @returns {Array<USelect>} 현재 선택한 객체의 참조를 담은 배열
      */
     getSelected(): Array<USelect>;
     /**
@@ -32666,22 +33408,28 @@ declare class U3dSelect extends UEventDispatcher {
      */
     resetSelectorColor(): void;
     /**
-     * 선택 객체 출력 색 변경 함수 <br>
-     * 현재 선택된 객체 전체와 수직 보조 객체에 즉시 적용되고, 이후 선택되는 객체에도 같은 색이 쓰입니다. <br>
-     * 링은 색상 0(검정)과 투명도 0을 지원합니다. 기존 타입은 falsy 값이면 이전 값을 유지합니다.
+     * 현재 선택과 이후 선택에 사용할 강조 색상과 불투명도를 설정합니다. <br>
+     * 일반 GLB의 색상 강조는 이 선택기가 선택한 면을 기준으로 적용합니다. <br>
+     * 형상이 해제된 타일은 건너뛰고 나머지 객체의 색상을 갱신합니다. <br>
+     * 같은 식별자의 메시가 다시 로드되면 자동 선택 모드에서 마지막 강조를 소유한 선택기의 현재 설정을 적용합니다. <br>
+     * 링 이외의 방식에서 숫자 0을 전달하면 해당 항목의 이전 값을 유지합니다.
      *
-     * @param {import('three').ColorRepresentation} color 변경색(three.js가 받는 색 표현: 16진수 숫자, CSS 문자열, `Color` 객체)
-     * @param {number} opacity 투명도 (0 ~1, 1이 불투명)
+     * @param {import('three').ColorRepresentation} color 강조 색상으로 사용할 숫자, CSS 색상 문자열 또는 `Color` 객체. 검정은 `'#000000'`으로 지정합니다.
+     * @param {number} opacity 0에서 1 사이의 불투명도. 일반 GLB의 정점 색상만 바꾸는 경우 재질 불투명도는 유지됩니다.
      */
     setSelectedColor(color: three.ColorRepresentation, opacity: number): void;
     /**
-     * 선택 객체 출력 색 초기화 함수
+     * 선택 강조색을 초기값인 빨간색으로 되돌립니다. <br>
+     * 링은 불투명도 설정도 1로 되돌립니다. <br>
+     * 일반 GLB와 타일 인스턴스에는 현재 강조 방식으로 초기 색상을 적용합니다. <br>
+     * 선택한 객체의 원래 표면을 보려면 `clearHighlights()`를 사용합니다.
      */
     resetSelectedColor(): void;
     /**
-     * 선택 객체 전체의 하이라이트를 제거하는 함수 <br>
-     * 강조 방식에 따라 외곽선·링을 없애거나 재질을 원래 색·텍스처로 되돌립니다. <br>
-     * 선택 목록은 그대로 두므로 `getSelected()`는 같은 객체를 계속 반환합니다.
+     * 선택 목록을 유지한 채 이 선택기의 강조 표시를 지웁니다. <br>
+     * 같은 일반 GLB에 다른 선택기가 마지막으로 적용한 강조는 유지됩니다. <br>
+     * 이 선택기의 강조를 지워도 이전 선택기의 강조가 다시 나타나지 않습니다. <br>
+     * 강조를 지운 일반 GLB는 다시 로드되어도 자동으로 강조되지 않습니다.
      */
     clearHighlights(): void;
     /**
@@ -32699,7 +33447,7 @@ declare class U3dSelect extends UEventDispatcher {
      * 링 선택은 대상의 참조로 이동 전에 보관한 선택 키를 찾아 해제합니다. <br>
      * 연결한 앱이 살아 있을 때 화면 갱신을 요청합니다.
      *
-     * @param {USelect} object 선택을 해제할 원래 대상 참조, 형상·재질의 소유권은 변경하지 않음
+     * @param {USelect} object 해제할 선택 객체. 3D Tiles의 한 배치만 해제할 때는 `getSelected()`가 반환한 해당 배치의 선택 메시를 전달합니다.
      */
     removeSelected(object: USelect): void;
     /**
@@ -32715,18 +33463,23 @@ declare class U3dSelect extends UEventDispatcher {
      */
     getDbClickId(): string | undefined;
     /**
-     * 해당 모델을 선택하는 기능 <br>
-     * 선택 목록에 넣고 현재 강조 방식(outline/color)으로 표시하며, 배열을 넘기면 각 원소를 차례로 선택합니다. <br>
-     * 배열 머티리얼의 병합 메시도 교차 면 정보가 없으면 전체 모델을 선택합니다. <br>
-     * `USelect`가 아닌 값과 공유 메시(`USharedMesh`)는 조용히 무시됩니다. <br>
+     * 객체를 선택 목록에 추가하고 현재 방식(외곽선, 색상, 링)으로 강조합니다. <br>
+     * 배열은 각 객체에 같은 교차 정보를 전달하므로 서로 다른 배치를 지정하려면 한 번에 하나씩 호출합니다. <br>
+     * 여러 재질을 사용하는 병합 메시에서 교차 면을 생략하면 전체 모델을 선택합니다. <br>
+     * 3D Tiles 인스턴스는 `intersect.instanceId`로 한 배치를 지정하며 생략하면 원본 메시를 선택합니다. <br>
+     * 음수, 정수가 아닌 번호, 배치 수 이상의 번호는 무시합니다. <br>
+     * 다른 선택기의 배치 결과를 넘겨도 각 선택기는 독립적으로 강조를 해제할 수 있습니다. <br>
+     * 같은 일반 GLB에는 마지막으로 적용한 강조 하나만 표시됩니다. <br>
+     * 해당 강조를 해제해도 다른 선택기의 목록은 유지되며 이전 강조가 되살아나지 않습니다. <br>
+     * 공유 메시(`USharedMesh`)는 제외하며, 형상 데이터(`BufferGeometry`)만 전달해도 선택되지 않습니다. <br>
      * 이벤트는 발생시키지 않습니다. <br>
      * 살아 있는 앱에서만 대상을 강조합니다. <br>
      * 종료된 앱의 지연 요청은 자원을 조회하지 않고 정상 종결합니다.
      *
-     * @param {USelect | Array<USelect>} object 선택할 객체 또는 객체 배열, 호출자가 소유한 USelect 또는 USelect 배열 입력이며 형상·재질의 소유권은 이전하지 않습니다.
-     * @param {U3dIntersectLike} [intersect] 부분 면이나 인스턴스 강조에 사용할 picking 결과(faceIndex·instanceId)
-     * @returns {Promise<void>} 선택 처리가 끝나면 이행되는 Promise. <br>
-     * 내부 선택 목록이 없는 비정상 상태에서만 거부됩니다.
+     * @param {USelect | Array<USelect>} object 선택할 객체 또는 객체 배열. 개별 배치를 선택할 때는 원본 메시와 `intersect.instanceId`를 함께 전달합니다.
+     * @param {U3dIntersectLike} [intersect] 부분 색상 강조에 쓸 교차 면 정보 또는 원본 메시 안의 배치 번호
+     * @returns {Promise<void>} 선택 처리가 끝나면 이행되는 Promise. 배열은 모든 항목이 완료될 때까지 기다립니다. <br>
+     * 선택 사전이 없거나 배열 항목의 작업이 거부되면 반환한 Promise도 거부됩니다.
      */
     addSelected(object: USelect | Array<USelect>, intersect?: U3dIntersectLike): Promise<void>;
     /**
@@ -32737,13 +33490,15 @@ declare class U3dSelect extends UEventDispatcher {
      */
     setTexture(model: USelect, exceptTexture: boolean): void;
     /**
-     * 선택 객체에 색상 하이라이트를 적용하는 함수 <br>
-     * `selectType === UDEF.SELECT_TYPE.COLOR`|| ['color'] 에서 사용되며 외부에서 직접 호출할 수도 있습니다.
+     * 지정한 객체에 색상을 직접 적용합니다. <br>
+     * 이 선택기에 등록된 일반 GLB는 지정한 면이나 마지막으로 선택한 면에 해당하는 배치를 강조합니다. <br>
+     * 형상이 해제됐거나 배치를 찾을 수 없으면 기존 강조를 유지합니다. <br>
+     * 이 호출은 선택기의 기본 색상을 바꾸지 않으므로 메시가 다시 로드되면 자동 강조에는 선택기 설정이 쓰입니다.
      *
-     * @param {USelect} selected 대상 모델
-     * @param {import('three').ColorRepresentation} color 변경 색상
-     * @param {number} opacity 투명도(0~1)
-     * @param {U3dIntersectLike} [intersect] picking 정보(faceIndex 등)
+     * @param {USelect} selected 색상을 적용할 객체. 3D Tiles 인스턴스 한 개에는 `getSelected()`의 해당 선택 메시를 전달합니다.
+     * @param {import('three').ColorRepresentation} color 대상에 적용할 색상
+     * @param {number} opacity 0에서 1 사이의 불투명도. 정점 색상 또는 인스턴스 색상만 변경할 때는 재질 불투명도를 바꾸지 않습니다.
+     * @param {U3dIntersectLike} [intersect] 일반 GLB의 배치를 찾을 교차 결과. `instanceId`만으로 개별 인스턴스를 선택하지 않습니다.
      *
      */
     setColor(selected: USelect, color: three.ColorRepresentation, opacity: number, intersect?: U3dIntersectLike): void;
@@ -32935,6 +33690,7 @@ declare class U3dModelWFSLayer extends U3dModelLayer {
      * 타일(tile) 영역의 WFS 피처(feature)를 요청하고 응답을 모델 생성 작업으로 등록합니다.<br>
      * 반환 Promise의 true는 작업 등록을 뜻하며 모든 모델의 생성·표시 완료를 뜻하지 않습니다.<br>
      * 요청 조건을 통과하지 못하거나 작업 버퍼가 이미 있으면 undefined를 반환합니다.
+     * 현재 요청의 통신 실패와 도형 목록이 없는 응답은 LOAD_ERROR 이벤트로 알립니다.
      *
      * @override
      *
@@ -33218,6 +33974,7 @@ declare class U3dImageXYZLayer extends U3dImageLayer {
     /**
      * 추가적인 xml 데이터를 읽어 레이어 속성에 적용하는 함수입니다. <br>
      * xml 파일에서 좌표계(SRS/PROJ), 타일 포맷, 타일 크기, BoundingBox 등의 정보를 읽어옵니다.
+     * 파일 조회나 응답 본문을 기다리는 동안 해제된 레이어에는 요청과 설정을 적용하지 않습니다.
      *
      * @returns {Promise<void>} xml 로드/적용 완료 시 resolve 되는 promise
      */
@@ -34642,7 +35399,8 @@ declare class U3dModelU3FLayer extends U3dModelLayer {
      */
     cleanMemory(): void;
     /**
-     * 레이어 업데이트 함수
+     * 상세 텍스처를 선택하고 대기 중인 타일 갱신을 처리합니다.
+     * 앱의 갱신 중지 중에는 새 상세 요청을 보류하며 재개할 때 선택을 다시 수행합니다.
      *
      * @override
      *
@@ -34654,6 +35412,7 @@ declare class U3dModelU3FLayer extends U3dModelLayer {
     override update(drawArg: UDrawArg, curTime?: number): void;
     /**
      * 절두체 기준 타일 상세 업데이트 함수
+     * 갱신 중지 중에는 새 텍스처 요청 대신 완료 콜백만 반환합니다.
      *
      * @override
      *
@@ -35180,22 +35939,32 @@ declare class U3dGridTileLayer extends U3dModelLayer {
 /**
  * ~extends import('@U3dLayer').U3dLayer <br>
  *
- * 타일 고도 적용과 부모 타일 대체 처리를 제공하는 기반 레이어입니다.
+ * 타일 고도 적용과 부모 타일 대체 처리를 제공하는 기반 레이어입니다. <br>
+ * 표본 복원·병합과 커스텀 편집 후 공간 경계를 확정하여 하위 고도 레이어의 타일 메시에 연결합니다. <br>
+ * 같은 실제 타일의 격자를 공동 사용하고 최종 격자 반환은 타일의 종료 정리에 맡깁니다.
  *
  * @group 3dLayer
  * @extends {U3dLayer}
  */
 declare class U3dHeightLayer extends U3dLayer {
     /**
-     *  @type {import('@union3d/geometry/UPlaneBufferGeometry').UPlaneBufferGeometry | undefined}
+     * 고도 레이어의 정적 지형 지오메트리 참조를 보관하는 슬롯입니다. <br>
+     * 초기값은 undefined이며 현재 고도 레이어 구현에서는 이 값을 읽거나 사용하지 않습니다.
      *
-     *  @ignore
+     * @name U3dHeightLayer.g_taskProcessor
+     * @static
+     *
+     * @type {import('@union3d/geometry/UPlaneBufferGeometry').UPlaneBufferGeometry | undefined}
      */
     static g_taskProcessor: UPlaneBufferGeometry | undefined;
     /**
-     * @type {Map<string, import('@union3d/geometry/UPlaneBufferGeometry').UPlaneBufferGeometry>}
+     * 원래 타일 키별로 공유 지형 지오메트리(terrain geometry)를 보관하는 Map입니다. <br>
+     * Map과 지오메트리는 같은 참조로 공유하며 항목 제거만으로 지오메트리를 처분하지 않습니다.
      *
-     *  @ignore
+     * @name U3dHeightLayer.terrains
+     * @static
+     *
+     * @type {Map<string, import('@union3d/geometry/UPlaneBufferGeometry').UPlaneBufferGeometry>}
      */
     static terrains: Map<string, UPlaneBufferGeometry>;
     /**
@@ -35206,26 +35975,48 @@ declare class U3dHeightLayer extends U3dLayer {
      */
     static getTerrains(key: string): undefined | UPlaneBufferGeometry;
     /**
-     * 해당 처리 경로에만 공유 지형 geometry를 등록합니다.
+     * 기존 정적 키 조회용 격자를 등록합니다. 타일 경로에서 처음 조회할 때까지 자원 수명은 호출자가 관리합니다.
      *
      * @param {string} key 원래 타일 키 문자열입니다.
      * @param {import('@union3d/geometry/UPlaneBufferGeometry').UPlaneBufferGeometry} value 캐시에서 공유할 지오메트리
      */
     static setTerrains(key: string, value: UPlaneBufferGeometry): void;
     /**
-     * 해당 처리 경로의 geometry 참조만 제거합니다. <br>
-     * 실제 해제는 호출자가 담당합니다.
+     * 기존 정적 키 조회용 참조만 제거합니다. <br>
+     * 타일에 귀속된 공동 격자의 최종 반환 예약은 유지합니다.
      *
      * @param {string} key 원래 타일 키 문자열입니다.
      */
     static deleteTerrains(key: string): void;
     /**
-     * 해당 처리 경로에 원래 타일 키가 등록되어 있는지 확인합니다.
+     * 기존 정적 조회 저장소에 원래 타일 키가 등록되어 있는지 확인합니다.
      *
      * @param {string} key 원래 타일 키 문자열입니다.
      * @returns {boolean}
      */
     static hasTerrains(key: string): boolean;
+    /**
+     * 같은 실제 타일을 사용하는 고도 레이어들의 공동 격자를 조회합니다.
+     * 소유자가 없는 기존 정적 등록은 이 타일에 한 번 귀속합니다.
+     *
+     * @param {import('@U3dQuadTile').U3dQuadTile} tile 조회할 실제 타일입니다.
+     * @returns {import('@union3d/geometry/UPlaneBufferGeometry').UPlaneBufferGeometry | undefined} 타일의 공동 격자이며 없으면 undefined입니다.
+     *
+     * @ignore
+     */
+    static _getTerrainForTile(tile: U3dQuadTile): UPlaneBufferGeometry | undefined;
+    /**
+     * 공동 격자를 실제 타일에 귀속하고 타일의 최종 자원 정리에서 한 번 반환합니다.
+     * 정적 키 조회는 호환용으로 유지하며 같은 키의 다른 타일 등록을 해제하지 않습니다.
+     *
+     * @param {import('@U3dQuadTile').U3dQuadTile} tile 격자의 수명을 소유할 타일입니다. 해제된 타일은 허용하지 않습니다.
+     * @param {import('@union3d/geometry/UPlaneBufferGeometry').UPlaneBufferGeometry} geometry 타일에 소유권을 이전할 격자입니다. 다른 타일 소유 격자는 허용하지 않습니다.
+     *
+     * @throws {Error} 타일이 해제되었거나 기존 소유권과 충돌하면 발생합니다.
+     *
+     * @ignore
+     */
+    static _setTerrainForTile(tile: U3dQuadTile, geometry: UPlaneBufferGeometry): void;
     /**
      * 고도 레이어의 식별자, 부모 타일 대체 레벨과 헤더 캐시를 초기화합니다.
      *
@@ -35318,6 +36109,7 @@ declare class U3dHeightLayer extends U3dLayer {
      * 현재 지도 컨트롤러가 지형 충돌을 사용 중이면 모든 타일 배율을 반영한 뒤 현재 카메라 위치의 충돌 높이도 다시 계산합니다.
      *
      * @param {number | null | undefined} [scale=1.0] 지형 타일 메시의 Z축에 설정할 배율, 생략하거나 undefined·null이면 1.0이며 0.1 미만은 0.1로 보정됨
+     *
      * @throws {TypeError} scale이 문자열일 때 발생합니다.
      */
     setHeightScale(scale?: number | null | undefined): void;
@@ -35354,9 +36146,18 @@ declare class U3dHeightLayer extends U3dLayer {
      *
      * @param {U3dHeightUserTileInfoOption} _tile 고도를 다시 적용할 타일을 지정하는 정보
      * @param {string} [skey] 보관된 고도를 찾을 키, 생략하면 _tile의 x·y·level로 만든 키
-     * @returns {boolean} 고도를 다시 적용했으면 true, 필요한 자료를 찾지 못했으면 false
+     * @returns {boolean} 원본 고도를 동기로 다시 적용했으면 true, 자료가 없거나 공통 편집 표면의 갱신을 예약했으면 false
      */
     updateHeightByUser(_tile: U3dHeightUserTileInfoOption, skey?: string): boolean;
+    /**
+     * 직전 편집까지 반영한 타일에 새 평탄 사각 편집만 추가합니다. <br>
+     * 원본·격자·적용 순서가 달라졌으면 변경 없이 false를 반환하여 원본 복원을 요청합니다.
+     *
+     * @param {U3dHeightUserTileInfoOption} info 다시 적용할 타일 정보
+     * @param {import('@union3d/analy/CustomLand').CustomLand} customLand 마지막 순서로 추가한 편집
+     * @returns {boolean} 증분 반영 완료 여부
+     */
+    _tryApplyFlatEditAddition(info: U3dHeightUserTileInfoOption, customLand: CustomLand): boolean;
     /**
      * 타일 키로 등록된 공유 지형 지오메트리를 타일 메시에 연결하고 고도 적용이 끝난 상태로 표시합니다. <br>
      * 연결하는 메시에는 현재 지형 높이 배율을 함께 적용합니다. <br>
@@ -35374,6 +36175,32 @@ declare class U3dHeightLayer extends U3dLayer {
      */
     updateGeometryWidthBoxList(geometry: UPlaneBufferGeometry, tile: U3dQuadTile): void;
     /**
+     * 준비된 편집 표면을 공유 타일 격자에 기록합니다. 비동기 준비는 앱에서 먼저 끝냅니다.
+     * 물리 높이는 정점의 월드 Y에서 렌더 좌표로 환산하며 기존 UV와 인덱스를 유지합니다.
+     * 편집된 경계는 같은 XY의 스커트에도 높이와 선택 표시를 적용합니다.
+     *
+     * @param {import('@U3dQuadTile').U3dQuadTile} tile 출력 타일
+     * @param {Array<number>} indices 조회점에 대응하는 정점 인덱스
+     * @param {UHeightSurfaceSamples} samples 준비된 물리 높이와 선택 표시
+     * @param {Array<UTerrainEditRecord>} records 타일 주변 공간 검색으로 고른 현재 편집 기록
+     * @param {function(UTerrainRectanglesRegion, UTerrainBounds):ReadonlyArray<UTerrainBounds>} [getRectangleCandidates] 타일 범위의 사각형 후보 조회
+     * @param {Float32Array} [localHeights] indices 순서로 준비한 표시 격자의 Z 좌표
+     * @returns {boolean} 높이·선택·법선 또는 공유 상태가 달라져 메시를 다시 연결해야 하는지 여부
+     * @ignore
+     */
+    _applyTerrainSurface(tile: U3dQuadTile, indices: Array<number>, samples: UHeightSurfaceSamples, records: Array<UTerrainEditRecord>, getRectangleCandidates?: (arg0: UTerrainRectanglesRegion, arg1: UTerrainBounds) => ReadonlyArray<UTerrainBounds>, localHeights?: Float32Array): boolean;
+    /**
+     * 새 사각형에 들어오는 정점만 이미 표시 중인 고도 격자에 즉시 덮어씁니다.
+     * 적용 순서가 가장 뒤인 새 높이 지정 편집을 호출자가 전달합니다.
+     *
+     * @param {import('@U3dQuadTile').U3dQuadTile} tile 출력 타일
+     * @param {ReadonlyArray<UTerrainBounds>} rectangles 이번에 추가하는 사각형
+     * @param {UTerrainEditRecord} record 편집 식별자와 목표 높이의 출처
+     * @returns {boolean} 처리했으면 true, 기준 표면 경로가 필요하면 false
+     * @ignore
+     */
+    _applyTerrainRectanglePreview(tile: U3dQuadTile, rectangles: ReadonlyArray<UTerrainBounds>, record: UTerrainEditRecord): boolean;
+    /**
      * 하위 클래스가 타일 고도를 만들기 전에 공통 선행 조건을 검사합니다. <br>
      * 검사만 수행하며 고도를 직접 만들지는 않습니다. <br>
      * 조건을 만족하지 못하면 필요한 경우 타일 작업 상태를 초기화하고 opt.work에 실패 사유를 전달합니다.
@@ -35386,24 +36213,36 @@ declare class U3dHeightLayer extends U3dLayer {
      */
     override createHeight(tile: U3dQuadTile, opt?: U3dHeightWorkOption): boolean | Promise<boolean>;
     /**
-     * 두 고도 버퍼 간 차이가 임계값 초과 시 앞 버퍼 값으로 교체하는 함수
+     * 두 DEM 고도 값의 차이가 2500을 초과하면 앞 값을 선택하고 경고를 출력합니다. <br>
+     * 디버그 모드에서는 뒤 값의 위치를 표시하는 POI도 앱에 추가합니다.
      *
-     * @param {number} frontBuf 앞 버퍼 고도 값
-     * @param {number} backBuf 뒤 버퍼 고도 값
-     * @param {import('@U3dQuadTile').U3dQuadTile} tile 대상 타일
-     * @param {number} x x 인덱스
-     * @param {number} y y 인덱스
-     * @returns {number} 교체된 버퍼 값
+     * @param {number} frontBuf 비교 기준인 앞 고도 값
+     * @param {number} backBuf 차이가 2500 이하일 때 사용할 뒤 고도 값
+     * @param {import('@U3dQuadTile').U3dQuadTile} tile 경고의 타일 식별자와 디버그 표시 위치를 제공하는 타일
+     * @param {number} x 디버그 표시 위치를 계산할 가로 표본 인덱스(0 기반)
+     * @param {number} y 디버그 표시 위치를 계산할 세로 표본 인덱스(0 기반)
+     * @returns {number} 두 값의 절대 차이가 2500을 초과하면 frontBuf, 그 외에는 backBuf
+     */
+    checkDEMBufValidation(frontBuf: number, backBuf: number, tile: U3dQuadTile, x: number, y: number): number;
+    /**
+     * 고도 원본과 함께 제공된 표면 방향이 있으면 하위 레이어가 연결합니다.
+     * 기본 레이어와 파생 고도는 원본 방향 없이 기존 법선 계산 정책을 따릅니다.
+     *
+     * @param {ArrayLike<number>} ioBuf 실제 적용한 표본 배열
+     * @param {U3dHeightTileHeader | undefined} header 고도 복원에 사용한 정보
+     * @returns {UTerrainNormalSource | undefined} 현재 고도와 일치하는 방향 조회기 또는 undefined
      *
      * @ignore
      */
-    checkDEMBufValidation(frontBuf: number, backBuf: number, tile: U3dQuadTile, x: number, y: number): number;
+    _getSurfaceNormalSource(ioBuf: ArrayLike<number>, header: U3dHeightTileHeader | undefined): UTerrainNormalSource | undefined;
+    #private;
 }
 
 /**
  * ~extends import('@union3d/3dLayer/U3dHeightLayer').U3dHeightLayer <br>
  *
  * XYZ/TMS 타일 주소의 고도 자료를 요청하여 지형과 좌표 조회에 제공합니다. <br>
+ * UMF 1.0·2.0·2.1을 해석하며 2.1의 고도·법선 저장 형식을 파일별로 확인합니다. <br>
  * 스커트는 서로 다른 레벨의 타일 경계가 벌어지는 현상을 보완합니다. <br>
  * 지형 높이 배율은 기반 레이어의 {@link U3dHeightLayer#setHeightScale} 계약을 그대로 사용합니다.
  *
@@ -35418,10 +36257,11 @@ declare class U3dHeightXYZLayer extends U3dHeightLayer {
      */
     static Retry: number;
     /**
-     * 타일 요청·자료 형식·공간 설정과 조회용 캐시를 초기화합니다.<br>
-     * 레이어의 사용 준비 완료는 initialize()가 수행하는 XML 또는 범위 초기화 결과로 전달합니다.<br>
+     * U3dHeightXYZLayer 클래스 생성자입니다. <br>
+     * 타일 요청·자료 형식·공간 설정과 조회용 캐시를 초기화합니다. <br>
+     * 레이어의 사용 준비 완료는 initialize()가 수행하는 XML 또는 범위 초기화 결과로 전달합니다.
      *
-     * @param {U3dHeightXYZLayerCO} option
+     * @param {U3dHeightXYZLayerCO} option 타일 주소·공간 범위·표본 형식과 캐시 설정
      */
     constructor(option: U3dHeightXYZLayerCO);
     /**
@@ -35548,17 +36388,19 @@ declare class U3dHeightXYZLayer extends U3dHeightLayer {
      * @param {number} tileX 월드 좌표(EPSG:3857) 기준 타일 X 인덱스
      * @param {number} tileY 월드 좌표(EPSG:3857) 기준 타일 Y 인덱스
      * @param {number} level 타일 레벨
+     * @param {Array<number>} [bounds] 호출부에서 이미 구한 동일 타일의 월드 XY 경계
      * @returns {Promise<U3dHeightTilePayload>}
      *
      * @ignore
      */
-    _getHeightTilePayload(tileX: number, tileY: number, level: number): Promise<U3dHeightTilePayload>;
+    _getHeightTilePayload(tileX: number, tileY: number, level: number, bounds?: Array<number>): Promise<U3dHeightTilePayload>;
     /**
      * 특정 좌표점의 고도 정보를 조회하는 메서드입니다. <br>
      * 월드 좌표(EPSG:3857) 목록의 타일 표본을 조회하여 보간한 고도를 새 결과 목록에 기록합니다.<br>
      * 비유한 좌표는 결과에 넣지 않고 건너뛰므로 입력 순서와 결과 순서가 어긋날 수 있습니다.<br>
      * 요청·파싱 실패는 해당 결과의 z와 errorMsg에 기록합니다.<br>
      * 유효 표본이 없으면 UDEF.TERRAIN_NO_DATA를 반환하며 실제 0m 높이와 구분합니다.
+     * 같은 호출의 같은 타일은 성공한 원본과 경계를 재사용하며 실패한 요청은 다음 점에서 다시 시도합니다.
      *
      * @param {Array<{x: number, y: number} & Partial<{level: number}>>} points {x, y, level} 좌표 목록
      * @param {number} [level=15] 기본 타일 레벨. <br>points.level이 없으면 이 값으로 고도를 추출합니다.
@@ -35592,8 +36434,10 @@ declare class U3dHeightXYZLayer extends U3dHeightLayer {
     /**
      * 추가적인 xml 데이터를 읽어 고도/지형 정보에 적용하는 메서드입니다. <br>
      * XML의 고도 형식·버전·압축·격자·바운딩 박스 설정을 읽고 레이어 범위를 초기화합니다.
+     * 해제된 레이어에는 늦은 파일 조회나 XML 응답을 적용하지 않습니다.
      *
      * @param {string | undefined} [baseUrl] xml 요청 URL
+     * @returns {void}
      */
     readXml(baseUrl?: string | undefined): void;
     /**
@@ -35604,22 +36448,11 @@ declare class U3dHeightXYZLayer extends U3dHeightLayer {
      */
     parseXml(xml: XMLHttpRequest): boolean;
     /**
-     * 입력 받은 타일을 제거하는 메서드입니다.
-     *
-     * @override
-     *
-     * @param {import('@U3dQuadTile').U3dQuadTile} tile 제거할 대상 타일
-     * @param {{deletefunc: function | undefined}} [opt] 삭제 옵션 <br>
-     *  - `deletefunc` : 타일 제거가 완료된 후 호출될 콜백 함수
-     */
-    override disposeTile(tile: U3dQuadTile, opt?: {
-        deletefunc: Function | undefined;
-    }): void;
-    /**
      * 타일의 중심 좌표와 레벨로 타일의 URL을 생성하는 메서드입니다.
      *
      * @param {TileUrlParam} tile 대상 타일 좌표 파라미터 (중심점 + 레벨)
      * @returns {string} 타일의 URL
+     *
      * @throws {Error} baseUrl이 설정되지 않아 URL을 만들 수 없을 때 발생합니다.
      */
     createUrl(tile: TileUrlParam): string;
@@ -35905,6 +36738,10 @@ declare class UPatternDecal {
      * @return {UPatternDecal}
      */
     commit(): UPatternDecal;
+    /**
+     * 기존 패턴 설정의 최소·최대 레벨에 해당하는 캔버스를 미리 준비합니다.
+     * @returns {void}
+     */
     bakingDecalCanvas(): void;
     getDecalCanvas(tileLevel: any): HTMLCanvasElement;
     /**
@@ -37036,6 +37873,65 @@ declare class UMixerManager {
     #private;
 }
 
+type AnimationController = UAnimationController;
+/**
+ * @typedef {import('@union3d/analy/UAnimationController').UAnimationController} AnimationController
+ */
+/**
+ * 장면 내 등록된 애니메이션 컨트롤러들을 통합 관리하는 매니저 클래스.
+ *
+ * @example
+ * const manager = new UAnimationManager(app);
+ * manager.add(controller);
+ * manager.update();*
+ */
+declare class UAnimationManager {
+    /**
+     * UAnimationManager 생성자
+     * @param {import('@U3dApp').U3dApp} app - 애니메이션 매니저가 등록된 App
+     */
+    constructor(app: U3dApp);
+    getControllers(): UAnimationController[];
+    /**
+     * 매니저에 컨트롤러를 등록하는 메서드
+     * @param {AnimationController} controller
+     *
+     * @ignore
+     */
+    add(controller: AnimationController): void;
+    /**
+     * 매니저에 컨트롤러를 제거하는 메서드
+     * @param {AnimationController} controller
+     */
+    remove(controller: AnimationController): void;
+    start(): void;
+    stop(): void;
+    /**
+     * 애니메이션 매니저 업데이트 메서드
+     * @param {number} nowChunkIndex 현재 처리할 chunk index
+     * @param {number} totalChunkIndex 전체 chunk 개수
+     *
+     * @ignore
+     */
+    update(nowChunkIndex: number, totalChunkIndex: number): void;
+    #private;
+}
+
+declare class U3dStats {
+    postTime: number;
+    preTime: number;
+    renderFrame: number;
+    frame: number;
+    frameStats: string;
+    sumFrame: number;
+    sumCount: number;
+    averageFrame: number;
+    check(frequency: number, isIdle: boolean, checkCall: any): void;
+    update(frequency: number, isIdle: boolean, checkCall: any): void;
+    commit(isIdle: any, checkCall: any): void;
+    getAverageFrame(): number;
+}
+
 /**
  * @memberOf GeOnDT.effect
  * @summary `LensFlare` 객체 클래스
@@ -38108,65 +39004,6 @@ declare class UFog extends three.FogExp2 {
     update(camera: any, sky: any): void;
 }
 
-declare class U3dStats {
-    postTime: number;
-    preTime: number;
-    renderFrame: number;
-    frame: number;
-    frameStats: string;
-    sumFrame: number;
-    sumCount: number;
-    averageFrame: number;
-    check(frequency: number, isIdle: boolean, checkCall: any): void;
-    update(frequency: number, isIdle: boolean, checkCall: any): void;
-    commit(isIdle: any, checkCall: any): void;
-    getAverageFrame(): number;
-}
-
-type AnimationController = UAnimationController;
-/**
- * @typedef {import('@union3d/analy/UAnimationController').UAnimationController} AnimationController
- */
-/**
- * 장면 내 등록된 애니메이션 컨트롤러들을 통합 관리하는 매니저 클래스.
- *
- * @example
- * const manager = new UAnimationManager(app);
- * manager.add(controller);
- * manager.update();*
- */
-declare class UAnimationManager {
-    /**
-     * UAnimationManager 생성자
-     * @param {import('@U3dApp').U3dApp} app - 애니메이션 매니저가 등록된 App
-     */
-    constructor(app: U3dApp);
-    getControllers(): UAnimationController[];
-    /**
-     * 매니저에 컨트롤러를 등록하는 메서드
-     * @param {AnimationController} controller
-     *
-     * @ignore
-     */
-    add(controller: AnimationController): void;
-    /**
-     * 매니저에 컨트롤러를 제거하는 메서드
-     * @param {AnimationController} controller
-     */
-    remove(controller: AnimationController): void;
-    start(): void;
-    stop(): void;
-    /**
-     * 애니메이션 매니저 업데이트 메서드
-     * @param {number} nowChunkIndex 현재 처리할 chunk index
-     * @param {number} totalChunkIndex 전체 chunk 개수
-     *
-     * @ignore
-     */
-    update(nowChunkIndex: number, totalChunkIndex: number): void;
-    #private;
-}
-
 declare class UAppCommand {
     constructor(app: any);
     _app: any;
@@ -38867,7 +39704,7 @@ interface GeOnDTMixedInstance_UCharacterControls {
 "_drawObject": UGroup;
 "_objectList": ModelObject3D[];
 "_center": three.Vector3;
-"_xmlList": string[];
+"_xmlList": Document[];
 "_color": any;
 "_side": any;
 "_type": string;
@@ -39288,28 +40125,6 @@ interface GeOnDTMixedInstance_UPointerLockControls {
 "emit"(event: string | DispatchInputEvent, data?: any): void;
 }
 
-declare class PointerLockControls extends EventDispatcher<any> {
-    constructor(camera: any, domElement: any);
-    camera: any;
-    domElement: any;
-    isLocked: boolean;
-    minPolarAngle: number;
-    maxPolarAngle: number;
-    pointerSpeed: number;
-    _onMouseMove: any;
-    _onPointerlockChange: any;
-    _onPointerlockError: any;
-    connect(): void;
-    disconnect(): void;
-    dispose(): void;
-    getObject(): any;
-    getDirection(v: any): any;
-    moveForward(distance: any): void;
-    moveRight(distance: any): void;
-    lock(): void;
-    unlock(): void;
-}
-
 declare const UPointerLockControls_base: Omit<typeof PointerLockControls, "prototype"> & {
     new (camera?: any, domElement?: any): GeOnDTMixedInstance_UPointerLockControls;
     prototype: GeOnDTMixedInstance_UPointerLockControls;
@@ -39490,74 +40305,6 @@ declare class UPointerLockDriveControls extends UPointerLockDriveControls_base {
     initialize(parent: any): void;
     moveLocation(worldPos: any): void;
     setTargetPosition(worldPos: any): void;
-}
-
-declare class UPointLockFlyControls extends PointerLockControls {
-    constructor(opt?: {});
-    _app: any;
-    _moveState: {
-        up: number;
-        down: number;
-        left: number;
-        right: number;
-        forward: number;
-        back: number;
-        pitchUp: number;
-        pitchDown: number;
-        yawLeft: number;
-        yawRight: number;
-        rollLeft: number;
-        rollRight: number;
-    };
-    _zone: number;
-    _isKeyInput: boolean;
-    _component: any;
-    _pointerElement: any;
-    _horizonElement: any;
-    _speedElement: any;
-    _heightElement: any;
-    _maxSpeed: any;
-    _minSpeed: any;
-    _accSpeed: any;
-    _rollSpeed: any;
-    _flyShift: any;
-    _flyRotation: any;
-    _personView: any;
-    _acceleration: number;
-    _lastTimestamp: any;
-    _moveVector: three.Vector3;
-    _rotationVector: three.Vector3;
-    _velocity: three.Vector3;
-    _tmpQuaternion: three.Quaternion;
-    _updateDistance: number;
-    _prePosition: three.Vector3;
-    _setIntersect: any;
-    _clock: UClock;
-    _effectGroups: any[];
-    _setEffect: boolean;
-    _preCamDir: number;
-    isStart: boolean;
-    drawCount: number;
-    setEvent(): void;
-    _onCursorMove: any;
-    _isUsePad: number;
-    _onGamepadConneted: any;
-    update(timestamp: any): void;
-    update_(timestamp: any): void;
-    _preCamDirZ: any;
-    updateMovementVector(): void;
-    updateRotationVector(): void;
-    mousemove(event: any): void;
-    keydown(event: any): void;
-    keyup(event: any): void;
-    getContainerDimensions(): {
-        size: any[];
-        offset: any[];
-    };
-    setAcceleration(value: any): void;
-    getObjectMesh(): any;
-    setPersonView(view: any): void;
-    getPersonView(): any;
 }
 
 /** subExtends/subSuper의 실제 멤버 선택을 반영한 빌드 전용 선언입니다. */
@@ -39774,388 +40521,6 @@ declare class PriorityQueue {
     pop(): any;
     top(): any;
     push(object: any, priority: any): void;
-}
-
-/**
- * ~extends import('three').LineSegments2 <br>
- *
- * 프러스텀(frustum)을 굵은 선과 선택적 채움으로 표시합니다. <br>
- * 프러스텀은 카메라에 가장 가까운 경계인 near 평면과 가장 먼 경계인 far 평면 사이의 공간이며, 외곽선은 두 평면의 네 꼭짓점을 잇는 선분으로 그립니다. <br>
- * 지형 모드를 켜면 far 평면을 현재 지형 높이에 맞춰 촬영·관측 범위를 확인할 수 있습니다. 이때 지형과 만나는 구간은 지형 표면에 직접 그리는 stamp로 출력하고, 지형과 만나는 구간(hit)과 만나지 않는 구간(miss)의 경계는 프레임 사이에서 급격히 움직이지 않도록 완화합니다. <br>
- * 생성 직후 한 번 그려지며, 프러스텀이 변경 알림(UFrustum의 addChangeListener)을 제공하면 이후 변경 시 자동으로 다시 그립니다. 다른 프러스텀으로 바꿀 때는 setFrustum()을 사용하십시오. <br>
- *
- * @group helpers
- *
- * @extends {LineSegments2}
- *
- * @example
- * const helper = new UFrustumHelper(frustum, {
- *     color: 0x00ffff,
- *     lineWidth: 3,
- *     opacity: 0.6
- * });
- * scene.add(helper);
- *
- */
-declare class UFrustumHelper extends LineSegments2 {
-    /**
-     * UFrustumHelper 클래스 생성자입니다. <br>
-     * 생성 직후 update()를 한 번 실행하고 프러스텀의 변경 알림에 연결합니다. 생성 중 오류가 나면 이미 만든 자원을 해제한 뒤 오류를 다시 던집니다. <br>
-     *
-     * @param {UFrustumHelperFrustum} [frustum=new Frustum()] 표시할 프러스텀입니다. 이 값을 바꾸면 외곽선의 위치와 모양이 달라집니다. <br>
-     * @param {UFrustumHelperCO} [options={}] 선·지형·채움·투영선의 초기 표현과 계산 방식을 정하는 옵션 <br>
-     */
-    constructor(frustum?: UFrustumHelperFrustum, options?: UFrustumHelperCO);
-    /** @type {boolean} */ _disposed: boolean;
-    /**
-     * 외곽선을 계산하는 현재 프러스텀입니다. 다른 프러스텀으로 바꿀 때는 setFrustum()을 사용하십시오. <br>
-     * 이 프로퍼티에 직접 대입하면 다음 update()까지 외곽선 모양이 바뀌지 않고, 변경 알림도 이전 프러스텀에 연결된 채 남습니다. <br>
-     *
-     * @type {UFrustumHelperFrustum}
-     */
-    frustum: UFrustumHelperFrustum;
-    /**
-     * helper 선에 사용하는 현재 색상입니다. <br>
-     *
-     * @type {import('three').Color}
-     */
-    color: three.Color;
-    /**
-     * 지형 높이 조회와 메인 카메라 컬링에 사용하는 GeOnDT 렌더링 정보입니다. 값이 없으면 지형 투영을 계산할 수 없습니다. <br>
-     *
-     * @type {import('@UDrawArg').UDrawArg|undefined}
-     */
-    drawArg: UDrawArg | undefined;
-    /**
-     * far 평면을 지형 높이에 맞출지 나타내는 값입니다. true이면 현재 지형 높이에 맞춥니다. <br>
-     *
-     * @type {boolean}
-     */
-    useTerrain: boolean;
-    /**
-     * 지형 교차 누락을 raycast(한 점에서 광선을 쏘아 지형과 만나는 점을 찾는 검사)로 재확인할지 나타내는 값입니다. true이면 이전에 맞았던 표본이 빗나가기 직전에 한 번 더 확인합니다. <br>
-     *
-     * @type {boolean}
-     */
-    raycastMissConfirmation: boolean;
-    /**
-     * 찾은 지형 교차점 높이에 더하는 보정값입니다. <br>
-     *
-     * @type {number}
-     */
-    zOffset: number;
-    /**
-     * 다른 표면과 겹칠 때 깜빡임을 줄이기 위해 화면 깊이에 더하는 bias입니다. <br>
-     *
-     * @type {number}
-     */
-    depthOffset: number;
-    /**
-     * 지형 외곽선 표본의 기본 간격이며 단위는 world 좌표의 미터(m)입니다. 값이 작을수록 굴곡은 세밀하지만 계산량이 증가합니다. <br>
-     *
-     * @type {number}
-     */
-    sampleSpacing: number;
-    /**
-     * near에서 far까지 지형 교차 구간을 찾을 분할 수이며 값이 클수록 탐색은 세밀하지만 계산량이 증가합니다. 2보다 작은 값은 2로 보정됩니다. <br>
-     *
-     * @type {number}
-     */
-    intersectionSteps: number;
-    /**
-     * 부분 교차 stamp를 판정할 far 평면 위 정규화 좌표(UV, 0 이상 1 이하) 격자 한 변의 표본 수이며 3 이상 17 이하로 보정됩니다. <br>
-     *
-     * @type {number}
-     */
-    terrainStampGridSize: number;
-    /**
-     * 지형 경계의 볼록한 모서리를 나눌 단계 수이며 0이면 추가 분할하지 않습니다. 2를 넘는 값은 2로 보정됩니다. <br>
-     *
-     * @type {number}
-     */
-    terrainBoundaryFilletSegments: number;
-    /**
-     * 인접 edge 중 짧은 쪽 길이에 곱할 지형 경계 모서리 반경 비율이며 0 이상 0.3 이하로 보정됩니다. <br>
-     *
-     * @type {number}
-     */
-    terrainBoundaryFilletRatio: number;
-    /**
-     * 메인 카메라 컬링(화면 밖 helper의 계산 생략)의 사용 여부입니다. true이면 메인 카메라 밖의 helper 갱신과 표시를 건너뜁니다. <br>
-     *
-     * @type {boolean}
-     */
-    cullByMainCamera: boolean;
-    /**
-     * 지형 높이 굴곡을 매끄럽게 표시할지 설정합니다. true이면 지형 외곽선과 채움 내부의 각 표본을 이웃 표본의 평균 위치에 가깝게 이동합니다. <br>
-     *
-     * @type {boolean}
-     */
-    smoothing: boolean;
-    /**
-     * 지형 높이를 매끄럽게 만드는 계산 반복 횟수입니다. 값이 클수록 굴곡이 부드러워지지만 계산량이 증가합니다. <br>
-     *
-     * @type {number}
-     */
-    smoothingIterations: number;
-    /**
-     * 각 표본이 이웃 평균 위치로 이동하는 비율입니다. <br>
-     *
-     * @type {number}
-     */
-    smoothingFactor: number;
-    /**
-     * 지형과 만나는 구간(hit)과 만나지 않는 구간(miss)의 경계가 프레임 사이에서 급격히 이동하지 않게 할지 설정합니다. <br>
-     *
-     * @type {boolean}
-     */
-    terrainTemporalSmoothing: boolean;
-    /**
-     * 지형 교차 경계가 새 위치를 따라가는 속도를 정하는 주파수입니다. 값이 클수록 새 위치에 빠르게 도달합니다. <br>
-     *
-     * @type {number}
-     */
-    terrainSmoothingFrequency: number;
-    /**
-     * 지형 교차 경계가 새 위치에 도달할 때의 흔들림을 조절하는 감쇠비입니다. 1보다 작으면 목표 위치 주변에서 흔들릴 수 있습니다. <br>
-     *
-     * @type {number}
-     */
-    terrainSmoothingDamping: number;
-    /**
-     * 지형 표본 계산에서 표본 수가 바뀌지 않는 동안 다시 사용하는 UV·ray 좌표 배치 cache입니다. helper가 내부에서 만들고 갱신하므로 값을 직접 바꾸지 마십시오. <br>
-     *
-     * @type {TerrainHeightSampleLayout|undefined}
-     */
-    terrainHeightSampleLayout: TerrainHeightSampleLayout | undefined;
-    /**
-     * 현재 바닥면·옆면·지형 stamp 표현 설정입니다. <br>
-     *
-     * @type {UFrustumHelperFillCO|undefined}
-     */
-    fillOptions: UFrustumHelperFillCO | undefined;
-    /**
-     * 지형 채움 stamp를 실제로 사용할 수 있는지 나타냅니다. <br>
-     *
-     * @type {boolean}
-     */
-    useTerrainFillStamp: boolean;
-    /**
-     * 지형 외곽선 stamp를 실제로 사용할 수 있는지 나타냅니다. <br>
-     *
-     * @type {boolean}
-     */
-    useTerrainOutlineStamp: boolean;
-    /**
-     * 지형 외곽선 stamp에 적용할 현재 두께이며 단위는 terrainOutlineWidthUnits를 따릅니다. <br>
-     *
-     * @type {number}
-     */
-    terrainOutlineWidth: number;
-    /**
-     * 지형 외곽선 stamp 두께를 화면 픽셀 또는 3D 공간 거리로 해석하는 단위입니다. <br>
-     *
-     * @type {'pixels'|'meters'}
-     */
-    terrainOutlineWidthUnits: "pixels" | "meters";
-    /**
-     * 비지형 모드의 far 평면을 채우는 mesh이며 채움이 꺼져 있으면 없습니다. <br>
-     *
-     * @type {UFrustumHelperFillMesh|undefined}
-     */
-    nonTerrainFillMesh: UFrustumHelperFillMesh | undefined;
-    /**
-     * 프러스텀 옆면을 채우는 mesh이며 옆면 색상과 불투명도가 모두 없으면 없습니다. <br>
-     *
-     * @type {UFrustumHelperFillMesh|undefined}
-     */
-    sideFillMesh: UFrustumHelperFillMesh | undefined;
-    /**
-     * 투영 중심선(projectionLine.origin에서 투영 중심까지 잇는 점선)의 현재 표현 설정입니다. 투영 중심은 far 평면의 중심점이며 지형 모드에서는 그 중심이 지형과 만나는 점입니다. <br>
-     *
-     * @type {UFrustumHelperProjectionLineCO|undefined}
-     */
-    projectionLineOptions: UFrustumHelperProjectionLineCO | undefined;
-    /**
-     * 선택적으로 생성한 투영 중심선이며 projectionLine 옵션의 visible이 true이고 origin이 있을 때만 만듭니다. <br>
-     *
-     * @type {import('three/examples/jsm/lines/LineSegments2.js').LineSegments2|undefined}
-     */
-    projectionLine: three_examples_jsm_lines_LineSegments2_js.LineSegments2 | undefined;
-    type: string;
-    /**
-     * 표시 대상을 새 프러스텀(frustum)으로 바꾸고 현재 평면 정보로 외곽선을 즉시 다시 만듭니다. <br>
-     *
-     * @param {UFrustumHelperFrustum} frustum 새로 표시할 프러스텀입니다. 이 값을 바꾸면 외곽선의 위치와 모양이 달라집니다. <br>
-     * @returns {UFrustumHelper} 갱신이 끝난 현재 helper입니다. 이어서 다른 설정 메서드를 호출할 수 있습니다. <br>
-     */
-    setFrustum(frustum: UFrustumHelperFrustum): UFrustumHelper;
-    /**
-     * 현재 프러스텀과 지형 상태로 외곽선·채움·투영 중심선을 다시 만들어 화면에 반영합니다. <br>
-     * setVisible(false) 상태이거나 프러스텀 평면이 유효하지 않거나 cullByMainCamera가 true이고 메인 카메라 밖이면 출력과 지형 stamp를 숨기고 visible을 false로 둡니다. <br>
-     * 실행 중 다시 호출되면 추가 계산 없이 현재 helper를 반환합니다. <br>
-     *
-     * @returns {this} 갱신이 끝난 현재 helper입니다. 이어서 다른 설정 메서드를 호출할 수 있습니다. <br>
-     */
-    update(): this;
-    /**
-     * helper 외곽선과 지형 외곽선 stamp의 색상을 함께 바꿉니다. <br>
-     *
-     * @param {import('three').Color|string|number} color Three.js가 해석할 색상입니다. 이 값을 바꾸면 모든 외곽선 색상이 달라집니다. <br>
-     * @returns {this} 색상이 반영된 현재 helper입니다. 이어서 다른 설정 메서드를 호출할 수 있습니다. <br>
-     */
-    setColor(color: three.Color | string | number): this;
-    /**
-     * helper 외곽선과 지형 외곽선 stamp의 두께를 함께 바꿉니다. <br>
-     *
-     * @param {number} lineWidth 선 두께입니다. 단위는 생성 옵션 worldUnits를 따르며(false이면 화면 픽셀, true이면 3D 공간 거리) 지형 외곽선 stamp에는 terrainOutlineWidthUnits가 적용됩니다. 값이 클수록 외곽선이 굵게 표시됩니다. <br>
-     * @returns {this} 두께가 반영된 현재 helper입니다. 이어서 다른 설정 메서드를 호출할 수 있습니다. <br>
-     */
-    setLineWidth(lineWidth: number): this;
-    /**
-     * helper 외곽선과 지형 외곽선 stamp의 불투명도를 함께 바꿉니다. <br>
-     *
-     * @param {number} opacity 불투명도입니다. 0에 가까울수록 투명하고 1이면 완전히 불투명하게 표시됩니다. <br>
-     * @returns {this} 불투명도가 반영된 현재 helper입니다. 이어서 다른 설정 메서드를 호출할 수 있습니다. <br>
-     */
-    setOpacity(opacity: number): this;
-    /**
-     * 지형 채움의 두 번째 그라데이션(gradient) 색상을 설정하거나 제거합니다. <br>
-     * texture가 설정되어 있으면 이미지가 우선하므로 그라데이션은 화면에 표시되지 않습니다. <br>
-     *
-     * @param {import('three').Color|string|number|undefined} color 기본 채움 색상과 섞을 색상입니다. undefined이면 그라데이션을 제거합니다. <br>
-     * @returns {UFrustumHelper} 채움이 다시 계산된 현재 helper입니다. 이어서 다른 설정 메서드를 호출할 수 있습니다. <br>
-     */
-    setGradientColor(color: three.Color | string | number | undefined): UFrustumHelper;
-    /**
-     * 현재 지형 채움의 두 번째 그라데이션(gradient) 색상을 조회합니다. <br>
-     *
-     * @returns {import('three').Color|string|number|undefined} 현재 두 번째 그라데이션 색상입니다. Color이면 내부 상태와 분리된 복제본이고, 설정되지 않았으면 undefined입니다. <br>
-     */
-    getGradientColor(): three.Color | string | number | undefined;
-    /**
-     * 지형 채움의 그라데이션(gradient) 방향을 세로 또는 가로로 바꿉니다. <br>
-     *
-     * @param {'vertical'|'horizontal'} direction 색상이 변하는 방향입니다. vertical은 세로, horizontal은 가로 방향을 선택합니다. <br>
-     * @returns {UFrustumHelper} 채움이 다시 계산된 현재 helper입니다. 이어서 다른 설정 메서드를 호출할 수 있습니다. <br>
-     */
-    setGradientDirection(direction: "vertical" | "horizontal"): UFrustumHelper;
-    /**
-     * 현재 지형 채움의 그라데이션(gradient) 방향을 조회합니다. <br>
-     *
-     * @returns {'vertical'|'horizontal'|undefined} 현재 설정된 세로·가로 방향입니다. 설정되지 않았으면 undefined입니다. <br>
-     */
-    getGradientDirection(): "vertical" | "horizontal" | undefined;
-    /**
-     * far 평면 채움(fill)과 지형 채움 stamp의 색상을 함께 바꿉니다. <br>
-     * 지형 채움은 update()에서 새 색상을 읽어 다시 계산합니다. 채움은 생성 옵션 fill.enabled가 true일 때만 표시되며, 꺼져 있으면 값만 저장됩니다. <br>
-     *
-     * @param {import('three').Color|string|number|undefined} color 채움에 사용할 색상입니다. undefined이면 기본 helper 선 색상을 사용합니다. <br>
-     * @returns {UFrustumHelper} 채움이 다시 계산된 현재 helper입니다. 이어서 다른 설정 메서드를 호출할 수 있습니다. <br>
-     */
-    setFillColor(color: three.Color | string | number | undefined): UFrustumHelper;
-    /**
-     * 현재 far 평면 채움(fill) 색상을 조회합니다. <br>
-     *
-     * @returns {import('three').Color|string|number|undefined} 현재 far 평면 채움 색상입니다. Color이면 내부 상태와 분리된 복제본이고, 설정되지 않았으면 undefined입니다. <br>
-     */
-    getFillColor(): three.Color | string | number | undefined;
-    /**
-     * far 평면 채움(fill)과 지형 채움 stamp의 불투명도를 함께 바꿉니다. <br>
-     * 채움은 생성 옵션 fill.enabled가 true일 때만 표시되며, 꺼져 있으면 값만 저장됩니다. <br>
-     *
-     * @param {number|undefined} opacity 채움 불투명도입니다. 0에 가까울수록 투명하고 1이면 완전히 불투명하며 undefined이면 기본값 0.12를 사용합니다. <br>
-     * @returns {UFrustumHelper} 채움이 다시 계산된 현재 helper입니다. 이어서 다른 설정 메서드를 호출할 수 있습니다. <br>
-     */
-    setFillOpacity(opacity: number | undefined): UFrustumHelper;
-    /**
-     * 현재 far 평면 채움(fill)의 불투명도를 조회합니다. <br>
-     *
-     * @returns {number|undefined} 현재 설정된 채움 불투명도입니다. 별도로 설정하지 않았으면 undefined입니다. <br>
-     */
-    getFillOpacity(): number | undefined;
-    /**
-     * 프러스텀 옆면 채움 색상을 바꾸고 필요한 옆면 채움을 생성하거나 제거합니다. <br>
-     * 채움이 활성화되어 있고 색상이나 불투명도가 있으면 옆면을 표시하며 둘 다 없으면 제거합니다. <br>
-     *
-     * @param {import('three').Color|string|number|undefined} color 옆면 색상입니다. undefined이면 sideOpacity와 기본 채움 색상에 따라 표시 여부가 결정됩니다. <br>
-     * @returns {UFrustumHelper} 옆면이 다시 계산된 현재 helper입니다. 이어서 다른 설정 메서드를 호출할 수 있습니다. <br>
-     */
-    setSideColor(color: three.Color | string | number | undefined): UFrustumHelper;
-    /**
-     * 현재 프러스텀 옆면 채움 색상을 조회합니다. <br>
-     *
-     * @returns {import('three').Color|string|number|undefined} 현재 옆면 채움 색상입니다. Color이면 내부 상태와 분리된 복제본이고, 설정되지 않았으면 undefined입니다. <br>
-     */
-    getSideColor(): three.Color | string | number | undefined;
-    /**
-     * 프러스텀 옆면 채움 불투명도를 바꾸고 필요한 옆면 채움을 생성하거나 제거합니다. <br>
-     * 채움이 활성화되어 있고 색상이나 불투명도가 있으면 옆면을 표시하며 둘 다 없으면 제거합니다. <br>
-     *
-     * @param {number|undefined} opacity 옆면 불투명도입니다. 0에 가까울수록 투명하고 undefined이면 sideColor에 따라 표시 여부가 결정됩니다. <br>
-     * @returns {UFrustumHelper} 옆면이 다시 계산된 현재 helper입니다. 이어서 다른 설정 메서드를 호출할 수 있습니다. <br>
-     */
-    setSideOpacity(opacity: number | undefined): UFrustumHelper;
-    /**
-     * 현재 프러스텀 옆면 채움의 불투명도를 조회합니다. <br>
-     *
-     * @returns {number|undefined} 현재 설정된 옆면 불투명도입니다. 별도로 설정하지 않았으면 undefined입니다. <br>
-     */
-    getSideOpacity(): number | undefined;
-    /**
-     * helper가 만든 외곽선·채움·투영선과 지형 stamp를 함께 표시하거나 숨깁니다. <br>
-     * false이면 즉시 모두 숨기고 true이면 현재 프러스텀 상태로 다시 계산합니다. <br>
-     *
-     * @param {boolean} visible helper 출력의 표시 여부입니다. true이면 표시하고 false이면 모든 출력을 숨깁니다. <br>
-     * @returns {this} 표시 상태가 반영된 현재 helper입니다. 이어서 다른 설정 메서드를 호출할 수 있습니다. <br>
-     */
-    setVisible(visible: boolean): this;
-    /**
-     * 메인 카메라 컬링과 별개로 사용자가 설정한 전체 표시 상태를 조회합니다. <br>
-     *
-     * @returns {boolean} setVisible()로 마지막에 지정한 표시 여부 <br>
-     */
-    getVisible(): boolean;
-    /**
-     * 지형 투영 모드에서 현재 지형에 그려진 far 평면(지형 채움 stamp와 지형 외곽선 stamp)을 JSON으로 저장할 수 있는 스냅샷으로 반환합니다. <br>
-     * 좌표는 월드 좌표(EPSG:3857)이므로 helper의 위치나 프러스텀 없이도 load()로 같은 자리에 되살릴 수 있습니다. <br>
-     * 반환값은 JSON.stringify()로 그대로 문자열이 되며, load()는 그 객체와 문자열을 모두 받습니다. <br>
-     * 지형 투영 모드(생성 옵션 terrain이 true)가 아니거나 지금 지형에 그려진 stamp가 없으면 안내 메시지를 남기고 undefined를 반환합니다. <br>
-     * load()로 불러온 스냅샷 stamp는 저장 대상이 아니며 현재 프러스텀이 만든 stamp만 담습니다. <br>
-     *
-     * @param {UFrustumHelperSaveOption} [options={}] 저장 범위를 정하는 옵션 <br>
-     * @returns {UFrustumHelperTerrainStampSnapshot|undefined} 현재 지형 투영면 스냅샷이며, 저장할 수 없으면 undefined입니다. <br>
-     */
-    save(options?: UFrustumHelperSaveOption): UFrustumHelperTerrainStampSnapshot | undefined;
-    /**
-     * save()가 돌려준 스냅샷(객체 또는 JSON 문자열)을 읽어 저장 당시의 지형 투영면을 지형 위에 다시 그립니다. <br>
-     * 불러온 stamp는 현재 프러스텀이 만드는 stamp와 별도의 스냅샷 묶음으로 보관되므로 프러스텀이 움직여 update()가 실행되어도 바뀌거나 사라지지 않고, 메인 카메라 컬링에도 영향을 받지 않습니다. <br>
-     * 저장된 색·불투명도 등 표현 값이 그대로 재현되며 setColor()·setFillColor() 같은 helper의 표현 설정 메서드는 불러온 stamp에 적용되지 않습니다. 다른 표현으로 보이게 하려면 options.styleOverride를 사용하십시오. <br>
-     * setVisible(false)이면 함께 숨겨지고 dispose()로 함께 해제되며, clearLoadedTerrainStamps()로 따로 지울 수 있습니다. <br>
-     * 기본은 이전에 불러온 스냅샷을 지우고 교체하며, options.append가 true이면 누적합니다. <br>
-     * 지형 투영 모드(생성 옵션 terrain이 true)가 아니거나, drawArg가 없어 stamp를 등록할 app을 알 수 없거나, 스냅샷 형식이 맞지 않으면 오류 메시지를 남기고 false를 반환합니다. <br>
-     * 일부 stamp만 값이 올바르지 않으면 그 stamp만 건너뛰고 나머지를 복원합니다. <br>
-     *
-     * @param {UFrustumHelperTerrainStampSnapshot|string} snapshot save()가 돌려준 스냅샷 객체 또는 그것을 JSON.stringify()한 문자열 <br>
-     * @param {UFrustumHelperLoadOption} [options={}] 복원 방식을 정하는 옵션 <br>
-     * @returns {boolean} stamp가 하나 이상 복원되었으면 true, 아무 것도 복원하지 못했으면 false <br>
-     */
-    load(snapshot: UFrustumHelperTerrainStampSnapshot | string, options?: UFrustumHelperLoadOption): boolean;
-    /**
-     * load()로 불러온 지형 투영면 stamp를 모두 지형에서 제거하고 해제합니다. <br>
-     * 현재 프러스텀이 만드는 stamp에는 영향을 주지 않습니다. <br>
-     *
-     * @returns {this} 스냅샷 stamp가 비워진 현재 helper입니다. 이어서 다른 설정 메서드를 호출할 수 있습니다. <br>
-     */
-    clearLoadedTerrainStamps(): this;
-    /**
-     * load()로 불러와 현재 보관 중인 지형 투영면 stamp 목록을 복사해 반환합니다. <br>
-     * 배열은 복사본이지만 요소는 실제 stamp이므로 개별 stamp의 표현을 직접 바꿀 수 있습니다. 배열에서 빼거나 dispose()해도 helper의 보관 목록은 바뀌지 않으므로 지우려면 clearLoadedTerrainStamps()를 사용하십시오. <br>
-     *
-     * @returns {Array<import('@union3d/helpers/UTerrainStamp').UTerrainStamp>} 불러온 stamp 목록의 복사본이며, 불러온 것이 없으면 빈 배열입니다. <br>
-     */
-    getLoadedTerrainStamps(): Array<UTerrainStamp>;
-    #private;
 }
 
 /**
@@ -40840,6 +41205,7 @@ declare class U3dApp extends U3dObject {
     _analysisList: Array<any>;
     /** @type {number} */
     _undergroundDepth: number;
+    _undergroundMinDepth: number;
     /** @type {number} */
     _undergroundColor: number;
     /** @type {number} */
@@ -40864,17 +41230,17 @@ declare class U3dApp extends U3dObject {
     _undergroundFogEndHeight: number;
     /** @type {import('three').ColorRepresentation | import('three').Vector3} */
     _undergroundFogColor: three.ColorRepresentation | three.Vector3;
-    /** @type {U3dStats} */
+    /** @type {import('@union3d/core/U3dStats').U3dStats} */
     _rStats: U3dStats;
-    /** @type {U3dStats} */
+    /** @type {import('@union3d/core/U3dStats').U3dStats} */
     _uStats: U3dStats;
-    /** @type {U3dStats} */
+    /** @type {import('@union3d/core/U3dStats').U3dStats} */
     _uwStats: U3dStats;
-    /** @type {U3dStats} */
+    /** @type {import('@union3d/core/U3dStats').U3dStats} */
     _ulStats: U3dStats;
-    /** @type {U3dStats} */
+    /** @type {import('@union3d/core/U3dStats').U3dStats} */
     _dStats: U3dStats;
-    /** @type {UAnimationManager} */
+    /** @type {import('@union3d/analy/UAnimationManager').UAnimationManager} */
     _animationManager: UAnimationManager;
     /** @type {import('@union3d/manager/UMixerManager').UMixerManager} */
     _mixerManager: UMixerManager;
@@ -40971,7 +41337,7 @@ declare class U3dApp extends U3dObject {
      * 이 앱에 속한 shader layer가 공유할 terrain decal manager를 반환합니다.
      * 사용하지 않는 앱에서는 worker와 registry를 만들지 않도록 최초 요청 시 생성합니다.
      *
-     * @returns {import('@union3d/manager/terrain/UShaderTerrainDecalManager.js').UShaderTerrainDecalManager} 앱 단위 공유 manager입니다.
+     * @returns {import('@union3d/manager/terrain/UShaderTerrainDecalManager').UShaderTerrainDecalManager} 앱 단위 공유 manager
      */
     getTerrainDecalManager(): UShaderTerrainDecalManager;
     /**
@@ -41581,6 +41947,11 @@ declare class U3dApp extends U3dObject {
      */
     debugBound(isDebug: boolean): void;
     /**
+     * 지표를 고정한 채 지하 배경의 바닥과 벽을 함께 늘립니다. 0이면 기본 깊이로 복원합니다.
+     * @param {number} depth 지하 객체를 표시하는 데 필요한 최소 월드 깊이(양수 또는 0)
+     */
+    setUndergroundMinDepth(depth: number): void;
+    /**
      * 지하 안개 색상을 설정합니다.
      * @param {import('three').ColorRepresentation} color 지하 안개 색상
      */
@@ -41687,6 +42058,181 @@ declare class U3dApp extends U3dObject {
      * 창이 없으면 아무 작업도 하지 않으며 새 창을 만들지도 않습니다.
      */
     hideDevToolView(): void;
+    /**
+     * 카메라 트랙을 그리고 편집하는 패널을 설정 UI 위에 표시하거나 제거합니다. <br>
+     * 패널의 트랙 그리기 도구에서 장면을 클릭하여 점을 추가합니다. <br>
+     * 포인트 편집 도구에서 트랙 점·시선 지점·축 기즈모(gizmo)를 드래그하여 위치를 조정합니다. <br>
+     * 선택한 트랙 점은 X·Y·Z 좌표를 입력하여 조정할 수도 있습니다. <br>
+     * 두 도구에서 빈 장면을 드래그하면 화면이 이동하고 휠로 확대·축소할 수 있습니다. <br>
+     * 점이나 기즈모를 잡은 동안 카메라를 고정하고 드래그가 끝나거나 취소되면 지도 조작을 복원합니다. <br>
+     * 지정한 시선 지점은 카메라가 트랙을 따라 이동할 때 바라보는 기준이 됩니다. <br>
+     * 미리보기를 닫거나 재생을 정지하면 편집 시점을 복원합니다. <br>
+     * 이미 모드가 켜져 있으면 현재 패널을 사용하며 false로 종료하면 작성한 트랙과 지점 이벤트를 제거합니다.
+     *
+     * @param {boolean} [enabled=true] true이면 트랙 카메라 모드 시작, false이면 종료
+     * @throws {TypeError} 기본값 적용 후 enabled가 boolean이 아닌 경우
+     * @throws {Error} 시작 시 앱 초기화가 끝나지 않았거나 앱이 해제된 경우
+     *
+     * @example
+     * app.setCameraTrackMode();
+     * // 트랙 편집과 미리보기를 마친 뒤 종료합니다.
+     * app.setCameraTrackMode(false);
+     */
+    setCameraTrackMode(enabled?: boolean): void;
+    /**
+     * 이 앱에서 트랙 편집 UI와 카메라를 사용하는지 반환합니다.
+     *
+     * @returns {boolean} 트랙 카메라 모드 활성 여부
+     */
+    isCameraTrackMode(): boolean;
+    /**
+     * 트랙 위치에 배치된 카메라를 반환합니다. <br>
+     * 앱이 소유하고 트랙 카메라 모드 중에만 유지되며, 메인 카메라와 같은 투영 방식을 사용합니다. <br>
+     * 편집 UI와 재생이 카메라 위치·회전을 갱신하므로 조회 용도로 사용하십시오.
+     *
+     * @returns {import('three').PerspectiveCamera | import('three').OrthographicCamera | null} 트랙 카메라. 트랙 카메라 모드가 꺼져 있으면 null
+     */
+    getCameraTrackCamera(): three.PerspectiveCamera | three.OrthographicCamera | null;
+    /**
+     * 카메라 트랙의 기본 순항 속도를 설정하고 속도 기준 재생으로 전환합니다. <br>
+     * 경로를 표본화한 3차원 실제 거리(m)를 사용하며, 트랙을 수정하면 속도를 유지하고 총 재생 시간을 다시 계산합니다. <br>
+     * 별도 속도가 설정된 구간은 해당 속도를 사용하며 총 재생 시간에는 가·감속과 정차가 포함됩니다. <br>
+     * 재생 중 변경해도 현재 위치와 회차를 유지하며, 설정 변경 자체는 지점 이벤트를 발생시키지 않습니다.
+     *
+     * @param {number} speed 초당 이동 거리(m/s)이며 유한한 양수
+     * @throws {TypeError} speed가 숫자가 아닌 경우
+     * @throws {RangeError} speed가 유한한 양수가 아니거나 계산한 재생 시간이 수치 범위를 벗어난 경우
+     * @throws {Error} 트랙 카메라 모드가 꺼져 있는 경우
+     *
+     * @example
+     * app.setCameraTrackMode(true);
+     * app.setCameraTrackSpeed(10); // 초당 10m로 이동합니다.
+     */
+    setCameraTrackSpeed(speed: number): void;
+    /**
+     * 속도 기준에서는 기본 순항 속도, 시간 기준에서는 정차를 포함한 전체 경로의 평균 속도를 반환합니다.
+     *
+     * @returns {number | null} m/s 단위 속도. 시간 기준의 빈 트랙은 0이며 트랙 카메라 모드가 꺼져 있으면 null
+     */
+    getCameraTrackSpeed(): number | null;
+    /**
+     * 카메라 트랙의 기본 이동 시간을 설정하고 시간 기준 재생으로 전환합니다. <br>
+     * 구간 속도와 정차가 설정되면 기본 이동 시간으로 기본 속도를 계산하고 실제 재생 시간을 별도로 구합니다. <br>
+     * 트랙을 수정하면 기본 이동 시간을 유지합니다. <br>
+     * 재생 중 변경하면 현재 위치와 회차를 이어서 사용합니다.
+     *
+     * @param {number} seconds 기본 이동 시간(초)이며 유한한 양수
+     * @throws {TypeError} seconds가 숫자가 아닌 경우
+     * @throws {RangeError} seconds가 유한한 양수가 아니거나 계산한 재생 시간이 수치 범위를 벗어난 경우
+     * @throws {Error} 트랙 카메라 모드가 꺼져 있는 경우
+     */
+    setCameraTrackDuration(seconds: number): void;
+    /**
+     * 구간별 이동과 감속·가속, 포인트 정차를 포함한 카메라 트랙의 전체 재생 시간을 반환합니다.
+     *
+     * @returns {number | null} 초 단위 재생 시간. 속도 기준의 빈 트랙은 0이며 트랙 카메라 모드가 꺼져 있으면 null
+     */
+    getCameraTrackDuration(): number | null;
+    /**
+     * 트랙 카메라에 위치와 로컬 회전 오프셋을 적용합니다. <br>
+     * 위치 오프셋은 기본적으로 이동 전 촬영 카메라의 로컬 축을 따르며 positionSpace로 월드 기준을 지정할 수 있습니다. <br>
+     * 이동한 위치에서 기본 시선을 계산한 뒤 카메라 로컬 XYZ 회전을 추가합니다. 설정한 기준과 축은 재생 중에도 즉시 적용합니다.
+     *
+     * @param {U3dAppCameraTrackOffsetOptions} options 위치 기준, 위치 오프셋과 로컬 회전 각도(도)
+     * @throws {TypeError} 옵션 구조가 올바르지 않거나 지정한 축 값이 숫자가 아닌 경우
+     * @throws {RangeError} 위치 기준이 local 또는 world가 아니거나 지정한 축 값이 유한하지 않은 경우
+     * @throws {Error} 트랙 카메라 모드가 꺼져 있는 경우
+     * @example
+     * app.setCameraTrackMode(true);
+     * app.setCameraTrackOffset({position: {x: 50}, positionSpace: 'local'});
+     */
+    setCameraTrackOffset(options: U3dAppCameraTrackOffsetOptions): void;
+    /** @returns {U3dAppCameraTrackOffset | null} 위치·회전 오프셋의 복사본. 트랙 카메라 모드가 꺼져 있으면 null */
+    getCameraTrackOffset(): U3dAppCameraTrackOffset | null;
+    /**
+     * 작성한 카메라 트랙·재생 설정·지점 이벤트를 JSON 저장용 객체로 내보냅니다. <br>
+     * 좌표와 이벤트 데이터(data)를 깊이 복사하며 반환값은 JSON.stringify로 저장할 수 있습니다. <br>
+     * 구간 속도나 정차는 버전 2, 시선 키프레임이나 카메라 오프셋은 버전 3 이상, 명시한 위치 기준은 버전 4로 내보냅니다. <br>
+     * 시선 구간이 있거나 시선 전환 길이가 기본값(10%)에서 바뀌었으면 위치 기준을 포함한 버전 5로 내보냅니다. <br>
+     * 트랙 점의 기본 반경과 기본값(100%)에서 바꾼 표시 비율을 함께 저장합니다. <br>
+     * 이벤트 데이터는 JSON 호환 값으로 구성하며 데이터가 미지정이면 해당 속성을 생략합니다.
+     *
+     * @returns {U3dAppCameraTrack} 현재 트랙의 독립적인 저장 객체이며 기본 트랙은 버전 1
+     * @throws {Error} 트랙 카메라 모드가 꺼져 있는 경우
+     * @throws {TypeError} 이벤트 data를 JSON으로 손실 없이 저장할 수 없는 경우
+     *
+     * @example
+     * const json = JSON.stringify(app.exportCameraTrack(), null, 2);
+     * localStorage.setItem('camera-track', json);
+     */
+    exportCameraTrack(): U3dAppCameraTrack;
+    /**
+     * JSON 문자열 또는 저장 객체로 카메라 트랙을 교체하고 편집 시작 위치로 돌아갑니다. <br>
+     * 버전 1~5의 자료·시선·오프셋·곡선·실제 거리·재생 시간을 검증한 뒤 적용하며 검증 실패 시 기존 트랙과 재생 상태를 유지합니다. <br>
+     * 성공하면 트랙 카메라 모드를 켜고 재생·미리보기를 종료하며 진행률을 0으로 초기화합니다. <br>
+     * 입력과 이벤트 데이터(data)를 깊이 복사하여 기존 트랙과 지점 등록을 교체합니다. <br>
+     * on으로 등록한 수신 함수는 교체한 트랙의 지점을 재생으로 통과할 때 알림을 받을 수 있습니다. <br>
+     * 파일에 시선 지점이나 구간이 있으면 복원합니다. 시선 설정을 모두 생략하면 카메라는 진행 방향을 바라봅니다. <br>
+     * 시선 전환 길이는 버전 5의 선택 설정입니다. 전체 트랙 호 길이의 5~30%를 정수로 지정하며 생략하면 10%를 적용합니다. <br>
+     * 저장한 기본 반경과 표시 비율을 복원합니다. 반경이 없으면 편집 카메라에서 가장 가까운 트랙 점의 화면 구도를 쓰며 표시 비율이 없으면 100%를 적용합니다.
+     *
+     * @param {U3dAppCameraTrack | string} track exportCameraTrack의 반환 객체 또는 이를 저장한 JSON 문자열
+     * @throws {SyntaxError} JSON 문자열의 문법이 잘못된 경우
+     * @throws {TypeError} 저장 객체의 구조·속성 타입 또는 이벤트 data가 올바르지 않은 경우
+     * @throws {RangeError} 지원하지 않는 버전·좌표계, 잘못된 시선 진행률·구간·전환 길이, 수치 범위 초과 또는 중복 이벤트 id인 경우
+     * @throws {Error} 트랙 카메라 모드를 시작할 앱의 초기화가 끝나지 않았거나 앱이 해제된 경우
+     *
+     * @example
+     * const json = localStorage.getItem('camera-track');
+     * if (json !== null) app.importCameraTrack(json);
+     */
+    importCameraTrack(track: U3dAppCameraTrack | string): void;
+    /**
+     * 카메라 트랙의 진행률에 지점 이벤트를 등록합니다. <br>
+     * 재생 중 지점을 통과하면 on('camera-track-event', listener)로 등록한 함수에 U3dAppCameraTrackEventPayload를 전달합니다. <br>
+     * 0은 시작점, 1은 끝점이며 반복 재생에서는 매 회차 다시 발생합니다. <br>
+     * 슬라이더로 이동하면 그 위치부터 이후 재생의 지점 통과를 판정합니다. <br>
+     * 트랙 카메라 모드 종료 또는 트랙 비우기는 지점 등록을 제거하며 off·unkey는 수신 함수를 해제합니다. <br>
+     * 수신 함수는 동기 호출됩니다. <br>
+     * 수신 함수가 예외를 던지면 재생을 일시정지하고 그 예외를 호출 경로에 전달합니다.
+     *
+     * @param {U3dAppCameraTrackEventOptions} options 지점 식별자·진행률·사용자 데이터
+     * @returns {string} 등록한 지점의 식별자
+     * @throws {TypeError} options가 객체가 아니거나 progress가 숫자가 아니거나 id가 비어 있는 문자열 또는 문자열 이외의 값인 경우
+     * @throws {RangeError} progress가 유한한 0 이상 1 이하의 값이 아닌 경우
+     * @throws {Error} 트랙 카메라 모드가 꺼져 있거나 같은 id가 이미 등록된 경우
+     *
+     * @example
+     * app.setCameraTrackMode(true);
+     * const eventId = app.addCameraTrackEvent({id: 'show-building', progress: 1 / 4});
+     * const key = app.on('camera-track-event', (event) => {
+     *     if (event.id === eventId) console.log('건물 표시 지점에 도착했습니다.', event.position);
+     * });
+     * // 지점 도착 알림이 더 이상 필요하지 않을 때 수신 함수를 해제합니다.
+     * app.unkey('camera-track-event', key);
+     */
+    addCameraTrackEvent(options: U3dAppCameraTrackEventOptions): string;
+    /**
+     * 등록한 카메라 트랙 지점을 진행률 순으로 반환하며 같은 진행률에서는 등록 순서를 사용합니다. <br>
+     * 배열과 각 지점 정보는 복사하며 객체인 이벤트 데이터(data)는 등록 시 전달한 객체를 참조합니다.
+     *
+     * @returns {Array<U3dAppCameraTrackEvent>} 트랙 지점 이벤트 목록. 트랙 카메라 모드가 꺼져 있으면 빈 배열
+     */
+    getCameraTrackEvents(): Array<U3dAppCameraTrackEvent>;
+    /**
+     * 식별자에 해당하는 카메라 트랙 지점을 제거합니다. <br>
+     * on으로 등록한 수신 함수는 다른 지점의 통과 알림을 계속 받을 수 있습니다.
+     *
+     * @param {string} id addCameraTrackEvent가 반환한 지점 식별자
+     * @returns {boolean} 지점을 제거했으면 true. 해당 지점이 없거나 트랙 카메라 모드가 꺼져 있으면 false
+     * @throws {TypeError} id가 문자열이 아니거나 비어 있는 경우
+     */
+    removeCameraTrackEvent(id: string): boolean;
+    /**
+     * 활성 카메라 트랙에서 등록한 지점 이벤트를 모두 제거합니다. <br>
+     * 작성한 트랙에 지점을 다시 등록하면 기존 on 수신 함수로 알림을 받을 수 있습니다.
+     */
+    clearCameraTrackEvents(): void;
     createApp(opt: any): U3dApp;
     isDisposed(): boolean;
     saveJson(): {
@@ -41797,6 +42343,7 @@ declare class U3dApp extends U3dObject {
      * 높이 처리 방식을 변경합니다.
      *
      * @param {string} val 높이 처리 방식(raw·base·1_0)
+     *
                                                                            
      */
     setMethodHeight(val: string): void;
@@ -41868,11 +42415,75 @@ declare class U3dApp extends U3dObject {
     drawLayerExtent(layername: any, color: any): DeferredPromise<void>;
     getEditHeightBoxList(): Map<string, any>;
     /**
+     * 앱에서 공유하는 지표면 편집 문서를 반환합니다. 기본 분석보다 먼저 설정하려면 앱 생성 시 terrainEditor를 지정하십시오.
+     * 편집 좌표는 EPSG:3857이며 높이·브러시 반경은 미터입니다.
+     *
+     * @param {U3dAppTerrainEditorOption} [options] 최초 생성 설정
+     * @returns {import('@union3d/core/height/UTerrainEditor').UTerrainEditor} 편집·미리보기·이력·저장 진입점
+     */
+    getTerrainEditor(options?: U3dAppTerrainEditorOption): UTerrainEditor;
+    /**
+     * 화면 LOD와 독립적인 편집 기준 표면의 높이를 준비하여 조회합니다.
+     *
+     * @param {Array<UTerrainPoint>} points EPSG:3857 좌표 목록
+     * @returns {Promise<UHeightSurfaceSamples>} 상태·물리 높이·선택 여부·버전
+     */
+    getTerrainHeightAtPoints(points: Array<UTerrainPoint>): Promise<UHeightSurfaceSamples>;
+    /**
+     * 앱에 공통 편집기가 연결되어 있는지 확인합니다.
+     *
+     * @param {boolean} [requireEdits=false] 실제 편집 기록을 받은 앱으로 한정할지 여부
+     * @returns {boolean} 요청한 편집기 조건 충족 여부
+     *
+     * @ignore
+     */
+    _hasTerrainEditor(requireEdits?: boolean): boolean;
+    /**
+     * 최신 편집 표면을 준비한 뒤 원본과 편집 높이를 함께 기록합니다.
+     *
+     * @param {import('@union3d/3dLayer/U3dHeightLayer').U3dHeightLayer} layer 원본 고도 레이어
+     * @param {import('@U3dQuadTile').U3dQuadTile} tile 로딩 중인 타일
+     * @param {function():boolean} [isCurrent] 로더 요청 소유권 확인
+     * @param {function():void} [writeBase] 표면 준비 뒤 실행할 동기 원본 기록
+     * @returns {Promise<void>} 최신 표면 반영 완료
+     *
+     * @ignore
+     */
+    _prepareTerrainTile(layer: U3dHeightLayer, tile: U3dQuadTile, isCurrent?: () => boolean, writeBase?: () => void): Promise<void>;
+    /**
+     * 보류된 편집 높이가 있으면 타일을 표시하기 전에 최신 높이를 준비합니다.
+     *
+     * @param {import('@U3dQuadTile').U3dQuadTile} tile 표시할 타일
+     * @returns {boolean} 높이 갱신을 기다리지 않고 표시할 수 있는지 여부
+     * @ignore
+     */
+    _isTerrainTilePresentationReady(tile: U3dQuadTile): boolean;
+    /**
+     * 높이 준비와 캐시 등록 사이에 바뀐 편집을 등록된 타일에 다시 반영합니다.
+     *
+     * @param {import('@U3dQuadTile').U3dQuadTile} tile 캐시에 등록한 타일
+     * @returns {Promise<void>} 필요한 최신 편집 반영 완료
+     *
+     * @ignore
+     */
+    _onTerrainTileRegistered(tile: U3dQuadTile): Promise<void>;
+    /**
+     * 기존 재적용 요청을 새 편집 표면의 비동기 갱신으로 연결합니다.
+     *
+     * @param {UTerrainBounds} bounds 갱신할 월드 영역
+     * @returns {Promise<void>} 배치 안에서는 요청 접수, 배치 밖에서는 표면 반영 완료
+     *
+     * @ignore
+     */
+    _refreshTerrainRegion(bounds: UTerrainBounds): Promise<void>;
+    /**
      * 같은 앱의 높이 편집을 모아 마지막에 고도 타일을 재적용합니다. <br>
      * 중간 지형 값을 읽거나 레이어 설정을 바꾸는 작업은 배치 밖에서 실행하십시오. <br>
-     * 기본 고도 레이어 하나일 때만 중복 타일을 생략하며 다른 조건은 기존 즉시 실행을 유지합니다. <br>
+     * 새 편집 체계는 영향 타일을 합치며 기존 경로는 기본 고도 레이어 하나일 때 중복 타일을 생략합니다. <br>
      * 활성 범위에서 같은 앱의 수집 가능한 갱신 요청을 모두 모으므로 동시 편집은 호출자가 조정하십시오. <br>
-     * 최종 재적용이 끝나면 살아 있는 앱에 갱신 신호를 반영합니다.
+     * 최종 재적용이 끝나면 살아 있는 앱에 갱신 신호를 반영합니다. <br>
+     * 공통 편집 경로의 updateHeightLayers()는 action에서 접수 완료를 반환합니다. 수집된 갱신의 최종 반영은 이 배치의 Promise로 기다립니다. <br>
+     * 새 편집기의 receipt.applied는 배치 종료 때 완료되므로 action 안에서 기다리지 마십시오.
      *
      * @param {function(): (void | Promise<void>)} action 순차 높이 편집 작업
      * @returns {Promise<void>} 작업과 최종 재적용의 완료
@@ -41880,13 +42491,22 @@ declare class U3dApp extends U3dObject {
     runHeightUpdateBatch(action: () => (void | Promise<void>)): Promise<void>;
     /**
      * 지정한 영역에 고도를 다시 적용하거나 활성 고도 갱신 배치에 요청을 추가합니다. <br>
-     * 지도 그리기 정보가 준비되지 않았거나 고도 레이어가 없으면 갱신하지 않습니다.
+     * 공통 편집을 시작하기 전에는 캐시된 원본 고도를 기존 레벨 범위에 다시 적용합니다. <br>
+     * 공통 편집을 시작한 앱은 영역의 XY를 기준으로 편집 표면을 갱신합니다.
      *
      * @param {import('three').Box3 | null | undefined} [box] 고도를 다시 적용할 영역, null·undefined이면 갱신 생략
-     * @param {number | null | undefined} [minlevel] 최소 타일 레벨, null·undefined이면 현재 화면의 pass 레벨 사용
-     * @param {number | null | undefined} [maxlevel] 최대 타일 레벨, null·undefined이면 앱의 최대 레벨 사용
+     * @param {number | null | undefined} [minlevel] 원본 재적용의 최소 타일 레벨. null·undefined이면 현재 화면의 pass 레벨 사용
+     * @param {number | null | undefined} [maxlevel] 원본 재적용의 최대 타일 레벨. null·undefined이면 앱의 최대 레벨 사용
+     * @returns {Promise<void> | undefined} 원본 재적용 경로는 undefined. 공통 편집 경로는 배치 안에서 접수, 배치 밖에서 반영 완료
      */
-    updateHeightLayers(box?: three.Box3 | null | undefined, minlevel?: number | null | undefined, maxlevel?: number | null | undefined): void;
+    updateHeightLayers(box?: three.Box3 | null | undefined, minlevel?: number | null | undefined, maxlevel?: number | null | undefined): Promise<void> | undefined;
+    /**
+     * 새 평탄 사각 편집을 기존 타일 결과에 추가하고, 준비되지 않은 타일은 원본에서 복원합니다. <br>
+     * 복수 고도 레이어·명시적 배치·재정의된 높이 갱신은 기존 전체 재적용을 사용합니다.
+     *
+     * @param {import('@union3d/analy/CustomLand').CustomLand} customLand 최신 순서로 등록한 편집
+     */
+    _updateHeightLayersForAddition(customLand: CustomLand): void;
     defined(value: any): boolean;
     assert(condition: any, message: any): void;
     setHighlightByMesh(mesh: any, opt: any): void;
@@ -41996,6 +42616,15 @@ declare class U3dApp extends U3dObject {
      */
     setNameBaseLayer(name: string): void;
     getCanvas(): HTMLCanvasElement;
+    /**
+     * 지도 입력 도구의 그리기 커서를 적용하거나 해제합니다.
+     *
+     * @param {object} tool 입력 도구
+     * @param {boolean} active 마우스 입력을 받고 있는지 여부
+     * @param {'crosshair' | 'pencil'} [shape='crosshair'] 도구 기본 커서 모양
+     * @ignore
+     */
+    _setDrawCursorActive(tool: object, active: boolean, shape?: "crosshair" | "pencil"): void;
     /**
      * 로딩 화면으로 사용할 HTML 요소를 등록합니다.
      *
@@ -43096,7 +43725,7 @@ declare class U3dApp extends U3dObject {
      * 카메라 또는 지도 제어기가 준비되지 않았으면 카메라를 교체하지 않고 현재 값을 반환합니다.
      *
      * @param {'perspective' | 'orthographic'} type 교체할 카메라 유형. perspective(원근) 또는 orthographic(직교)
-     * @returns {UCamera | UOrthographicCamera | undefined} 호출 후 앱에서 사용하는 카메라 또는 카메라가 없을 때 `undefined`
+     * @returns {import('@UCamera').UCamera | import('@union3d/core/UOrthographicCamera').UOrthographicCamera | undefined} 전환 후 사용하는 카메라 또는 카메라가 없을 때의 undefined
      */
     setCameraType(type: "perspective" | "orthographic"): UCamera | UOrthographicCamera | undefined;
     /**
@@ -43301,46 +43930,57 @@ declare class U3dApp extends U3dObject {
     createPointerLockControls(camera: any, renderer: any, pos: any, dir: any, minHeight: any): UPointerLockControls;
     createPointerLockDriveControls(camera: any, renderer: any, pos: any, dir: any, speed: any, minHeight: any, viewType: any, mirrorStat: any): UPointerLockDriveControls;
     /**
-     * 자유 비행 컨트롤러를 생성하는 함수
-     * @param {object} option 컨트롤러 생성 정보
-     * @param {UCamera} option.camera 컨트롤러가 제어할 카메라 객체
-     * @param {import('@URenderer').URenderer} option.renderer 컨트롤러가 제어할 DOM 요소를 찾기위한 렌더러 객체
-     * @param { import('@union3d/3dLayer/U3dComponentPosition').U3dComponentPosition} option.component 컨트롤러가 제어할 컴포넌트포지션 객체
-     * @param {Number} [option.maxSpeed = 400] 이동 최대속도
-     * @param {Number} [option.minSpeed = 0] 이동 최저속도
-     * @param {Number} [option.accSpeed = 10] 가속 속도
-     * @param {Number} [option.rollSpeed = 0.001] 회전 속도
-     * @param {Number} option.flyShift 컴포넌트 포지션 객체와 카메라 사이의 시프트 이동값 {front: 10, up: 0}
-     * @param {Number} option.flyRotation 컴포넌트 포지션 객체의 기본 회전 값 {x:0, y:0, z:0}
-     * @param {Element} option.pointerElement 마우스 이동 표현 돔객체
-     * @param {Element} option.horizonElement 수평선 표현 돔객체
-     * @param {Element} option.speedElement 속도 표현 돔객체
-     * @param {Element} option.heightElement 고도 표현 돔객체
-     * @param {Number} option.limitHeight 고도 제한 높이
-     * @returns {UPointLockFlyControls} 생성된 컨트롤러
+     * 포인터 잠금(Pointer Lock)을 요청하고 자유 비행 컨트롤러를 생성합니다. <br>
+     * 생성한 컨트롤러는 getFreeFlyControl()로 다시 조회할 수 있습니다.
+     *
+     * @param {object} option 비행 대상과 포인터·수평선·속도·고도 표시 요소를 담은 필수 설정
+     * @param {import('@UCamera').UCamera} [option.camera] 비행 중 제어할 카메라로, 값이 없으면 앱의 카메라를 이 속성에 저장합니다.
+     * @param {import('@URenderer').URenderer} [option.renderer] 포인터를 잠글 화면의 렌더러로, 값이 없으면 앱의 렌더러를 이 속성에 저장합니다.
+     * @param {import('@union3d/3dLayer/U3dComponentPosition').U3dComponentPosition} option.component 카메라를 따라 이동할 객체의 위치와 자세를 제어하는 컴포넌트
+     * @param {number} [option.maxSpeed=400] 전진·후진 속도의 상한으로, 0을 입력하면 기본값 400을 사용합니다.
+     * @param {number} [option.minSpeed=0] S키로 가속 입력을 줄일 때의 하한으로, 실제 비행 속도의 최솟값을 보장하지 않습니다.
+     * @param {number} [option.accSpeed=10] W키와 S키로 가속 입력을 조절하는 단위로, 0을 입력하면 기본값 10을 사용합니다.
+     * @param {number} [option.rollSpeed=0.001] 비행 중 회전량을 조절하는 배율로, 0을 입력하면 기본값 0.001을 사용합니다.
+     * @param {{front: number, up: number}} [option.flyShift] 카메라에서 비행 객체를 앞뒤와 위아래로 이동할 거리로, 생략하면 두 값 모두 0입니다. <br>
+     * front가 양수이면 카메라가 바라보는 방향으로, up이 양수이면 아래쪽으로 이동합니다.
+     * @param {{x: number, y: number, z: number}} [option.flyRotation] 비행 객체의 축별 기본 회전 각도(도)로, 생략하면 세 값 모두 0입니다.
+     * @param {HTMLElement | SVGElement | MathMLElement} option.pointerElement 포인터 위치를 표시할 화면 요소로, 스타일을 통해 위치를 변경합니다.
+     * @param {HTMLElement | SVGElement | MathMLElement} option.horizonElement 비행 자세에 따라 스타일을 변경하여 수평선을 표시할 화면 요소
+     * @param {Element} option.speedElement 현재 속도를 표시할 화면 요소
+     * @param {Element} option.heightElement 현재 고도를 표시할 화면 요소
+     * @param {number} [option.limitHeight] 컨트롤러에 전달하지만 현재 비행 고도를 제한하지 않는 값
+     * @returns {import('@union3d/mode/UPointLockFlyControls').UPointLockFlyControls} 앱에 저장한 자유 비행 컨트롤러
      */
-    createPointerLockFlyControls(option?: {
-        camera: UCamera;
-        renderer: URenderer;
+    createPointerLockFlyControls(option: {
+        camera?: UCamera;
+        renderer?: URenderer;
         component: U3dComponentPosition;
         maxSpeed?: number;
         minSpeed?: number;
         accSpeed?: number;
         rollSpeed?: number;
-        flyShift: number;
-        flyRotation: number;
-        pointerElement: Element;
-        horizonElement: Element;
+        flyShift?: {
+            front: number;
+            up: number;
+        };
+        flyRotation?: {
+            x: number;
+            y: number;
+            z: number;
+        };
+        pointerElement: HTMLElement | SVGElement | MathMLElement;
+        horizonElement: HTMLElement | SVGElement | MathMLElement;
         speedElement: Element;
         heightElement: Element;
-        limitHeight: number;
+        limitHeight?: number;
     }): UPointLockFlyControls;
     _freeFlyControl: UPointLockFlyControls;
     /**
-     * 자유 비행 컨트롤러를 반환하는 함수
-     * @returns {UPointLockFlyControls} 자유비행 컨트롤러
+     * 이 앱에서 마지막으로 생성한 자유 비행 컨트롤러를 조회합니다.
+     *
+     * @returns {import('@union3d/mode/UPointLockFlyControls').UPointLockFlyControls | undefined} 마지막으로 생성한 컨트롤러 또는 아직 생성하지 않은 경우 undefined
      */
-    getFreeFlyControl(): UPointLockFlyControls;
+    getFreeFlyControl(): UPointLockFlyControls | undefined;
     createUOrbitAndPanControls(opt: any): Promise<UOrbitAndPanControls>;
     /**
      * 입력 받은 날짜(date)에 따른 일몰(sunset) 시간을 반환하는 함수
@@ -43431,11 +44071,11 @@ declare class U3dApp extends U3dObject {
     removeFire(fire: any): void;
     createGrid(size: any, divisions: any): void;
     /**
-     * 입력받은 Frustum으로 UFrustumHelper를 생성합니다.
+     * 카메라의 가시 범위인 절두체(Frustum)를 표시할 도우미를 생성합니다.
      *
-     * @param {import('three').Frustum} frustum
-     * @param {UFrustumHelperCO} [options]
-     * @returns {UFrustumHelper | undefined}
+     * @param {import('three').Frustum} frustum 화면에 표시할 절두체
+     * @param {UFrustumHelperCO} [options={}] 절두체 표시 옵션
+     * @returns {import('@union3d/helpers/UFrustumHelper').UFrustumHelper | undefined} 생성한 도우미 또는 절두체를 전달하지 않은 경우 undefined
      */
     setFrustumHelper(frustum: three.Frustum, options?: UFrustumHelperCO): UFrustumHelper | undefined;
     /**
@@ -43734,6 +44374,33 @@ declare class U3dApp extends U3dObject {
      */
     is2DMode(): boolean;
     /**
+     * 수직으로 내려다보는 현재 화면을 다른 지도에 전달할 수 있는 값으로 읽습니다.<br>
+     * 기울어진 화면은 먼저 set2DMode()의 완료를 기다려 주세요. 조회 자체는 카메라를 움직이지 않습니다.
+     * @returns {ViewState} 중심 경위도, 지상 해상도, 방향, 표시 크기와 네 모서리
+     * @throws {Error} 표시 크기가 없거나 수직 시점의 지면 범위를 계산할 수 없는 경우
+     * @example
+     * await app.set2DMode();
+     * const state = app.getViewState();
+     */
+    getViewState(): ViewState;
+    /**
+     * 지정한 중심을 수직으로 내려다보도록 카메라를 즉시 이동합니다.<br>
+     * 2D 모드의 각도 고정을 풀어 이동 후 사용자가 지도를 기울일 수 있습니다.
+     * 중심의 현재 지형 높이를 사용하며 아직 높이 자료가 없으면 0을 사용합니다.<br>
+     * 대상 지도에 실제 표시 크기가 잡힌 뒤 호출하세요. 원본 화면 크기와 기기 픽셀 비율은 적용하지 않습니다.
+     * @param {Pick<ViewState, 'center' | 'resolution'> & Partial<ViewState>} state 중심 경위도와 지상 해상도(m/CSS 픽셀)는 필수입니다. 방향을 생략하면 정북입니다.
+     * @param {object} [options] 화면 복원 방법
+     * @param {'resolution'|'extent'} [options.fit='resolution'] resolution은 중심 해상도를 유지합니다. extent는 같은 중심과 방향에서 corners 네 점이 모두 보이도록 배율을 맞춥니다.
+     * @returns {Promise<void>} 카메라와 시야를 적용하고 갱신을 요청하면 완료됩니다. 타일 로딩은 기다리지 않습니다. 입력이 잘못되거나 지도 영역·거리·회전 제한을 벗어나면 거절됩니다.
+     * @example
+     * await app.setViewState({center: {lon: 126.924, lat: 37.522}, resolution: 2, rotation: 30});
+     * const state = app.getViewState();
+     * await app.setViewState(state, {fit: 'extent'});
+     */
+    setViewState(state: Pick<ViewState, "center" | "resolution"> & Partial<ViewState>, options?: {
+        fit?: "resolution" | "extent";
+    }): Promise<void>;
+    /**
      * 화면을 2D 지도 모드로 전환하는 함수입니다.<br>
      * 2D 지도 모드에서는 카메라가 지면을 수직으로 내려다보는 시점(TopView)과 화면 위쪽이 북쪽을 향하는 방향으로 고정되어, 일반 2D 지도처럼 이동과 확대·축소만 할 수 있습니다.<br>
      * 전환은 고도각(위아래로 내려다보는 각도)과 방위각(나침반 방향)을 각각 0.5초 동안 회전시키는 애니메이션으로 진행되며, 회전이 끝난 뒤에 두 각도가 고정됩니다.<br>
@@ -43947,21 +44614,25 @@ const overlay = app.createOverlay('<div>서울</div>', {
      */
     offFlyEnd(listener: Function): void;
     /**
-     * 월드 좌표(EPSG:3857)를 입력받아 해당 좌표의 구글 스케일이 적용된 z 값을 반환하는 함수
+     * 월드 좌표(EPSG:3857)의 투영 높이를 반환합니다.
+     * Raycaster를 사용하는 정밀 조회는 기본 조회보다 처리 비용이 큽니다.
+     *
      * @param {WorldPosition} world 월드 좌표
-     * @param {boolean} [useRaycaster=false] Raycaster를 사용하여 높이를 정밀하게 측정할건지의 여부, 사용시 API 성능이 떨어질 수 있습니다.
-     * @param {Partial<{ useCache: boolean }>} [options={}] 근접 좌표 height cache 사용 옵션.
-     * @returns {number} z 값(구글 스케일이 적용, m가 아님)
+     * @param {boolean} [useRaycaster=false] Raycaster를 사용하는 정밀 높이 조회 여부
+     * @param {Partial<{ useCache: boolean }>} [options={}] 근접 좌표 높이 캐시 설정
+     * @returns {number} 투영 높이 또는 지형 자료 없음 값
      */
     getRenderHeightAtPoint(world: WorldPosition, useRaycaster?: boolean, options?: Partial<{
         useCache: boolean;
     }>): number;
     /**
-     * 월드 좌표(EPSG:3857)를 입력받아 해당 좌표의 높이(m)를 반환하는 함수
+     * 월드 좌표(EPSG:3857)의 높이를 미터 단위로 반환합니다.
+     * Raycaster를 사용하는 정밀 조회는 기본 조회보다 처리 비용이 큽니다.
+     *
      * @param {WorldPosition} world 월드 좌표
-     * @param {boolean} [useRaycaster=false] Raycaster를 사용하여 높이를 정밀하게 측정할건지의 여부, 사용시 API 성능이 떨어질 수 있습니다.
-     * @param {Partial<{ useCache: boolean }>} [options={}] 근접 좌표 height cache 사용 옵션.
-     * @returns {number} height 높이(m)
+     * @param {boolean} [useRaycaster=false] Raycaster를 사용하는 정밀 높이 조회 여부
+     * @param {Partial<{ useCache: boolean }>} [options={}] 근접 좌표 높이 캐시 설정
+     * @returns {number} 미터 높이 또는 지형 자료 없음 값
      */
     getHeightAtPoint(world: WorldPosition, useRaycaster?: boolean, options?: Partial<{
         useCache: boolean;
@@ -44009,7 +44680,7 @@ const overlay = app.createOverlay('<div>서울</div>', {
      * @param {import('@U3dMouseEvent').U3dMouseEvent | MouseEvent | import('three').Vector3 | {normalizedX: number | undefined, normalizedY: number | undefined}} e 화면 위치 정보 또는 월드 좌표 (EPSG:3857)
      * @param {Array<import('three').Object3D>} scenes 검색 대상 목록. 레이어의 Scene뿐 아니라 개별 3D 객체도 넣을 수 있습니다
      * @param {boolean} [recursive] 각 대상의 하위 객체까지 파고들어 찾을지 여부
-     * @param {import('@URaycaster').URaycasterCO} [params] 검색 옵션 (보이지 않는 객체 포함 여부, 정밀도 등)
+     * @param {URaycasterCO} [params] 검색 옵션 (보이지 않는 객체 포함 여부, 정밀도 등)
      * @returns {Array<import('three').Intersection<import('three').Object3D>>} 광선과 만난 객체 목록
      *
      * @example
@@ -44027,7 +44698,7 @@ const overlay = app.createOverlay('<div>서울</div>', {
      * @param {boolean} [onlyTerrain=false] 지형에서만 찾을지 여부. `true`면 건물·시설물 같은 모델을 무시하고 지표면만 찾습니다
      * @param {boolean} [recursive=true] 각 객체의 하위 객체까지 파고들어 찾을지 여부
      * @param {import('@UScene').UScene | Array<import('@UScene').UScene>} [appendScenes] 기본 검색 대상에 더해서 함께 검색할 Scene
-     * @param {import('@URaycaster').URaycasterCO} [params] 검색 옵션 (보이지 않는 객체 포함 여부, 정밀도 등)
+     * @param {URaycasterCO} [params] 검색 옵션 (보이지 않는 객체 포함 여부, 정밀도 등)
      * @returns {Array<import('three').Intersection<import('three').Object3D>>} 광선과 만난 객체 목록
      *
      * @example
@@ -44050,7 +44721,7 @@ const overlay = app.createOverlay('<div>서울</div>', {
      * @param {boolean} [onlyTerrain] 지형에서만 찾을지 여부. `true`면 지표면만 찾습니다
      * @param {boolean} [recursive] 각 객체의 하위 객체까지 파고들어 찾을지 여부
      * @param {import('@UScene').UScene | Array<import('@UScene').UScene>} [appendScenes] 기본 검색 대상에 더해서 함께 검색할 Scene
-     * @param {import('@URaycaster').URaycasterCO} [params] 검색 옵션 (보이지 않는 객체 포함 여부, 정밀도 등)
+     * @param {URaycasterCO} [params] 검색 옵션 (보이지 않는 객체 포함 여부, 정밀도 등)
      * @returns {Array<import('three').Intersection<import('three').Object3D>>} 광선과 만난 객체 목록
      *
      * @ignore
@@ -44720,9 +45391,12 @@ declare class UMathEngine {
 }
 
 declare class UDefaultSource {
-    static WATER_NORMAL_IMAGE: string;
     static CLOUD_IMAGE: string;
+    static TERRAIN_NORMAL: string;
+    static BLUE_NOSIE: string;
+    static ANCHOR_POINT: string;
     static PATTERN_TILE: string;
+    static WATER_NORMAL_IMAGE: string;
     static SPRITE_GRID_IMAGE: string;
     static CURSOR_IMAGE: string;
     static PARTICLE_RAIN_IMAGE: string;
@@ -44817,9 +45491,6 @@ declare class UDefaultSource {
     };
     static POLLUTION_DEGREE_MAX_DATA: number[];
     static CUSTOM_LAND_IMAGE: string;
-    static TERRAIN_NORMAL: string;
-    static BLUE_NOSIE: string;
-    static ANCHOR_POINT: string;
 }
 
 declare class Gradient {
@@ -45031,6 +45702,14 @@ declare class UDxfParser {
  *
  */
 declare class UMeshParser {
+    static textDecoder: TextDecoder;
+    /**
+     * @type {WeakSet<ArrayBuffer | import('@union3d/core/UByteBuffer').UByteBuffer>}
+     *
+     * 로컬 입력에서 읽은 문자열 버퍼
+     *
+     */
+    static localStringBuffers: WeakSet<ArrayBuffer | UByteBuffer>;
     _classtype: string;
     /**
      * umesh 파일 경로(url)를 통해 파일 데이터를 로드하고 파일을 파싱하는 함수.
@@ -45041,14 +45720,22 @@ declare class UMeshParser {
     load(path: string, onload: Function, onerror: Function): void;
     loadResources(path: any, resources: any): Promise<three.Texture<any, three.TextureEventMap>[]>;
     /**
-     * umesh 파일을 입력 받아 파싱하는 함수
-     * @param files {FileList | File}  umesh 파일 배열
-     * @param onload {function} 파싱 완료 후 호출되는 함수
-     * @return {Promise<void>} 프로미스
+     * UMESH 원본과 선택한 보조 파일을 함께 해석하여 완성된 모델 트리를 전달합니다.
+     *
+     * @param {FileList | File | Array<File> | ArrayBuffer | import('@union3d/core/UByteBuffer').UByteBuffer} files UMESH 원본 또는 파일 묶음
+     * @param {function(Array<import('three').Object3D>): void} onload 파싱과 모델 구성이 완료된 뒤 호출할 함수
+     * @returns {Promise<void>} 모델 구성과 완료 콜백까지 기다리는 Promise
+     * @throws {Error} 파일을 읽거나 형식을 해석하거나 참조 자원을 구성할 수 없는 경우
      */
-    parse(files: FileList | File, onload: Function): Promise<void>;
+    parse(files: FileList | File | Array<File> | ArrayBuffer | UByteBuffer, onload: (arg0: Array<three.Object3D>) => void): Promise<void>;
     readMesh(br: any, vo: any, version: any): void;
-    readString(br: any): any;
+    /**
+     * 선택 파일의 UTF-8 이름을 복원하며 원격 바이트 입력은 기존 문자열 해석을 유지합니다.
+     *
+     * @param {import('@union3d/core/UByteBuffer').UByteBuffer} br 읽을 위치를 가진 원본 버퍼
+     * @returns {string} 리소스 이름이나 원본 문자열
+     */
+    readString(br: UByteBuffer): string;
 }
 
 declare class UOBJParser {
@@ -45139,7 +45826,18 @@ declare class UGLTFLoader extends UGLTFLoader_base {
         decodeGltfBuffer: (target: any, count: any, size: any, source: any, mode: any, filter: any) => void;
         decodeGltfBufferAsync: (count: any, size: any, source: any, mode: any, filter: any) => Promise<any>;
     };
-    load(url: any, onLoad: any, onProgress: any, onError: any): void;
+    /**
+     * 원본 모델과 참조 자원을 읽으며 로컬 파일 묶음에는 개별 주소 해석을 적용합니다.
+     *
+     * @override
+     *
+     * @param {string} url 모델 주소
+     * @param {Parameters<GLTFLoader['load']>[1]} onLoad 완료 콜백
+     * @param {Parameters<GLTFLoader['load']>[2]} [onProgress] 진행 콜백
+     * @param {Parameters<GLTFLoader['load']>[3]} [onError] 실패 콜백
+     * @returns {ReturnType<GLTFLoader['load']>} 부모 로더의 요청 반환값
+     */
+    override load(url: string, onLoad: Parameters<GLTFLoader["load"]>[1], onProgress?: Parameters<GLTFLoader["load"]>[2], onError?: Parameters<GLTFLoader["load"]>[3]): ReturnType<GLTFLoader["load"]>;
     /**
      * 원본 데이터 준비부터 장면 후처리까지의 실패를 같은 오류 콜백으로 전달합니다.
      *
@@ -45208,6 +45906,51 @@ declare class UDRACOLoader extends DRACOLoader {
     setDecoderPath(path: any): this;
 }
 
+/**
+ * 브라우저에서 선택한 파일 묶음을 분석하고 지도 레이어로 가져옵니다. <br>
+ * 파일 선택 UI와 목록·팝업은 호출 화면이 소유합니다. 생성한 런타임의 dispose()는 진행 중인 요청과 로컬 파일 자원을 함께 해제합니다. <br>
+ * SDK 기본 형식을 대상으로 하며 확장 형식은 해당 확장의 전용 로딩 기능을 사용합니다.
+ *
+ * @group Loader
+ * @class UFileImporter
+ */
+declare class UFileImporter {
+    /** @type {UFileImportAnalysis} */
+    static Analysis: UFileImportAnalysis;
+    /** @type {UFileImportDefinition} */
+    static Definition: UFileImportDefinition;
+    /** @type {UFileImportDirectory} */
+    static Directory: UFileImportDirectory;
+    /** @type {UFileImportDisplay} */
+    static Display: UFileImportDisplay;
+    /** @type {UFileImportPlacement} */
+    static Placement: UFileImportPlacement;
+    /** @type {Record<string,UFileImportSourceType>} */
+    static sourceTypes: Record<string, UFileImportSourceType>;
+    /**
+     * 화면의 기본 레이어에 SDK의 형식별 생성 어댑터를 연결합니다. <br>
+     * 기본 클래스는 union3D·app·name·info·options와 표시·해제 상태를 보관합니다. <br>
+     * TMS 상세 조회에는 selectServer(), 서버 기반 3D Tiles에는 selectServer()와 정적 readServerData()가 필요합니다. <br>
+     * 반환된 어댑터의 create()에 SDK 생성 콜백을 전달해 화면별 생성 방식을 연결할 수 있습니다. <br>
+     * 기존 createSdkLayer(options)와 3D Tiles의 prepareSdkLayer(layer) 재정의도 지원합니다.
+     * @param {Function} BaseLayer 예제 Layer와 같은 ready·show·showWhenReady·dispose 및 필요한 서버 조회 계약을 제공하는 기본 레이어
+     * @param {{tmsUrl?:string,useProxy?:boolean}} [settings={}] TMS 서비스 주소와 프록시 기본값
+     * @returns {UFileImportLayerAdapters} 같은 기본 레이어를 상속하는 생성 어댑터
+     */
+    static createLayerAdapters(BaseLayer: Function, settings?: {
+        tmsUrl?: string;
+        useProxy?: boolean;
+    }): UFileImportLayerAdapters;
+    /**
+     * 파일 자원과 레이어의 생성·표시·해제를 소유하는 런타임 클래스를 만듭니다. <br>
+     * 정의는 Definition.build()로 구성하고 생성한 런타임의 create() 완료 후 show()를 호출합니다.
+     * @param {Function} BaseLayer ready·show·showWhenReady·dispose를 제공하는 기본 레이어
+     * @param {UFileImportLayerAdapters} constructors createLayerAdapters()의 결과 또는 화면에서 확장한 생성 어댑터
+     * @returns {UFileImportRuntimeConstructor} SDK·지도·이름·식별자·생성 정의를 받는 런타임 생성자
+     */
+    static createRuntime(BaseLayer: Function, constructors: UFileImportLayerAdapters): UFileImportRuntimeConstructor;
+}
+
 declare class FBXLoader extends Loader<any, string> {
     constructor(manager: any);
     load(url: any, onLoad: any, onProgress: any, onError: any): void;
@@ -45216,6 +45959,18 @@ declare class FBXLoader extends Loader<any, string> {
 
 declare class UFBXLoader extends FBXLoader {
     constructor(manager?: three.LoadingManager);
+    /**
+     * 원본 모델과 참조 자원을 읽으며 로컬 파일 묶음에는 개별 주소 해석을 적용합니다.
+     *
+     * @override
+     *
+     * @param {string} url 모델 주소
+     * @param {Parameters<FBXLoader['load']>[1]} onLoad 완료 콜백
+     * @param {Parameters<FBXLoader['load']>[2]} [onProgress] 진행 콜백
+     * @param {Parameters<FBXLoader['load']>[3]} [onError] 실패 콜백
+     * @returns {ReturnType<FBXLoader['load']>} 부모 로더의 요청 반환값
+     */
+    override load(url: string, onLoad: Parameters<FBXLoader["load"]>[1], onProgress?: Parameters<FBXLoader["load"]>[2], onError?: Parameters<FBXLoader["load"]>[3]): ReturnType<FBXLoader["load"]>;
 }
 
 /**
@@ -45648,7 +46403,9 @@ declare class UTDSLoader extends TDSLoader {
      * 재질의 한 텍스처 슬롯에 이미지 파일을 내려받아 연결합니다. <br>
      * `readMap`이 만든 자리표시 텍스처의 offset·repeat를 새 텍스처로 옮기고, 반복 래핑·밉맵 필터·색공간(`map`은 그림자 인코딩, 그 외는 `NoColorSpace`)을 설정한 뒤 `material[slotKey]`를 교체합니다.
      * `alphaMap` 슬롯이면 `material.alphaTest`를 0.5로 둡니다. 경로는 `resourcePath`(없으면 `path`)를 기준으로 합니다.
-     * 이미지 요청이 실패해도 프로미스는 `false`로 **이행**되며, 인자가 부적절하거나 슬롯에 이미 이미지가 있으면 `false`로 거부됩니다.
+     * 이미지 요청 실패는 `false`로 이행하며, 불투명도 맵의 로컬 파일 누락(`NotFoundError`)도 같은 경로를 사용합니다.
+     * 실패한 불투명도 자리표시는 `ready`가 완료되기 전에 제거합니다. 취소·설정 오류는 거부 상태를 유지합니다.
+     * 인자가 부적절하거나 슬롯에 이미 이미지가 있으면 `false`로 거부됩니다.
      *
      * @param {string} name 이미지 파일 이름(3DS MAT_MAPNAME 값)
      * @param {import('three').Material} material 텍스처를 넣을 재질
@@ -45954,6 +46711,15 @@ declare class U3dImagePBFLayer extends U3dImageXYZLayer {
      */
     _workerRequestIds: Record<string, string>;
     /**
+     * 독립 뷰어의 타일 캐시 한도에 이미지 캐시를 등록합니다.
+     * @param {{register: (cache: import('@util/LRUCache').LRUCache, protectedKeys: () => Set<string>, evict?: (key: string) => boolean) => () => void}} budget 뷰어 타일 캐시 관리자
+     * @returns {() => void} 캐시 등록을 해제하는 함수
+     * @ignore
+     */
+    _setViewerPbfTileBudget(budget: {
+        register: (cache: LRUCache, protectedKeys: () => Set<string>, evict?: (key: string) => boolean) => () => void;
+    }): () => void;
+    /**
      * 부모 레이어의 정리 과정을 수행한 뒤 이 레이어가 보관한 PBF 피처 캐시를 모두 비웁니다. <br>
      * 정리 후에는 이 레이어를 다시 사용할 수 없습니다.
      *
@@ -46123,6 +46889,15 @@ declare class U3dVectorPBFLayer extends U2dVectorShaderLayer {
         strokeWidth: number;
         pointRadiusPx: number;
     }>;
+    /**
+     * 독립 뷰어가 소유한 여러 레이어에서 원본 타일 캐시 한도를 공유합니다.
+     * @param {{register: (cache: import('@LRUCache').LRUCache, protectedKeys: () => Set<string>, evict?: (key: string) => boolean) => () => void}} budget 뷰어 타일 캐시 관리자
+     * @returns {() => void} 캐시 등록을 해제하는 함수
+     * @ignore
+     */
+    _setViewerPbfTileBudget(budget: {
+        register: (cache: LRUCache, protectedKeys: () => Set<string>, evict?: (key: string) => boolean) => () => void;
+    }): () => void;
     /**
      * 포함·제외할 MVT 레이어 이름과 피처 필터를 바꿉니다. <br>
      * 필터는 이미 만들어 둔 피처에 반영되어 있으므로 보관하던 피처를 모두 버리고, 레이어가 표시 중이면 숨겼다가 다시 표시해 현재 화면의 타일부터 새 필터로 다시 그립니다. <br>
@@ -47318,7 +48093,7 @@ declare class U3dModelTilesLayer extends U3dModelLayer {
     _bimLevelLengthList: any;
     _makeLevel: any;
     _rotation: DegreeEulerLike;
-    _heightOffset: number;
+    _heightOffset: any;
     _updateId: string;
     _textDecoder: TextDecoder;
     _updateCycleTime: any;
@@ -47446,8 +48221,9 @@ declare class U3dModelTilesLayer extends U3dModelLayer {
     get contentOffsetBoundsDirty(): boolean;
     /**
      * 자동 타일 갱신의 중지 여부를 설정합니다.
+     * 앱의 갱신 중지와 별도로 이 레이어의 탐색·신규 요청을 보류하며 진행 중 작업은 완료할 수 있습니다.
      *
-     * @param {boolean} [stop=false] true이면 이후 update 호출에서 탐색을 건너뜁니다.
+     * @param {boolean} [stop=false] true이면 이후 탐색과 신규 요청을 보류합니다.
      */
     setStopUpdate(stop?: boolean): void;
     /**
@@ -47467,6 +48243,7 @@ declare class U3dModelTilesLayer extends U3dModelLayer {
     /**
      * 매 프레임 타일셋의 가시 범위와 갱신 주기를 확인해 3D Tiles 트리를 탐색·갱신합니다. <br>
      * 앱은 `drawArg` 하나만 넘기며, 내부에서 갱신 주기를 무시해야 할 때 `force`를 `true`로 호출합니다.
+     * 앱 또는 레이어의 갱신 중지 중에는 현재 타일을 유지하고 재개할 다음 선택을 남깁니다.
      *
      * @override
      *
@@ -47595,7 +48372,7 @@ declare class U3dModelTilesLayer extends U3dModelLayer {
     viewSizeOffset(offset?: number | viewSizeOffsetFunction): void;
     /**
      * 초기화된 레이어의 높이 이동량(offset)을 바꾸고 표시 경계를 이동합니다. <br>
-     * 0은 적용하지 않으며 초기화 전에는 오류 로그를 남기고 끝냅니다.
+     * 직접 GLB는 로드된 콘텐츠와 선택 경계를 함께 이동하며 0으로 복원할 수 있습니다.
      *
      * @param {number} offset 높이 이동량(미터)
      */
@@ -47655,10 +48432,24 @@ declare class U3dModelTilesLayer extends U3dModelLayer {
      */
     clear(): Promise<void>;
     /**
-     * 캐시(cache)의 메시 자원을 삭제하고 저장 목록을 비웁니다.
+     * 메시 자원을 삭제하고 외부 JSON 원본과 용량 집계를 함께 비웁니다.
      *
      */
     clearCache(): void;
+    /**
+     * 화면 이탈·숨김 때 캐시, 진행 요청, 캐시에서 밀려난 루트 메시까지 정리 대상으로 확인합니다.
+     * @returns {boolean} 정리할 자원의 존재 여부
+     * @ignore
+     */
+    _hasTileResources(): boolean;
+    /**
+     * 표시 범위를 벗어나면 마지막 탐색에서 선택한 하위 트리를 한 번 정리합니다.
+     * @param {boolean} outside 화면·거리 범위 밖이거나 레이어를 명시적으로 숨겼으면 true
+     * @param {boolean} [keepReplaceRoot=false] 화면 복귀에 사용할 모델의 다중 REPLACE 루트를 보관할지 여부
+     * @returns {boolean} 범위 안으로 들어와 다시 표시할 시점이면 true
+     * @ignore
+     */
+    _updateTileView(outside: boolean, keepReplaceRoot?: boolean): boolean;
     /**
      * 타일(tile)을 선택하여 콘텐츠 로딩과 부모·자식 표시 전환을 연결합니다. <br>
      * 반환값은 현재 타일의 요청이며 자손 전체의 완료를 뜻하지 않습니다.
@@ -47702,9 +48493,7 @@ declare class U3dModelTilesLayer extends U3dModelLayer {
     /**
      * 원본 콘텐츠 URL에 현재 레이어의 프록시와 API 키를 결합합니다.
      *
-     * 다운로드를 시작할 때 만든 이 값을 요청 상태에 저장하고, `disposeTile()`에서도 동일한 값을 사용합니다. <br>
-     * 원본 URL로 요청하고 다른 URL로 취소를 조회하던 기존 불일치를 제거하며, 하위 레이어가 별도의 URL <br>
-     * 조합 규칙이 필요할 때 오버라이드할 수 있도록 `_` 메서드로 제공합니다.
+     * 로더에 전달할 주소와 외부 JSON 원본의 캐시 키로 사용합니다.
      *
      * @param {string} sourceUrl 타일 JSON에서 계산한 원본 콘텐츠 URL
      * @returns {string} UFileLoader에 전달할 최종 요청 URL
@@ -47743,7 +48532,7 @@ declare class U3dModelTilesLayer extends U3dModelLayer {
      *
      * 오래된 callback이 같은 타일의 후속 상태를 지우지 않도록 Map과 `tile.work`는 객체 identity가 <br>
      * 일치할 때만 제거합니다. <br>
-     * 네트워크 오류는 타일 dispose와 구분하며 여기에서 `abort()`를 호출하지 <br>
+     * 네트워크 오류는 타일 dispose와 구분하며 여기에서 소비자를 취소하지 <br>
      * 않습니다. <br>
      * 실제 네트워크 중단 권한은 `_cancelTileContentRequest()`에만 둡니다.
      *
@@ -47755,11 +48544,8 @@ declare class U3dModelTilesLayer extends U3dModelLayer {
     /**
      * 타일이 실제로 폐기되는 시점에 해당 타일의 다운로드·파싱 파이프라인을 취소합니다.
      *
-     * 큐에 대기 중인 work는 비활성화하고, 다운로드 중이면 요청 상태에 저장한 최종 `requestUrl`로 <br>
-     * `UFileLoader.abort()`를 호출합니다. <br>
-     * 이 abort는 UFileLoader의 URL 공유 callback 전체를 중단하므로 <br>
-     * 카메라 세대 변경에서는 절대 호출하지 않고 `disposeTile()`·clear·refresh·dispose 수명주기에서만 <br>
-     * 호출합니다. <br>
+     * 대기 중인 작업은 비활성화하고, 다운로드 중이면 이 요청의 콜백 ID로 구독을 해제합니다. <br>
+     * 로더는 같은 다운로드의 마지막 소비자가 사라질 때 네트워크를 중단합니다. <br>
      * 진행 중인 파서는 즉시 중단할 수 없지만 `cancelled` 표시와 Map 제거로 완료 결과 적용을 <br>
      * 차단합니다.
      *
@@ -47778,6 +48564,7 @@ declare class U3dModelTilesLayer extends U3dModelLayer {
     _cancelAllTileContentRequests(): void;
     /**
      * 타일 콘텐츠 다운로드·파싱 작업을 예약하거나 동일 타일의 기존 작업을 새 탐색 세대에 연결합니다.
+     * 갱신 중지 중 새 호출은 취소 결과로 끝내며 이미 실행 중인 다운로드·파싱은 취소하지 않습니다.
      *
      * @param {import('@U3DTileset').U3DTileset} tile 대상 타일
      * @param {string | number} updateId 현재 탐색 세대 ID
@@ -47968,7 +48755,7 @@ declare class U3dModelTilesLayer extends U3dModelLayer {
  *     ext: '.vctr', //레이어 모델 포맷
  *     minlevel: 17, // 가시화 최소 레벨
  *     maxlevel: 19, // 가시화 최대 레벨
- *     apikey: "?api_key=66dd0019-905a-4d66-a0b7-eed7c418dbf0"
+ *     apikey: "?api_key=YOUR_API_KEY"
  *   });
  *   app.addLayer(modellayer);
  *   app.showLayer(name, true);
@@ -48360,6 +49147,7 @@ declare class U3dModelI3FLayer extends U3dModelLayer {
     /**
      * 카메라 주변의 표시 타일을 갱신하고 삭제 정책에 따라 대기 자원을 해제합니다.
      * force는 갱신 간격 검사를 생략하지 않습니다.
+     * 앱의 갱신 중지 중에도 삭제 대기 자원은 정리하고 현재 표시 집합의 재선택만 보류합니다.
      *
      * @override
      *
@@ -48514,7 +49302,7 @@ interface GeOnDTMixedInstance_U3dLodComponentLayer {
 "_drawObject": UGroup;
 "_objectList": ModelObject3D[];
 "_center": three.Vector3;
-"_xmlList": string[];
+"_xmlList": Document[];
 "_color": any;
 "_baseUrl": string | undefined;
 "_side": any;
@@ -48829,6 +49617,10 @@ declare class U3dLodComponentLayer extends U3dLodComponentLayer_base {
          * 레이어 작업 완료 시 호출 layer-loaded
          */
         LOADED: string;
+        /**
+         * 현재 원본 요청 실패 시 호출하며 data에 stage와 원본 error를 전달합니다. 취소와 정상 빈 타일은 제외합니다.
+         */
+        LOAD_ERROR: string;
         /**
          * 레이어 visible 속성이 true로 변경 시 호출 layer-show
          */
@@ -50001,6 +50793,7 @@ declare class UIndoorLight extends three.DirectionalLight {
 /** subExtends/subSuper의 실제 멤버 선택을 반영한 빌드 전용 선언입니다. */
 interface GeOnDTMixedInstance_U3dPoint {
 "outline": boolean;
+"_outlineController": U3dOutline;
 "name": string;
 "color": three.ColorRepresentation;
 "opacity": number;
@@ -50037,6 +50830,7 @@ readonly "type": string;
 "setGeometry"(geometry: three.BufferGeometry<three.NormalBufferAttributes, three.BufferGeometryEventMap>): void;
 "getPositions"(): GeoPositionVector3[];
 "addPosition"(x: number | three.Vector3, y?: number | undefined, z?: number | undefined): void;
+"_createOutline"(geometry: three.BufferGeometry<three.NormalBufferAttributes, three.BufferGeometryEventMap>, material: three.Material<three.MaterialEventMap> | undefined, targetMesh: UGeometryOutlineTarget): three.Mesh<three.BufferGeometry<three.NormalBufferAttributes, three.BufferGeometryEventMap>, three.Material<three.MaterialEventMap> | three.Material<three.MaterialEventMap>[], three.Object3DEventMap> | undefined;
 "setLineColor"(lineColor: three.ColorRepresentation): void;
 "getLineColor"(): three.ColorRepresentation;
 "setOutline"(outline: boolean): void;
@@ -50060,6 +50854,8 @@ readonly "type": string;
 "getLineOpacity"(): number;
 "setOutlineTension"(tension: number): void;
 "getOutlineTension"(): number;
+"_getOutlineWorldWidth"(): number;
+"_getOutlineRenderWidth"(): number;
 "addWorldPosition"(x: number, y: number, z: number): void;
 "setPosition"(x: number | three.Vector3, y?: number | undefined, z?: number | undefined): void;
 "setHeightOffset"(z?: number | undefined): void;
@@ -50349,7 +51145,7 @@ declare class U3dPoint extends U3dPoint_base {
      *
      * @type {Record<string, number>}
      */
-    static "__#11542@#scaleList": Record<string, number>;
+    static "__#11701@#scaleList": Record<string, number>;
     /**
      * 캐시된 Point 재질(materialList)과 그 텍스처를 모두 정리(dispose)합니다. <br>
      * 캐시 텍스처는 살아있는 U3dPoint 인스턴스들이 공유하므로, 앱 종료나 전체 리셋 시점에만 호출해야 합니다. <br>
@@ -50361,7 +51157,7 @@ declare class U3dPoint extends U3dPoint_base {
      * @param {import('three').Texture | null | undefined} texture
      * @returns {boolean}
      */
-    static "__#11542@#isCachedTexture"(texture: three.Texture | null | undefined): boolean;
+    static "__#11701@#isCachedTexture"(texture: three.Texture | null | undefined): boolean;
     /**
      * 이미지 URL과 offset으로 재질 캐시 키를 만듭니다. <br>
      *
@@ -50369,7 +51165,7 @@ declare class U3dPoint extends U3dPoint_base {
      * @param {import('three').Vector3Like | undefined} offset
      * @returns {string}
      */
-    static "__#11542@#cacheKey"(url: string, offset: three.Vector3Like | undefined): string;
+    static "__#11701@#cacheKey"(url: string, offset: three.Vector3Like | undefined): string;
     /**
      * 두 offset이 같은 보정값인지 비교합니다. <br>
      *
@@ -50377,7 +51173,7 @@ declare class U3dPoint extends U3dPoint_base {
      * @param {import('three').Vector3Like | undefined} b
      * @returns {boolean}
      */
-    static "__#11542@#sameOffset"(a: three.Vector3Like | undefined, b: three.Vector3Like | undefined): boolean;
+    static "__#11701@#sameOffset"(a: three.Vector3Like | undefined, b: three.Vector3Like | undefined): boolean;
     /**
      * 포인트 도형을 생성합니다. <br>
      * 색상·크기·이미지(`img`) 등을 옵션으로 지정할 수 있으며, 좌표는 생성 후 `setVertex`(월드)나 `setPositions`(위경도)로 넣습니다. <br>
@@ -50607,6 +51403,566 @@ declare class U3dPoint extends U3dPoint_base {
      * @ignore
      */
     _init(opt: U3dPointCO): void;
+    #private;
+}
+
+declare class LineMaterial extends ShaderMaterial {
+    constructor(parameters: any);
+    isLineMaterial: boolean;
+    set color(value: any);
+    get color(): any;
+    set worldUnits(value: boolean);
+    get worldUnits(): boolean;
+    set linewidth(value: any);
+    get linewidth(): any;
+    set dashed(value: boolean);
+    get dashed(): boolean;
+    set dashScale(value: any);
+    get dashScale(): any;
+    set dashSize(value: any);
+    get dashSize(): any;
+    set dashOffset(value: any);
+    get dashOffset(): any;
+    set gapSize(value: any);
+    get gapSize(): any;
+    set opacity(value: any);
+    get opacity(): any;
+    set resolution(value: any);
+    get resolution(): any;
+}
+
+/** subExtends/subSuper의 실제 멤버 선택을 반영한 빌드 전용 선언입니다. */
+interface GeOnDTMixedInstance_U3dLine {
+"outline": boolean;
+"_outlineController": U3dOutline;
+"name": string;
+"color": three.ColorRepresentation;
+"opacity": number;
+"type": string;
+"wireframe": boolean;
+"depthOffset": number | undefined;
+"dynamicDepthOffset": boolean;
+"_beforeRenderCallbacks": Map<string, (arg0: three.WebGLRenderer, arg1: three.Scene<three.Object3DEventMap>, arg2: three.Camera, arg3: three.BufferGeometry<three.NormalBufferAttributes, three.BufferGeometryEventMap>, arg4: three.Material<three.MaterialEventMap>, arg5: three.Group<three.Object3DEventMap>) => void>;
+"_vertices": WorldPositionVector3[];
+"_coordinates": GeoPositionVector3[];
+"_needTransform": boolean;
+"_ulayer": U3dLayer | undefined;
+"_showLabel": boolean;
+"_properties": KeyValue;
+"geometry": three.BufferGeometry<three.NormalBufferAttributes, three.BufferGeometryEventMap> | undefined;
+"needUpdates": boolean;
+"_size": number;
+"_url": string;
+"_classtype": string;
+"_lineColor": any;
+"init"(): void;
+"setLayer"(layer: U3dLayer | undefined): void;
+"getLayer"(): U3dLayer | undefined;
+"updateVertex"(): void;
+"updateColor"(): void;
+"updateGeometry"(): void;
+"updateMaterial"(): void;
+"setVertex"(vertex: WorldPositionVector3[]): void;
+"getVertex"(): WorldPositionVector3[];
+"addVertex"(vec3: WorldPositionVector3): void;
+"removeVertex"(idx: number): void;
+"getVertexIndex"(vec3: GeoPositionVector3): number;
+"getGeometry"(): three.BufferGeometry<three.NormalBufferAttributes, three.BufferGeometryEventMap> | undefined;
+"setGeometry"(geometry: three.BufferGeometry<three.NormalBufferAttributes, three.BufferGeometryEventMap>): void;
+"getPositions"(): GeoPositionVector3[];
+"addPosition"(x: number | three.Vector3, y?: number | undefined, z?: number | undefined): void;
+"_createOutline"(geometry: three.BufferGeometry<three.NormalBufferAttributes, three.BufferGeometryEventMap>, material: three.Material<three.MaterialEventMap> | undefined, targetMesh: UGeometryOutlineTarget): three.Mesh<three.BufferGeometry<three.NormalBufferAttributes, three.BufferGeometryEventMap>, three.Material<three.MaterialEventMap> | three.Material<three.MaterialEventMap>[], three.Object3DEventMap> | undefined;
+"setLineColor"(lineColor: three.ColorRepresentation): void;
+"getLineColor"(): three.ColorRepresentation;
+"setOutline"(outline: boolean): void;
+"getOutline"(): boolean;
+"getOutlineObject"(): (three.Mesh<three.BufferGeometry<three.NormalBufferAttributes, three.BufferGeometryEventMap>, three.Material<three.MaterialEventMap> | three.Material<three.MaterialEventMap>[], three.Object3DEventMap> & { isOutline: true; }) | undefined;
+"useline": boolean;
+"useLine": boolean;
+"edge": boolean;
+"setUseLine"(outline: boolean): void;
+"setOutlineColor"(color: three.ColorRepresentation): void;
+"getOutlineColor"(): three.ColorRepresentation;
+"setOutlineWidth"(width: number): void;
+"getOutlineWidth"(): number;
+"setOutlineOpacity"(opacity: number): void;
+"getOutlineOpacity"(): number;
+"setLineWidth"(width: number): void;
+"getLineWidth"(): number;
+"setOutlineType"(type: "meter" | "pixel"): void;
+"getOutlineType"(): "meter" | "pixel";
+"setLineOpacity"(opacity: number): void;
+"getLineOpacity"(): number;
+"setOutlineTension"(tension: number): void;
+"getOutlineTension"(): number;
+"_getOutlineWorldWidth"(): number;
+"_getOutlineRenderWidth"(): number;
+"addWorldPosition"(x: number, y: number, z: number): void;
+"setPosition"(x: number | three.Vector3, y?: number | undefined, z?: number | undefined): void;
+"setHeightOffset"(z?: number | undefined): void;
+"_getGroundHeight"(x: number, y: number): number;
+"setPositions"(coordinates: GeoPositionVector3[]): void;
+"setRotation"(rotation: three.Euler): void;
+"setTransparent"(val: boolean): void;
+"setOpacity"(opacity: number): void;
+"_applyChildrenOpacity"(opacity: number): void;
+"getOpacity"(): number | undefined;
+"setBrightness"(brightness?: number | undefined): void;
+"getBrightness"(): number;
+"setContrast"(contrast?: number | undefined): void;
+"getContrast"(): number;
+"removePosition"(idx: number): void;
+"getMaterial"(): three.Material<three.MaterialEventMap> | three.Material<three.MaterialEventMap>[] | undefined;
+"setMaterial"(material: any): void;
+"material": any;
+"setDepthOffset"(depthOffset: number | null | undefined): void;
+"getDepthOffset"(): number | undefined;
+"setDynamicDepthOffset"(enabled: boolean): void;
+"getDynamicDepthOffset"(): boolean;
+"setDepthOffsetFunction"(func: U3dDepthOffsetFunction): void;
+"getDepthOffsetFunction"(): U3dDepthOffsetFunction | undefined;
+"setColor"(color: three.ColorRepresentation): void;
+"getColor"(): three.ColorRepresentation | three.Color[] | undefined;
+"setWireframe"(wireframe: boolean): void;
+"getWireframe"(): boolean;
+"setImage"(url: string): void;
+"getImage"(): string | undefined;
+"needTransform"(): boolean;
+"getCenter"(): three.Vector3;
+"setRelativePosition"(): void;
+"setShowLabel"(val: boolean): void;
+"getShowLabel"(): boolean;
+"setShadow"(enabled?: boolean | undefined): void;
+"isShadow"(): boolean;
+"getProperties"(): KeyValue;
+"setProperties"(input: string | KeyValue): void;
+"addProperties"(key: string, value: any): void;
+"removeProperties"(key: string): void;
+"setParam"(param?: U3dGeometryStyleParam | undefined): void;
+"getParam"(): U3dGeometryStyleParam;
+"changeProperties"(key: string, value: any): void;
+"_listeners": Listeners | undefined;
+"addEventListener"<T extends keyof three.Object3DEventMap>(type: T, listener: three.EventListener<three.Object3DEventMap[T], T, this>): void;
+"on"(type: string, listener: EventCallBack, once?: boolean | undefined, name?: string | undefined): string | null;
+"once"(type: string, listener: EventCallBack, name?: string | undefined): string | null;
+"hasEventListener"<T extends keyof three.Object3DEventMap>(type: T, listener: three.EventListener<three.Object3DEventMap[T], T, this>): boolean;
+"hasEventType"(type: string): boolean;
+"removeEventListener"<T extends keyof three.Object3DEventMap>(type: T, listener: three.EventListener<three.Object3DEventMap[T], T, this>): void;
+"off"(type?: string | undefined, listener?: string | Function | undefined): void;
+"unkey"(type: string, key?: string | undefined): void;
+"removeEventListenerAll"(): void;
+"dispatchEvent"<T extends keyof three.Object3DEventMap>(event: three.BaseEvent<T> & three.Object3DEventMap[T]): void;
+"emit"(event: string | DispatchInputEvent, data?: any): void;
+"raycast"(raycaster: any, intersects: any): void;
+"updateMorphTargets"(): void;
+"getVertexPosition"(index: number, target: three.Vector3): three.Vector3;
+"intersectsFrustum"(frustum: three.Frustum | three.FrustumArray): boolean;
+"toJSON"(meta?: three.JSONMeta | undefined): three.MeshJSON;
+"onBeforeShadow"(renderer: three.WebGLRenderer, scene: three.Scene<three.Object3DEventMap>, camera: three.Camera, shadowCamera: three.Camera, geometry: three.BufferGeometry<three.NormalBufferAttributes, three.BufferGeometryEventMap>, depthMaterial: three.Material<three.MaterialEventMap>, group: three.Group<three.Object3DEventMap>): void;
+"onAfterShadow"(renderer: three.WebGLRenderer, scene: three.Scene<three.Object3DEventMap>, camera: three.Camera, shadowCamera: three.Camera, geometry: three.BufferGeometry<three.NormalBufferAttributes, three.BufferGeometryEventMap>, depthMaterial: three.Material<three.MaterialEventMap>, group: three.Group<three.Object3DEventMap>): void;
+"onBeforeRender"(renderer: three.WebGLRenderer, scene: three.Scene<three.Object3DEventMap>, camera: three.Camera, geometry: three.BufferGeometry<three.NormalBufferAttributes, three.BufferGeometryEventMap>, material: three.Material<three.MaterialEventMap>, group: three.Group<three.Object3DEventMap>): void;
+"onAfterRender"(renderer: three.WebGLRenderer, scene: three.Scene<three.Object3DEventMap>, camera: three.Camera, geometry: three.BufferGeometry<three.NormalBufferAttributes, three.BufferGeometryEventMap>, material: three.Material<three.MaterialEventMap>, group: three.Group<three.Object3DEventMap>): void;
+"applyMatrix4"(matrix: three.Matrix4): void;
+"applyQuaternion"(quaternion: three.Quaternion): this;
+"setRotationFromAxisAngle"(axis: three.Vector3, angle: number): void;
+"setRotationFromEuler"(euler: three.Euler): void;
+"setRotationFromMatrix"(m: three.Matrix4): void;
+"setRotationFromQuaternion"(q: three.Quaternion): void;
+"rotateOnAxis"(axis: three.Vector3, angle: number): this;
+"rotateOnWorldAxis"(axis: three.Vector3, angle: number): this;
+"rotateX"(angle: number): this;
+"rotateY"(angle: number): this;
+"rotateZ"(angle: number): this;
+"translateOnAxis"(axis: three.Vector3, distance: number): this;
+"translateX"(distance: number): this;
+"translateY"(distance: number): this;
+"translateZ"(distance: number): this;
+"localToWorld"(vector: three.Vector3): three.Vector3;
+"worldToLocal"(vector: three.Vector3): three.Vector3;
+"lookAt"(vector: three.Vector3): void;
+"lookAt"(x: number, y: number, z: number): void;
+"add"(...object: three.Object3D<three.Object3DEventMap>[]): this;
+"remove"(...object: three.Object3D<three.Object3DEventMap>[]): this;
+"removeFromParent"(): this;
+"clear"(): this;
+"attach"(object: three.Object3D<three.Object3DEventMap>): this;
+"getObjectById"(id: number): three.Object3D<three.Object3DEventMap> | undefined;
+"getObjectByName"(name: string): three.Object3D<three.Object3DEventMap> | undefined;
+"getObjectByProperty"(name: string, value: any): three.Object3D<three.Object3DEventMap> | undefined;
+"getObjectsByProperty"(name: string, value: any, optionalTarget?: three.Object3D<three.Object3DEventMap>[] | undefined): three.Object3D<three.Object3DEventMap>[];
+"getWorldPosition"(target: three.Vector3): three.Vector3;
+"getWorldQuaternion"(target: three.Quaternion): three.Quaternion;
+"getWorldScale"(target: three.Vector3): three.Vector3;
+"getWorldDirection"(target: three.Vector3): three.Vector3;
+"traverse"(callback: (object: three.Object3D<three.Object3DEventMap>) => any): void;
+"traverseVisible"(callback: (object: three.Object3D<three.Object3DEventMap>) => any): void;
+"traverseAncestors"(callback: (object: three.Object3D<three.Object3DEventMap>) => any): void;
+"updateMatrix"(): void;
+"updateMatrixWorld"(force?: boolean | undefined): void;
+"updateWorldMatrix"(updateParents: boolean, updateChildren: boolean, force?: boolean | undefined): void;
+"clone"(recursive?: boolean | undefined): this;
+"copy"(object: three.Object3D<three.Object3DEventMap>, recursive?: boolean | undefined): this;
+"isLine2": boolean;
+"isLineSegments2": boolean;
+readonly "isMesh": true;
+"morphTargetInfluences"?: number[] | undefined;
+"morphTargetDictionary"?: { [key: string]: number; } | undefined;
+"count": number;
+readonly "isObject3D": true;
+readonly "id": number;
+"uuid": string;
+"parent": three.Object3D<three.Object3DEventMap> | null;
+"children": three.Object3D<three.Object3DEventMap>[];
+"up": three.Vector3;
+readonly "position": three.Vector3;
+readonly "rotation": three.Euler;
+readonly "quaternion": three.Quaternion;
+readonly "scale": three.Vector3;
+readonly "modelViewMatrix": three.Matrix4;
+readonly "normalMatrix": three.Matrix3;
+"matrix": three.Matrix4;
+"matrixWorld": three.Matrix4;
+"matrixAutoUpdate": boolean;
+"matrixWorldAutoUpdate": boolean;
+"matrixWorldNeedsUpdate": boolean;
+"layers": three.Layers;
+"castShadow": boolean;
+"receiveShadow": boolean;
+"frustumCulled": boolean;
+"animations": three.AnimationClip[];
+"customDepthMaterial"?: three.Material<three.MaterialEventMap> | undefined;
+"customDistanceMaterial"?: three.Material<three.MaterialEventMap> | undefined;
+"static": boolean;
+"userData": Record<string, any>;
+"pivot": three.Vector3 | null;
+"occlusionTest"?: boolean | undefined;
+}
+
+declare const U3dLine_base: Omit<typeof U3dGeometry, "prototype"> & {
+    new (opt?: U3dGeometryCO, isInit?: boolean): GeOnDTMixedInstance_U3dLine & InstanceType<typeof U3dGeometry>;
+    prototype: GeOnDTMixedInstance_U3dLine & InstanceType<typeof U3dGeometry>;
+};
+/**
+ * ~extends import('@U3dGeometry') <br>
+ *
+ * 여러 좌표를 연결해 3D 공간에 두께가 있는 선(폴리라인)을 표시하는 도형입니다. <br>
+ * 좌표 사이는 Catmull-Rom 곡선으로 보간하며, 단색 또는 좌표별 그라디언트 색상과 미터 또는 화면 픽셀 단위의 두께를 지정할 수 있습니다. <br>
+ * Catmull-Rom 곡선은 지정한 모든 좌표를 통과하면서 좌표 사이를 부드럽게 연결하는 곡선입니다. <br>
+ * `drapeOnSurface`로 선의 높이를 모델·지형 표면에 맞출 수 있습니다. <br>
+ *
+ * 좌표는 2개 이상 필요합니다. <br>
+ * `setVertex`로 월드 좌표(EPSG:3857)를 지정하면 즉시 형상을 생성하고, <br>
+ * `setPositions`로 위경도 좌표계(EPSG:4326)를 지정하면 선이 속한 레이어가 월드 좌표(EPSG:3857)로 변환해 반영합니다. <br>
+ *
+ * @group geometry
+ *
+ * @extends {__GeOnDTMixinBase_U3dLine}
+ 
+ */
+declare class U3dLine extends U3dLine_base {
+    /**
+     * 일반 Three.js renderer에서 선 AA의 렌더 직전 갱신을 연결합니다.
+     * GeOnDT 앱에서는 자동 연결되므로 별도 호출이 필요하지 않습니다.
+     * 사용자 onBeforeRender를 클래스 필드로 선언해도 AA 갱신을 유지하며,
+     * renderer.dispose() 시 연결을 자동으로 해제합니다.
+     *
+     * @param {import('three').WebGLRenderer} renderer 선을 그릴 renderer
+     */
+    static attachRenderer(renderer: three.WebGLRenderer): void;
+    /**
+     * renderer의 선 AA 연결을 해제하고 연결이 소유한 함수를 복원합니다.
+     * renderer 자체와 장면의 geometry·material은 해제하지 않습니다.
+     *
+     * @param {import('three').WebGLRenderer} renderer 연결을 해제할 renderer
+     */
+    static detachRenderer(renderer: three.WebGLRenderer): void;
+    /**
+     * 선 도형을 생성합니다. <br>
+     * 생성 옵션 `vertices`에 월드 좌표(EPSG:3857)가 2개 이상 있으면 생성 시 형상을 생성합니다. <br>
+     * 위경도 좌표(`coordinates`)만 지정한 경우 생성 시 형상을 생성하지 않으므로, <br>
+     * 레이어에 추가한 후 `setPositions`로 좌표를 지정하십시오. <br>
+     * 생성 옵션 `opacity`와 `setOpacity`·`setParam`으로 선 재질의 불투명도를 지정합니다. <br>
+     *
+     * @param {U3dLineCO} [opt={}] 색상(또는 그라디언트 색상 배열)·두께·두께 단위·표본 간격과 좌표를 지정하는 생성 옵션 <br>
+     */
+    constructor(opt?: U3dLineCO);
+    /**
+     * 도형의 외곽선으로 생성된 선인지 나타냅니다. <br>
+     * 일반 선은 false이며, 도형이 자동 생성한 외곽선은 true입니다. <br>
+     *
+     * @type {boolean}
+     */
+    isOutline: boolean;
+    /**
+     * 도형 표시 여부입니다. 기본값은 true입니다. <br>
+     *
+     * @type {import('three').Object3D['visible']}
+     */
+    visible: three.Object3D["visible"];
+    /**
+     * 렌더링 정렬 순서입니다. 값이 작을수록 먼저 그리며, 깊이 검사를 비활성화하지는 않습니다. <br>
+     *
+     * @type {import('three').Object3D['renderOrder']}
+     */
+    renderOrder: three.Object3D["renderOrder"];
+    /**
+     * 사용자가 지정한 선 두께입니다. <br>
+     * 기본값은 1입니다. <br>
+     * `worldUnits`가 `true`이면 미터, `false`이면 화면 픽셀 단위입니다. <br>
+     * 미터 단위이고 위경도 좌표가 있으면 첫 좌표의 위도에 따라 월드 좌표(EPSG:3857) 길이로 환산해 재질에 적용하며, 적용된 값은 `getLineWidth`로 조회합니다. <br>
+     * 직접 대입한 값은 재질에 즉시 반영되지 않으며, 변경은 `setLineWidth` 또는 `setParam`으로 합니다. <br>
+     *
+     * @type {number}
+     */
+    linewidth: number;
+    /**
+     * 곡선 표본 간격입니다. <br>
+     * 단위는 월드 좌표(EPSG:3857) 길이이며 기본값은 10입니다. <br>
+     * 곡선 길이를 이 값으로 나눈 수(최소 좌표 수)만큼 표본을 생성하므로, 값이 작을수록 곡선이 매끄러워지고 정점 수가 증가합니다. <br>
+     * 0보다 큰 값을 지정하십시오. <br>
+     *
+     * @type {number}
+     */
+    divisions: number;
+    /**
+     * 닫힘 설정값입니다. <br>
+     * 기본값은 `false`입니다. <br>
+     * 생성 옵션이나 `setParam`으로 지정한 값을 보관하고 `getParam`으로 반환하지만, 선 형상 생성에는 사용되지 않으므로 `true`여도 끝점과 시작점이 연결되지 않습니다. <br>
+     * 값이 변경되면 `drapeOnSurface`로 적용한 표면 드레이프가 해제됩니다. <br>
+     *
+     * @type {boolean}
+     */
+    closed: boolean;
+    /**
+     * 선 두께 단위 설정입니다. <br>
+     * 기본값은 `true`입니다. <br>
+     * `true`이면 두께를 미터로 해석하므로 화면상 두께가 카메라 거리에 따라 달라지고, `false`이면 화면 픽셀로 해석하므로 화면상 두께가 일정합니다. <br>
+     * 이 필드에 직접 대입한 값은 재질에 반영되지 않으므로, 단위를 바꿀 때는 `setParam`을 사용하십시오. <br>
+     *
+     * @type {boolean}
+     */
+    worldUnits: boolean;
+    /**
+     * 월드 좌표(EPSG:3857) 보정 스케일 (1 / cos(lat)), worldUnits=true 일 때만 사용 <br>
+     *
+     * @type {number}
+     *
+     * @ignore
+     */
+    _googleScale: number;
+    /**
+     * 그라디언트용 색상 배열. null이면 단색 모드 <br>
+     *
+     * @type {Array<import('three').ColorRepresentation> | null}
+     *
+     * @ignore
+     */
+    _gradientColors: Array<three.ColorRepresentation> | null;
+    /**
+     * Line2에서 상속된 geometry (중복 방지) <br>
+     *
+     * @override
+     *
+     * @type {*}
+     *
+     * @ignore
+     */
+    override geometry: any;
+    /**
+     * Line2에서 상속된 material (중복 방지) <br>
+     *
+     * @override
+     *
+     * @type {import('@union3d/lib/three/lines/LineMaterial').LineMaterial}
+     *
+     * @ignore
+     */
+    override material: LineMaterial;
+    /**
+     * 고도 등 월드 위치 기반 후처리에서 Line2 실루엣을 재현하는 전용 material <br>
+     *
+     * @type {import('@union3d/lib/three/lines/LineMaterial').LineMaterial | undefined}
+     *
+     * @ignore
+     */
+    customWorldPositionMaterial: LineMaterial | undefined;
+    /**
+     * 레이어가 도형을 갱신할 때 `setMaterial`을 다시 호출할지 여부. 선은 자체 `LineMaterial`을 직접 만들므로 항상 false입니다. <br>
+     *
+     * @type {boolean}
+     *
+     * @ignore
+     */
+    _needMaterial: boolean;
+    /**
+     * 재질과 초기 형상을 구성하는 초기화 함수 <br>
+     *
+     * @ignore
+     */
+    _initLine(): void;
+    /**
+     * 점선 표시에 사용하는 선분별 누적 거리를 계산합니다. <br>
+     * 좌표를 설정해 instanceStart·instanceEnd 버퍼가 생성된 후 호출하며, 좌표 변경 후에는 다시 계산해야 합니다. <br>
+     * 계산 결과를 geometry의 instanceDistanceStart·instanceDistanceEnd 속성에 저장합니다. <br>
+     *
+     * @returns {this} 거리 계산을 마친 현재 선 객체 <br>
+     * @throws {TypeError} 지오메트리 또는 필요한 좌표 버퍼가 없으면 발생합니다 <br>
+     */
+    computeLineDistances(): this;
+    /**
+     * 곡선 장력을 설정합니다. 0이면 원본 정점을 직선으로 연결합니다. <br>
+     * @param {number} tension 0 이상의 유한수. 연속 경로의 기본값은 0.01이며 독립 선분은 0만 허용합니다 <br>
+     */
+    setTension(tension: number): void;
+    /** @returns {number} 현재 곡선 장력 <br> */
+    getTension(): number;
+    /**
+     * 공유 정점 인덱스 쌍으로 독립 선분을 지정합니다. 지정 시 tension은 0이 됩니다. <br>
+     * @param {Array<U3dLineSegment> | null} segments 인덱스 쌍. 빈 배열은 모든 선분을 숨기며 null은 연속 경로로 복귀합니다 <br>
+     */
+    setSegments(segments: Array<U3dLineSegment> | null): void;
+    /** @returns {Array<U3dLineSegment> | undefined} 인덱스 쌍의 복사본. 연속 경로는 undefined <br> */
+    getSegments(): Array<U3dLineSegment> | undefined;
+    /** @param {boolean} dashed 점선 표시 여부 <br> */
+    setDashed(dashed: boolean): void;
+    /** @returns {boolean} 점선 표시 여부 <br> */
+    getDashed(): boolean;
+    /** @param {number} dashSize 대시 길이. 형상 좌표 길이 기준의 0보다 큰 유한수 <br> */
+    setDashSize(dashSize: number): void;
+    /** @returns {number} 대시 길이 <br> */
+    getDashSize(): number;
+    /** @param {number} gapSize 대시 사이 간격. 형상 좌표 길이 기준의 0 이상 유한수 <br> */
+    setGapSize(gapSize: number): void;
+    /** @returns {number} 대시 사이 간격 <br> */
+    getGapSize(): number;
+    /**
+     * 공유 정점 목록을 변경하고 현재 선분 인덱스의 범위를 먼저 검증합니다. <br>
+     * @override
+     * @param {Array<WorldPositionVector3>} vertex 월드 정점 목록 <br>
+     */
+    override setVertex(vertex: Array<WorldPositionVector3>): void;
+    /**
+     * 재질에 적용된 선 두께를 반환합니다. <br>
+     * `worldUnits`가 `true`이고 위경도 좌표가 있으면 위도 환산 배율이 곱해진 값이므로 `linewidth`와 다를 수 있습니다. <br>
+     *
+     * @override
+     * @returns {number} 재질에 적용된 선 두께. 단위는 `worldUnits`에 따라 월드 좌표(EPSG:3857) 길이 또는 화면 픽셀 <br>
+     */
+    override getLineWidth(): number;
+    /**
+     * 선 두께를 설정하고 재질에 즉시 반영합니다. <br>
+     * `worldUnits`가 `true`이면 미터 값에 위도 환산 배율을 곱해 적용하고, `false`이면 화면 픽셀 값을 그대로 적용합니다. <br>
+     * 전달한 값은 요청값으로 `linewidth` 필드에 보관되며, 재질에는 배율을 적용한 두께가 들어갑니다. <br>
+     *
+     * @override
+     * @param {number} width 선 두께. `worldUnits`가 `true`이면 미터, `false`이면 화면 픽셀 <br>
+     */
+    override setLineWidth(width: number): void;
+    /**
+     * 선 재질 셰이더의 투명도 값을 반환합니다. <br>
+     * 0이면 완전 투명, 1이면 불투명입니다. <br>
+     *
+     * @override
+     *
+     * @returns {number | undefined} 투명도 (0~1). 재질에 투명도 값이 없으면 `undefined` <br>
+     */
+    override getOpacity(): number | undefined;
+    /**
+     * 선 재질 셰이더의 투명도 값을 설정합니다. <br>
+     * 0이면 완전 투명, 1이면 불투명입니다. <br>
+     * 재질의 투명 처리 설정(`transparent`)과 도형의 `opacity` 속성은 변경하지 않습니다. <br>
+     * 색상 선 재질은 경계 AA를 위해 항상 블렌딩하며, `transparent` 요청값과 관계없이 이 투명도를 반영합니다. `1`이면 선 내부는 불투명하게 유지됩니다. <br>
+     *
+     * @override
+     *
+     * @param {number} value 투명도 (0~1). 모든 하위 자식 재질에도 적용합니다 <br>
+     */
+    override setOpacity(value: number): void;
+    /**
+     * 선 색상을 설정하고 형상을 다시 생성합니다. <br>
+     * 단일 색상을 지정하면 선 전체에 적용하고, 색상 배열을 지정하면 좌표 사이 색상을 보간한 그라디언트로 표시합니다. <br>
+     * 배열 길이는 현재 좌표(`vertices`) 수와 같아야 하며, 길이가 다르면 콘솔에 오류를 출력하고 형상을 다시 생성하지 않습니다. <br>
+     *
+     * @override
+     *
+     * @param {import('three').ColorRepresentation | Array<import('three').ColorRepresentation>} color 선 전체 색상 또는 좌표 순서에 대응하는 그라디언트 색상 배열 <br>
+     */
+    override setColor(color: three.ColorRepresentation | Array<three.ColorRepresentation>): void;
+    /**
+     * 꼭짓점 좌표를 BufferAttribute로 변환하여 geometry에 적용 <br>
+     *
+     * @override
+     *
+     * @ignore
+     */
+    override updateVertex(): void;
+    /**
+     * 선의 높이를 모델·지형 표면에 맞춥니다. <br>
+     * 원본 좌표는 유지하고, `divisions` 간격으로 생성한 곡선 표본의 높이를 표면 높이에 `offset`을 더한 값으로 변경합니다. <br>
+     * 표면과 교차하지 않은 표본은 원래 높이를 유지하며, 모든 계산이 완료된 후 형상에 일괄 반영합니다. <br>
+     *
+     * - 원래 높이로 복원하려면 `clearSurfaceDrape`를 호출합니다. <br>
+     * - 다시 호출하면 진행 중인 이전 요청은 취소되고 마지막 요청의 결과만 반영됩니다. <br>
+     * - 색상·두께·투명도를 변경해도 적용 상태가 유지되며, 좌표나 `divisions`·`closed`를 변경하면 해제됩니다. <br>
+     * - 실행 중 지형이나 모델이 변경되면(LOD 변경 등) 최신 표면에 맞추려면 다시 호출해야 합니다. <br>
+     * - GPU에서 형태를 변형하는 인스턴스·배치 모델(본·모프 텍스처 사용)은 계산 대상에서 제외됩니다. <br>
+     *
+     * 화면 응답성을 유지하기 위해 계산을 여러 작업으로 나누어 실행하므로, 완료까지 여러 프레임이 소요될 수 있습니다. <br>
+     *
+     * @param {U3dLineDrapeOnSurfaceOptions} options 드레이프 옵션. 앱·높이 오프셋·표본 간격·취소 신호 <br>
+     * @returns {Promise<U3dLineDrapeOnSurfaceResult | undefined>} 성공 시 표본·교차·미교차 수. 입력 오류·실행 오류·취소 시 `undefined`이며, 다음 호출이나 `clearSurfaceDrape`·`dispose`로 중단된 경우에는 오류 메시지 없이 `undefined` <br>
+     *
+     * @example
+     * const result = await line.drapeOnSurface({
+     *     app,
+     *     offset: 3,
+     *     divisions: 5
+     * });
+     */
+    drapeOnSurface(options: U3dLineDrapeOnSurfaceOptions): Promise<U3dLineDrapeOnSurfaceResult | undefined>;
+    /**
+     * `drapeOnSurface`로 적용한 표면 드레이프를 해제하고 원래 좌표의 형상으로 복원합니다. <br>
+     * 진행 중인 드레이프 요청이 있으면 함께 취소하며, 적용한 드레이프가 없으면 아무 동작도 하지 않습니다. <br>
+     */
+    clearSurfaceDrape(): void;
+    /**
+     * 도형 공통 속성과 선 고유 속성을 일괄 변경하고 형상을 다시 생성합니다. <br>
+     * 지정하지 않은 항목은 현재 값을 유지합니다. <br>
+     * `linewidth`와 `lineWidth`를 함께 지정하면 `linewidth`를 사용하며, 두께는 `setLineWidth`와 같은 방식으로 적용합니다. <br>
+     *
+     * @override
+     *
+     * 정점과 선분 인덱스를 함께 변경하면 적용 전에 새 정점 목록 기준으로 인덱스를 검사합니다. <br>
+     * @param {U3dLineSetParam} [param] 공통 속성과 `vertices`·`coordinates`·`segments`·`tension`·`dashed`·`dashSize`·`gapSize`·`linewidth`(또는 `lineWidth`)·`divisions`·`closed`·`worldUnits` <br>
+     */
+    override setParam(param?: U3dLineSetParam): void;
+    /**
+     * 현재 도형 공통 속성과 선 고유 속성을 반환합니다. <br>
+     * `linewidth`는 입력한 두께이며 위도 보정 전 값입니다. 실제 재질 두께는 `getLineWidth`로 조회합니다. <br>
+     * 정점·인덱스·곡선·점선 설정과 위경도 좌표를 복사해 반환하므로 JSON 저장 후 생성 옵션이나 `setParam`으로 복원할 수 있습니다. <br>
+     * 그라디언트 색상 사용 중에는 공통 속성의 `color`가 흰색으로 반환됩니다. <br>
+     *
+     * @override
+     *
+     * @returns {U3dLineParam} 현재 속성. 호출할 때마다 새 객체를 반환 <br>
+     */
+    override getParam(): U3dLineParam;
+    /**
+     * 진행 중인 `drapeOnSurface` 요청을 중단하고 선 객체의 자원 해제를 요청합니다. <br>
+     * 두 번째 호출부터는 아무 동작도 하지 않습니다. <br>
+     * 레이어에서 선을 제거하지 않으므로, 레이어에 추가한 선은 레이어에서 제거하십시오. <br>
+     */
+    dispose(): void;
+    _disposed: boolean;
+    /**
+     * geometry position의 좌표를 중심점 기준 상대 좌표로 변환 <br>
+     *
+     * @param {Array<number>} positions 좌표 배열 <br>
+     * @param {Array<U3dLineSegment>} [pairs] 독립 선분의 정점 인덱스 쌍 <br>
+     *
+     * @ignore
+     */
+    _setRelativePosition(positions: Array<number>, pairs?: Array<U3dLineSegment>): void;
     #private;
 }
 
@@ -50868,6 +52224,7 @@ declare class U2dPolygon extends U2dGeometry {
 /** subExtends/subSuper의 실제 멤버 선택을 반영한 빌드 전용 선언입니다. */
 interface GeOnDTMixedInstance_U3dCylinder {
 "outline": boolean;
+"_outlineController": U3dOutline;
 "name": any;
 "color": three.ColorRepresentation;
 "opacity": number;
@@ -50904,6 +52261,7 @@ interface GeOnDTMixedInstance_U3dCylinder {
 "setGeometry"(geometry: three.BufferGeometry<three.NormalBufferAttributes, three.BufferGeometryEventMap>): void;
 "getPositions"(): GeoPositionVector3[];
 "addPosition"(x: number | three.Vector3, y?: number | undefined, z?: number | undefined): void;
+"_createOutline"(geometry: three.BufferGeometry<three.NormalBufferAttributes, three.BufferGeometryEventMap>, material: three.Material<three.MaterialEventMap> | undefined, targetMesh: UGeometryOutlineTarget): three.Mesh<three.BufferGeometry<three.NormalBufferAttributes, three.BufferGeometryEventMap>, three.Material<three.MaterialEventMap> | three.Material<three.MaterialEventMap>[], three.Object3DEventMap> | undefined;
 "setLineColor"(lineColor: three.ColorRepresentation): void;
 "getLineColor"(): three.ColorRepresentation;
 "setOutline"(outline: boolean): void;
@@ -50927,6 +52285,8 @@ interface GeOnDTMixedInstance_U3dCylinder {
 "getLineOpacity"(): number;
 "setOutlineTension"(tension: number): void;
 "getOutlineTension"(): number;
+"_getOutlineWorldWidth"(): number;
+"_getOutlineRenderWidth"(): number;
 "addWorldPosition"(x: number, y: number, z: number): void;
 "setPosition"(x: number | three.Vector3, y?: number | undefined, z?: number | undefined): void;
 "setHeightOffset"(z?: number | undefined): void;
@@ -51203,11 +52563,11 @@ declare class U3dCylinder extends U3dCylinder_base {
      */
     _googleScale: number;
     /**
-     * @type {UGeometryOutlineLine | undefined}
+     * @type {UGeometryOutlineMesh | undefined}
      *
      * @ignore
      */
-    _outline: UGeometryOutlineLine | undefined;
+    _outline: UGeometryOutlineMesh | undefined;
     /**
      * @override
      *
@@ -51235,14 +52595,20 @@ declare class U3dCylinder extends U3dCylinder_base {
      */
     _initCylinder(): void;
     /**
-     * 위·아래 원둘레와 옆면 경계선으로 원기둥의 테두리를 하나의 U3dLine으로 표시합니다. <br>
-     * 원둘레와 옆면 윤곽 모두 실제 경계 중심에 지정한 전체 두께를 표시합니다. <br>
-     * 16분할 이상의 완전한 원둘레는 경계 표본을 보강하고 공통 라인의 연결부 처리를 사용합니다. <br>
-     * 부분 원호와 낮은 분할 수의 다각형 단면은 원래 모서리를 유지합니다. <br>
+     * 지원하는 원형 단면은 기존 원둘레·옆면 접선을 안쪽 경계로 두고 바깥에 둥근 단면의 외곽선 메시를 배치합니다. <br>
+     * 미터 모드는 지정 선폭으로, 픽셀 모드는 기존 경계의 카메라 거리에 맞춘 반지름으로 두께를 정합니다. <br>
+     * 외곽선의 실제 표면을 본체·지형과 깊이 비교하며 장식 외곽선은 AO 계산에서 제외합니다. <br>
+     * 부분 원호·낮은 분할 형상은 기존 모서리와 시점별 접선을 실제 캡슐 튜브로 표시합니다. <br>
+     * 외부에서 교체한 형상도 기존 임계각의 추출 모서리를 같은 실제 튜브로 표시합니다. <br>
+     *
+     * @override
+     *
+     * @param {import('three').BufferGeometry} geometry 현재 본체 형상
+     * @returns {UGeometryOutlineMesh | undefined} 원기둥 또는 추출 모서리의 튜브 외곽선
      *
      * @ignore
      */
-    _updateOutline(): void;
+    override _createOutline(geometry: three.BufferGeometry): UGeometryOutlineMesh | undefined;
     /**
      * geometry 업데이트 함수 <br>
      *
@@ -51357,6 +52723,7 @@ declare class U3dCylinder extends U3dCylinder_base {
 /** subExtends/subSuper의 실제 멤버 선택을 반영한 빌드 전용 선언입니다. */
 interface GeOnDTMixedInstance_U3dBox {
 "outline": boolean;
+"_outlineController": U3dOutline;
 "name": any;
 "color": three.ColorRepresentation;
 "opacity": number;
@@ -51393,6 +52760,7 @@ interface GeOnDTMixedInstance_U3dBox {
 "setGeometry"(geometry: three.BufferGeometry<three.NormalBufferAttributes, three.BufferGeometryEventMap>): void;
 "getPositions"(): GeoPositionVector3[];
 "addPosition"(x: number | three.Vector3, y?: number | undefined, z?: number | undefined): void;
+"_createOutline"(geometry: three.BufferGeometry<three.NormalBufferAttributes, three.BufferGeometryEventMap>, material: three.Material<three.MaterialEventMap> | undefined, targetMesh: UGeometryOutlineTarget): three.Mesh<three.BufferGeometry<three.NormalBufferAttributes, three.BufferGeometryEventMap>, three.Material<three.MaterialEventMap> | three.Material<three.MaterialEventMap>[], three.Object3DEventMap> | undefined;
 "setLineColor"(lineColor: three.ColorRepresentation): void;
 "getLineColor"(): three.ColorRepresentation;
 "setOutline"(outline: boolean): void;
@@ -51416,6 +52784,8 @@ interface GeOnDTMixedInstance_U3dBox {
 "getLineOpacity"(): number;
 "setOutlineTension"(tension: number): void;
 "getOutlineTension"(): number;
+"_getOutlineWorldWidth"(): number;
+"_getOutlineRenderWidth"(): number;
 "addWorldPosition"(x: number, y: number, z: number): void;
 "setPosition"(x: number | three.Vector3, y?: number | undefined, z?: number | undefined): void;
 "setHeightOffset"(z?: number | undefined): void;
@@ -51733,11 +53103,11 @@ declare class U3dBox extends U3dBox_base {
     /**
      * 현재 외곽선 객체. 부모 `U3dGeometry.setLineColor`가 이 필드를 읽어 색상을 바꿉니다.
      *
-     * @type {UGeometryOutlineLine | undefined}
+     * @type {UGeometryOutlineMesh | undefined}
      *
      * @ignore
      */
-    _outline: UGeometryOutlineLine | undefined;
+    _outline: UGeometryOutlineMesh | undefined;
     /**
      * 해제 여부. `UMesh.dispose()`가 true로 바꾸며, 그 뒤 도착한 비동기 텍스처 로드 결과를 버리는 데 사용합니다.
      *
@@ -51842,17 +53212,24 @@ declare class U3dBox extends U3dBox_base {
      */
     _updateBoxGeometry(): void;
     /**
-     * 기존 외곽선을 해제하고 `outline`이면 현재 지오메트리로 외곽선을 다시 만들어 자식으로 추가합니다.
+     * 기존 모서리 추출 기준을 유지하고 닫힌 둥근 튜브 외곽선으로 표시합니다.
+     * 미터·픽셀 두께·색상·깊이·AO 제외는 공통 튜브 처리로 적용합니다.
+     *
+     * @override
+     *
+     * @param {import('three').BufferGeometry} geometry 현재 본체 형상
+     * @returns {UGeometryOutlineMesh | undefined} 모서리 튜브 외곽선. 모서리가 없으면 undefined
      *
      * @ignore
      */
-    _updateOutline(): void;
+    override _createOutline(geometry: three.BufferGeometry): UGeometryOutlineMesh | undefined;
     #private;
 }
 
 /** subExtends/subSuper의 실제 멤버 선택을 반영한 빌드 전용 선언입니다. */
 interface GeOnDTMixedInstance_U3dCircle {
 "outline": boolean;
+"_outlineController": U3dOutline;
 "name": any;
 "color": three.ColorRepresentation;
 "opacity": number;
@@ -51889,6 +53266,7 @@ readonly "type": string;
 "setGeometry"(geometry: three.BufferGeometry<three.NormalBufferAttributes, three.BufferGeometryEventMap>): void;
 "getPositions"(): GeoPositionVector3[];
 "addPosition"(x: number | three.Vector3, y?: number | undefined, z?: number | undefined): void;
+"_createOutline"(geometry: three.BufferGeometry<three.NormalBufferAttributes, three.BufferGeometryEventMap>, material: three.Material<three.MaterialEventMap> | undefined, targetMesh: UGeometryOutlineTarget): three.Mesh<three.BufferGeometry<three.NormalBufferAttributes, three.BufferGeometryEventMap>, three.Material<three.MaterialEventMap> | three.Material<three.MaterialEventMap>[], three.Object3DEventMap> | undefined;
 "setLineColor"(lineColor: three.ColorRepresentation): void;
 "getLineColor"(): three.ColorRepresentation;
 "setOutline"(outline: boolean): void;
@@ -51912,6 +53290,8 @@ readonly "type": string;
 "getLineOpacity"(): number;
 "setOutlineTension"(tension: number): void;
 "getOutlineTension"(): number;
+"_getOutlineWorldWidth"(): number;
+"_getOutlineRenderWidth"(): number;
 "addWorldPosition"(x: number, y: number, z: number): void;
 "setPosition"(x: number | three.Vector3, y?: number | undefined, z?: number | undefined): void;
 "setHeightOffset"(z?: number | undefined): void;
@@ -52171,19 +53551,19 @@ declare class U3dCircle extends U3dCircle_base {
      */
     _updateCircleGeometry(): void;
     /**
-     * 중심과 중복 끝점을 제외한 둘레 정점으로 별도 BufferGeometry를 구성합니다.
-     * 전용 ShaderMaterial을 가진 Mesh로 원판 평면의 띠를 그립니다.
+     * 원판 형상은 전용 평면 띠로 생성하고 교체된 그 밖의 형상은 기본 생성 방식을 따릅니다.
+     * 실제 렌더 본체의 첫 재질에 지정된 깊이 검사 설정을 사용합니다.
      *
      * @override
      *
-     * @param {import('three').BufferGeometry} geometry 원판 형상
-     * @param {boolean} depthTest 깊이 검사 여부
-     * @returns {UGeometryOutlineMesh} 원판 평면의 외곽선 메시
+     * @param {import('three').BufferGeometry} geometry 현재 본체 형상
+     * @param {import('three').Material | undefined} material 실제 렌더 본체의 첫 재질
+     * @param {UGeometryOutlineTarget} targetMesh 실제 렌더 본체
+     * @returns {import('three').Mesh | undefined} 형상에 맞는 외곽선. 본체 재질이 없으면 undefined
      *
-     * @protected
      * @ignore
      */
-    protected override _createCircleOutline(geometry: three.BufferGeometry, depthTest: boolean): UGeometryOutlineMesh;
+    override _createOutline(geometry: three.BufferGeometry, material: three.Material | undefined, targetMesh: UGeometryOutlineTarget): three.Mesh | undefined;
     /**
      * 꼭짓점 좌표를 위치에 반영 <br>
      *
@@ -52237,6 +53617,7 @@ declare class U3dCircle extends U3dCircle_base {
 /** subExtends/subSuper의 실제 멤버 선택을 반영한 빌드 전용 선언입니다. */
 interface GeOnDTMixedInstance_U3dPipe {
 "outline": boolean;
+"_outlineController": U3dOutline;
 "name": any;
 "color": three.ColorRepresentation;
 "opacity": number;
@@ -52273,6 +53654,7 @@ readonly "type": string;
 "setGeometry"(geometry: three.BufferGeometry<three.NormalBufferAttributes, three.BufferGeometryEventMap>): void;
 "getPositions"(): GeoPositionVector3[];
 "addPosition"(x: number | three.Vector3, y?: number | undefined, z?: number | undefined): void;
+"_createOutline"(geometry: three.BufferGeometry<three.NormalBufferAttributes, three.BufferGeometryEventMap>, material: three.Material<three.MaterialEventMap> | undefined, targetMesh: UGeometryOutlineTarget): three.Mesh<three.BufferGeometry<three.NormalBufferAttributes, three.BufferGeometryEventMap>, three.Material<three.MaterialEventMap> | three.Material<three.MaterialEventMap>[], three.Object3DEventMap> | undefined;
 "setLineColor"(lineColor: three.ColorRepresentation): void;
 "getLineColor"(): three.ColorRepresentation;
 "setOutline"(outline: boolean): void;
@@ -52296,6 +53678,8 @@ readonly "type": string;
 "getLineOpacity"(): number;
 "setOutlineTension"(tension: number): void;
 "getOutlineTension"(): number;
+"_getOutlineWorldWidth"(): number;
+"_getOutlineRenderWidth"(): number;
 "addWorldPosition"(x: number, y: number, z: number): void;
 "setPosition"(x: number | three.Vector3, y?: number | undefined, z?: number | undefined): void;
 "setHeightOffset"(z?: number | undefined): void;
@@ -52589,15 +53973,19 @@ declare class U3dPipe extends U3dPipe_base {
      */
     override updateVertex(rebuild?: boolean): void;
     /**
-     * 실제 튜브의 열린 끝과 현재 시점에서 보이는 표면 윤곽을 그립니다.
+     * 튜브 형상은 전용 실루엣으로 생성하고 교체된 그 밖의 형상은 기본 생성 방식을 따릅니다.
+     * 실제 렌더 본체의 첫 재질에 지정된 깊이 검사 설정을 사용합니다.
+     *
      * @override
-     * @param {import('three').BufferGeometry} geometry 원본 튜브
-     * @param {boolean} [depthTest=true] 깊이 검사 여부
-     * @returns {UGeometryOutlineMesh} 메시 경계 외곽선
-     * @protected
+     *
+     * @param {import('three').BufferGeometry} geometry 현재 본체 형상
+     * @param {import('three').Material | undefined} material 실제 렌더 본체의 첫 재질
+     * @param {UGeometryOutlineTarget} targetMesh 실제 렌더 본체
+     * @returns {import('three').Mesh | undefined} 형상에 맞는 외곽선. 본체 재질이 없으면 undefined
+     *
      * @ignore
      */
-    protected override _createSilhouetteOutline(geometry: three.BufferGeometry, depthTest?: boolean): UGeometryOutlineMesh;
+    override _createOutline(geometry: three.BufferGeometry, material: three.Material | undefined, targetMesh: UGeometryOutlineTarget): three.Mesh | undefined;
     /**
      * 재질 초기화 함수 <br>
      *
@@ -52692,10 +54080,12 @@ interface GeOnDTMixedInstance_U3dFlowPipe {
 "material": any;
 "updateVertex"(rebuild?: boolean | undefined): void;
 "geometry": three.BufferGeometry<three.NormalBufferAttributes, three.BufferGeometryEventMap>;
+"_createOutline"(geometry: three.BufferGeometry<three.NormalBufferAttributes, three.BufferGeometryEventMap>, material: three.Material<three.MaterialEventMap> | undefined, targetMesh: UGeometryOutlineTarget): three.Mesh<three.BufferGeometry<three.NormalBufferAttributes, three.BufferGeometryEventMap>, three.Material<three.MaterialEventMap> | three.Material<three.MaterialEventMap>[], three.Object3DEventMap> | undefined;
 "setMaterial"(): void;
 "setParam"(param?: U3dPipeCO | undefined): void;
 "getParam"(): U3dPipeParam;
 "outline": boolean;
+"_outlineController": U3dOutline;
 "name": any;
 "color": three.ColorRepresentation;
 "opacity": number;
@@ -52753,6 +54143,8 @@ readonly "type": string;
 "getLineOpacity"(): number;
 "setOutlineTension"(tension: number): void;
 "getOutlineTension"(): number;
+"_getOutlineWorldWidth"(): number;
+"_getOutlineRenderWidth"(): number;
 "addWorldPosition"(x: number, y: number, z: number): void;
 "setPosition"(x: number | three.Vector3, y?: number | undefined, z?: number | undefined): void;
 "setHeightOffset"(z?: number | undefined): void;
@@ -53240,6 +54632,14 @@ declare class U3dFlowPipe extends U3dFlowPipe_base {
         type: string;
     }): void;
     /**
+     * 레이어가 바뀌면 이전 앱에 등록한 미리보기 렌더 요청을 해제합니다.
+     *
+     * @param {import('@U3dLayer').U3dLayer | undefined} layer 이 도형을 등록한 레이어 <br>
+     * @override
+     * @ignore
+     */
+    override setLayer(layer: U3dLayer | undefined): void;
+    /**
      * 흐름 파이프의 현재 속성을 한 객체에 담아 돌려줍니다. <br>
      * 도형 공통 속성과 파이프 속성(`U3dPipe.getParam`)에 흐름 설정(타입·속도·스타일)과 경로 좌표를 더해 담습니다. <br>
      * 각 항목의 의미는 {@link U3dFlowPipeParam}에 있습니다. <br>
@@ -53285,6 +54685,18 @@ declare class U3dFlowPipe extends U3dFlowPipe_base {
      * @param {number} [opacity] 파이프 몸통의 불투명도 (0~1). 0으로 두면 몸통이 감춰져 흐르는 부분만 보입니다 <br>
      */
     setBaseColor(color: three.ColorRepresentation, opacity?: number): void;
+    /**
+     * 기존 파이프의 흐름 표현, 속도, 스타일을 갱신합니다. <br>
+     * 생략한 값은 유지하며 경로, 몸통 색·불투명도, 재생기의 경과 시간은 그대로 사용합니다. <br>
+     * 속도는 양수, 띠 및 둘레 반복 수는 1 이상의 정수입니다. 불투명도와 부드러움은 0~1 범위입니다. <br>
+     * 띠 길이와 화살표 너비는 양수, 띠 간격은 0 이상으로 지정합니다. <br>
+     *
+     * @param {Pick<U3dFlowPipeCO, 'flowType' | 'flowSpeed' | 'flowStyle'>} [options={}] 적용할 흐름 설정 <br>
+     * @throws {TypeError} 설정값의 타입이 잘못된 경우 <br>
+     * @throws {RangeError} 지원하지 않는 표현 방식이나 범위 밖의 숫자 값인 경우 <br>
+     * @throws {Error} 사용할 수 있는 흐름 재질이 없는 경우 <br>
+     */
+    setFlowOptions(options?: Pick<U3dFlowPipeCO, "flowType" | "flowSpeed" | "flowStyle">): void;
     /**
      * 흐름을 보여주는 방식을 다른 타입으로 바꿉니다. <br>
      * 타입마다 셰이더가 달라 재질을 새로 만들며, 색·투명도·띠 크기 같은 현재 값은 새 재질로 그대로 옮겨집니다. <br>
@@ -53444,7 +54856,7 @@ declare class U3dFlowPipe extends U3dFlowPipe_base {
     /**
      * 띄워 둔 미리보기 파이프를 감춥니다. <br>
      * 경로를 그리다가 좌표를 확정하거나 그리기를 그만둘 때 사용합니다. <br>
-     * 미리보기 좌표를 비우고 감추기만 하며 객체는 남겨 두므로 다음 `previewPipe` 호출에서 다시 사용됩니다. <br>
+     * WORK 요청을 중단하고 미리보기 좌표를 비워 숨깁니다. 미리보기 객체는 다음 `previewPipe` 호출에서 다시 사용합니다. <br>
      */
     endPreviewPipe(): void;
     /**
@@ -53453,6 +54865,7 @@ declare class U3dFlowPipe extends U3dFlowPipe_base {
      * 경로에 좌표가 하나도 없으면 이을 구간이 없어 미리보기가 그려지지 않습니다. <br>
      *
      * 이 도형이 레이어에 올라간 뒤부터 동작합니다. <br>
+     * 미리보기 구간이 표시되는 동안에는 렌더 프레임마다 WORK 상태를 20프레임씩 갱신합니다. <br>
      * 미리보기를 지울 때는 `endPreviewPipe`를 사용합니다. <br>
      *
      * @param {number} x 미리보기가 끝날 지점의 월드 좌표(EPSG:3857) X 값 <br>
@@ -53515,10 +54928,11 @@ declare class U3dFlowPipe extends U3dFlowPipe_base {
      * @param {FlowUniforms} uniforms
      * @param {number} timeSec
      * @param {number} progress
+     * @param {boolean} [ended=false] 이번 회차의 종료 위치 도달 여부
      *
      * @ignore
      */
-    checkSectionHit(uniforms: FlowUniforms, timeSec: number, progress: number): void;
+    checkSectionHit(uniforms: FlowUniforms, timeSec: number, progress: number, ended?: boolean): void;
     /**
      * 지정한 지점이 파이프 경로의 어디쯤인지를 0~1 비율로 알려줍니다. <br>
      * 파이프를 클릭한 자리가 전체의 몇 %인지 계산하거나, 그 값을 구간 강조의 시작·끝으로 넘길 때 사용합니다. <br>
@@ -53540,11 +54954,13 @@ declare class U3dFlowPipe extends U3dFlowPipe_base {
      * @ignore
      */
     removeInvalidPoints(minDistance?: number): Array<three.Vector3>;
+    #private;
 }
 
 /** subExtends/subSuper의 실제 멤버 선택을 반영한 빌드 전용 선언입니다. */
 interface GeOnDTMixedInstance_U3dFault {
 "outline": boolean;
+"_outlineController": U3dOutline;
 "name": any;
 "color": three.ColorRepresentation;
 "opacity": number;
@@ -53581,6 +54997,7 @@ readonly "type": string;
 "setGeometry"(geometry: three.BufferGeometry<three.NormalBufferAttributes, three.BufferGeometryEventMap>): void;
 "getPositions"(): GeoPositionVector3[];
 "addPosition"(x: number | three.Vector3, y?: number | undefined, z?: number | undefined): void;
+"_createOutline"(geometry: three.BufferGeometry<three.NormalBufferAttributes, three.BufferGeometryEventMap>, material: three.Material<three.MaterialEventMap> | undefined, targetMesh: UGeometryOutlineTarget): three.Mesh<three.BufferGeometry<three.NormalBufferAttributes, three.BufferGeometryEventMap>, three.Material<three.MaterialEventMap> | three.Material<three.MaterialEventMap>[], three.Object3DEventMap> | undefined;
 "setLineColor"(lineColor: three.ColorRepresentation): void;
 "getLineColor"(): three.ColorRepresentation;
 "setOutline"(outline: boolean): void;
@@ -53604,6 +55021,8 @@ readonly "type": string;
 "getLineOpacity"(): number;
 "setOutlineTension"(tension: number): void;
 "getOutlineTension"(): number;
+"_getOutlineWorldWidth"(): number;
+"_getOutlineRenderWidth"(): number;
 "addWorldPosition"(x: number, y: number, z: number): void;
 "setPosition"(x: number | three.Vector3, y?: number | undefined, z?: number | undefined): void;
 "setHeightOffset"(z?: number | undefined): void;
@@ -54755,6 +56174,7 @@ declare class U3dFault extends U3dFault_base {
 /** subExtends/subSuper의 실제 멤버 선택을 반영한 빌드 전용 선언입니다. */
 interface GeOnDTMixedInstance_U3dUserGeometry {
 "outline": boolean;
+"_outlineController": U3dOutline;
 "name": any;
 "color": three.ColorRepresentation;
 "opacity": number;
@@ -54791,6 +56211,7 @@ readonly "type": string;
 "setGeometry"(geometry: three.BufferGeometry<three.NormalBufferAttributes, three.BufferGeometryEventMap>): void;
 "getPositions"(): GeoPositionVector3[];
 "addPosition"(x: number | three.Vector3, y?: number | undefined, z?: number | undefined): void;
+"_createOutline"(geometry: three.BufferGeometry<three.NormalBufferAttributes, three.BufferGeometryEventMap>, material: three.Material<three.MaterialEventMap> | undefined, targetMesh: UGeometryOutlineTarget): three.Mesh<three.BufferGeometry<three.NormalBufferAttributes, three.BufferGeometryEventMap>, three.Material<three.MaterialEventMap> | three.Material<three.MaterialEventMap>[], three.Object3DEventMap> | undefined;
 "setLineColor"(lineColor: three.ColorRepresentation): void;
 "getLineColor"(): three.ColorRepresentation;
 "setOutline"(outline: boolean): void;
@@ -54814,6 +56235,8 @@ readonly "type": string;
 "getLineOpacity"(): number;
 "setOutlineTension"(tension: number): void;
 "getOutlineTension"(): number;
+"_getOutlineWorldWidth"(): number;
+"_getOutlineRenderWidth"(): number;
 "addWorldPosition"(x: number, y: number, z: number): void;
 "setPosition"(x: number | three.Vector3, y?: number | undefined, z?: number | undefined): void;
 "setHeightOffset"(z?: number | undefined): void;
@@ -55174,11 +56597,11 @@ declare class U3dUserGeometry extends U3dUserGeometry_base {
      */
     _needMaterial: boolean;
     /**
-     * @type {UGeometryOutlineLine | undefined}
+     * @type {UGeometryOutlineMesh | undefined}
      *
      * @ignore
      */
-    _outline: UGeometryOutlineLine | undefined;
+    _outline: UGeometryOutlineMesh | undefined;
     color: any;
     opacity: any;
     /**
@@ -55200,11 +56623,17 @@ declare class U3dUserGeometry extends U3dUserGeometry_base {
      */
     override updateVertex(): void;
     /**
-     * 본체의 형상·위치를 유지하고 외곽선만 갱신합니다.
-     * @protected
+     * 본체의 형상·위치와 1도 모서리 추출 기준을 유지하고 실제 튜브 외곽선을 생성합니다.
+     * 미터·픽셀 두께·색상·깊이·AO 제외는 공통 튜브 처리로 적용합니다.
+     *
+     * @override
+     *
+     * @param {import('three').BufferGeometry} geometry 현재 본체 형상
+     * @returns {UGeometryOutlineMesh | undefined} 모서리 튜브 외곽선. 모서리가 없으면 undefined
+     *
      * @ignore
      */
-    protected _updateOutline(): void;
+    override _createOutline(geometry: three.BufferGeometry): UGeometryOutlineMesh | undefined;
     /**
      * 도형(과 외곽선)의 위치를 지정한 좌표로 이동시킵니다. <br>
      * `offset`에 정의된 축(x/y/z)만 적용되며, 외곽선 자식 객체도 함께 옮깁니다. <br>
@@ -55247,6 +56676,7 @@ declare class U3dUserGeometry extends U3dUserGeometry_base {
 /** subExtends/subSuper의 실제 멤버 선택을 반영한 빌드 전용 선언입니다. */
 interface GeOnDTMixedInstance_U3dPolygonLoftGeometry {
 "outline": boolean;
+"_outlineController": U3dOutline;
 "name": any;
 "color": three.ColorRepresentation;
 "opacity": number;
@@ -55283,6 +56713,7 @@ readonly "type": string;
 "setGeometry"(geometry: three.BufferGeometry<three.NormalBufferAttributes, three.BufferGeometryEventMap>): void;
 "getPositions"(): GeoPositionVector3[];
 "addPosition"(x: number | three.Vector3, y?: number | undefined, z?: number | undefined): void;
+"_createOutline"(geometry: three.BufferGeometry<three.NormalBufferAttributes, three.BufferGeometryEventMap>, material: three.Material<three.MaterialEventMap> | undefined, targetMesh: UGeometryOutlineTarget): three.Mesh<three.BufferGeometry<three.NormalBufferAttributes, three.BufferGeometryEventMap>, three.Material<three.MaterialEventMap> | three.Material<three.MaterialEventMap>[], three.Object3DEventMap> | undefined;
 "setLineColor"(lineColor: three.ColorRepresentation): void;
 "getLineColor"(): three.ColorRepresentation;
 "setOutline"(outline: boolean): void;
@@ -55306,6 +56737,8 @@ readonly "type": string;
 "getLineOpacity"(): number;
 "setOutlineTension"(tension: number): void;
 "getOutlineTension"(): number;
+"_getOutlineWorldWidth"(): number;
+"_getOutlineRenderWidth"(): number;
 "addWorldPosition"(x: number, y: number, z: number): void;
 "setPosition"(x: number | three.Vector3, y?: number | undefined, z?: number | undefined): void;
 "setHeightOffset"(z?: number | undefined): void;
@@ -55502,7 +56935,8 @@ declare const U3dPolygonLoftGeometry_base: Omit<typeof U3dGeometry, "prototype">
  * 윗면은 `topVertices`로 지정합니다. <br>
  * 지정하지 않으면 바닥면을 정점 평균 중심 기준으로 `topScale`만큼 확대·축소하고 `height`만큼 올린 형태를 윗면으로 사용합니다. <br>
  * 외곽선은 기본으로 표시하며, 윗면·아랫면 테두리와 실제 측면 모서리를 표시합니다. <br>
- * 측면 패널 내부의 삼각분할선은 평면 여부와 관계없이 표시하지 않습니다. <br>
+ * 같은 평면의 내부 삼각분할선은 표시하지 않으며, 측면이 실제로 꺾인 모서리는 유지합니다. <br>
+ * 윗면·아랫면 내부에서는 실제 높이 변화로 꺾인 모서리를 유지합니다. <br>
  *
  * @group geometry
  *
@@ -55520,11 +56954,11 @@ declare class U3dPolygonLoftGeometry extends U3dPolygonLoftGeometry_base {
     constructor(opt?: U3dPolygonLoftGeometryCO);
     /** @type {boolean} */ _disposed: boolean;
     /**
-     * @type {UGeometryOutlineLine | undefined}
+     * @type {UGeometryOutlineMesh | undefined}
      *
      * @ignore
      */
-    _outline: UGeometryOutlineLine | undefined;
+    _outline: UGeometryOutlineMesh | undefined;
     color: any;
     opacity: any;
     /**
@@ -55649,15 +57083,20 @@ declare class U3dPolygonLoftGeometry extends U3dPolygonLoftGeometry_base {
      */
     getTopArea(): number;
     /**
-     * 현재 형상으로 외곽선을 생성해 도형의 자식 객체로 추가합니다. <br>
-     * 본체에서 면 사이 각도가 1도 이상인 모서리를 추출합니다. 같은 평면의 삼각분할선은 제외합니다. <br>
-     * 이 도형이 생성한 기존 외곽선만 제거하며, 다른 자식 선 객체는 유지합니다. <br>
-     * 선 색상은 `lineColor`, 월드 두께(미터)는 `lineWidth`를 사용합니다. <br>
-     * 외곽선 표시 여부는 변경하지 않습니다. <br>
-     * @protected
+     * 현재 형상으로 실제 튜브 외곽선 객체를 생성합니다. <br>
+     * 단면 테두리와 원본 좌표에서 선별한 실제 모서리를 표시하며 같은 평면의 내부 삼각분할선은 제외합니다. <br>
+     * 직접 교체한 일반 형상에는 공통 모서리 추출 규칙을 적용합니다. <br>
+     * 선 색상은 `lineColor`, 두께는 `outlineType`의 미터·픽셀 단위로 `lineWidth`를 사용합니다. <br>
+     * 등록·자식 연결·기존 외곽선 해제는 공통 컨트롤러가 담당합니다. <br>
+     *
+     * @override
+     *
+     * @param {import('three').BufferGeometry} geometry 현재 본체 형상
+     * @returns {UGeometryOutlineMesh | undefined} 모서리 튜브 외곽선. 모서리가 없으면 undefined
+     *
      * @ignore
      */
-    protected _updateLoftOutline(): void;
+    override _createOutline(geometry: three.BufferGeometry): UGeometryOutlineMesh | undefined;
     /**
      * 이 도형이 생성한 외곽선(`_outline`)을 제거하고 자원을 해제합니다. <br>
      * 사용자가 추가한 다른 자식 선 객체는 유지합니다. <br>
@@ -55823,7 +57262,7 @@ declare class U3dBilboard {
      *
      * @ignore
      */
-    static "__#11514@#uuid": string;
+    static "__#11673@#uuid": string;
     /**
      * UUID 카운터 <br>
      *
@@ -55831,7 +57270,7 @@ declare class U3dBilboard {
      *
      * @ignore
      */
-    static "__#11514@#count": number;
+    static "__#11673@#count": number;
     /**
      * 생성된 빌보드 목록 <br>
      *
@@ -55859,7 +57298,7 @@ declare class U3dBilboard {
      *
      * @ignore
      */
-    static "__#11514@#deleteGroup"(group: UGroup): void;
+    static "__#11673@#deleteGroup"(group: UGroup): void;
     /**
      * 기본 빌보드(`bilboard` 타입)를 만들어 반환합니다. <br>
      * 씬에 추가하지 않고 객체만 만들어 반환하므로, 반환값을 직접 씬/그룹에 추가해야 합니다. <br>
@@ -55996,6 +57435,768 @@ declare class U3dBilboard {
     #private;
 }
 
+/** 일회성 입체 추출이 끝나거나 취소되면 Worker를 해제한다. */
+declare const createSpeedVolumeTask: (options: SpeedVolumeTaskOptions) => SpeedVolumeTask;
+
+/**
+ * 속도 모델의 입체 표시·절단·조회를 제공하는 공통 모듈.
+ * 표시 제어 진입점은 createSpeedModelVolumeView이며 USpeedModelFilter.createVolumeView에서 호출한다.
+ * 기존 createGridVolume은 같은 파일의 USpeedModelGridVolume을 반환한다.
+ * 셰이더 조립은 GSpeedModelVolumeShader, 입체 추출 요청은 USpeedModelVolumeTaskClient가 관리한다.
+ * 단면 뷰와 사선 절단에 쓰는 격자 외피는 USpeedModelSectionView가 관리한다.
+ */
+/**
+ * 필터의 범례를 공유하는 입체 생성·절단·조회와 자원 수명을 한곳에서 관리한다.
+ * @param {USpeedModelGridVolume} volume 필터가 만든 격자 표현
+ * @param {SpeedModelVolumeViewOptions} input 표시 옵션
+ * @param {{mesh?:import('three').Mesh,onDispose?:(keepWorker:boolean)=>void}} [owner] 원래 단면과 필터의 해제 알림
+ * @param {typeof createSpeedVolumeTask} [taskFactory] 내부 이상체 계산 작업 생성 함수
+ * @returns {SpeedModelVolumeView} 입체 제어·조회·해제 핸들
+ * @throws {Error} 표시할 부모 그룹이 없거나 입체 생성에 실패한 경우
+ */
+declare function createSpeedModelVolumeView(volume: USpeedModelGridVolume, input: SpeedModelVolumeViewOptions, owner?: {
+    mesh?: three.Mesh;
+    onDispose?: (keepWorker: boolean) => void;
+}, taskFactory?: typeof createSpeedVolumeTask): SpeedModelVolumeView;
+/** 필터의 범례와 지도 투영을 공유하는 속도 격자의 입체 표현. 생성한 메시의 수명은 호출자가 관리한다. */
+declare class USpeedModelGridVolume {
+    /**
+     * @param {SpeedVolumeGrid} grid 속도 격자
+     * @param {import('three').Vector3} origin 수직 배율 적용 전의 월드 원점
+     * @param {import('@U3dApp').U3dApp} app 지도 투영
+     * @param {import('three').ShaderMaterial['uniforms']} uniforms 필터의 범례·등속선 설정
+     * @param {boolean} absoluteVp 절대 P파 속도에 맞는 불투명도 적용 여부
+     */
+    constructor(grid: SpeedVolumeGrid, origin: three.Vector3, app: U3dApp, uniforms: three.ShaderMaterial["uniforms"], absoluteVp: boolean);
+    grid: SpeedVolumeGrid;
+    origin: three.Vector3;
+    app: U3dApp;
+    uniforms: {
+        [uniform: string]: three.IUniform<any>;
+    };
+    absoluteVp: boolean;
+    opacity: {
+        value: number;
+    };
+    sectionOpacity: {
+        value: number;
+    };
+    bandMask: {
+        value: boolean;
+    };
+    bandFiltering: {
+        value: boolean;
+    };
+    bandVisibility: {
+        value: Float32Array<ArrayBuffer>;
+    };
+    bandOpacity: {
+        value: Float32Array<ArrayBuffer>;
+    };
+    groundOrder: {
+        value: number;
+    };
+    /** @type {WeakMap<import('three').Material,{transparent:boolean,depthWrite:boolean,forceSinglePass:boolean,opacity:{value:number},depth?:import('three').Material}>} */
+    opacityMaterials: WeakMap<three.Material, {
+        transparent: boolean;
+        depthWrite: boolean;
+        forceSinglePass: boolean;
+        opacity: {
+            value: number;
+        };
+        depth?: three.Material;
+    }>;
+    /** @type {WeakMap<import('three').Mesh,number>} */
+    opacityDepthMeshes: WeakMap<three.Mesh, number>;
+    /** @type {Set<ReturnType<USpeedModelGridVolume['createCutCursor']>>} */
+    cutCursors: Set<ReturnType<USpeedModelGridVolume["createCutCursor"]>>;
+    cursorGuide: {
+        active: {
+            value: number;
+        };
+        owner: {
+            value: number;
+        };
+        point: {
+            value: three.Vector3;
+        };
+        u: {
+            value: three.Vector3;
+        };
+        v: {
+            value: three.Vector3;
+        };
+        depth: {
+            value: number;
+        };
+        useDepth: {
+            value: boolean;
+        };
+        tint: {
+            value: three.Color;
+        };
+    };
+    cursorProbe: {
+        uniforms: {
+            speedProbeMode: {
+                value: number;
+            };
+            speedProbeAlpha: {
+                value: number;
+            };
+            speedProbeOwner: {
+                value: number;
+            };
+            speedProbeTime: {
+                value: number;
+            };
+            speedProbePixelRatio: {
+                value: number;
+            };
+            speedProbeAnchor: {
+                value: three.Vector2;
+            };
+            speedProbeColor: {
+                value: three.Color;
+            };
+            speedProbeSize: {
+                value: three.Vector4;
+            };
+            speedProbeFlags: {
+                value: three.Vector4;
+            };
+            speedProbeLook: {
+                value: three.Vector4;
+            };
+            speedProbeStrength: {
+                value: three.Vector4;
+            };
+            speedProbeTiming: {
+                value: three.Vector4;
+            };
+            speedProbeMotion: {
+                value: three.Vector4;
+            };
+            speedProbePulse: {
+                value: three.Vector4;
+            };
+            speedProbePulseOffset: {
+                value: three.Vector2;
+            };
+            speedProbeTrailScreen: {
+                value: three.Vector2[];
+            };
+            speedProbeTrail: {
+                value: three.Vector4[];
+            };
+            speedProbeTrailCount: {
+                value: number;
+            };
+        };
+        samples: {
+            position: three.Vector3;
+            coordinate: three.Vector2;
+            screen: three.Vector2;
+            normal: three.Vector3;
+            faceIndex: number;
+            time: number;
+            valid: boolean;
+        }[];
+        readonly options: {
+            enabled: true;
+            type: "probe";
+            color: "#ffe5b0";
+            radiusPx: 18;
+            intensity: 0.85;
+            coreSizePx: 5;
+            ringWidthPx: 1.5;
+            ringRadiusScale: 0.62;
+            glowRadiusScale: 1.9;
+            glowIntensity: 0.44;
+            trailRadiusScale: 0.9;
+            trailIntensity: 0.25;
+            core: true;
+            ring: true;
+            glow: true;
+            trail: true;
+            trailDuration: 800;
+            trailSamples: 16;
+            trailInterval: 50;
+            trailLengthPx: 128;
+            pulse: true;
+            pulseDuration: 900;
+            pulseScale: 2.25;
+            idleDelay: 250;
+            breathing: true;
+            breathingPeriod: 2800;
+            breathingAmplitude: 0.22;
+            fadeDuration: 180;
+        };
+        readonly radius: number;
+        readonly pulseRadius: number;
+        setOptions: (input: SpeedCursorIndicatorOptions) => void;
+        hide: (immediate?: boolean) => void;
+        show(position: three.Vector3, owner: number, screenPoint: three.Vector2, resolve: (samples: SpeedCursorProbeSample[]) => void, faceIndex?: number, normal?: three.Vector3): void;
+        update: (time: any) => boolean;
+        dispose(): void;
+    };
+    /** @type {import('three').DataTexture|undefined} */
+    cursorProjection: three.DataTexture | undefined;
+    domain: three.Box3;
+    visibleBox: three.Box3;
+    cut: {
+        value: three.Vector3;
+    };
+    axisPlane: three.Vector4;
+    thickness: number;
+    /**
+     * 원래 알파에 전체 불투명도를 곱하고 절단면에만 독립 불투명도를 함께 적용한다.
+     * @param {import('three').Group} group 대상 입체
+     * @param {number} opacity 불투명도(0~1)
+     * @returns {void}
+     */
+    setOpacity(group: three.Group, opacity: number): void;
+    /**
+     * 전체 입체의 불투명도를 유지하며 절단면의 불투명도만 갱신한다.
+     * @param {import('three').Group} group 대상 입체
+     * @param {number} opacity 절단면 불투명도(0~1)
+     * @returns {void}
+     */
+    setSectionOpacity(group: three.Group, opacity: number): void;
+    /**
+     * 조회점을 공유하되 구간 겉면은 삼각형을 따라 감싸는 짧은 십자선, 절단면은 좌표 안내선으로 표시한다.
+     * @param {import('three').Mesh<import('three').BufferGeometry,import('three').MeshBasicMaterial>} mesh 절단면 또는 겉면
+     * @param {import('three').Vector3} [u] 단면의 가로 방향
+     * @param {import('three').Vector3} [v] 단면의 세로 방향
+     * @returns 안내선의 원점·방향·표시와 숨김 함수
+     */
+    createCutCursor(mesh: three.Mesh<three.BufferGeometry, three.MeshBasicMaterial>, u?: three.Vector3, v?: three.Vector3): {
+        point: three.Vector3;
+        u: three.Vector3;
+        v: three.Vector3;
+        active: {
+            value: number;
+        };
+        surfaceId: number;
+        /**
+         * @param {import('three').Vector3} position 메시 로컬 좌표의 조회점
+         * @param {import('three').Vector3} [normal] 외벽 조회면의 로컬 법선
+         * @param {number} [faceIndex] 실제 교차 삼각형 번호
+         */
+        show(position: three.Vector3, normal?: three.Vector3, faceIndex?: number): void;
+        hide(): boolean;
+    };
+    /**
+     * 이전 조회 지점의 공유 안내선을 숨긴다.
+     * @param {boolean} [immediate=true] 즉시 숨김 여부
+     * @param {boolean} [keepProbe=false] 다음 교차점 조회 전 잔광 이력을 보관할지 여부
+     * @param {boolean} [immediate=true] 즉시 숨김 여부
+     * @param {boolean} [keepProbe=false] 다음 교차점 조회 전 잔광 이력을 보관할지 여부
+     * @returns {boolean} 표시 중인 안내선을 숨겼는지 여부
+     */
+    clearCutCursor(immediate?: boolean, keepProbe?: boolean): boolean;
+    /**
+     * 기존 재질을 다시 만들지 않고 표면 발광과 십자선의 표현 설정을 변경한다.
+     * @param {SpeedCursorIndicatorOptions} options 커서 설정
+     * @returns {void}
+     */
+    setCursorIndicator(options: SpeedCursorIndicatorOptions): void;
+    /**
+     * @param {number} x 경도 격자 좌표
+     * @param {number} y 위도 격자 좌표
+     * @param {number} z 깊이 격자 좌표
+     * @returns {import('three').Vector3} 원점 기준의 투영 좌표
+     */
+    localPoint(x: number, y: number, z: number): three.Vector3;
+    /**
+     * @param {number} x 경도 격자 좌표
+     * @param {number} y 위도 격자 좌표
+     * @param {number} z 깊이 격자 좌표
+     * @returns {number} 입체 셰이더와 같은 위치의 보간값 또는 결측(NaN)
+     */
+    sample(x: number, y: number, z: number): number;
+    /**
+     * 커서와 단면이 같은 속도 구간의 표시 상태를 사용한다.
+     * @param {number} value 검사할 실제 속도값
+     * @returns {boolean} 해당 구간이 표시되는지 여부
+     */
+    isBandSampleVisible(value: number): boolean;
+    /**
+     * 유효값의 범례 구간에 적용할 알파를 읽는다. 결측의 기존 흰색 알파는 변경하지 않는다.
+     * @param {number} value 실제 속도값 또는 NaN
+     * @returns {number} 표시·구간 불투명도를 합친 배율
+     */
+    getBandSampleOpacity(value: number): number;
+    /**
+     * 절단면 셰이더와 같은 투영표·보간식으로 메시 로컬 위치의 격자값을 읽는다.
+     * @param {import('three').Vector3} point 입체 원점 기준의 조회점
+     * @param {ArrayLike<number>} rows 위도별 투영표
+     * @param {number} [sectionRow] 수직 단면에서 이미 정해진 위도 격자 위치
+     * @param {number} [bandIndex] MC 메시의 표시 구간. 원본 값의 구간 재분류로 기하 경계를 숨기지 않는다.
+     * @param {boolean} [filterBands=true] 표시 구간으로 조회값을 거를지 여부
+     * @param {number} [sectionDepth] 수평 마감면에서 이미 정해진 깊이 격자 위치
+     * @returns {{x:number,y:number,z:number,value:number}|undefined} 격자 좌표와 속도값
+     */
+    sampleLocalPoint(point: three.Vector3, rows: ArrayLike<number>, sectionRow?: number, bandIndex?: number, filterBands?: boolean, sectionDepth?: number): {
+        x: number;
+        y: number;
+        z: number;
+        value: number;
+    } | undefined;
+    /**
+     * 단면의 같은 면을 중복으로 그리지 않도록 입체를 미세하게 물리고 남는 범위를 갱신한다.
+     * @param {'vertical'|'horizontal'|'all'} axis 절단 방향
+     * @param {number} index 위도 또는 깊이 격자 번호
+     */
+    setAxisCut(axis: "vertical" | "horizontal" | "all", index: number): void;
+    /**
+     * 렌더링에 사용하는 보간 격자 좌표로 조회 교차점이 절단 후 남았는지 판단한다.
+     * @param {import('three').Intersection<import('three').Mesh<import('three').BufferGeometry>>} hit 격자 외벽 교차점
+     * @param {import('three').Vector3} [wallAxes] MC 마감면의 축 서명을 받을 벡터
+     * @returns {import('three').Vector2|undefined} 남은 영역의 위도·심도 격자 좌표
+     */
+    getRetainedGridYZ(hit: three.Intersection<three.Mesh<three.BufferGeometry>>, wallAxes?: three.Vector3): three.Vector2 | undefined;
+    /**
+     * 남아 있는 이상체 또는 최상단 격자면에서 가장 가까운 교차점의 속도를 읽는다.
+     * @param {import('three').Raycaster} raycaster 커서 광선
+     * @param {import('three').Group} group 입체 그룹
+     * @param {import('three').Plane} [plane] 임의 단면의 로컬 평면
+     * @param {boolean} [activate=true] 조회 직후 안내선을 표시할지 여부
+     * @param {boolean} [opaqueOnly=false] 중첩 단면을 완전히 가리는 본체만 조회할지 여부
+     * @returns {SpeedVolumeSurfaceSample|undefined} 격자 좌표, 실제 교차점과 최상단 표시 여부
+     */
+    pickSurface(raycaster: three.Raycaster, group: three.Group, plane?: three.Plane, activate?: boolean, opaqueOnly?: boolean): SpeedVolumeSurfaceSample | undefined;
+    /**
+     * 잘려 나간 부분에 기존 경계선이 남지 않도록 남은 격자의 모서리만 표시한다.
+     * @param {import('three').Group} group 입체 그룹
+     * @returns {{update:(minY:number,minZ:number)=>void,dispose:()=>void}} 외곽선 갱신 및 복원 함수
+     */
+    createOutline(group: three.Group): {
+        update: (minY: number, minZ: number) => void;
+        dispose: () => void;
+    };
+    /**
+     * 위도 단면 북쪽의 격자 외곽과 절단면을 표시하고 결측은 사선으로 구분한다.
+     * @returns 외피 그룹과 격자 위도에 따른 갱신·자원 해제 함수
+     */
+    createShell(): {
+        group: three.Group<three.Object3DEventMap>;
+        update: (cut: number, preview?: boolean) => void;
+        /** @param {import('three').Raycaster} raycaster 단면을 조회할 광선 */
+        pickSample: (raycaster: three.Raycaster) => any;
+        getCenter: () => any;
+        /**
+         * @param {boolean} visible 닫힌 절단면에 단계색을 적용할지 여부
+         * @returns {void}
+         */
+        setSectionValuesVisible(visible: boolean): void;
+        /**
+         * @param {'all'|'vertical'|'horizontal'} direction 전체 형상 또는 절단 방향
+         * @param {number} index 위도 또는 깊이 격자 위치
+         * @param {boolean} [preview=false] 미리보기 여부
+         */
+        setCut: (direction: "all" | "vertical" | "horizontal", index: number, preview?: boolean) => void;
+        dispose(): void;
+    };
+    /**
+     * 우선 표시할 단면의 유효 셀이 겹치는 곳을 외벽과 절단면에서 함께 제외한다.
+     * @param {import('three').Object3D} group 입체의 로컬 좌표계
+     * @param {import('three').Mesh<import('three').BufferGeometry,import('three').MeshBasicMaterial>[]} meshes 외벽과 절단면
+     * @param {ReturnType<USpeedModelGridVolume['createTextures']>['projection']} [projection] 공유할 위도 투영표
+     * @param {{mask:Uint8Array,size:import('three').Vector3,hasCell:(x:number,y:number,z:number)=>boolean}} [cells] 유효 셀 마스크
+     * @param {import('three').Vector4} [plane] 남겨진 영역의 로컬 평면 방정식
+     * @returns 겹침 렌더링과 커서 조회에 사용하는 단면 영역
+     */
+    createSectionCoverage(group: three.Object3D, meshes: three.Mesh<three.BufferGeometry, three.MeshBasicMaterial>[], projection?: ReturnType<USpeedModelGridVolume["createTextures"]>["projection"], cells?: {
+        mask: Uint8Array;
+        size: three.Vector3;
+        hasCell: (x: number, y: number, z: number) => boolean;
+    }, plane?: three.Vector4): {
+        group: three.Object3D<three.Object3DEventMap>;
+        domain: three.Box3;
+        projection: three.DataTexture;
+        texture: three.DataArrayTexture;
+        plane: three.Vector4;
+        addMesh: (mesh: three.Mesh<three.BufferGeometry, three.MeshBasicMaterial>) => void;
+        valueMap: three.IUniform<any>;
+        mapLength: three.IUniform<any>;
+        bandVisibility: {
+            value: Float32Array<ArrayBuffer>;
+        };
+        bandOpacity: {
+            value: Float32Array<ArrayBuffer>;
+        };
+        readonly filtering: boolean;
+        readonly values: three.DataArrayTexture;
+        readonly visible: boolean;
+        /**
+         * @param {typeof overlap} section 우선 표시할 겹침 영역
+         */
+        setOverlap(section: {
+            visible: boolean;
+            group: three.Object3D;
+            domain: three.Box3;
+            plane: three.Vector4;
+            texture: three.DataArrayTexture;
+            projection: three.DataTexture;
+            filtering?: boolean;
+            values?: three.DataArrayTexture;
+            valueMap?: {
+                value: number[];
+            };
+            mapLength?: {
+                value: number;
+            };
+            bandVisibility?: {
+                value: Float32Array;
+            };
+            bandOpacity?: {
+                value: Float32Array;
+            };
+            contains: (point: three.Vector3) => boolean;
+        }): void;
+        /**
+         * @param {import('three').Vector3} world 커서가 가리키는 좌표
+         * @returns {boolean} 우선 표시할 격자가 가리는지 여부
+         */
+        hiddenAt(world: three.Vector3): boolean;
+        /**
+         * @param {import('three').Vector3} world 검사할 월드 좌표
+         * @returns {boolean} 유효하고 절단 후 남은 격자에 포함되는지 여부
+         */
+        contains(world: three.Vector3): boolean;
+    };
+    /**
+     * 유효 격자의 겉면을 단면과 같은 실제 속도값 및 단계색 설정으로 표시한다.
+     * @returns {import('three').Mesh<import('three').BufferGeometry,import('three').MeshBasicMaterial>} 호출자가 해제할 겉면 메시
+     */
+    createGridValueSurface(): three.Mesh<three.BufferGeometry, three.MeshBasicMaterial>;
+    /**
+     * 유효 격자의 외벽을 위도 또는 깊이에서 자르고 남은 셀의 절단면을 닫는다.
+     * @returns 외벽 그룹과 방향·위치 갱신 및 자원 해제 함수
+     */
+    createValidGridShell(): {
+        group: three.Group<three.Object3DEventMap>;
+        coverage: {
+            group: three.Object3D<three.Object3DEventMap>;
+            domain: three.Box3;
+            projection: three.DataTexture;
+            texture: three.DataArrayTexture;
+            plane: three.Vector4;
+            addMesh: (mesh: three.Mesh<three.BufferGeometry, three.MeshBasicMaterial>) => void;
+            valueMap: three.IUniform<any>;
+            mapLength: three.IUniform<any>;
+            bandVisibility: {
+                value: Float32Array<ArrayBuffer>;
+            };
+            bandOpacity: {
+                value: Float32Array<ArrayBuffer>;
+            };
+            readonly filtering: boolean;
+            readonly values: three.DataArrayTexture;
+            readonly visible: boolean;
+            /**
+             * @param {typeof overlap} section 우선 표시할 겹침 영역
+             */
+            setOverlap(section: {
+                visible: boolean;
+                group: three.Object3D;
+                domain: three.Box3;
+                plane: three.Vector4;
+                texture: three.DataArrayTexture;
+                projection: three.DataTexture;
+                filtering?: boolean;
+                values?: three.DataArrayTexture;
+                valueMap?: {
+                    value: number[];
+                };
+                mapLength?: {
+                    value: number;
+                };
+                bandVisibility?: {
+                    value: Float32Array;
+                };
+                bandOpacity?: {
+                    value: Float32Array;
+                };
+                contains: (point: three.Vector3) => boolean;
+            }): void;
+            /**
+             * @param {import('three').Vector3} world 커서가 가리키는 좌표
+             * @returns {boolean} 우선 표시할 격자가 가리는지 여부
+             */
+            hiddenAt(world: three.Vector3): boolean;
+            /**
+             * @param {import('three').Vector3} world 검사할 월드 좌표
+             * @returns {boolean} 유효하고 절단 후 남은 격자에 포함되는지 여부
+             */
+            contains(world: three.Vector3): boolean;
+        };
+        /**
+         * @param {import('three').Raycaster} raycaster 단면을 조회하는 광선
+         * @returns {SpeedVolumeSurfaceSample|undefined} 유효 셀과 만난 위치 및 속도값
+         */
+        pickSample(raycaster: three.Raycaster): SpeedVolumeSurfaceSample | undefined;
+        /**
+         * @param {number} cut 위도 방향의 격자 위치
+         * @param {boolean} [preview=false] 앞면을 간단한 메시와 격자 셰이더로 표시할지 여부
+         */
+        update: (cut: number, preview?: boolean) => void;
+        getCenter: () => any;
+        /**
+         * @param {boolean} visible 닫힌 절단면에 단계색을 적용할지 여부
+         * @returns {void}
+         */
+        setSectionValuesVisible(visible: boolean): void;
+        /**
+         * @param {'all'|'vertical'|'horizontal'} direction 전체 형상 또는 절단 방향
+         * @param {number} index 위도 또는 깊이 격자 위치
+         * @param {boolean} [preview=false] 미리보기 여부
+         */
+        setCut: (direction: "all" | "vertical" | "horizontal", index: number, preview?: boolean) => void;
+        dispose(): void;
+    };
+    /**
+     * 위도별 투영표와 속도 텍스처를 만들어 같은 입체와 절단면에서 공유한다.
+     * @returns {{values:import('three').DataArrayTexture,projection:import('three').DataTexture}} 격자 텍스처
+     */
+    createTextures(): {
+        values: three.DataArrayTexture;
+        projection: three.DataTexture;
+    };
+    /**
+     * MC 등속도면은 추출한 경계값으로 색을 정하고, 격자 외벽·절단면·커서 조회는 원본 격자를 보간한다.
+     * @param {import('three').BufferGeometry} geometry 투영된 메시와 격자 gridYZ 속성
+     * @param {ReturnType<USpeedModelGridVolume['createTextures']>} shared 공유 원본 텍스처
+     * @param {number} bandIndex 추출된 구간 번호
+     * @param {boolean} section 마감면인지 여부
+     * @param {{value:boolean}} [hideMissingWalls] 실제 절단에서 격자 내부 결측을 닫는 수직면의 표시를 생략할지 여부
+     * @param {{value:number,selected?:{value:Float32Array},mutedContext?:{value:boolean},ghostMix?:{value:number}}} [highlightedBand] 관심 구간 선택과 주변 색상 설정
+     * @param {{value:boolean,detail:{value:number}}} [surfaceLighting] 관심 구간 겉면의 음영과 굴곡·윤곽 강조 설정
+     * @param {{value:import('three').Vector2}} [sectionGrid] 축 마감면의 고정 위도·깊이 인덱스. 음수 축은 투영 좌표로 읽는다.
+     * @returns {import('three').Mesh} 형상 소유권을 전달받은 메시
+     */
+    createCubeValueMesh(geometry: three.BufferGeometry, shared: ReturnType<USpeedModelGridVolume["createTextures"]>, bandIndex: number, section: boolean, hideMissingWalls?: {
+        value: boolean;
+    }, highlightedBand?: {
+        value: number;
+        selected?: {
+            value: Float32Array;
+        };
+        mutedContext?: {
+            value: boolean;
+        };
+        ghostMix?: {
+            value: number;
+        };
+    }, surfaceLighting?: {
+        value: boolean;
+        detail: {
+            value: number;
+        };
+    }, sectionGrid?: {
+        value: three.Vector2;
+    }): three.Mesh;
+    /**
+     * 후면의 실제 결측만 투명도 80%로 한 번 표시한다. 유효 속도와 흰색을 같은 표본에 누적하지 않는다.
+     * 후면이 유효한 내부 결측까지 채우는 부피 복원이 아닌, 데이터 범위의 뒤쪽 참조 표현이다.
+     * @param {ReturnType<USpeedModelGridVolume['createTextures']>} shared 볼륨이 소유한 격자·투영 텍스처
+     * @returns {import('three').Mesh} 호출한 뷰가 해제하는 후면 결측 메시
+     */
+    createVsvMissingFill(shared: ReturnType<USpeedModelGridVolume["createTextures"]>): three.Mesh;
+    /**
+     * 카메라와 수직인 표본면을 뒤에서 앞으로 합성해 속도 격자 내부를 표시한다.
+     * @param {import('three').BufferGeometry} [surface] 지정하면 해당 면에서 격자를 직접 조회한다.
+     * @param {ReturnType<USpeedModelGridVolume['createTextures']>} [shared] 입체와 절단면이 공유하는 텍스처
+     * @param {SpeedAnomalyThreshold} [anomaly] 기준 미만 유효값만 연속색으로 합성할 때의 기준
+     * @param {{showValues:{value:boolean},level?:number}} [closure] 전체 속도색 표시 상태와 이상체 앞면의 하한
+     * @param {{value:boolean}} [shallowVsv] 최상단 저속 구간을 입체 내부에서 추가로 표본화할지 여부
+     * @param {ReturnType<typeof createVsvVolumeTransfer>} [transfer] Vsv 전용 불투명도 전달함수
+     * @param {{enabled:{value:boolean},plane:{value:import('three').Vector4}}} [overlay] 볼륨을 자르지 않는 단면 중첩 설정
+     * @returns {import('three').Mesh<import('three').BufferGeometry,import('three').MeshBasicMaterial>} 속도 격자를 그리는 메시
+     */
+    createBandMesh(surface?: three.BufferGeometry, shared?: ReturnType<USpeedModelGridVolume["createTextures"]>, anomaly?: SpeedAnomalyThreshold, closure?: {
+        showValues: {
+            value: boolean;
+        };
+        level?: number;
+    }, shallowVsv?: {
+        value: boolean;
+    }, transfer?: ReturnType<typeof createVsvVolumeTransfer>, overlay?: {
+        enabled: {
+            value: boolean;
+        };
+        plane: {
+            value: three.Vector4;
+        };
+    }): three.Mesh<three.BufferGeometry, three.MeshBasicMaterial>;
+    /**
+     * 지표에 그린 선을 회전축으로 삼아 경사면, 입체 절단, 커서 조회에 같은 로컬 평면을 사용한다.
+     * @param {import('three').Group} group 경계 중심 기준 입체 그룹
+     * @param {ReturnType<USpeedModelGridVolume['createTextures']>} textures 공유하는 격자 텍스처
+     * @param {boolean} [validGrid=false] 유효 셀 외벽을 사용하고 해당 셀에서만 절단면을 닫을지 여부
+     * @param {number} [closeAt] 이상체 절단면을 닫을 속도 하한
+     * @param {boolean} [closed=false] 유효 셀 외벽과 무관하게 절단면을 연속색으로 닫을지 여부
+     * @returns 경사면 갱신 및 교차점 조회
+     */
+    createDrawnCut(group: three.Group, textures: ReturnType<USpeedModelGridVolume["createTextures"]>, validGrid?: boolean, closeAt?: number, closed?: boolean): {
+        plane: three.Plane;
+        mesh: three.Mesh<three.BufferGeometry<three.NormalBufferAttributes, three.BufferGeometryEventMap>, three.MeshBasicMaterial, three.Object3DEventMap>;
+        sampleAt: (point: any) => {
+            x: number;
+            y: number;
+            z: number;
+            value: number;
+        };
+        body: three.Mesh<three.BufferGeometry<three.NormalBufferAttributes, three.BufferGeometryEventMap>, three.MeshBasicMaterial, three.Object3DEventMap>;
+        bodyInset: number;
+        coverage: {
+            group: three.Object3D<three.Object3DEventMap>;
+            domain: three.Box3;
+            projection: three.DataTexture;
+            texture: three.DataArrayTexture;
+            plane: three.Vector4;
+            addMesh: (mesh: three.Mesh<three.BufferGeometry, three.MeshBasicMaterial>) => void;
+            valueMap: three.IUniform<any>;
+            mapLength: three.IUniform<any>;
+            bandVisibility: {
+                value: Float32Array<ArrayBuffer>;
+            };
+            bandOpacity: {
+                value: Float32Array<ArrayBuffer>;
+            };
+            readonly filtering: boolean;
+            readonly values: three.DataArrayTexture;
+            readonly visible: boolean;
+            /**
+             * @param {typeof overlap} section 우선 표시할 겹침 영역
+             */
+            setOverlap(section: {
+                visible: boolean;
+                group: three.Object3D;
+                domain: three.Box3;
+                plane: three.Vector4;
+                texture: three.DataArrayTexture;
+                projection: three.DataTexture;
+                filtering?: boolean;
+                values?: three.DataArrayTexture;
+                valueMap?: {
+                    value: number[];
+                };
+                mapLength?: {
+                    value: number;
+                };
+                bandVisibility?: {
+                    value: Float32Array;
+                };
+                bandOpacity?: {
+                    value: Float32Array;
+                };
+                contains: (point: three.Vector3) => boolean;
+            }): void;
+            /**
+             * @param {import('three').Vector3} world 커서가 가리키는 좌표
+             * @returns {boolean} 우선 표시할 격자가 가리는지 여부
+             */
+            hiddenAt(world: three.Vector3): boolean;
+            /**
+             * @param {import('three').Vector3} world 검사할 월드 좌표
+             * @returns {boolean} 유효하고 절단 후 남은 격자에 포함되는지 여부
+             */
+            contains(world: three.Vector3): boolean;
+        };
+        /** @param {boolean} enabled 단면은 유지하며 연결된 입체를 실제로 자를지 여부 */
+        setClippingEnabled(enabled: boolean): void;
+        /**
+         * @param {import('three').Mesh|import('three').LineSegments} object 절단할 메시 또는 경계선
+         * @param {number} [inset=0] 절단면에서 남길 입체를 물릴 로컬 거리
+         */
+        clip(object: three.Mesh | three.LineSegments, inset?: number): void;
+        /**
+         * @param {number} angle 단면의 경사각(도)
+         * @param {import('three').Vector3} point 지표에 그린 선 위의 월드 좌표
+         * @param {import('three').Vector3} ground 남길 지표 방향의 수평 법선
+         * @param {boolean} [preview=false] 격자 외곽을 기준으로 단면을 미리 그릴지 여부
+         */
+        update(angle: number, point: three.Vector3, ground: three.Vector3, preview?: boolean): void;
+        setVisible(visible: any): void;
+        getCenter: () => three.Vector3;
+        /**
+         * @param {import('three').Raycaster} raycaster 조회 광선
+         * @param {boolean} [activate=true] 조회 직후 안내선을 표시할지 여부
+         * @returns {SpeedVolumeSurfaceSample|undefined} 절단면의 표본과 교차점
+         */
+        pickSample(raycaster: three.Raycaster, activate?: boolean): SpeedVolumeSurfaceSample | undefined;
+    };
+    /**
+     * 단면의 값·결측 마스크를 유지하고 절단축 양쪽 원본층으로 입체와 같은 사면체 값을 읽는다.
+     * @param {import('three').Group} group 이상체와 같은 좌표계를 쓰는 그룹
+     * @param {'vertical'|'horizontal'} axis 절단 방향
+     * @param {number} [closeAt] 전체 단면을 끌 때 속도색으로 닫을 이상체의 하한
+     * @param {boolean} [validGrid=false] 결측에 닿은 셀을 색상 단면에서 제외할지 여부
+     * @param {boolean} [hatchMissing=false] 외피와 같은 사선으로 결측을 표시할지 여부
+     * @returns {{mesh:import('three').Mesh<import('three').PlaneGeometry,import('three').MeshBasicMaterial>,setVisible:(visible:boolean)=>void,setBanded:(enabled:boolean)=>void,pickSample:(raycaster:import('three').Raycaster,activate?:boolean)=>(SpeedVolumeSurfaceSample|undefined),update:(index:number,preview?:boolean)=>void,getCenter:()=>import('three').Vector3,dispose:()=>void}} 단면 메시와 표시·조회·갱신 및 정리 함수
+     */
+    createCutFace(group: three.Group, axis: "vertical" | "horizontal", closeAt?: number, validGrid?: boolean, hatchMissing?: boolean): {
+        mesh: three.Mesh<three.PlaneGeometry, three.MeshBasicMaterial>;
+        setVisible: (visible: boolean) => void;
+        setBanded: (enabled: boolean) => void;
+        pickSample: (raycaster: three.Raycaster, activate?: boolean) => (SpeedVolumeSurfaceSample | undefined);
+        update: (index: number, preview?: boolean) => void;
+        getCenter: () => three.Vector3;
+        dispose: () => void;
+    };
+    /**
+     * 얇은 천부층을 입체 합성에서 읽을 수 있도록 유효 셀의 최상단 면을 만든다.
+     * @param {boolean} stepped 단계색 범례 사용 여부
+     * @param {number} [level] 등치면과 겹치지 않도록 최상단 색을 그릴 범위의 상한
+     * @returns {import('three').Mesh<import('three').BufferGeometry,import('three').MeshBasicMaterial>} 반투명 최상단 면
+     */
+    createVsvTopSurface(stepped: boolean, level?: number): three.Mesh<three.BufferGeometry, three.MeshBasicMaterial>;
+    /**
+     * 격자 등치면, 결측 외피 또는 최상단 면을 필터 범례로 그린다.
+     * @param {{positions:Float32Array,indices:Uint32Array,values?:Float32Array,bandIndex?:number,capFaces?:Uint8Array}} surface 소유권을 전달할 격자 메시
+     * @param {number} sign 저속·고속·외피 순번
+     * @param {{stepped:boolean,level?:number}} [top] 최상단 면의 단계색 설정과 속도 상한
+     * @param {{value:boolean}} [showBands] 유효 격자 외벽에서 단면과 공유할 단계색 적용 조건
+     * @returns {import('three').Mesh<import('three').BufferGeometry,import('three').MeshBasicMaterial>} 로컬 좌표의 메시
+     */
+    createSurfaceMesh({ positions, indices, values, bandIndex, capFaces }: {
+        positions: Float32Array;
+        indices: Uint32Array;
+        values?: Float32Array;
+        bandIndex?: number;
+        capFaces?: Uint8Array;
+    }, sign: number, top?: {
+        stepped: boolean;
+        level?: number;
+    }, showBands?: {
+        value: boolean;
+    }): three.Mesh<three.BufferGeometry, three.MeshBasicMaterial>;
+    #private;
+}
+
+/**
+ * Vsv의 실제 분포로 색상과 독립된 불투명도 표를 만든다. 결측과 원본 값은 변경하지 않는다.
+ * 주요 속도 구간의 가시성을 유지하고 저속·고속 구간의 대비를 높인다. 빈도만으로 구조를 억제하지 않는다.
+ * @param {SpeedVolumeGrid} grid 속도 격자
+ * @returns {{texture:{value:import('three').DataTexture},range:{value:import('three').Vector2},emphasis:{value:boolean},gradientLighting:{value:boolean}}} 광학 밀도 표, 속도 범위와 음영 설정
+ */
+declare function createVsvVolumeTransfer(grid: SpeedVolumeGrid): {
+    texture: {
+        value: three.DataTexture;
+    };
+    range: {
+        value: three.Vector2;
+    };
+    emphasis: {
+        value: boolean;
+    };
+    gradientLighting: {
+        value: boolean;
+    };
+};
+
 /**
  * ~extends import('@U3dGeometry') <br>
  *
@@ -56005,6 +58206,11 @@ declare class U3dBilboard {
  * @extends {U3dGeometry}
  */
 declare class USpeedModelFilter extends U3dGeometry {
+    /** 입체 결측부와 범례에 공통으로 사용하는 색상과 불투명도. */
+    static get VOLUME_FILL(): Readonly<{
+        color: "#ffffff";
+        opacity: 0.2;
+    }>;
     /**
      * 이 필터가 발생시키는 이벤트의 이름 모음입니다. <br>
      * 도형 공통 이벤트에 필터 전용 이벤트(`SEARCH`·`UPDATE`·`BEFORE_UPDATE`)를 더한 것입니다. <br>
@@ -56127,6 +58333,26 @@ declare class USpeedModelFilter extends U3dGeometry {
      */
     getFilter(): USpeedModelFilterMesh | undefined;
     /**
+     * 현재 단면의 범례와 지도 투영으로 정규 격자의 입체를 구성한다.
+     * 생성한 메시·텍스처는 표시를 종료할 때 호출자가 해제한다.
+     * @param {SpeedVolumeGrid} grid 표시할 속도 격자
+     * @param {import('three').Vector3} origin 수직 배율 적용 전 입체의 월드 원점
+     * @param {boolean} [absoluteVp=false] 절대 P파 속도의 불투명도 적용 여부
+     * @returns {import('@union3d/geometry/USpeedModelVolume').USpeedModelGridVolume} 단면과 입체 메시를 만드는 격자 표현
+     * @throws {Error} 지도에 단면 필터가 연결되기 전 호출한 경우
+     */
+    createGridVolume(grid: SpeedVolumeGrid, origin: three.Vector3, absoluteVp?: boolean): USpeedModelGridVolume;
+    /**
+     * 입체 생성·절단·조회와 Worker·GPU 자원 수명을 이 필터가 소유합니다.
+     * 기존 입체가 있으면 교체하며 필터를 제거할 때 함께 해제합니다.
+     * @param {SpeedVolumeGrid} grid 표시할 속도 격자
+     * @param {import('three').Vector3} origin 수직 배율 적용 전 입체의 월드 원점
+     * @param {SpeedModelVolumeViewOptions} options 입체 표시 옵션
+     * @returns {ReturnType<typeof createSpeedModelVolumeView>} 입체 제어·조회·해제 핸들
+     * @throws {Error} 지도에 필터가 연결되지 않았거나 표시 부모가 없는 경우
+     */
+    createVolumeView(grid: SpeedVolumeGrid, origin: three.Vector3, options: SpeedModelVolumeViewOptions): ReturnType<typeof createSpeedModelVolumeView>;
+    /**
      * 수직 스케일 비율을 설정합니다. <br>
      *
      * @param {number} ratio 스케일 비율 <br>
@@ -56169,6 +58395,13 @@ declare class USpeedModelFilter extends U3dGeometry {
      * @param {number} [z] 표시할 월드 좌표(EPSG:3857)의 Z 값입니다. x가 숫자일 때만 사용하며 생략하면 기존 계산 평면의 Z를 유지합니다. <br>
      */
     forceSetPosition(x: three.Vector3 | three.Vector3Like | number, y?: number, z?: number): void;
+    /**
+     * 밀도를 재계산하지 않고 단면 메시와 위치에 연동된 표시를 옮깁니다.
+     *
+     * @param {import('three').Vector3} position 수직 배율 적용 전의 월드 좌표
+     * @returns {void}
+     */
+    previewPosition(position: three.Vector3): void;
     /**
      * 카메라 추적을 설정하거나 해제합니다. <br>
      *
@@ -56257,8 +58490,22 @@ declare class USpeedModelFilter extends U3dGeometry {
      * 검색 커서를 표시하거나 숨깁니다. <br>
      *
      * @param {boolean} visible 표시 여부 <br>
+     * @param {boolean} [immediate=false] 숨길 때 잔광을 즉시 지울지 여부
      */
-    setVisibleSearchCursor(visible: boolean): void;
+    setVisibleSearchCursor(visible: boolean, immediate?: boolean): void;
+    /**
+     * 일반 단면과 현재 입체의 커서 표현을 같은 설정으로 변경한다.
+     * @param {SpeedCursorIndicatorOptions} options 효과 설정
+     * @returns {void}
+     */
+    setCursorIndicator(options: SpeedCursorIndicatorOptions): void;
+    /**
+     * 속도값을 다시 계산하지 않고 실제 조회점의 표면 발광만 갱신한다.
+     * @param {import('three').Vector3} worldPosition 실제 교차점
+     * @param {import('three').Vector2} uv 단면 UV
+     * @returns {void}
+     */
+    showCursorIndicator(worldPosition: three.Vector3, uv: three.Vector2): void;
     /**
      * 검색 커서 위치를 업데이트합니다. <br>
      *
@@ -56318,7 +58565,7 @@ declare class U3dHeatManager {
      *
      * @ignore
      */
-    static "__#11677@#_TMP": three.Vector3;
+    static "__#11845@#_TMP": three.Vector3;
     /**
      * 임시 Quaternion (행렬 분해용) <br>
      *
@@ -56326,7 +58573,7 @@ declare class U3dHeatManager {
      *
      * @ignore
      */
-    static "__#11677@#_TMP_Q": three.Quaternion;
+    static "__#11845@#_TMP_Q": three.Quaternion;
     /**
      * 임시 Vector3 (스케일 추출용) <br>
      *
@@ -56334,7 +58581,7 @@ declare class U3dHeatManager {
      *
      * @ignore
      */
-    static "__#11677@#_TMP_S": three.Vector3;
+    static "__#11845@#_TMP_S": three.Vector3;
     /**
      * 온도 기반 팔레트를 설정하는 함수 <br>
      *
@@ -56676,12 +58923,12 @@ declare class U3dGeometryFactory {
      *
      * @ignore
      */
-    static "__#11666@#SINGLE_POSITION_TYPES": Array<string>;
+    static "__#11834@#SINGLE_POSITION_TYPES": Array<string>;
     /** @type {Array<string>}
      *
      * @ignore
      */
-    static "__#11666@#MULTI_POSITION_TYPES": Array<string>;
+    static "__#11834@#MULTI_POSITION_TYPES": Array<string>;
     /**
      * 도형 타입에 따라 단일위치/다중위치 생성 방식을 자동으로 골라 도형을 만들고, 레이어가 주어지면 함께 추가합니다. <br>
      * 좌표를 하나만 주면 도형 하나를, 좌표 배열을 주면 여러 개를 만들어 배열로 반환합니다.
@@ -56742,7 +58989,7 @@ declare class U3dGeometryFactory {
      *
      * @ignore
      */
-    static "__#11666@#addSingle"(layer: {
+    static "__#11834@#addSingle"(layer: {
         addGeometry: (geom: U3dGeometry) => void;
     } | undefined, type: GeomType, coord: Coord | Array<Coord>, params: KeyValue): U3dGeometry | Array<U3dGeometry>;
     /**
@@ -56754,7 +59001,7 @@ declare class U3dGeometryFactory {
      *
      * @ignore
      */
-    static "__#11666@#addSingleOne"(layer: {
+    static "__#11834@#addSingleOne"(layer: {
         addGeometry: (geom: U3dGeometry) => void;
     } | undefined, type: GeomType, coord: Coord, params: KeyValue): U3dGeometry;
     /**
@@ -56772,7 +59019,7 @@ declare class U3dGeometryFactory {
      *
      * @ignore
      */
-    static "__#11666@#addMulti"(layer: {
+    static "__#11834@#addMulti"(layer: {
         addGeometry: (geom: U3dGeometry) => void;
     } | undefined, type: GeomType, coords: Array<Coord> | Double_Array<Coord>, params: KeyValue): U3dGeometry | Array<U3dGeometry>;
     /**
@@ -56784,7 +59031,7 @@ declare class U3dGeometryFactory {
      *
      * @ignore
      */
-    static "__#11666@#addMultiOne"(layer: {
+    static "__#11834@#addMultiOne"(layer: {
         addGeometry: (geom: U3dGeometry) => void;
     } | undefined, type: GeomType, coords: Array<Coord>, params: KeyValue): U3dGeometry;
     /**
@@ -56796,7 +59043,7 @@ declare class U3dGeometryFactory {
      *
      * @ignore
      */
-    static "__#11666@#buildGeom"(type: GeomType, params: KeyValue): U3dGeometry | undefined;
+    static "__#11834@#buildGeom"(type: GeomType, params: KeyValue): U3dGeometry | undefined;
 }
 
 /**
@@ -56816,7 +59063,7 @@ declare class U3dGeometryFactory {
 declare class UAnalyArea extends UAnaly {
     /**
      * 면적 분석의 이름·라벨 그룹·입력 연결 상태를 초기화합니다.
-     * 앱은 상속 setApp()으로 별도 연결하며 opt는 부모 생성자에 전달하지 않습니다.
+     * 앱은 상속 setApp()으로 별도 연결합니다.
      *
      * @param {UAnalyAreaCO} [opt={}] 분석 이름을 지정하는 생성 옵션
      */
@@ -56873,11 +59120,11 @@ declare class UAnalyArea extends UAnaly {
     override getFeatures(): Array<UMeasureFeature>;
     /**
      * 위경도 좌표 배열을 측정점으로 추가하고 면적 라벨을 표시한 뒤 측정을 확정합니다. <br>
-     * 입력 배열을 교체하지 않으며 면적 수치를 반환하지 않습니다.
+     * 면적 수치를 반환하지 않습니다.
      *
-     * @param {Array<import('@UGPoint').UGPoint>} coordList WGS84 위경도 좌표계(EPSG:4326)의 x는 경도(도), y는 위도(도), z는 실제 높이(m)인 측정점 배열
+     * @param {Array<GeoPosition | import('@UGPoint').UGPoint>} coordList 순서대로 연결할 WGS84 위경도 좌표계(EPSG:4326)의 GeoPosition 또는 UGPoint 배열. x는 경도(도), y는 위도(도), z는 실제 높이(m)입니다.
      */
-    drawArea(coordList: Array<UGPoint>): void;
+    drawArea(coordList: Array<GeoPosition | UGPoint>): void;
     /**
      * 클릭 교차점을 지리 좌표로 추가하고 라벨을 갱신합니다.
      * 첫 클릭에서는 같은 좌표 참조를 가이드 끝점으로 한 번 더 추가합니다.
@@ -57005,7 +59252,7 @@ declare class UAnalyDistance extends UAnaly {
      * 앱·실행 인자·측정 레이어가 없으면 아무 작업도 하지 않습니다. <br>
      * 기존 편집점을 비우거나 측정 유형을 바꾸지 않으므로 독립 경로는 측정을 완료한 뒤 추가하십시오.
      *
-     * @param {Array<GeoPosition | import('@UGPoint').UGPoint>} coordList 순서대로 연결할 위경도 좌표계(EPSG:4326)의 목록
+     * @param {Array<GeoPosition | import('@UGPoint').UGPoint>} coordList 순서대로 연결할 WGS84 위경도 좌표계(EPSG:4326)의 GeoPosition 또는 UGPoint 배열. x는 경도(도), y는 위도(도), z는 실제 높이(m)입니다.
      */
     drawDistance(coordList: Array<GeoPosition | UGPoint>): void;
     /**
@@ -57965,14 +60212,14 @@ declare class UAnalyLandScape extends UAnaly {
     flyTo(viewPointKey: string | number, viewTargetKey: string | number, onUpdateCallack?: UAnalyLandScapeUpdateCallback): Promise<void> | undefined;
     /**
      * 등록한 조망시점과 조망점을 순회하며 카메라 이동을 연속 요청합니다. <br>
-     * 이동 완료 콜백 뒤에 지연하여 다음 이동을 요청하며 완료 Promise는 반환하지 않습니다.
+     * 이전 순회를 취소하고 시작하며, 이동 완료 콜백이 끝나도 같은 순회가 유효하면 2500ms 뒤 이어갑니다.
      *
      * @param {UAnalyLandScapeAnimateCO} [options={}] 이동 시작·갱신·종료·순회 완료 콜백
      */
     animate(options?: UAnalyLandScapeAnimateCO): void;
     /**
      * 현재 관측점 이동을 중단하고 반환한 이동 결과를 거절합니다. <br>
-     * 이미 예약한 다음 순회 타이머는 취소하지 않습니다.
+     * 이전 순회의 남은 완료 처리와 다음 이동 예약도 취소합니다.
      */
     stopAnimate(): void;
     /**
@@ -58715,7 +60962,7 @@ declare class UAnalySlope extends UAnaly {
  *
  * @example
  * const analy = app.activeAnalysis('AlignModel');
- * @tutorial {@link http://geon.kr:14144/doc/tutorial-official/componentControlAtIndoor.html}
+ * @tutorial {@link https://3d.geon.kr/doc/tutorial-official/edition/componentControlAtIndoor.html?editor=1}
  */
 declare class UAnalyAlignModel extends UAnalyGizmoModel {
     /**
@@ -58825,7 +61072,7 @@ declare class ULineGeometry extends UBufferGeometry {
      *
      * @ignore
      */
-    static "__#11649@#computeVertex"(points: Array<three.Vector3>, width: number): Array<number>;
+    static "__#11817@#computeVertex"(points: Array<three.Vector3>, width: number): Array<number>;
     /**
      * @param {number} start
      * @param {number} end
@@ -58833,7 +61080,7 @@ declare class ULineGeometry extends UBufferGeometry {
      *
      * @ignore
      */
-    static "__#11649@#computeFace"(start: number, end: number): {
+    static "__#11817@#computeFace"(start: number, end: number): {
         indices: Array<number>;
         normals: Array<number>;
     };
@@ -58843,14 +61090,14 @@ declare class ULineGeometry extends UBufferGeometry {
      *
      * @ignore
      */
-    static "__#11649@#computeUV"(count: number): Array<number>;
+    static "__#11817@#computeUV"(count: number): Array<number>;
     /**
      * @param {number} v
      * @returns {Array<number>}
      *
      * @ignore
      */
-    static "__#11649@#getUV"(v: number): Array<number>;
+    static "__#11817@#getUV"(v: number): Array<number>;
     /**
      * @param {import('three').Vector3} point1 시작 점 <br>
      * @param {import('three').Vector3} point2 끝 점 <br>
@@ -58860,7 +61107,7 @@ declare class ULineGeometry extends UBufferGeometry {
      *
      * @ignore
      */
-    static "__#11649@#extractRoadPoint"(point1: three.Vector3, point2: three.Vector3, width: number, end?: boolean): Array<number>;
+    static "__#11817@#extractRoadPoint"(point1: three.Vector3, point2: three.Vector3, width: number, end?: boolean): Array<number>;
     /**
      * 라인(띠) 지오메트리를 생성합니다. <br>
      * 생성 후 `addPoint`/`setPoints`로 점을 넣으시면, spline 곡선으로 이어진 일정 너비의 띠가 만들어집니다. <br>
@@ -59632,8 +61879,28 @@ declare class UAnalyMultipleComponent extends UAnaly {
     #private;
 }
 
+/**
+ * 원점 목록을 따라 지형 위의 도로 면과 중앙선·차선을 만들고 양 끝 편집과 교차 구간 분할을 처리합니다.
+ * 생성 시 line은 편도 차로 수, width는 차로 하나의 폭입니다. 인스턴스의 width에는 두 값을 곱한 편도 폭을 저장합니다.
+ * 윗면에 중앙선·차선·흰색 가장자리선을 그리고 교차하는 두 도로의 개별 설정과 도로망 기본값에 따라 진입 정지선을 표시합니다.
+ * 지형 또는 입력 높이에서 위로 15cm 두께를 줍니다.
+ * 연결부 전용 객체는 createAbsorption()으로 두 도로의 경계와 차선을 잇습니다.
+ */
 declare class U3dRoadExtension {
     constructor(options: any);
+    /**
+     * 이 도로만의 차선 두께 배율입니다. null이면 도로망의 공통 배율을 사용합니다.
+     *
+     * @type {number | null}
+     */
+    lineWidthScale: number | null;
+    /**
+     * 이 도로에 지정한 교차로 방식입니다. null이면 상대 도로의 설정 또는 도로망의 기본값을 따릅니다.
+     * 교차하는 두 도로의 노면을 함께 갱신하려면 setIntersectionMode()로 변경합니다.
+     *
+     * @type {'signal' | 'priority' | null}
+     */
+    intersectionMode: "signal" | "priority" | null;
     name: any;
     type: any;
     center: any[];
@@ -59641,15 +61908,15 @@ declare class U3dRoadExtension {
     origin: any[];
     vertices: any[];
     lines: any[];
-    _lineCashe: any[];
     faces: any[];
     uvs: any[];
     nodes: any[];
     nodeGroup: UGroup;
     color: string;
-    line: any;
-    width: any;
-    height: any;
+    _imageTinted: boolean;
+    line: number;
+    width: number;
+    height: number;
     image: any;
     dispatcher: any;
     _app: any;
@@ -59663,145 +61930,363 @@ declare class U3dRoadExtension {
     mesh: UMesh;
     _show: boolean;
     _editPoints: UGroup;
-    createAbsorption(road1: any, road2: any, type: any): DeferredPromise<void>;
     /**
-     * 도로 생성을 위한 point 좌표를 추가하는 함수입니다.
-     * @param {WorldPositionVector3} point 도로를 생성할 좌표 (월드 좌표, EPSG:3857)
-     * @param {string} [type] 추가할 point 방향 (`start` 또는 `end`)
+     * 두 도로에서 지정한 끝을 연결하는 도로 면과 차선을 이 연결부 객체에 생성합니다.
+     * 두 도로의 방향과 차로 수에 따라 연결할 선과 경계점을 선택합니다.
+     *
+     * @param {import('@U3dRoadExtension').U3dRoadExtension} road1 첫 번째 도로
+     * @param {import('@U3dRoadExtension').U3dRoadExtension} road2 두 번째 도로
+     * @param {Array<string>} type 도로 순서대로 지정한 두 연결 위치(`start` 또는 `end`)
+     * @returns {Promise<void>} 연결부 생성 시 이행하고 연결 위치나 도로 경계가 유효하지 않으면 거절하는 Promise
+     */
+    createAbsorption(road1: U3dRoadExtension, road2: U3dRoadExtension, type: Array<string>): Promise<void>;
+    /**
+     * 도로의 시작 또는 끝에 원점을 추가하고 중심선과 지형 높이를 갱신합니다.
+     *
+     * @param {WorldPositionVector3} point 추가할 월드 좌표
+     * @param {string} [type='end'] 추가 방향(`start` 또는 `end`)
+     * @returns {boolean} 첫 점을 받거나 갱신하면 true, 끝점이 겹치거나 중심선·곡선을 만들 수 없으면 false
      */
     addPoint(point: WorldPositionVector3, type?: string): boolean;
-    reducePoint(point: any, type: any): boolean;
     /**
-     * 도로 컴포넌트에 이미지를 지정하는 함수
-     * @param {String} imageUrl 이미지 소스 URL
+     * 선택한 쪽의 끝 구간을 제거하고 남은 끝점과 새 위치 사이의 거리에 따라 구간을 다시 구성합니다.
+     *
+     * @param {WorldPositionVector3} point 축소할 위치
+     * @param {string} [type='end'] 축소 방향(`start` 또는 `end`)
+     * @returns {boolean} 도로 갱신 결과. 중심점이 부족하면 false
      */
-    setRoadImage(imageUrl: string): DeferredPromise<void>;
+    reducePoint(point: WorldPositionVector3, type?: string): boolean;
+    /**
+     * 이미지를 불러와 도로 윗면에만 같은 텍스처를 적용합니다.
+     *
+     * @param {string} imageUrl 도로 이미지 URL
+     * @returns {Promise<void>} 텍스처 적용 시 이행하고 로드 또는 적용 실패 시 거절하는 Promise
+     */
+    setRoadImage(imageUrl: string): Promise<void>;
     _roadImageUrl: string;
     /**
-     * 도로 너비를 지정하는 함수
-     * @param {Number} width 도로 너비
+     * 생성자와 같은 차로당 폭을 받아 편도 전체 폭과 도로 형상을 갱신합니다.
+     *
+     * @param {number} width 차로 하나의 폭. 유한한 양수만 반영합니다.
      */
     setWidth(width: number): void;
     /**
-     * 도로 높이를 지정하는 함수
-     * @param {Number} height 도로 높이
+     * 일반 도로의 편도 차로 수와 차로당 폭을 함께 변경하고 연결부와 교차로를 다시 계산합니다.
+     * 연결부의 차로 수와 폭은 양쪽 도로가 결정하므로 연결부에서는 이 호출을 무시합니다.
+     * 숫자가 아니면 TypeError, 범위를 벗어나거나 편도 전체 폭이 유한하지 않으면 RangeError가 발생합니다.
+     *
+     * @param {number} line 편도 차로 수를 나타내는 양의 안전 정수
+     * @param {number} [width] 월드 좌표 기준 차로 하나의 폭. 유한한 양수이며 생략 시 기존 차로당 폭 유지
+     */
+    setLanes(line: number, width?: number): void;
+    /**
+     * 이 도로 또는 연결부의 윗면 색상을 바꾸고 노면 표시와 측면 색상은 유지합니다.
+     * 문자열이 아니면 TypeError, 6자리 16진수 색상 형식에 맞지 않으면 RangeError가 발생합니다.
+     *
+     * @param {string} color 대소문자를 구분하지 않는 #rrggbb 형식의 노면 색상
+     */
+    setColor(color: string): void;
+    /**
+     * 이 도로 또는 연결부의 중앙선·차로 구분선·가장자리선·정지선 두께를 조절합니다.
+     * null을 전달하면 도로망의 현재 배율을 다시 따릅니다. 도로망이 없으면 1배를 사용합니다.
+     * 숫자나 null이 아니면 TypeError, 유한하지 않거나 범위를 벗어나면 RangeError가 발생합니다.
+     *
+     * @param {number | null} scale 0.5 이상 2 이하의 배율 또는 개별 설정을 해제하는 null
+     */
+    setLineWidthScale(scale: number | null): void;
+    /**
+     * 이 도로가 지나는 교차로의 표시 방식을 지정합니다. null을 전달하면 개별 지정을 해제합니다.
+     * 실제 적용 방식이 달라진 교차로에서는 양쪽 도로의 정지선과 노면을 함께 갱신합니다.
+     * 문자열이나 null이 아니면 TypeError, 지원하지 않는 문자열이면 RangeError가 발생합니다.
+     *
+     * @param {'signal' | 'priority' | null} mode 신호, 비신호(주도로 우선) 또는 개별 설정 해제
+     */
+    setIntersectionMode(mode: "signal" | "priority" | null): void;
+    /**
+     * 두 도로가 만날 때 적용할 교차로 방식을 반환합니다. 상대 도로를 생략하면 이 도로의 설정과 기본값만 확인합니다.
+     * 한쪽만 지정하면 그 값을 사용하고 양쪽이 서로 다른 방식을 지정하면 신호 방식을 우선합니다.
+     * 양쪽 모두 지정하지 않으면 도로망의 기본값을 사용하며 연결된 분석이 없으면 신호 방식을 사용합니다.
+     *
+     * @param {import('@U3dRoadExtension').U3dRoadExtension} [other] 같은 도로망에서 교차하는 상대 도로
+     * @returns {'signal' | 'priority'} 적용할 교차로 방식
+     */
+    getIntersectionMode(other?: U3dRoadExtension): "signal" | "priority";
+    /**
+     * 중심선 보간과 텍스처 반복에 사용하는 간격을 설정하고 도로 형상을 갱신합니다.
+     *
+     * @param {number} height 선분을 나누는 기준 간격. 유한한 양수만 반영합니다.
      */
     setHeight(height: number): void;
     /**
-     * 도로 컴포넌트에 좌표를 지정하는 함수
-     * @param {Array} coordinates 도로 좌표 배열
+     * 입력 배열을 보관하고 각 위경도 좌표를 월드 좌표로 변환해 기존 도로 끝에 추가합니다.
+     *
+     * @param {Array<GeoPosition>} coordinates 순서대로 추가할 위경도 좌표
      */
-    setCoordinates(coordinates: any[]): void;
+    setCoordinates(coordinates: Array<GeoPosition>): void;
     /**
-     * 도로 가시화(show) 함수
+     * 윗면의 차선을 포함한 도로를 표시합니다.
      */
     show(): void;
     /**
-     * 도로 비가시화(hide) 함수
+     * 윗면의 차선을 포함한 도로를 숨깁니다.
      */
     hide(): void;
     /**
-     * 도로 라벨 가시화 여부를 반환하는 함수
-     * @return {Boolean} 라벨 visible 여부
+     * 도로 라벨의 표시 상태를 반환합니다.
+     *
+     * @returns {boolean} 라벨이 존재하고 표시 중이면 true
      */
     isVisibleLabel(): boolean;
     /**
-     * 원하는 위치에 도로 라벨을 설정하는 함수
-     * @param position 지정 좌표
+     * 현재 도로 이름으로 라벨을 생성해 지도에 추가합니다.
+     *
+     * @param {import('three').Vector3Like} [position] 라벨의 월드 좌표. 생략하면 도로 경계 상자의 중심 또는 첫 원점
      */
-    setLabel(position: any): void;
+    setLabel(position?: three.Vector3Like): void;
     /**
-     * 도로 편집점을 제거하는 함수
+     * 편집점 그룹이 있으면 선택용 구와 해당 자원을 제거합니다.
      */
     removeEditPoints(): void;
     /**
-     * 도로 라벨을 제거하는 함수
+     * 지도에서 도로 라벨을 제거하고 라벨 참조를 해제합니다.
      */
     removeLabel(): void;
     /**
-     * 도로 라벨을 숨기는(hide) 함수
+     * 등록된 도로 라벨을 숨깁니다.
      */
     hideLabel(): void;
     /**
-     * 도로 라벨을 보여주는(show) 함수
+     * 도로 라벨을 표시합니다. 라벨이 없으면 현재 이름으로 생성합니다.
      */
     showLabel(): void;
     /**
-     * 도로 라벨을 갱신하는 함수
+     * 기존 라벨을 제거하고 현재 도로 이름과 중심 위치로 다시 생성합니다.
      */
     updateLabel(): void;
+    /**
+     * 노드 표시 그룹을 주석 장면에 추가합니다.
+     */
     showNodeArea(): void;
+    /**
+     * 노드 표시 그룹을 주석 장면에서 분리합니다.
+     */
     hideNodePoint(): void;
     /**
-     * 도로 이름을 변경하는 함수
-     * @param newName 도로의 새로운 이름
+     * 도로 이름을 변경합니다. 기존 라벨에 새 이름을 반영하려면 updateLabel()을 호출하십시오.
+     *
+     * @param {string} newName 새 도로 이름
      */
-    editName(newName: any): void;
+    editName(newName: string): void;
     /**
-     * 도로 컴포넌트 좌표 배열을 반환하는 함수
-     * @return {Array} 좌표 배열
+     * 도로 원점에 메시의 이동량을 더한 뒤 위경도 좌표로 변환합니다.
+     *
+     * @returns {Array<GeoPosition>} 원점 순서대로 변환한 좌표 목록
      */
-    getCoordinates(): any[];
+    getCoordinates(): Array<GeoPosition>;
     /**
-     * 도로 컴포넌트 생성에 필요한 파라미터값을 반환하는 함수
-     * @return {Object} 생성자 옵션(positions, width, height, imageUrl)
+     * 도로를 저장할 때 쓸 원점 좌표, 차로당 폭, 차로 수, 간격과 표시 설정을 반환합니다.
+     * 라벨이 있으면 표시 상태와 위치도 포함합니다.
+     *
+     * @returns {UAnalyRoadData & {name: string, visible: boolean} & Partial<{labelVisible: boolean, labelcenter: WorldPositionVector3}> | undefined} 도로 저장 데이터. 원점이 두 개 미만이면 undefined
      */
-    getParam(): any;
+    getParam(): (UAnalyRoadData & {
+        name: string;
+        visible: boolean;
+    } & Partial<{
+        labelVisible: boolean;
+        labelcenter: WorldPositionVector3;
+    }>) | undefined;
     /**
-     * 지형의 고도에 따라 도로 컴포넌트의 높이를 갱신하는 함수
+     * 지형 높이를 다시 조회해 도로 바닥을 갱신합니다. 지형 자료가 없으면 입력 높이를 유지합니다.
      */
     updateHeightByTerrain(): void;
     /**
-     * 도로 센터 Position을 반환하는 함수
-     * @return {undefined|*}
+     * 도로 경계 상자의 중심에 메시 이동량을 반영합니다.
+     *
+     * @returns {WorldPositionVector3 | undefined} 월드 좌표로 나타낸 중심점. 결과 벡터가 없으면 undefined
      */
-    getRoadCenter(): undefined | any;
+    getRoadCenter(): WorldPositionVector3 | undefined;
     /**
-     * 지형의 고도에 따라 도로 컴포넌트의 높이를 갱신하는 함수입니다.
-     * @param {WorldPositionVector3} [point] 도로를 생성할 좌표 (월드 좌표, EPSG:3857)
-     * @param {boolean} [updateHeight] 지형에 따른 도로 높이 update 여부
-     * @param {boolean} [isEnd] 업데이트되는 도로의 방향 (false: 시작점, true: 끝점)
+     * 입력점과 기존 중심선으로 도로 면, 교차 판정용 윤곽, 차선과 편집점 위치를 갱신합니다.
+     * 원점이 두 개 미만이면 도로 면을 만들기 전에 true를 반환합니다.
+     *
+     * @param {WorldPositionVector3} [point] 새 원점. 생략하면 기존 중심선으로 갱신
+     * @param {boolean} [updateHeight] 중심선과 도로 경계에 지형 높이를 반영할지 여부
+     * @param {boolean} [isEnd] 새 점의 추가 방향. true이면 끝점, false이면 시작점
+     * @returns {boolean} 입력 대기 또는 갱신 성공 시 true, 중심선이나 곡선 생성 실패 시 false
      */
     update(point?: WorldPositionVector3, updateHeight?: boolean, isEnd?: boolean): boolean;
-    _shapeVertices: three.Vector3[];
-    updateHeightFromTerrain(tile: any): void;
-    createNodes(pointList: any): void;
+    /**
+     * 타일 내부의 중심점과 차선 높이를 다시 구하고 일반 도로 또는 연결부의 지형 보정 기준에 따라 메시를 갱신합니다.
+     *
+     * @param {{_minx: number, _maxx: number, _miny: number, _maxy: number}} tile 보정할 지형 타일의 월드 좌표 범위
+     */
+    updateHeightFromTerrain(tile: {
+        _minx: number;
+        _maxx: number;
+        _miny: number;
+        _maxy: number;
+    }): void;
+    _shapeVertices: WorldPositionVector3[];
+    /**
+     * 접합된 일반 도로와 연결부의 양 끝, 교차 도로 이름을 별도 배열에 담습니다.
+     * 연결부를 조회하면 시작과 끝 순서를 유지하고 일반 도로를 조회하면 연결부 건너편을 찾습니다.
+     *
+     * @returns {{connections: Array<UAnalyRoadConnection>, intersections: Array<string>}} 도로 객체를 참조하지 않는 연결·교차 정보
+     *
+     * @ignore
+     */
+    _getRoadRelations(): {
+        connections: Array<UAnalyRoadConnection>;
+        intersections: Array<string>;
+    };
+    /**
+     * 끝 단면을 공유하는 두 도로는 별도의 교차로를 만들지 않습니다.
+     *
+     * @param {import('@U3dRoadExtension').U3dRoadExtension} other 비교할 도로
+     * @returns {boolean} 직접 접합 여부
+     */
+    _isConnectedTo(other: U3dRoadExtension): boolean;
+    /**
+     * 다른 연결부나 교차로에 쓰이지 않는 열린 끝인지 확인합니다.
+     *
+     * @param {string} end 자동으로 이을 도로 끝의 구분(`start` 또는 `end`)
+     * @param {number} [trim=0] 접합을 위해 실제로 물릴 평면 거리
+     * @returns {boolean} 해당 끝을 자동 연결 후보로 사용할 수 있는지 여부
+     */
+    _canAutoJoin(end: string, trim?: number): boolean;
+    /**
+     * 연결을 양쪽에서 해제합니다. 전체 장면을 비울 때에는 재생성 없이 교차 참조도 비웁니다.
+     *
+     * @param {boolean} [restore=true] 남는 도로의 노출된 끝을 다시 닫을지 여부
+     */
+    _detachConnections(restore?: boolean): void;
+    /**
+     * 교차 외곽의 평균 위치를 각 중심선에 투영해 위아래로 떨어져 있는 도로를 구별합니다.
+     *
+     * @param {import('@U3dRoadExtension').U3dRoadExtension} other 상대 도로
+     * @param {Array<import('three').Vector3>} contour 교차 외곽의 월드 좌표
+     * @returns {boolean} 두 도로의 두께가 높이 방향으로 겹치는지 여부
+     */
+    _isLevelCrossing(other: U3dRoadExtension, contour: Array<three.Vector3>): boolean;
+    /**
+     * @returns {boolean} 면 또는 차선을 복원할 교차 이력이 있는지 여부
+     */
+    _hasIntersections(): boolean;
+    /** 교차로의 표시 방식이 바뀌면 기존 교차 윤곽을 재사용해 노면만 교체합니다. */
+    _refreshIntersectionMode(): void;
+    /**
+     * 전체 교차 재계산에 앞서 잘린 선과 노면을 원래의 단면으로 복원합니다.
+     */
+    _resetIntersections(): void;
+    /**
+     * 도로별 교차 영역을 등록합니다. 차선 분할이 모두 끝나면 기하를 한 번에 교체합니다.
+     *
+     * @param {import('@U3dRoadExtension').U3dRoadExtension} other 상대 도로
+     * @param {Array<Array<import('three').Vector3>>} contours 월드 좌표로 닫힌 교차 윤곽 목록
+     * @param {boolean} ownsSurface 신호 교차로의 면과 주도로 우선순위가 같을 때의 면을 담당하는지 여부
+     * @param {boolean} [drawStopLine=true] 교차로 진입 차로의 정지선 표시 여부
+     */
+    _setIntersection(other: U3dRoadExtension, contours: Array<Array<three.Vector3>>, ownsSurface: boolean, drawStopLine?: boolean): void;
+    /** 교차 영역이 바뀐 도로와 그 모서리를 공유하는 이웃의 변경분을 반영합니다. */
+    _flushSurface(): void;
+    /**
+     * 각 점에 인접점과 진행 방향을 연결해 노드 목록에 추가하고 노드 표시용 구를 생성합니다.
+     *
+     * @param {Array<WorldPositionVector3>} [pointList] 노드 위치 목록. 생략하면 도로 원점 목록
+     */
+    createNodes(pointList?: Array<WorldPositionVector3>): void;
+    /**
+     * 노드 목록을 비우고 주석 장면에서 노드 표시 그룹을 제거한 뒤 참조를 해제합니다.
+     */
+    removeNodes(): void;
+    /**
+     * 이전 이름을 사용하는 호출에서도 노드와 표시 그룹을 제거합니다.
+     *
+     * @deprecated removeNodes()를 사용하십시오.
+     */
     removeNoeds(): void;
     /**
-     * 도로 컴포넌트의 커브를 생성하는 함수입니다.
-     * @param {WorldPositionVector3} point 도로를 생성할 좌표 (월드 좌표, EPSG:3857)
-     * @param {boolean} [isEnd] 도로 생성 시작점 (true: 끝점, false: 시작점)
-     */
-    computeCurve(point: WorldPositionVector3, isEnd?: boolean): three.Vector3[];
-    /**
-     * 도로 컴포넌트의 커브 point 들을 반환하는 함수입니다.
-     * @param {WorldPositionVector3} point 도로를 생성할 좌표 (월드 좌표, EPSG:3857)
-     * @return {object} point1, point2, point3 (월드 좌표)
-     */
-    getCurvePoints(point: WorldPositionVector3): object;
-    /**
+     * 해당 방향의 중심선 두 점을 대체할 2차 베지어 곡선을 9등분합니다.
      *
-     * @param point
-     * @return {Object}
+     * @param {WorldPositionVector3} point 새로 추가한 월드 좌표
+     * @param {boolean} [isEnd=true] 끝점 쪽이면 true, 시작점 쪽이면 false
+     * @returns {Array<WorldPositionVector3> | undefined} 양 끝을 포함한 곡선 좌표. 제어점이나 곡선을 만들 수 없으면 undefined
      */
-    getCurvePointsToStart(point: any): any;
+    computeCurve(point: WorldPositionVector3, isEnd?: boolean): Array<WorldPositionVector3> | undefined;
+    /**
+     * 중심선 끝의 두 점을 꺼내 새 구간과 이어지는 곡선의 제어점을 구성합니다.
+     * 방향 변화가 130도를 넘으면 마지막 원점과 누적 거리를 되돌리고 각도 오류를 알립니다.
+     *
+     * @param {WorldPositionVector3} point 새 끝점
+     * @returns {{p1: WorldPositionVector3, p2: WorldPositionVector3, p3: WorldPositionVector3} | undefined} 곡선 제어점. 점이 부족하거나 각도 제한을 넘으면 undefined
+     */
+    getCurvePoints(point: WorldPositionVector3): {
+        p1: WorldPositionVector3;
+        p2: WorldPositionVector3;
+        p3: WorldPositionVector3;
+    } | undefined;
+    /**
+     * 중심선 앞의 두 점을 꺼내 새 구간과 이어지는 곡선의 제어점을 구성합니다.
+     * 방향 변화가 130도를 넘으면 첫 원점을 제거하고 누적 거리를 줄인 뒤 각도 오류를 알립니다.
+     *
+     * @param {WorldPositionVector3} point 새 시작점
+     * @returns {{p1: WorldPositionVector3, p2: WorldPositionVector3, p3: WorldPositionVector3} | undefined} 곡선 제어점. 점이 부족하거나 각도 제한을 넘으면 undefined
+     */
+    getCurvePointsToStart(point: WorldPositionVector3): {
+        p1: WorldPositionVector3;
+        p2: WorldPositionVector3;
+        p3: WorldPositionVector3;
+    } | undefined;
+    /**
+     * 디버그 모드에서 도로 경계점은 빨간색으로, 중심점은 초록색으로 표시할 POI를 생성합니다.
+     */
     debugVertex(): void;
-    startPoi(position: any): void;
+    /**
+     * 도로 시작 위치를 나타내는 빌보드를 생성합니다.
+     *
+     * @param {WorldPositionVector3} position 시작 표시를 둘 월드 좌표
+     */
+    startPoi(position: WorldPositionVector3): void;
     _startPoi: UCssBilboard;
-    endPoi(position: any): void;
+    /**
+     * 누적 거리를 표시하는 끝점 빌보드를 생성합니다. 1,000m를 초과하면 km 단위로 표시합니다.
+     *
+     * @param {WorldPositionVector3} position 거리 표시를 둘 월드 좌표
+     */
+    endPoi(position: WorldPositionVector3): void;
     _endPoi: UCssBilboard;
     /**
-     * 새로 추가되는 point 와 도로간의 거리를 체크하여 도로 상태를 반환하는 함수입니다. <br>
-     * `CLOSE`, `MAXIMUM_SIZE`, `NONE` 세 가지 상태가 존재합니다.
-     * @param {WorldPositionVector3} point
-     * @param {WorldPositionVector3} [target]
-     * @return {number}
+     * 기존 원점이 있으면 새 점과 기준점 사이의 최소 간격을 먼저 판정한 뒤 누적 길이 제한을 확인합니다.
+     *
+     * @param {WorldPositionVector3} point 추가할 월드 좌표
+     * @param {WorldPositionVector3} [target] 거리 기준점. 생략하면 마지막 원점
+     * @returns {number} 허용 시 0, 간격이 height의 두 배 미만이면 1, 누적 길이가 100km를 초과하면 2
      */
     checkDistance(point: WorldPositionVector3, target?: WorldPositionVector3): number;
+    /**
+     * 같은 차선의 구간 순서를 유지하면서 각 구간을 중앙선과 좌우 차선 순서로 정렬합니다.
+     */
     sortLineAndMesh(): void;
+    /**
+     * 도로 이름과 편집 방향을 가진 선택용 구를 아직 연결되지 않은 끝에만 추가합니다.
+     */
     createEditPoint(): void;
-    drawIntersection(line: any, points: any): DeferredPromise<void>;
+    /**
+     * 교차점을 선의 진행 순서로 정렬하고 교차 영역 밖의 논리 선을 남깁니다.
+     * 주도로 우선 방식에서는 노면을 그릴 때 주도로의 차로 구분 점선을 이어 줍니다.
+     *
+     * @param {import('three').Object3D} line 교차하는 중앙선 또는 차선 원본
+     * @param {Array<GeoPosition>} points 교차 구간을 나타내는 위경도 좌표
+     * @param {boolean} [defer=false] 분석에서 여러 선을 자를 때 노면 갱신을 마지막으로 미룰지 여부
+     * @returns {Promise<Array<import('three').Object3D>>} 분할 후 도로 메시의 자식 배열로 이행하는 Promise
+     */
+    drawIntersection(line: three.Object3D, points: Array<GeoPosition>, defer?: boolean): Promise<Array<three.Object3D>>;
+    /**
+     * 교차 판정용 논리 선을 해제하고 윗면의 모든 노면 표시를 지웁니다.
+     */
     removeAllLine(): void;
+    #private;
 }
 
 /**
@@ -59821,7 +62306,10 @@ declare class UAnalyRoad extends UAnaly {
     /**
      * 도로 생성·선택·편집 분석의 기본 상태를 구성합니다. <br>
      * 앱은 setApp()으로 연결하며 부모 생성자에는 옵션을 전달하지 않습니다. <br>
-     * scale·rotation·drawStopLine은 설정값을 보관하며 이 클래스에서 도로 생성에 추가 적용하지 않습니다.
+     * intersectionMode는 도로망의 공통 방식으로 신호 교차로('signal', 기본값) 또는 비신호 교차로(주도로 우선, 'priority')를 지정합니다. <br>
+     * drawStopLine이 false이면 두 방식 모두 정지선을 생략합니다. <br>
+     * intersectionMode가 문자열이 아니면 TypeError, 지원하지 않는 문자열이면 RangeError가 발생합니다. <br>
+     * scale·rotation은 설정값을 보관하며 이 클래스에서 도로 생성에 추가 적용하지 않습니다.
      *
      * @param {UAnalyRoadCO} [opt={}] 도로 분석 생성 옵션
      */
@@ -59905,7 +62393,7 @@ declare class UAnalyRoad extends UAnaly {
         points: Array<GeoPosition>;
     }>;
     /**
-     * 생성 옵션의 정지선 설정을 보관하는 상태입니다.
+     * 교차로에 진입하는 차로의 정지선 표시 여부입니다.
      *
      * @type {boolean}
      */
@@ -60057,6 +62545,40 @@ declare class UAnalyRoad extends UAnaly {
      */
     setRoadImage(url: string): this;
     /**
+     * 현재 도로와 이후 생성하는 도로의 중앙선·차로 구분선·가장자리선·정지선에 적용할 기본 두께를 조절합니다. <br>
+     * 도로별로 지정한 배율은 유지하며 개별 설정을 해제하면 이 배율을 적용합니다. <br>
+     * 차로 폭과 점선 간격은 유지하며 clearRoad() 후에도 배율을 유지합니다. <br>
+     * 숫자가 아니면 TypeError, 유한하지 않거나 범위를 벗어나면 RangeError가 발생합니다.
+     *
+     * @param {number} scale 0.5 이상 2 이하의 두께 배율. 기본 두께는 1배
+     * @returns {this} 이 분석 객체
+     */
+    setLineWidthScale(scale: number): this;
+    /**
+     * 도로별 배율을 지정하지 않은 도로에 적용하는 기본 차선 두께 배율을 반환합니다.
+     *
+     * @returns {number} 현재 두께 배율. 초기값은 1
+     */
+    getLineWidthScale(): number;
+    /**
+     * 현재 도로와 이후 생성할 도로의 공통 교차로 방식을 지정합니다. clearRoad() 후에도 유지합니다. <br>
+     * 교차하는 두 도로 모두 개별 설정이 없을 때 공통 방식을 사용합니다. 한쪽만 지정하면 그 설정을 따르고 양쪽의 개별 설정이 다르면 신호 방식을 적용합니다. <br>
+     * 신호 방식은 모든 진입 차로에, 비신호 방식은 부도로 진입 차로에만 정지선을 표시합니다. <br>
+     * 생성 시 drawStopLine을 false로 설정했다면 두 방식 모두 정지선을 생략합니다. <br>
+     * T자에서는 이어지는 도로를 우선하고, 양쪽 조건이 같으면 폭이 넓은 도로, 폭까지 같으면 먼저 등록한 도로를 우선합니다. <br>
+     * 문자열이 아니면 TypeError, 지원하지 않는 문자열이면 RangeError가 발생합니다.
+     *
+     * @param {'signal' | 'priority'} mode 신호 교차로('signal') 또는 비신호 교차로(주도로 우선, 'priority')
+     * @returns {this} 이 분석 객체
+     */
+    setIntersectionMode(mode: "signal" | "priority"): this;
+    /**
+     * 도로망의 공통 교차로 방식을 반환합니다. 특정 교차로의 적용 방식은 해당 도로의 getIntersectionMode(other)로 조회합니다.
+     *
+     * @returns {'signal' | 'priority'} 공통 교차로 방식. 초기값은 'signal'
+     */
+    getIntersectionMode(): "signal" | "priority";
+    /**
      * 현재 선택 원본을 반환합니다. <br>
      * 모드에 따라 도로·편집점 메시·병합 선택 배열을 반환합니다.
      *
@@ -60094,25 +62616,57 @@ declare class UAnalyRoad extends UAnaly {
      */
     clearSelect(): this;
     /**
-     * 도로 메시와 같은 이름의 목록 항목을 분리합니다. <br>
-     * 같은 이름의 첫 도로 항목만 제거하며 메시 자원을 직접 dispose하지 않습니다.
+     * 도로와 해당 도로에 접합된 자동·수동 연결부를 분리하고 남은 도로의 끝면과 편집점을 복원합니다. <br>
+     * 자동 연결로 잘라 둔 끝점을 되돌리고 교차 영역이 바뀌면 남은 도로의 노면과 차선을 다시 계산합니다. <br>
+     * 메시 자원을 직접 dispose하지 않습니다.
      *
      * @param {import('@U3dRoadExtension').U3dRoadExtension} road 대상 도로 원본
      * @returns {this} 이 분석 객체
      */
     removeRoad(road: U3dRoadExtension): this;
     /**
-     * 저장 가능한 도로 파라미터를 목록 순서대로 모아 반환합니다. <br>
-     * 각 getParam() 결과의 원본 참조를 새 배열에 담습니다.
+     * 등록된 일반 도로나 연결부의 차로 수, 폭, 노면 색상, 개별 차선 두께 배율과 연결·교차 도로를 조회합니다. <br>
+     * 색상은 선택 강조를 제외한 원래 노면 색상이며 개별 배율이 null이면 분석의 기본 배율을 사용합니다. <br>
+     * intersectionMode는 이 도로에 지정한 개별 방식이며 지정하지 않으면 null입니다. <br>
+     * 노면 이미지가 있으면 주소와 색상 적용 여부를, 라벨이 있으면 위치와 표시 여부를 포함합니다. <br>
+     * 좌표는 위경도와 높이로 복사하므로 반환값을 변경해도 지도에 영향을 주지 않습니다.
      *
-     * @returns {Array<object>} 정의된 getParam() 결과를 담은 새 배열
-     *
-     * @see UAnalyRoadData
+     * @param {import('@U3dRoadExtension').U3dRoadExtension} road getRoads() 또는 선택 이벤트에서 얻은 도로
+     * @returns {UAnalyRoadInfo | undefined} 도로 정보. 등록되지 않았거나 아직 그리는 도로이면 undefined
      */
-    saveRoad(): Array<object>;
+    getRoadInfo(road: U3dRoadExtension): UAnalyRoadInfo | undefined;
+    /**
+     * 현재 도로망을 JSON.stringify()에 전달할 수 있는 새 객체로 반환합니다. <br>
+     * 도로 등록 순서, 노면 색상, 공통·개별 차선 두께와 교차로 방식, 자동·수동 연결을 함께 보존합니다. <br>
+     * 라벨의 위치와 표시 여부를 보존하며 노면 이미지는 주소로 저장합니다. <br>
+     * 그리는 중이거나 도로 이름·연결 관계가 유효하지 않으면 오류를 던집니다. <br>
+     * 불러오기와 동일하게 도로별 편도 차로 수와 예상 단면 수의 곱이 100,000을 넘으면 RangeError를 던집니다.
+     *
+     * @override
+     *
+     * @returns {UAnalyRoadNetwork} 버전 1 도로망 데이터
+     */
+    override save(): UAnalyRoadNetwork;
+    /**
+     * JSON.parse()로 읽은 도로망으로 현재 도로를 교체합니다. <br>
+     * 새 도로의 형상과 연결을 준비하고 교차로를 다시 판정한 뒤 기존 입력 모드와 선택을 종료합니다. <br>
+     * 도로별 색상이나 차선 두께 배율이 없는 파일에는 기본 노면색과 저장된 공통 배율을 적용합니다. <br>
+     * 도로별 intersectionMode가 null이거나 생략된 경우 해당 도로의 교차로 방식을 미지정으로 복원합니다. <br>
+     * 그리는 중이거나 형식·좌표·연결이 잘못되면 기존 도로를 유지하고 거절합니다. <br>
+     * 과도한 버퍼 생성을 피하기 위해 도로별 편도 차로 수와 예상 단면 수의 곱은 100,000까지 허용합니다. <br>
+     * 노면 이미지를 불러온 뒤 라벨 위치와 표시 여부를 복원합니다. 이미지 로딩에 실패하면 기존 도로를 유지합니다. <br>
+     * 준비 중 도로를 추가·제거하거나 목록을 교체한 경우에도 불러오기를 취소합니다.
+     *
+     * @override
+     *
+     * @param {UAnalyRoadNetwork} data save()로 저장한 버전 1 도로망
+     * @returns {Promise<this>} 새 도로망을 장면에 연결하면 이행하는 분석 객체
+     */
+    override load(data: UAnalyRoadNetwork): Promise<this>;
     /**
      * 단일 도로 데이터 또는 배열에서 도로를 생성하고 교차 갱신을 시작합니다. <br>
-     * positions가 없으면 입력을 무시하며 지정하지 않은 생성 설정은 현재 기본값을 사용합니다. <br>
+     * 좌표가 두 개 미만이면 입력을 무시하며 지정하지 않은 생성 설정은 현재 기본값을 사용합니다. <br>
+     * line은 편도 차로 수이고 width는 차로 하나의 폭입니다. <br>
      * 교차·정렬 완료를 기다리지 않고 자신을 반환하며 동기 예외는 호출 지점에 전달합니다.
      *
      * @param {object | Array<object>} options UAnalyRoadData 필드의 단일 객체 또는 배열
@@ -60147,8 +62701,7 @@ declare class UAnalyRoad extends UAnaly {
      */
     editPosition(): this;
     /**
-     * 선택과 이동 기준 구를 선택 객체의 초기 위치로 되돌립니다. <br>
-     * POI가 있으면 높이 오프셋을 적용하며 기즈모가 없으면 표시 갱신 전에 반환합니다.
+     * 선택 도로와 이동 기준 구를 편집을 시작한 월드 위치로 되돌립니다.
      *
      * @returns {this} 이 분석 객체
      */
@@ -60164,11 +62717,15 @@ declare class UAnalyRoad extends UAnaly {
     override removeEventListener(): this;
     /**
      * 도로 클릭 입력 모드를 등록합니다. <br>
+     * 더블클릭으로 도로를 마치면 양 끝에서 진행 방향 차이가 30도 이하인 도로를 찾습니다. <br>
+     * 두 끝 사이의 간격은 최대 8m이며, 양쪽 끝의 노면이 겹치면 최대 16m까지 살펴봅니다. <br>
+     * 높이가 맞고 두 끝이 서로 마주 보며 여유 공간이 있으면 차로 수가 달라도 자동으로 연결합니다. <br>
+     * 연결부는 getRoads() 목록에 추가되며 원래 입력한 위치와 차로 수를 보존합니다. <br>
      * 정의된 차선 수·폭만 갱신하며 비활성 상태이면 활성화합니다. <br>
      * 격자를 요청해도 그 구성 완료를 기다리지 않고 입력을 등록합니다.
      *
-     * @param {number} [roadLine] 갱신할 차선 수
-     * @param {number} [roadWidth] 갱신할 도로 폭
+     * @param {number} [roadLine] 편도 차로 수
+     * @param {number} [roadWidth] 차로 하나의 폭
      * @param {boolean} [useDrawGrid] 격자 생성을 요청할지 여부
      * @returns {this} 이 분석 객체
      */
@@ -60203,20 +62760,20 @@ declare class UAnalyRoad extends UAnaly {
     isDrawRoad(): boolean;
     /**
      * 입력 중인 도로의 마지막 구간을 되돌립니다. <br>
-     * 원점이 두 개이면 도로를 제거하고 그 외에는 중심선·원점과 끝 POI를 갱신합니다.
+     * 원점이 두 개 이하이면 도로를 제거하고 그 외에는 중심선·원점과 끝 POI를 갱신합니다.
      *
      * @returns {this} 이 분석 객체
      */
     revertRoad(): this;
     /**
-     * 현재 도로 배열 원본을 반환합니다. <br>
+     * 직접 그린 도로와 자동·수동 연결부를 포함한 현재 도로 배열 원본을 반환합니다. <br>
      * 반환 배열의 외부 변경은 후속 분석에 반영됩니다.
      *
      * @returns {Array<import('@U3dRoadExtension').U3dRoadExtension>} 현재 도로 배열 원본
      */
     getRoads(): Array<U3dRoadExtension>;
     /**
-     * 생성 중 도로를 확정한 뒤 모든 도로의 라벨·노드·편집점을 분리합니다. <br>
+     * 생성 중 도로를 확정한 뒤 도로 사이의 연결·교차 참조와 모든 도로의 라벨·노드·편집점을 분리합니다. <br>
      * 도로·편집점 배열을 교체하고 도로 그룹을 장면에서 분리합니다. <br>
      * 격자와 메시 자원을 직접 dispose하지 않습니다.
      *
@@ -60241,11 +62798,11 @@ declare class UAnalyRoad extends UAnaly {
      * @param {string} name 조회할 도로 이름
      * @returns {import('@U3dRoadExtension').U3dRoadExtension | undefined} 첫 도로 원본, 없으면 undefined
      */
-    getRoadByName(name: string): U3dRoadExtension | undefined;
+    getRoad(name: string): U3dRoadExtension | undefined;
     /**
      * 병합 도로를 먼저 등록하고 하위 병합 생성 완료를 기다립니다. <br>
-     * 하위 생성의 거절과 동기 예외는 원래 이유로 Promise에 전달합니다. <br>
-     * 새 도로 생성·등록 단계의 예외는 동기로 전달하며 실패 시 이미 등록한 도로를 되돌리지 않습니다.
+     * 연결부와 다른 도로의 교차 영역을 반영한 뒤 연결한 두 끝점을 편집 대상에서 제외합니다. <br>
+     * 하위 생성이 거절되거나 동기 예외를 던지면 임시 도로를 분리하고 원래 이유로 거절합니다.
      *
      * @param {import('@U3dRoadExtension').U3dRoadExtension} road1 첫 도로
      * @param {import('@U3dRoadExtension').U3dRoadExtension} road2 둘째 도로
@@ -60254,8 +62811,15 @@ declare class UAnalyRoad extends UAnaly {
      */
     getAbsorption(road1: U3dRoadExtension, road2: U3dRoadExtension, type: Array<string>): Promise<void>;
     /**
-     * 도로와 새 도로의 교차 구간을 계산하고 해당 차선에 반영합니다. <br>
-     * T자 교차 보정은 교차점 원본의 마지막 위치를 변경할 수 있습니다. <br>
+     * 등록된 도로의 차로 수, 차로 폭 또는 표시 상태가 바뀌면 연결부까지 포함해 교차 영역을 다시 배분합니다.
+     *
+     * @param {import('@U3dRoadExtension').U3dRoadExtension} road 변경한 도로
+     */
+    _refreshRoadLayout(road: U3dRoadExtension): void;
+    /**
+     * 같은 높이에서 겹치는 두 도로의 차선을 분할하고 교차로 방식에 맞춰 겹치는 노면을 한 번만 그립니다. <br>
+     * 이전 교차가 있으면 전체 교차 영역을 다시 계산하며 반환값에는 요청한 도로의 교차만 포함합니다. <br>
+     * T자 교차 보정은 상대 도로에서 누락된 차선을 찾을 때만 사용하며 진입로의 실제 교차점은 유지합니다. <br>
      * 계산은 동기로 실행하므로 예외는 Promise 반환 전에 전달되며 교차가 없으면 빈 배열로 완료합니다.
      *
      * @param {import('@U3dRoadExtension').U3dRoadExtension} last 새로 추가되거나 편집한 도로
@@ -60519,9 +63083,11 @@ declare class UAnalySlopeAspect extends UAnaly {
     static NX: number;
     static NY: number;
     /**
+     * 경사도·경사향 분석과 화살표 표시에 사용할 옵션을 초기화합니다.
+     *
      * @param {UAnalySlopeAspectCO} [options={}]
-     * @throws {TypeError} 표면 샘플링 방식, 대상 레이어 목록 또는 화살표 형상 옵션 타입이 올바르지 않은 경우
-     * @throws {RangeError} 화살표 형상 옵션이 0 이하인 경우
+     * @throws {TypeError} 표면 샘플링 방식, 대상 레이어 목록, 화살표 형상 또는 표시 레벨 옵션 타입이 올바르지 않은 경우
+     * @throws {RangeError} 화살표 형상 옵션이 0 이하이거나 minLevel이 maxLevel보다 큰 경우
      */
     constructor(options?: UAnalySlopeAspectCO);
     /** @type {string | null | undefined} */ _clickId: string | null | undefined;
@@ -60588,6 +63154,18 @@ declare class UAnalySlopeAspect extends UAnaly {
     /** @type {number} */ arrowHeadLength: number;
     /** @type {number} */ arrowTailLength: number;
     /** @type {number} */ arrowTailWidth: number;
+    /**
+     * 화살표를 표시할 최소 지도 줌 레벨입니다. 기본값은 12이며, -Infinity이면 하한 제한이 없습니다.
+     *
+     * @type {number}
+     */
+    minLevel: number;
+    /**
+     * 화살표를 표시할 최대 지도 줌 레벨입니다. 기본값 Infinity는 상한 제한이 없음을 뜻합니다.
+     *
+     * @type {number}
+     */
+    maxLevel: number;
     name: any;
     /**
      * @param {number} [opacity=1]
@@ -60595,21 +63173,27 @@ declare class UAnalySlopeAspect extends UAnaly {
     setOpacity(opacity?: number): void;
     /**
      * 현재 결과 셀의 스타일을 다시 평가하고 화살표의 위치·가시성·색상·투명도를 갱신합니다.
+     * 지도 줌이 minLevel~maxLevel 범위를 벗어나면 화살표를 숨기고 셀 스타일 콜백 호출을 건너뜁니다.
      */
     onAfterRender(): void;
     /**
-     * 분석 옵션을 반환하는 함수.
+     * 화살표 표시 레벨을 포함한 현재 분석 옵션을 반환합니다.
+     *
      * @override
+     *
      * @returns {SlopeAspectOption} 분석 옵션
      */
     override getAnalysisOption(): SlopeAspectOption;
     /**
-     * 분석 옵션을 설정하는 함수.
-     * 화살표 형상 옵션이 변경되면 전체 화살표 지오메트리를 다시 만들어 표출 중인 결과에 즉시 반영한다.
+     * 분석 옵션을 설정합니다.
+     * 화살표 형상, 깊이 검사와 표시 레벨의 변경은 재분석 없이 표출 중인 결과에 반영합니다.
+     * 표시 레벨 범위의 양 끝값은 포함하며, 생략한 옵션은 현재 값을 유지합니다.
+     *
      * @override
+     *
      * @param {Partial<UAnalySlopeAspectCO>} [options={}]
-     * @throws {TypeError} 표면 샘플링 방식, 대상 레이어 목록 또는 화살표 형상 옵션 타입이 올바르지 않은 경우
-     * @throws {RangeError} 화살표 형상 옵션이 0 이하인 경우
+     * @throws {TypeError} 표면 샘플링 방식, 대상 레이어 목록, 화살표 형상 또는 표시 레벨 옵션 타입이 올바르지 않은 경우
+     * @throws {RangeError} 화살표 형상 옵션이 0 이하이거나 minLevel이 maxLevel보다 큰 경우
      */
     override setAnalysisOption(options?: Partial<UAnalySlopeAspectCO>): void;
     /**
@@ -60826,6 +63410,7 @@ declare class UAnalyRoute extends UAnaly {
     name: any;
     /**
      * 분석을 앱에 연결하고 경로를 표시할 형상과 머터리얼을 준비합니다. <br>
+     * 경로 좌표를 유지하면서 기본 선과 이미지의 표시 깊이 보정을 설정합니다. <br>
      * 다시 연결하면 새 표시 자원을 만들며 이전 자원을 직접 해제하지 않습니다.
      *
      * @override
@@ -60864,10 +63449,12 @@ declare class UAnalyRoute extends UAnaly {
     override clear(): this;
     /**
      * 주행 경로에 지점 하나를 추가하고 양 끝 라벨을 갱신합니다. <br>
-     * 중간 지점의 지형 높이를 추가로 샘플링하지 않습니다.
+     * 입력 높이 대신 현재 지형 높이를 사용하며 입력 객체는 수정하지 않습니다. <br>
+     * 중간 지점은 추가하지 않습니다.
      *
      * @param {import('@U3dMouseEvent').U3dMouseEvent | import('three').Vector3 | import('three').Vector3Like} point 앱 마우스 이벤트, 월드 좌표(EPSG:3857)의 Vector3 또는 위경도 좌표계(EPSG:4326)의 일반 객체
      * @returns {this} 이 분석 객체
+     * @throws {Error} 지형 위치 또는 높이를 조회할 수 없는 경우. 경로에 지점을 추가하지 않습니다
      */
     addPointOrg(point: U3dMouseEvent | three.Vector3 | three.Vector3Like): this;
     /**
@@ -60879,10 +63466,12 @@ declare class UAnalyRoute extends UAnaly {
     getPoints(): Array<three.Vector3>;
     /**
      * 주행 경로에 지점을 추가하고 이전 지점과의 사이에 지형 높이를 반영한 중간점을 만듭니다. <br>
-     * 첫 입력은 그대로 추가하며, 이후 입력은 현재 분할 간격으로 나눈 뒤 형상을 갱신합니다.
+     * 첫 입력과 이후 구간의 양 끝점·중간점에 현재 지형 높이를 적용합니다. <br>
+     * 입력 높이는 사용하지 않으며 입력 객체는 수정하지 않습니다.
      *
      * @param {import('@U3dMouseEvent').U3dMouseEvent | import('three').Vector3 | import('three').Vector3Like} point 앱 마우스 이벤트, 월드 좌표(EPSG:3857)의 Vector3 또는 위경도 좌표계(EPSG:4326)의 일반 객체
      * @returns {this} 이 분석 객체
+     * @throws {Error} 지형 위치 또는 추가할 구간의 지형 높이를 조회할 수 없는 경우. 해당 추가 요청은 경로에 반영하지 않습니다
      */
     addPoint(point: U3dMouseEvent | three.Vector3 | three.Vector3Like): this;
     /**
@@ -61082,6 +63671,11 @@ declare class UAnalyRoute extends UAnaly {
     #private;
 }
 
+/**
+ * ~extends import('three').Mesh <br>
+ *
+ * 3D Tiles의 형상과 배치별 선택 표현을 관리합니다.
+ */
 declare class U3DTilesMesh extends three.Mesh<three.BufferGeometry<three.NormalBufferAttributes, three.BufferGeometryEventMap>, three.Material<three.MaterialEventMap> | three.Material<three.MaterialEventMap>[], three.Object3DEventMap> {
     constructor(geometry: any, material: any, opt: any);
     /**
@@ -61105,17 +63699,48 @@ declare class U3DTilesMesh extends three.Mesh<three.BufferGeometry<three.NormalB
     _pickMesh: any;
     _makeLevel: any;
     _BIMLevelLengthList: any[];
-    isPickEnabled(): boolean;
+    /**
+     * 배치별 색상 강조에 필요한 정보가 있는지 확인합니다. <br>
+     * 형상이 해제됐거나 정점 위치 또는 배치 번호 속성이 없으면 false를 반환합니다. <br>
+     * 교차 결과가 있으면 단일 메시에서 해당 면의 배치 번호를 읽을 수 있는지도 확인합니다. <br>
+     * 부모에 배치 표가 있으면 부모가 `UGroup`이고 교차 객체가 있는지만 확인하며, 실제 자식 검색은 `pickMaterial()`에서 수행합니다.
+     *
+     * @param {Partial<{object: object, face: {b: number} | null, faceIndex: number}>} [intersectInfo] 그룹에서 찾을 교차 객체 또는 단일 메시의 교차 면 정보
+     * @returns {boolean} 필요한 정점 속성과 전달된 교차 정보가 위 조건을 충족하면 true
+     */
+    isPickEnabled(intersectInfo?: Partial<{
+        object: object;
+        face: {
+            b: number;
+        } | null;
+        faceIndex: number;
+    }>): boolean;
+    /**
+     * 배치 색상 강조를 해제하고 보관한 색상과 재질 설정을 복원합니다. <br>
+     * 그룹에서는 선택한 자식의 색상과 불투명도를 복원하며 투명 렌더링 설정은 유지합니다. <br>
+     * 단일 메시에서는 기존 정점 색상과 사용 여부를 복원하고, 강조용으로 만든 색상 버퍼는 배경색으로 채워 재사용합니다. <br>
+     * 형상이 이미 해제된 메시에는 아무 작업도 하지 않습니다.
+     */
     restoreMaterial(): void;
     /**
-     * @param {any} intersectInfo
-     * @param {import('three').ColorRepresentation}color
-     * @param {number}opacity
+     * 교차한 면이나 그룹의 자식 메시가 속한 배치를 강조합니다. <br>
+     * 단일 메시에서 배치 번호를 찾지 못하면 기존 강조를 유지합니다. <br>
+     * 배치 이름 표가 없어도 색상을 적용할 수 있습니다.
+     *
+     * @param {any} intersectInfo 단일 메시의 `face.b` 또는 `faceIndex`를 담은 교차 결과. 부모에 배치 표가 있으면 `object`에 그룹 안의 실제 자식 메시를 지정합니다.
+     * @param {import('three').ColorRepresentation} [color=HIGH_LIGHT_COLOR] 배치에 표시할 색상
+     * @param {number} [opacity=HIGH_LIGHT_OPACITY] 그룹에서 선택한 자식 메시의 불투명도. 단일 메시의 정점 색상에는 적용하지 않습니다.
+     * @throws {Error} 부모 그룹에서 교차 결과의 자식 메시를 찾지 못한 경우
      */
     pickMaterial(intersectInfo: any, color?: three.ColorRepresentation, opacity?: number): void;
     getUType(): any;
     setUType(type: any): void;
-    raycast(a: any, b: any): void;
+    /**
+     * 표시 중인 메시만 광선과의 교차를 검사합니다.
+     *
+     * @override
+     */
+    override raycast(a: any, b: any): void;
     getLayerName(): any;
     setLayerName(name: any): void;
     getBatchGroupName(): any;
@@ -61326,15 +63951,17 @@ declare class UHeightFilter extends UEventDispatcher {
      *
      * @ignore
      */ _selector: U3dSelect | undefined;
-    /** @type {import('@union3d/core/mesh/UMesh').UMesh|null}
+    /** @type {import('@union3d/core/mesh/UMesh').UMesh | null | undefined}
      *
      * @ignore
-     */ _mesh: UMesh | null;
+     */ _mesh: UMesh | null | undefined;
     /**
-     * 메쉬가 필터 조건에 맞는지 판별하는 함수
-     * @param {import('@UMesh').UMesh} mesh 판별 대상 메쉬
-     * @param {HeightFilterMatchInfo} info  대상 메시 분석 정보
-     * @return {boolean} 필터 매칭 여부
+     * 메시가 필터 조건에 맞는지 판별하고 결과의 change 이벤트를 전달합니다. <br>
+     * 표시 메시가 없거나 이벤트 처리 중 필터가 삭제되면 false를 반환합니다.
+     *
+     * @param {import('@UMesh').UMesh} mesh 판별 대상 메시
+     * @param {HeightFilterMatchInfo} [info={}] 대상 메시 분석 정보
+     * @returns {boolean} 필터 매칭 여부
      */
     match(mesh: UMesh, info?: HeightFilterMatchInfo): boolean;
     /**
@@ -61352,20 +63979,24 @@ declare class UHeightFilter extends UEventDispatcher {
      */
     isIncludeLayer(layerName: string | undefined): boolean;
     /**
-     * 제한 높이를 설정하는 함수
-     * @param {number} height 제한 높이
+     * 제한 고도와 필터 메시의 월드 행렬을 즉시 갱신합니다. <br>
+     * 분석 결과를 다시 계산하려면 이어서 find()를 호출하십시오.
+     *
+     * @param {number} height 새 제한 고도(m)
      */
     setHeight(height: number): void;
     /**
      * 필터 메쉬를 반환하는 함수
-     * @return {import('@UMesh').UMesh | null} 필터 메쉬
+     *
+     * @returns {import('@UMesh').UMesh | null | undefined} 필터 메시, 기본 메시 생성 결과가 null이면 null, 초기 생성을 생략했으면 undefined
      */
-    getMesh(): UMesh | null;
+    getMesh(): UMesh | null | undefined;
     /**
      * 필터 메쉬의 색상을 반환하는 함수
-     * @return {import('three').Color|null} 메쉬 색상
+     *
+     * @returns {import('three').Color | null | undefined} 메시 재질의 색상 또는 메시나 재질이 없을 때 undefined
      */
-    getColor(): three.Color | null;
+    getColor(): three.Color | null | undefined;
     /**
      * 필터 메쉬의 색상을 설정하는 함수
      * @param {import('three').ColorRepresentation} color 색상
@@ -61373,9 +64004,10 @@ declare class UHeightFilter extends UEventDispatcher {
     setColor(color: three.ColorRepresentation): void;
     /**
      * 필터 메쉬의 투명도를 반환하는 함수
-     * @return {number} 투명도
+     *
+     * @returns {number | undefined} 메시 재질의 투명도 또는 메시나 재질이 없을 때 undefined
      */
-    getOpacity(): number;
+    getOpacity(): number | undefined;
     /**
      * 필터 메쉬의 투명도를 설정하는 함수
      * @param {number} opacity 투명도
@@ -61548,23 +64180,23 @@ declare class UAnalyHeightLimit extends UAnaly {
      */
     addFilter(options?: UAnalyHeightLimitFilterOptions): UHeightFilter | null;
     /**
-     * 필터(filter) 객체 또는 ID로 등록과 영역 표시를 제거합니다. <br>
-     * 단일 제거는 필터의 결과 초기화나 자원 해제를 호출하지 않습니다.
+     * 필터(filter) 객체 또는 ID로 등록과 SDK 소유 자원을 해제합니다. <br>
+     * 결과·필터 이벤트·내부 선택기·표시 메시를 정리하며 삭제한 필터는 재사용할 수 없습니다. <br>
+     * 입력 도형·원본 모델·공유 텍스처와 앱이 별도로 만든 POI는 해제하지 않습니다.
      *
      * @param {import('@union3d/analy/UHeightFilter').UHeightFilter | string} filter 필터 객체 또는 필터 ID
      */
     removeFilter(filter: UHeightFilter | string): void;
     /**
-     * ID에 해당하는 필터(filter) 등록과 같은 UUID의 장면 객체를 제거합니다. <br>
-     * 등록되지 않은 ID는 무시하며 필터 결과나 이벤트를 별도로 초기화하지 않습니다.
+     * ID에 해당하는 필터(filter)를 영구 삭제하고 결과·이벤트·SDK 소유 자원을 정리합니다. <br>
+     * 등록되지 않은 ID의 반복 삭제는 무시하며 별도로 만든 POI는 호출자가 제거해야 합니다.
      *
      * @param {string} name 필터 ID
      */
     removeFilterById(name: string): void;
     /**
-     * 등록된 필터(filter)의 영역 표시와 분석 결과를 제거하고 등록부를 새 빈 객체로 교체합니다. <br>
-     * 표시 메시가 없는 필터는 결과 초기화를 건너뛰며 자원 dispose와 필터 이벤트 해제는 호출하지 않습니다. <br>
-     * 중간에 예외가 발생하면 나머지 제거와 최종 등록부 교체는 수행하지 않습니다.
+     * 등록된 모든 필터(filter)를 개별 삭제와 같은 방식으로 해제하고 등록부를 교체합니다. <br>
+     * 정리 중 예외가 발생하면 호출자에게 전달하고 이후 필터의 삭제를 중단합니다.
      */
     removeFilterAll(): void;
     /**
@@ -61601,10 +64233,10 @@ declare class UAnalyHeightLimit extends UAnaly {
     _findMeshRaw(scene: three.Object3D, filter?: UHeightFilter): void;
     /**
      * 표시된 레이어에서 허용 필터별로 일반·인스턴스 메시를 탐색합니다. <br>
-     * 다중 컴포넌트 레이어는 첫 허용 필터를 적용한 뒤 종료합니다.
+     * 다중 컴포넌트 레이어는 필터별로 컴포넌트 목록만 검사한 뒤 다음 필터로 넘어갑니다.
      *
      * @param {import('@union3d/3dLayer/U3dLayer').U3dLayer} layer 탐색 대상 레이어
-     * @param {import('@union3d/analy/UHeightFilter').UHeightFilter} [filter] 필터
+     * @param {import('@union3d/analy/UHeightFilter').UHeightFilter} [filter] 적용할 필터입니다. 생략하면 이 레이어를 허용하는 모든 등록 필터를 적용합니다.
      *
      * @ignore
      */
@@ -63065,7 +65697,7 @@ declare class UAnalySection extends UAnaly {
      *
      * @ignore
      */
-    static "__#11669@#reportSelectionError"(error: unknown): void;
+    static "__#11837@#reportSelectionError"(error: unknown): void;
     /**
      * UAnalySection 클래스 생성자입니다. <br>
      * 분석 객체만 생성하며 앱은 setApp()으로 연결합니다.
@@ -63629,6 +66261,9 @@ declare class UAnalySun extends UAnaly {
      * @param {string} mode
      */
     setMode(mode: string): void;
+    /**
+     * 색상 표출과 대기 중인 자료 갱신을 초기화합니다.
+     */
     clearSunAmountPass(): void;
     clearSunAmountCube(): void;
     /**
@@ -63662,14 +66297,16 @@ declare class UAnalySun extends UAnaly {
      */
     setAfterClick(callback: Function): void;
     /**
-     * 설정된 분석 시간과 위치에서 일조량 분석을 수행하는 함수.
+     * 설정된 시간과 위치의 일조 구간을 계산하고 요청한 방식으로 표출합니다.
+     * 표출 방식에 필요한 표면 자료를 함께 준비합니다.
+     *
      * @param {Date} start 분석 시작 시간
      * @param {Date} end 분석 종료 시간
      * @param {GeoPosition} position 일조량 분석을 수행할 지점 - 위경도 좌표
      * @param {number} [step=1] 분석 시간 간격(분)
      * @param {DrawSunOpt} [drawOpt={}] 일조량 분석 결과 가시화 옵션
-     * @param {number} [dist=5000] 분석을 수행할 반경(km)
-     * @return {Array<object>} 일조량 분석 결과를 담은 배열
+     * @param {number} [dist=5000] 태양 광선 길이와 검색 반경(엔진 거리 단위)
+     * @returns {Array<object>} 일조량 분석 결과를 담은 배열
      */
     analySunAmount(start: Date, end: Date, position: GeoPosition, step?: number, drawOpt?: DrawSunOpt, dist?: number): Array<object>;
     /**
@@ -63859,13 +66496,13 @@ declare class UAnalyPhysicalFlow extends UAnaly {
      */
     _terrainMinHeight: number | undefined;
     /**
-     * 메시 ID별 화면 입자입니다.
+     * 개별 메시 ID와 자동 생성 입자의 음수 ID로 조회하는 표시 상태입니다.
      *
-     * @type {Map<number, import('three').Mesh>}
+     * @type {Map<number, import('three').Mesh | UAnalyPhysicalFlowInstance>}
      *
      * @ignore
      */
-    _flowObject: Map<number, three.Mesh>;
+    _flowObject: Map<number, three.Mesh | UAnalyPhysicalFlowInstance>;
     /**
      * 프레임 시간차를 측정하는 시계입니다.
      *
@@ -63899,7 +66536,7 @@ declare class UAnalyPhysicalFlow extends UAnaly {
      */
     _worker: UTaskProcessor | undefined;
     /**
-     * 요청 중인 물리 작업 수입니다.
+     * 현재 워커에서 처리 중인 입자 생성·갱신 요청 수입니다.
      *
      * @type {number}
      *
@@ -63944,6 +66581,7 @@ declare class UAnalyPhysicalFlow extends UAnaly {
     /**
      * 분석을 활성화하고 렌더 전 갱신을 등록합니다. <br>
      * 앱이 연결되어야 하며 측정 불투명도는 0.2로 설정합니다. <br>
+     * 시뮬레이션·입자·처리 중인 요청이 있는 동안 WORK 렌더링을 유지합니다. <br>
      * 등록 실패 시 먼저 설정한 활성 상태를 되돌리지 않습니다.
      *
      * @override
@@ -63954,6 +66592,7 @@ declare class UAnalyPhysicalFlow extends UAnaly {
     /**
      * 렌더 갱신과 그리기를 중단합니다. <br>
      * 워커·시뮬레이션 데이터는 유지합니다. <br>
+     * 이 분석의 WORK 요청을 중단하며 남은 WORK 프레임은 자동으로 만료됩니다. <br>
      * 부모 비활성화의 예외는 거절로 전달하고 이후 해제 단계의 예외는 false로 완료합니다.
      *
      * @override
@@ -63987,6 +66626,7 @@ declare class UAnalyPhysicalFlow extends UAnaly {
     stopDraw(): UMeasureFeature | undefined;
     /**
      * 물리 분석 영역을 마우스로 그리고 워커 초기화까지 기다립니다. <br>
+     * 지도에서 영역을 입력하는 동안 연필 커서를 표시합니다. <br>
      * 초기화 실패는 원래 오류로, 중단·초기화·비활성화는 AbortError로 거절됩니다. <br>
      * 비활성·중복 입력은 이유 값 없이 거절하며 이벤트 등록의 동기 예외는 호출 지점에 전달합니다.
      *
@@ -63995,6 +66635,7 @@ declare class UAnalyPhysicalFlow extends UAnaly {
     drawPhysicalArea(): Promise<void>;
     /**
      * 목표 영역을 마우스로 그리고 분석에 반영합니다. <br>
+     * 지도에서 목표 영역을 입력하는 동안 연필 커서를 표시합니다. <br>
      * 중단·초기화·비활성화된 요청은 AbortError로 거절되며 뒤늦게 영역을 반영하지 않습니다. <br>
      * 비활성·중복 입력은 이유 값 없이 거절하며 이벤트 등록의 동기 예외는 호출 지점에 전달합니다.
      *
@@ -64020,16 +66661,19 @@ declare class UAnalyPhysicalFlow extends UAnaly {
      */
     removeFlowFeature(): void;
     /**
-     * 활성 시뮬레이션을 실행하고 워커 응답을 화면 입자에 반영합니다.
+     * 렌더 직전에 화면 경과 시간으로 최근 두 물리 구간 중 표시할 위치를 구합니다. <br>
+     * 한 스텝의 여유로 짧은 응답 지연을 흡수하고, 저장된 좌표를 모두 표시하면 다음 결과를 기다립니다. <br>
+     * 처리할 작업이 없어지면 WORK 요청을 중단하여 자동으로 유휴 렌더링으로 돌아갑니다.
      */
     updatePhysics(): void;
     /**
      * 입자를 화면에 등록하고 워커 생성 완료를 기다립니다. <br>
      * mass·radius 배열은 옵션 원본에서 CheckFloat16Array로 교체됩니다. <br>
-     * 실패 이유를 성공 완료값으로 반환하는 기존 경로가 있으며 등록한 메시를 복구하지 않습니다.
+     * 생성 실패 시 이번 요청이 등록한 메시를 제거하고 요청 수를 정리합니다. <br>
+     * 실패 이유를 성공 완료값으로 반환하는 기존 계약은 유지합니다.
      *
      * @param {UAnalyPhysicalFlowGenerateOptions} [option={}] 단일·다중 입자 설정
-     * @returns {Promise<Array<import('three').Mesh> | import('three').Mesh | boolean>} 성공 시 메시 또는 배열, 위치 누락 시 false. 그 외 실패 이유와 선언 차이는 spec에서 추적
+     * @returns {Promise<Array<import('three').Mesh> | import('three').Mesh | boolean>} 성공 시 메시 또는 배열, 위치 누락·워커 교체 시 false. 그 외 실패 이유와 선언 차이는 spec에서 추적
      */
     generateObject(option?: UAnalyPhysicalFlowGenerateOptions): Promise<Array<three.Mesh> | three.Mesh | boolean>;
     /**
@@ -64043,16 +66687,18 @@ declare class UAnalyPhysicalFlow extends UAnaly {
      */
     getHeightData(origin: WorldPositionVector3, width: number, height: number, resolution: number): UAnalyPhysicalFlowHeightData | undefined;
     /**
-     * 강우 시뮬레이션과 공유 자원을 등록합니다. <br>
-     * 물리 영역의 폭·높이가 먼저 준비되어야 하며 실제 생성은 프레임 갱신에서 실행합니다.
+     * 강우 시뮬레이션을 등록하고 같은 재질의 빗방울을 인스턴스로 묶어 표시합니다. <br>
+     * 물리 영역의 폭·높이가 먼저 준비되어야 하며 실제 생성은 프레임 갱신에서 실행합니다. <br>
+     * 분석이 활성 상태이면 WORK 렌더링을 요청합니다.
      *
      * @param {UAnalyPhysicalFlowRainOptions} [option={}] 강우 설정
      * @returns {string | undefined} 등록 ID, 영역 크기가 없으면 undefined
      */
     simulateRain(option?: UAnalyPhysicalFlowRainOptions): string | undefined;
     /**
-     * 유수 생성 후보와 속도별 표시 자원을 등록합니다. <br>
+     * 유수 생성 후보를 등록하고 속도 단계별 재질을 공유하는 입자를 인스턴스로 묶어 표시합니다. <br>
      * drawTargetArea()로 목표 영역을 먼저 준비합니다. <br>
+     * 분석이 활성 상태이면 WORK 렌더링을 요청합니다. <br>
      * truthy인 비배열·빈 steps는 영역 확인 전에 옵션 원본에서 교체됩니다.
      *
      * @param {UAnalyPhysicalFlowFlowOptions} [option={}] 유수 설정
@@ -64060,7 +66706,8 @@ declare class UAnalyPhysicalFlow extends UAnaly {
      */
     simulateFlow(option?: UAnalyPhysicalFlowFlowOptions): string | undefined;
     /**
-     * 시뮬레이션·입자와 공유 표시 자원을 제거합니다.
+     * 시뮬레이션·입자와 인스턴스 버퍼, 공유 표시 자원을 제거합니다. <br>
+     * 워커의 입자 제거 완료는 기다리지 않습니다.
      *
      * @param {string} simulationId 시뮬레이션 ID
      * @returns {boolean} ID가 존재하면 true, 없으면 false
@@ -64074,7 +66721,8 @@ declare class UAnalyPhysicalFlow extends UAnaly {
      */
     stopSimulation(simulationId: string): boolean;
     /**
-     * 시뮬레이션을 재개하고 시작 시각을 현재 시각으로 재설정합니다.
+     * 시뮬레이션을 재개하고 시작 시각을 현재 시각으로 재설정합니다. <br>
+     * 분석이 활성 상태이면 WORK 렌더링을 요청합니다.
      *
      * @param {string} simulationId 시뮬레이션 ID
      * @returns {boolean} ID가 존재하면 true, 없으면 false
@@ -65408,7 +68056,7 @@ declare class U3dCustomModel extends UEventDispatcher {
      */
     removeTexture(): void;
     /**
-     * 모델의 스타일을 설정하는 함수
+     * 모델의 스타일을 설정합니다. 재질의 깊이 검사와 기록 설정은 유지합니다.
      * @param {object} style 스타일 옵션
      * @param {string} style.color 색상 문자열(RGB 또는 HEX)
      * @param {number} style.metalness 금속성 (높을수록 금속재질 강도 상승)
@@ -65429,7 +68077,7 @@ declare class U3dCustomModel extends UEventDispatcher {
      */
     setColor(color: three.ColorRepresentation): void;
     /**
-     * 모델의 투명도를 설정하는 함수
+     * 모델의 투명도를 설정합니다. 재질의 깊이 검사와 기록 설정은 유지합니다.
      * @param {number} opacity 모델 투명도 (0~1)
      */
     setOpacity(opacity: number): void;
@@ -65608,7 +68256,7 @@ declare class ULocalENUHelper extends UGroup {
  * @group helpers
  */
 declare class UBox3Helper extends LineSegments<BufferGeometry<three.NormalBufferAttributes, three.BufferGeometryEventMap>, three.Material<three.MaterialEventMap> | three.Material<three.MaterialEventMap>[], three.Object3DEventMap> {
-    /** @type {WeakMap<import('three').BufferGeometry, number>} */ static "__#11596@#geometryReferences": WeakMap<three.BufferGeometry, number>;
+    /** @type {WeakMap<import('three').BufferGeometry, number>} */ static "__#11760@#geometryReferences": WeakMap<three.BufferGeometry, number>;
     /**
      * 색상 키별 공유 재질 저장소다.
      * 기존 공개 Map에는 외부에서 임의의 키·값을 넣을 수 있으므로 기존 any 계약을 유지한다.
@@ -65669,7 +68317,7 @@ declare class UBox3Helper extends LineSegments<BufferGeometry<three.NormalBuffer
      *
      * @ignore
      */
-    static "__#11596@#releaseMaterial"(colorKey: number, material: three.Material | Array<three.Material>): void;
+    static "__#11760@#releaseMaterial"(colorKey: number, material: three.Material | Array<three.Material>): void;
     /**
      * 표시할 box와 공유 재질을 연결한다. 색상 변환 등의 오류는 호출자에게 전달한다.
      *
@@ -66323,12 +68971,24 @@ declare class UGroupBoundaryHelper extends Mesh<three.BufferGeometry<three.Norma
     #private;
 }
 
+declare class U3dNode {
+    constructor(anchor: any, id: any);
+    id: any;
+    anchor: any;
+    get inputs(): Set<any>;
+    get outputs(): Set<any>;
+    addInput(link: any): void;
+    addOutput(link: any): void;
+    dispose(): void;
+    #private;
+}
+
 declare class U3dNodeManager extends UEventDispatcher {
     static Event: {
         LINK_REGISTERED: string;
         BRANCH: string;
     };
-    static "__#11680@#instance": any;
+    static "__#11848@#instance": any;
     static get Instance(): any;
     constructor();
     get nodes(): Map<any, any>;
@@ -66338,7 +68998,36 @@ declare class U3dNodeManager extends UEventDispatcher {
     getNodes(): any[];
     getNode(nodeId: any): any;
     getLinks(): any[];
-    registerLink(from: any, to: any, key: any, userData: any): any;
+    /**
+     * 노드와 연결된 모든 링크를 해제하고 노드를 관리자에서 제거합니다.
+     * 외부 객체(anchor)의 도형·재질은 해제하지 않습니다.
+     * 이미 제거된 노드나 다른 관리 대상은 변경하지 않습니다.
+     *
+     * @param {string | import('@union3d/core/U3dNode').U3dNode} nodeOrId 제거할 노드 또는 식별자
+     * @returns {boolean} 현재 관리 중인 노드를 제거했으면 true
+     * @throws {TypeError} 문자열이나 U3dNode가 아닌 입력
+     */
+    removeNode(nodeOrId: string | U3dNode): boolean;
+    /**
+     * 등록된 모든 연결과 노드를 제거합니다.
+     * 관리자의 이벤트 구독과 외부 객체의 렌더 자원은 유지합니다.
+     */
+    clear(): void;
+    /**
+     * 서로 다른 두 노드 사이에 방향 연결을 등록하고 식별자를 반환합니다.
+     * 같은 key는 기존 연결을 교체합니다. 흐름 파이프는 UUID를 기본 key로 사용하며,
+     * 같은 파이프 객체를 서로 다른 연결에 중복 등록할 수 없습니다.
+     * 서로 다른 파이프로 같은 노드 쌍을 연결하는 것은 허용합니다.
+     *
+     * @param {import('@union3d/core/U3dNode').U3dNode} from 시작 노드
+     * @param {import('@union3d/core/U3dNode').U3dNode} to 도착 노드
+     * @param {string} [key] 연결 식별자
+     * @param {Record<string, unknown>} [userData] 연결에 보관할 자료. object에 흐름 파이프를 연결할 수 있음
+     * @returns {string} 등록된 연결 식별자
+     * @throws {TypeError} 노드 또는 key의 타입이 잘못된 입력
+     * @throws {RangeError} 자기 연결, 빈 key, 노드 식별자 충돌 또는 같은 파이프의 중복 연결
+     */
+    registerLink(from: U3dNode, to: U3dNode, key?: string, userData?: Record<string, unknown>): string;
     /** link 해제 */
     /** link 해제 */
     unregisterLink(linkId: any): void;
@@ -66608,6 +69297,7 @@ declare class GeOnDT {
         UGLTFLoader: typeof UGLTFLoader;
         UDRACOLoader: typeof UDRACOLoader;
         UFileLoader: typeof UFileLoader;
+        UFileImporter: typeof UFileImporter;
         UFBXLoader: typeof UFBXLoader;
         UTDSLoader: typeof UTDSLoader;
     };
@@ -69360,6 +72050,92 @@ declare global {
          */
         merged: boolean;
     };
+    /**
+     * 전체 재적용 또는 증분 추가를 마친 공유 격자의 비교 상태입니다. <br>
+     * 레이어가 격자를 약한 키로 보관하며 격자 해제 또는 다음 반영 시 교체합니다.
+     */
+    type U3dHeightEditAppliedState = {
+        /**
+         * 상태를 반영한 타일
+         */
+        tile: U3dQuadTile;
+        /**
+         * 반영한 편집 등록 상태 식별자
+         */
+        revision: object;
+        /**
+         * 원본 고도 표본 참조
+         */
+        samples: ArrayLike<number>;
+        /**
+         * 원본 고도 헤더 참조
+         */
+        header: U3dHeightTileHeader | undefined;
+        /**
+         * 반영한 정점 속성
+         */
+        position: three.BufferAttribute;
+        /**
+         * 반영한 정점 배열 참조
+         */
+        positions: ArrayLike<number>;
+        /**
+         * 반영 완료 시점의 정점 변경 번호
+         */
+        positionVersion: number;
+        /**
+         * 스커트 설정
+         */
+        skirt: boolean | undefined;
+        /**
+         * 원본 표본 가로 크기
+         */
+        width: number | undefined;
+        /**
+         * 원본 표본 세로 크기
+         */
+        height: number | undefined;
+        /**
+         * 원본 표본의 기본 배율
+         */
+        dataScale: number | undefined;
+        /**
+         * 원본 표본의 기본 오프셋
+         */
+        dataOffset: number | undefined;
+        /**
+         * 스커트 기본 고도
+         */
+        defaultHeight: number | undefined;
+        /**
+         * 타일 X축 축척
+         */
+        scaleX: number;
+        /**
+         * 타일 Y축 축척
+         */
+        scaleY: number;
+        /**
+         * 격자 X축 오프셋
+         */
+        offsetX: number;
+        /**
+         * 격자 Y축 오프셋
+         */
+        offsetY: number;
+        /**
+         * 반영한 헤더 배율
+         */
+        headerScale: number | undefined;
+        /**
+         * 반영한 헤더 오프셋
+         */
+        headerOffset: number | undefined;
+        /**
+         * 반영한 헤더의 자료 없음 값
+         */
+        headerNoData: number | undefined;
+    };
 }
 
 declare global {
@@ -69492,7 +72268,7 @@ declare global {
          */
         header: U3dHeightTileHeader | undefined;
         /**
-         * 캐시 용량 계산에 사용하는 항목 크기
+         * 압축 해제 원본 길이(바이트); LRU 계산용 크기와 별개
          */
         byteLength: number;
     };
@@ -69541,11 +72317,11 @@ declare global {
          */
         _unitHeight: number;
         /**
-         * 현재 자료의 주 버전이며, XML이 버전을 밝힌 상태에서 2.0이 아니면 타일 해석을 오류로 중단합니다
+         * 현재 자료의 주 버전이며, XML이 버전을 밝힌 상태에서 바이너리 버전과 다르면 타일 해석을 오류로 중단합니다
          */
         _majorVersion: number;
         /**
-         * 현재 자료의 부 버전이며, 주 버전과 함께 2.0 여부와 2 미만의 옛 형식 여부를 가릅니다
+         * 현재 자료의 부 버전이며, 주 버전과 함께 2.0·2.1과 헤더 없는 옛 형식을 구분합니다
          */
         _minorVersion: number;
         /**
@@ -69611,6 +72387,61 @@ declare global {
             maxx: number;
             maxy: number;
         };
+    };
+    /**
+     * LRU 항목의 계산용 크기와 고도 자료의 실제 크기를 분리합니다.
+     */
+    type U3dHeightTileCacheEntry = {
+        /**
+         * 배열과 실제 byteLength를 변경하지 않고 공유할 고도 자료
+         */
+        payload: U3dHeightTilePayload;
+        /**
+         * 기존 타일 개수 정책을 위한 LRU 계산용 고정 크기
+         */
+        byteLength: number;
+    };
+    /**
+     * 편집 준비 중 같은 타일의 원본 조회에 제공할 해석된 응답입니다.
+     */
+    type U3dHeightPendingPayload = {
+        /**
+         * 원본 요청의 취소 함수로 구분하는 소유자
+         */
+        owner: () => void;
+        /**
+         * 해석 완료한 원시 표본과 헤더
+         */
+        payload: U3dHeightTilePayload;
+    };
+    /**
+     * 한 번의 좌표 묶음 조회에서 재사용하는 원본 타일입니다. 조회가 끝나면 함께 해제됩니다.
+     */
+    type U3dHeightXYZQueryTile = {
+        /**
+         * 원본 타일 X 인덱스
+         */
+        tileX: number;
+        /**
+         * 원본 타일 Y 인덱스
+         */
+        tileY: number;
+        /**
+         * 원본 조회 레벨
+         */
+        level: number;
+        /**
+         * 월드 XY 경계이며 서·남·동·북 순서
+         */
+        bounds: Array<number>;
+        /**
+         * 기존 좌표 변환기로 경계 귀속을 다시 확인할 수치 여유
+         */
+        inset: number;
+        /**
+         * 성공한 원본 표본과 헤더이며 실패는 보관하지 않음
+         */
+        payload: U3dHeightTilePayload | undefined;
     };
 }
 
@@ -69832,6 +72663,13 @@ declare global {
          * 타일 재질의 알파 합성을 켤지 여부이며, 이 레이어는 기본으로 켭니다.
          */
         transparent?: boolean;
+        /**
+         * 메타데이터나 워커 타일 로딩에 실패했을 때 호출할 함수입니다.
+         */
+        onLoadError?: (detail: {
+            stage: "metadata" | "tile";
+            error: unknown;
+        }) => void;
     };
     /**
      * ~extends import('@union3d/3dLayer/U3dImageXYZLayer').U3dImageXYZLayerCO <br>
@@ -70722,6 +73560,10 @@ declare global {
          */
         LOADED: string;
         /**
+         * 현재 원본 요청 실패 시 호출하며 data에 stage와 원본 error를 전달합니다. 취소와 정상 빈 타일은 제외합니다.
+         */
+        LOAD_ERROR: string;
+        /**
          * 레이어 update 실행 시 호출 layer-update
          */
         UPDATE: string;
@@ -71198,6 +74040,10 @@ declare global {
          * 모델 데이터 형식
          */
         ext: string;
+        /**
+         * 로컬 UMESH 파일 한 개와 참조 OBJ·MTL·PNG·JPG 파일 목록
+         */
+        localumeshfiles?: Array<File>;
         /**
          * 엔진이 로딩 시작 시 기록하는 완료 Promise. 입력하지 않고 조회 결과에서 기다리며, 모델 정보 자체는 thenable이 아닙니다.
          */
@@ -73197,9 +76043,8 @@ declare global {
      * 타일, URL, 현재 소유 세대와 WorkProcess 작업을 한 객체에 모아 관리합니다.
      *
      * `sourceUrl`은 타일 JSON에 기록된 원본 콘텐츠 URL이고, `requestUrl`은 프록시와 API 키까지 <br>
-     * 결합하여 `UFileLoader.load()`에 실제 전달한 URL입니다. <br>
-     * 요청 취소는 반드시 `requestUrl`을 <br>
-     * 사용해야 프록시 사용 여부와 관계없이 같은 다운로드를 정확히 찾을 수 있습니다.
+     * 결합하여 `UFileLoader.load()`에 전달한 URL입니다. 로더가 주소를 변환하거나 다운로드를 공유할 수 있으므로 <br>
+     * 구독을 취소할 때는 이 작업이 등록한 `callbackId`를 사용합니다.
      */
     type ModelTileContentRequestPhase = "queued" | "downloading" | "parser-queued" | "parsing";
     /**
@@ -76082,6 +78927,10 @@ declare global {
          */
         aborted: boolean;
         /**
+         * 워커 시작 전 로컬 파일 조회의 취소 제어기입니다.
+         */
+        fileController?: AbortController;
+        /**
          * 월드 좌표(EPSG:3857)로 변환하고 필터까지 적용한 피처 목록으로 이행되는 Promise
          */
         promise: Promise<Array<U3dVectorPBFSourceFeature>>;
@@ -76523,6 +79372,44 @@ declare global {
     };
 }
 
+declare class RBush {
+    constructor(maxEntries?: number);
+    _maxEntries: number;
+    _minEntries: number;
+    all(): any;
+    search(bbox: any): any[];
+    collides(bbox: any): boolean;
+    load(data: any): this;
+    data: any;
+    insert(item: any): this;
+    clear(): this;
+    remove(item: any, equalsFn: any): this;
+    toBBox(item: any): any;
+    compareMinX(a: any, b: any): number;
+    compareMinY(a: any, b: any): number;
+    toJSON(): any;
+    fromJSON(data: any): this;
+    _all(node: any, result: any): any;
+    _build(items: any, left: any, right: any, height: any): {
+        children: any;
+        height: number;
+        leaf: boolean;
+        minX: number;
+        minY: number;
+        maxX: number;
+        maxY: number;
+    };
+    _chooseSubtree(bbox: any, node: any, level: any, path: any): any;
+    _insert(item: any, level: any, isNode: any): void;
+    _split(insertPath: any, level: any): void;
+    _splitRoot(node: any, newNode: any): void;
+    _chooseSplitIndex(node: any, m: any, M: any): any;
+    _chooseSplitAxis(node: any, m: any, M: any): void;
+    _allDistMargin(node: any, m: any, M: any, compare: any): number;
+    _adjustParentBBoxes(bbox: any, path: any, level: any): void;
+    _condense(path: any): void;
+}
+
 declare global {
     type CustomLandCO = {
         /**
@@ -76534,7 +79421,11 @@ declare global {
          */
         name?: string;
         /**
-         * 편집지형 drawArg
+         * 편집지형 drawArg. 기존 소문자 drawarg 입력도 허용
+         */
+        drawArg?: UDrawArg;
+        /**
+         * 기존 소문자 입력과의 호환 별칭
          */
         drawarg?: UDrawArg;
         /**
@@ -76546,15 +79437,19 @@ declare global {
          */
         vertex?: Array<WorldPosition>;
         /**
-         * 편집지형 vertex 좌표(위경도) 리스트
+         * 편집 지형 외곽선의 위경도 좌표 목록
          */
         geoVertex?: Array<GeoPosition>;
+        /**
+         * 이전 입력과 저장 데이터 호환용 위경도 좌표. geoVertex가 우선합니다.
+         */
+        geoCoordinates?: Array<GeoPosition>;
         /**
          * 텍스처 매핑용 좌표(위경도)
          */
         textureGeoVertex?: Array<GeoPosition>;
         /**
-         * 사용자 최초 입력 원본 좌표(위경도)
+         * 내부 사면의 평탄부가 안쪽 경계로 바뀌기 전의 입력 위경도 외곽선
          */
         oriVertex?: Array<GeoPosition>;
         /**
@@ -76609,6 +79504,10 @@ declare global {
          */
         textureUrl?: string;
         /**
+         * 내부 준비 객체의 텍스처 취득·이미지 레이어 연결을 명시적 활성화까지 지연
+         */
+        deferActivation?: boolean;
+        /**
          * 경사면 vertex 좌표 리스트 (월드, EPSG:3857)
          */
         inclineVertex?: Array<WorldPosition>;
@@ -76628,6 +79527,303 @@ declare global {
          * 경사면 시각화용 외곽 좌표(위경도)
          */
         drawGeoVertex?: Array<GeoPosition>;
+    };
+    /**
+     * 편집 지형이 공통 편집기에 제공하는 편집 정의입니다.
+     */
+    type CustomLandEditDefinition = {
+        /**
+         * 편집 지형 ID
+         */
+        id: string;
+        /**
+         * 영향을 받는 월드 좌표 영역
+         */
+        region: UTerrainPolygonRegion;
+        /**
+         * 평탄 높이 또는 사면 연산
+         */
+        operation: UTerrainSetHeightOperation | UTerrainLegacySlopeOperation;
+        /**
+         * 외곽선 재편집과 저장·복원에 사용할 옵션
+         */
+        legacyOptions?: UTerrainMetadata;
+    };
+    /**
+     * 영상 타일 검색에 사용하는 월드 좌표계의 텍스처 도형입니다.
+     * 원에는 중심 좌표와 투영한 반지름을 함께 보관합니다.
+     */
+    type CustomLandTerrainTextureShape = UTerrainBounds & ({
+        kind: "rectangle";
+    } | {
+        kind: "circle";
+        x: number;
+        y: number;
+        worldRadius: number;
+    });
+    /**
+     * 단일 편집 객체가 소유하는 최신 텍스처 도형 인덱스입니다.
+     */
+    type CustomLandTerrainTextureIndex = {
+        /**
+         * 타일 범위로 도형을 찾는 공간 인덱스
+         */
+        tree: RBush;
+        /**
+         * 입력 순번별 인덱스 항목. 칠하지 않는 표본은 null
+         */
+        shapes: Array<CustomLandTerrainTextureShape | null>;
+    };
+    type CustomLandBrushTextureSource = {
+        /**
+         * 브러시 텍스처를 합성하는 편집 객체
+         */
+        owner: CustomLand;
+        /**
+         * 합성한 브러시 정의
+         */
+        record: UTerrainEditRecord;
+        /**
+         * 합성에 사용한 정적 이미지
+         */
+        image: ImageBitmap;
+        /**
+         * 이미지 텍스처 버전
+         */
+        version: number;
+    };
+    type CustomLandBrushTextureBackground = {
+        /**
+         * 원본 타일의 정적 이미지
+         */
+        base: ImageBitmap;
+        /**
+         * 원본 타일 텍스처 버전
+         */
+        baseVersion: number;
+        /**
+         * 원본 이미지의 세로 방향 표시
+         */
+        baseFlipped: boolean;
+        /**
+         * 합성에 사용한 타일 월드 경계
+         */
+        bounds: Array<number>;
+        /**
+         * 합성 순서의 브러시 원본 정보
+         */
+        brushes: Array<CustomLandBrushTextureSource>;
+        /**
+         * 클립 사각형별 브러시 합성 이미지
+         */
+        patches: Map<string, {
+            canvas: HTMLCanvasElement;
+            x: number;
+            y: number;
+        }>;
+        /**
+         * 저장한 합성 조각의 총 픽셀 수
+         */
+        pixelCount: number;
+    };
+    type CustomLandBrushTextureCache = {
+        /**
+         * 합성 타일별 브러시 바탕 캐시
+         */
+        tiles: WeakMap<HTMLCanvasElement, CustomLandBrushTextureBackground>;
+        /**
+         * 브러시 바탕을 준비하고 복원하는 공용 문맥
+         */
+        scratch: CanvasRenderingContext2D | null;
+    };
+    type CustomLandCommittedTextureSource = {
+        /**
+         * 등록 순서대로 합성한 편집 객체
+         */
+        owner: CustomLand;
+        /**
+         * 합성한 확정 정의
+         */
+        record: UTerrainEditRecord;
+        /**
+         * 사용한 편집 텍스처
+         */
+        texture: three.Texture;
+        /**
+         * 사용한 편집 이미지
+         */
+        image: ImageBitmap;
+        /**
+         * 편집 텍스처 버전
+         */
+        version: number;
+        /**
+         * 편집 텍스처 소스 버전
+         */
+        sourceVersion: number;
+    };
+    type CustomLandCommittedBrushBackground = {
+        /**
+         * 확정된 브러시와 사각형 편집만 합성한 타일 문맥
+         */
+        context: CanvasRenderingContext2D;
+        /**
+         * 원본 타일 이미지
+         */
+        base: ImageBitmap;
+        /**
+         * 타일 원본 텍스처
+         */
+        baseTexture: three.Texture;
+        /**
+         * 타일 원본 텍스처 버전
+         */
+        baseVersion: number;
+        /**
+         * 타일 원본 텍스처 소스 버전
+         */
+        baseSourceVersion: number;
+        /**
+         * 타일 원본 이미지의 세로 방향 표시
+         */
+        baseFlipped: boolean;
+        /**
+         * 타일의 월드 경계
+         */
+        bounds: Array<number>;
+        /**
+         * 영상 타일 레벨
+         */
+        level: number;
+        /**
+         * 합성 순서의 확정 편집 원본 정보
+         */
+        edits: Array<CustomLandCommittedTextureSource>;
+        /**
+         * 모든 확정 편집이 반영됐음을 확인한 타일과 버전
+         */
+        completeFor: {
+            layer: U3dLayer;
+            geometry: UPlaneBufferGeometry;
+            revision: number;
+        } | null;
+    };
+    /**
+     * 활성 브러시 또는 동적 사각형 획 앞의 합성 순서를 확인한 타일 바탕입니다.
+     */
+    type CustomLandBrushPreviewBackground = {
+        /**
+         * 확인할 당시의 타일 격자
+         */
+        geometry: UPlaneBufferGeometry;
+        /**
+         * 확인한 확정 바탕
+         */
+        background: CustomLandCommittedBrushBackground;
+    };
+    /**
+     * 영상 레이어에서 표시를 기다리는 타일 텍스처 변경입니다.
+     */
+    type CustomLandTexturePresentation = {
+        /**
+         * 영상 타일의 표시 그룹
+         */
+        group: UGroup;
+        /**
+         * 그룹을 사용하는 편집 텍스처 소유자
+         */
+        owners: Set<CustomLand>;
+        /**
+         * 레이어의 누적 브러시 변경 범위
+         */
+        bounds: UTerrainBounds | null;
+        /**
+         * 누적 범위가 갱신된 순번
+         */
+        revision: number;
+        /**
+         * 타일마다 합성을 확인한 순번
+         */
+        applied: WeakMap<three.Object3D, number>;
+        /**
+         * 캐시 타일의 표시 직전 갱신 함수
+         */
+        onTileAdded: (event: {
+            child: three.Object3D;
+        }) => void;
+    };
+    /**
+     * 영상 타일 합성에서 다시 그릴 정수 픽셀 범위입니다.
+     */
+    type CustomLandTexturePixelRect = {
+        /**
+         * 좌측 픽셀
+         */
+        x: number;
+        /**
+         * 상단 픽셀
+         */
+        y: number;
+        /**
+         * 가로 픽셀 수
+         */
+        width: number;
+        /**
+         * 세로 픽셀 수
+         */
+        height: number;
+    };
+    type CustomLandTextureMaterial = three.MeshBasicMaterial & {
+        _oriMap?: three.Texture;
+    };
+    /**
+     * 기존 합성 자원을 다시 쓸 때 타일 재질과 원본 이미지의 소유 관계를 확인하는 자료입니다.
+     */
+    type CustomLandTileComposite = {
+        /**
+         * 합성 텍스처를 처음 연결한 재질
+         */
+        material: CustomLandTextureMaterial;
+        /**
+         * 합성의 원본 텍스처
+         */
+        base: three.Texture;
+        /**
+         * 합성 픽셀을 보관한 타일 캔버스 문맥
+         */
+        context: CanvasRenderingContext2D;
+    };
+    /**
+     * 영상 레이어에 등록된 편집 텍스처의 합성 순번입니다.
+     */
+    type CustomLandTextureOwner = {
+        owner: CustomLand;
+        order: number;
+    };
+    /**
+     * 영상 레이어에서 타일별 합성 대상을 찾기 위한 등록 자료입니다.
+     */
+    type CustomLandTextureOwnerIndex = {
+        /**
+         * 공간 범위를 가진 편집 텍스처 등록 항목
+         */
+        tree: RBush;
+        /**
+         * 소유자별 등록 항목
+         */
+        entries: Map<CustomLand, CustomLandTextureOwner | (CustomLandTextureOwner & UTerrainBounds)>;
+        /**
+         * 일반 편집 텍스처 등록 항목
+         */
+        general: Set<CustomLandTextureOwner>;
+        /**
+         * 미확정 텍스처 소유자
+         */
+        previews: Set<CustomLand>;
+        /**
+         * 다음 등록 순번
+         */
+        nextOrder: number;
     };
     /**
      * Dem 데이터를 파싱하여 생성한 tile 데이터. <br>
@@ -76814,7 +80010,7 @@ declare global {
         /**
          * 병합 객체를 분할하는 함수이며 레이어를 this로 사용
          */
-        mergedMeshDivision: undefined | ((arg0: three.Object3D) => (Array<three.Object3D> | undefined));
+        mergedMeshDivision?: (arg0: three.Object3D) => (Array<three.Object3D> | undefined);
     };
     /**
      * ~extends import('@U3dLayer').U3dLayer <br>
@@ -77146,11 +80342,11 @@ declare global {
      * ~extends UAnalyGizmoModelCO <br>
      *
      * 모델 정렬 분석의 생성 옵션입니다. <br>
-     * 현재 생성자는 name만 사용하며 상속 옵션 객체를 부모에게 전달하지 않습니다.
+     * 상속된 type 옵션은 호환성을 위해 허용하지만 정렬 분석에서는 무시하며 유형은 'analy'입니다.
      */
     type UAnalyAlignModelCO_Content = {
         /**
-         * 분석 클래스 이름
+         * 앱의 분석 등록·조회에 사용하는 이름
          */
         name?: string;
     };
@@ -77158,7 +80354,7 @@ declare global {
      * ~extends UAnalyGizmoModelCO <br>
      *
      * 모델 정렬 분석의 생성 옵션입니다. <br>
-     * 현재 생성자는 name만 사용하며 상속 옵션 객체를 부모에게 전달하지 않습니다.
+     * 상속된 type 옵션은 호환성을 위해 허용하지만 정렬 분석에서는 무시하며 유형은 'analy'입니다.
      */
     type UAnalyAlignModelCO = Omit<Omit<UAnalyGizmoModelCO, never> & UAnalyAlignModelCO_Content, never>;
     /**
@@ -77191,7 +80387,7 @@ declare global {
      * ~extends UAnalyCO <br>
      *
      * 면적 분석의 생성 옵션입니다.
-     * 상속 type 옵션은 현재 생성자에서 부모에게 전달하지 않습니다.
+     * name은 앱의 분석 등록·조회에 사용합니다.
      */
     type UAnalyAreaCO_Content = {
         /**
@@ -77203,7 +80399,7 @@ declare global {
      * ~extends UAnalyCO <br>
      *
      * 면적 분석의 생성 옵션입니다.
-     * 상속 type 옵션은 현재 생성자에서 부모에게 전달하지 않습니다.
+     * name은 앱의 분석 등록·조회에 사용합니다.
      */
     type UAnalyAreaCO = Omit<Omit<UAnalyCO, never> & UAnalyAreaCO_Content, never>;
 }
@@ -77296,9 +80492,9 @@ declare global {
          */
         id?: string;
         /**
-         * 필터 타입
+         * 필터 타입 ('image' || 'model')
          */
-        type: string;
+        type?: string;
         /**
          * ol 지오메트리 또는 좌표({x,y}) 목록
          */
@@ -77332,15 +80528,11 @@ declare global {
     /**
      * addCustomLand/editCustomLand에 전달할 편집 지형 입력 옵션입니다.
      */
-    type DataOPT_Input = {
+    type DataOPT_InputFields = {
         /**
          * 편집 지형의 고유 식별자. 미지정 시 GUID로 자동 생성
          */
         id?: string;
-        /**
-         * 편집 지형 외곽선의 위경도 좌표 배열 (필수)
-         */
-        geoVertex: Array<GeoPosition>;
         /**
          * 편집 지형의 고도값 (양수: 지면 위, 음수: 지면 아래) (필수)
          */
@@ -77369,7 +80561,33 @@ declare global {
          * 편집 지형 고도 데이터의 타일 레벨
          */
         dataLevel?: number;
+        /**
+         * 조회 목록에서 사용할 이름
+         */
+        name?: string;
+        /**
+         * 확정 후 편집 영역 텍스처 사용 여부
+         */
+        useTexture?: boolean;
+        /**
+         * 편집 영역 텍스처 URL
+         */
+        textureUrl?: string;
+        /**
+         * 체적 분석의 고정 표본 간격(m)
+         */
+        fixedResolution?: number | null;
     };
+    /**
+     * 편집 지형 외곽선의 위경도 좌표는 geoVertex로 입력합니다. geoCoordinates도 호환 입력으로 허용합니다.
+     */
+    type DataOPT_Input = DataOPT_InputFields & ({
+        geoVertex: Array<GeoPosition>;
+        geoCoordinates?: Array<GeoPosition>;
+    } | {
+        geoVertex?: undefined;
+        geoCoordinates: Array<GeoPosition>;
+    });
     /**
      * 편집 지형 내부 데이터 흐름 객체.
      * 입력 옵션(DataOPT_Input)에 setLandOption → setInclineLandOption → setDataOption 순으로
@@ -77385,6 +80603,10 @@ declare global {
          * 외곽선 위경도 좌표 배열 (setLandOption에서 Vector3 변환본으로 갱신)
          */
         geoVertex?: Array<GeoPosition>;
+        /**
+         * 이전 입력과 저장 데이터 호환용 위경도 좌표. geoVertex가 우선합니다.
+         */
+        geoCoordinates?: Array<GeoPosition>;
         /**
          * 편집 지형의 고도값
          */
@@ -77426,15 +80648,15 @@ declare global {
          */
         box?: UBox3;
         /**
-         * 다각형을 구성하는 폐합 좌표 배열 ([x, y, z] 형태)
+         * 다각형을 구성하는 폐합 위경도 좌표 배열 ([경도, 위도, z] 형태)
          */
-        geos?: Double_Array<number>;
+        geoRingCoordinates?: Double_Array<number>;
         /**
          * 편집 영역 외곽선의 월드 좌표 배열
          */
         vertex?: Array<WorldPositionVector3>;
         /**
-         * 사용자 최초 입력 원본 지리 좌표 배열
+         * 내부 사면의 평탄부가 안쪽 경계로 바뀌기 전의 입력 위경도 외곽선
          */
         oriVertex?: Array<GeoPositionVector3>;
         /**
@@ -77489,6 +80711,10 @@ declare global {
          * UMF 1.x에 적용하는 레이어 전역 고도 복원 오프셋 (기본값: 0.0)
          */
         heightOffset?: number;
+        /**
+         * 확정 전 임시 저장소에 보관한 도형 피처
+         */
+        preparedFeature?: OLFeature;
     };
     /**
      * 편집지형 draw 스타일
@@ -77542,6 +80768,244 @@ declare global {
      * UAnalyCustomLand 생성자 옵션
      */
     type UAnalyCustomLandCO = Omit<Omit<UAnalyCO, never> & UAnalyCustomLandCO_Content, never>;
+    /**
+     * 한 번 누르고 있는 동안 고정하는 지형 브러시 설정입니다.
+     */
+    type UAnalyCustomLandBrushSettings = {
+        /**
+         * 높이기, 낮추기, 주변 높이에 맞춰 다듬기
+         */
+        mode: "raise" | "lower" | "smooth";
+        /**
+         * 양수 지상 반경(m)
+         */
+        radius: number;
+        /**
+         * 높이기·낮추기는 양수 중심 높이 변화 속도(m/s), 다듬기는 주변 평균 높이의 반영 비율(0 초과 1 이하)
+         */
+        strength: number;
+    };
+    /**
+     * 분석에 연결된 앱에서 사용하는 연속 브러시 입력 옵션입니다.
+     */
+    type UAnalyCustomLandBrushInputOptions = {
+        /**
+         * 높이기, 낮추기, 주변 높이에 맞춰 다듬기
+         */
+        mode: "raise" | "lower" | "smooth";
+        /**
+         * 양수 지상 반경(m)
+         */
+        radius: number;
+        /**
+         * 높이기·낮추기는 양수 중심 높이 변화 속도(m/s), 다듬기는 주변 평균 높이의 반영 비율(0 초과 1 이하)
+         */
+        strength: number;
+        /**
+         * 높이기·낮추기 획에 적용할 이미지 URL. 'default'는 기본 편집 지형 이미지
+         */
+        textureUrl?: string;
+        /**
+         * 진행과 오류 메시지 수신
+         */
+        onStatus?: (arg0: string) => void;
+        /**
+         * 컨트롤러에 소유권을 넘길 원형 표시 생성 함수
+         */
+        createCursor?: () => UTerrainStamp;
+    };
+    /**
+     * 화면 입력과 편집 세션을 함께 종료하는 제어 함수입니다.
+     */
+    type UAnalyCustomLandBrushInput = {
+        /**
+         * 진행 중인 획의 입력을 즉시 멈추고 확정 반영까지 대기
+         */
+        finish: () => Promise<void>;
+        /**
+         * 진행 중인 획의 입력을 즉시 멈추고 미리보기 복원까지 대기
+         */
+        cancel: () => Promise<void>;
+        /**
+         * 입력 연결과 원형 표시를 해제하고 진행 중인 획을 취소
+         */
+        dispose: () => void;
+    };
+    /**
+     * 한 동적 편집 획의 사각형 크기, 높이와 텍스처 설정입니다.
+     */
+    type UAnalyCustomLandDynamicEditSettings = {
+        /**
+         * 사각형의 가로·세로 위경도 폭(도), 양수 유한값
+         */
+        sizeDegrees: number;
+        /**
+         * 목표 해발 고도(m), 유한값
+         */
+        height: number;
+        /**
+         * 획에 적용할 이미지 URL, null이면 텍스처 생략
+         */
+        textureUrl?: string | null;
+    };
+    /**
+     * 분석에 연결하는 동적 편집 입력 옵션입니다.
+     */
+    type UAnalyCustomLandDynamicEditInputOptions = {
+        /**
+         * 포인터 입력을 시작할 수 있는지 반환하는 함수
+         */
+        isEnabled: () => boolean;
+        /**
+         * 획 시작에 적용할 설정을 반환하는 함수
+         */
+        readSettings: () => UAnalyCustomLandDynamicEditSettings;
+        /**
+         * 입력과 반영 실패 수신 함수
+         */
+        onError: (error: unknown) => void;
+    };
+    /**
+     * 분석이 소유하는 동적 편집 입력 제어 함수입니다.
+     */
+    type UAnalyCustomLandDynamicEditInput = {
+        /**
+         * 입력을 멈추고 확정 또는 취소 반영까지 대기하는 함수
+         */
+        finish: (cancel: boolean) => Promise<void>;
+        /**
+         * 입력을 해제하고 남은 미리보기 취소까지 대기하는 함수
+         */
+        dispose: () => Promise<void>;
+    };
+    /**
+     * 동적 편집 중 수집한 영역과 포인터·미리보기 상태입니다.
+     */
+    type UAnalyCustomLandDynamicEditStroke = {
+        /**
+         * 입력을 시작한 포인터 ID
+         */
+        pointerId: number;
+        /**
+         * 사각형의 가로·세로 반폭(도)
+         */
+        halfSize: number;
+        /**
+         * 목표 해발 고도(m)
+         */
+        height: number;
+        /**
+         * 적용할 이미지 URL 또는 생략 표식
+         */
+        textureUrl: string | null;
+        /**
+         * 세션에 아직 전달하지 않은 월드 사각형 목록
+         */
+        pending: Array<UTerrainBounds>;
+        /**
+         * 연속 중복 입력을 거를 마지막 유효 사각형
+         */
+        lastRectangle: UTerrainBounds | null;
+        /**
+         * 첫 유효 영역을 반영할 때 시작한 편집 세션 ID
+         */
+        sessionId: string | null;
+        /**
+         * 진행 중인 획의 입력 또는 미리보기 실패
+         */
+        failure: {
+            error: unknown;
+        } | null;
+        /**
+         * 획 취소 요청 여부
+         */
+        cancelled: boolean;
+        /**
+         * 입력을 시작할 때 잠근 지도 제어기
+         */
+        control: UMapControls | undefined;
+        /**
+         * 지도 제어기의 기존 활성화 여부
+         */
+        controlEnabled: boolean | undefined;
+        /**
+         * 이전 획의 종료 대기
+         */
+        previous: Promise<void>;
+        /**
+         * 이전 획이 끝나 이 획을 편집기에 전달할 수 있는지 여부
+         */
+        ready: boolean;
+        /**
+         * 마지막 유효 영역을 수집한 화면 X(px)
+         */
+        lastClientX: number | null;
+        /**
+         * 마지막 유효 영역을 수집한 화면 Y(px)
+         */
+        lastClientY: number | null;
+    };
+    /**
+     * 컨트롤러가 독점하는 한 획의 입력과 반영 상태입니다.
+     */
+    type UAnalyCustomLandBrushStroke = {
+        /**
+         * 편집 세션 ID
+         */
+        id: string;
+        /**
+         * 입력 포인터 ID
+         */
+        pointerId: number;
+        /**
+         * 획 시작 시 복사한 설정
+         */
+        settings: UAnalyCustomLandBrushSettings;
+        /**
+         * 마지막 지형 위치
+         */
+        point: three.Vector3;
+        /**
+         * 마지막 압력
+         */
+        pressure: number;
+        /**
+         * 마지막 입력 수집 시각(ms)
+         */
+        time: number;
+        /**
+         * 아직 반영 요청하지 않은 표본
+         */
+        pending: Array<UTerrainBrushSample>;
+        /**
+         * 진행 중인 미리보기
+         */
+        applying: Promise<void> | null;
+        /**
+         * 미리보기 실패 원인
+         */
+        error: unknown;
+        /**
+         * 다듬기 첫 표본 또는 높이기·낮추기 양수 시간 표본 존재 여부
+         */
+        hasSamples: boolean;
+        /**
+         * 취소 요청 여부
+         */
+        cancelled: boolean;
+        /**
+         * 정본 확정 여부
+         */
+        committed: boolean;
+        /**
+         * 획 시작 시 지도 제어기
+         */
+        control: UMapControls | undefined;
+        /**
+         * 기존 지도 제어 상태
+         */
+        controlEnabled: boolean | undefined;
+    };
 }
 
 /** subExtends/subSuper의 실제 멤버 선택을 반영한 빌드 전용 선언입니다. */
@@ -78505,7 +81969,7 @@ declare global {
          */
         onStart?: UAnalyLandScapeAnimationCallback;
         /**
-         * 각 이동 결과 이행 시 호출할 함수
+         * 유효한 순회의 이동 완료 시 호출할 함수. 반환 뒤에도 같은 순회가 유효하면 2500ms 후 순회를 이어갑니다.
          */
         onEnd?: UAnalyLandScapeAnimationCallback;
         /**
@@ -78513,7 +81977,7 @@ declare global {
          */
         onUpdate?: UAnalyLandScapeUpdateCallback;
         /**
-         * 관측점 순회를 끝냈을 때 호출할 함수
+         * 남은 이동이 없을 때 호출합니다. 대기 중인 예약을 취소하는 것만으로는 호출되지 않습니다.
          */
         onComplete?: UAnalyLandScapeAnimationCallback;
     };
@@ -79461,13 +82925,128 @@ declare global {
         _modelBoxList: Array<three.Box3>;
     };
     /**
+     * 자동 생성 입자의 월드 위치와 재질별 인스턴스 위치입니다.
+     */
+    type UAnalyPhysicalFlowInstance = {
+        /**
+         * 워커와 공유하는 음수 ID
+         */
+        id: number;
+        /**
+         * 메시가 할당한 슬롯 번호, 미할당 시 -1
+         */
+        slot: number;
+        /**
+         * 현재 표시 묶음
+         */
+        batch: UAnalyPhysicalFlowBatch;
+        /**
+         * 보간한 월드 위치
+         */
+        position: three.Vector3;
+        /**
+         * 시뮬레이션 공용 형상
+         */
+        geometry: three.SphereGeometry;
+        /**
+         * 현재 표시 단계의 재질
+         */
+        material: three.Material;
+        /**
+         * 물리 응답과 속도별 표시 상태
+         */
+        userData: {
+            simulationId: string;
+            simulationType: number;
+            radius: number;
+            mass: number;
+            speedStep: number;
+            speedMaintain: number;
+        } & Partial<{
+            speed: number;
+            generateCheck: number;
+            prePosition: three.Vector3;
+        }>;
+    };
+    /**
+     * 입자에 할당된 슬롯과 초기 위치를 연결하는 콜백입니다.
+     */
+    type UAnalyPhysicalFlowInitSlot = (instance: {
+        position: three.Vector3;
+    }, slot: number) => any;
+    /**
+     * 동일한 구형 형상과 재질을 공유하는 입자의 표시 자원입니다.
+     */
+    type UAnalyPhysicalFlowBatch = {
+        /**
+         * 입자 표시와 슬롯을 관리하는 메시
+         */
+        mesh: UInstancedMesh<three.SphereGeometry, three.Material, number, UInstancedMeshCO> & {
+            addInstances: (arg0: number, arg1: UAnalyPhysicalFlowInitSlot) => void;
+        };
+        /**
+         * 상대 위치를 쓸 때 재사용하는 행렬
+         */
+        matrix: three.Matrix4;
+        /**
+         * 직전 생성 콜백에서 할당된 슬롯 번호
+         */
+        createdSlot: number;
+        /**
+         * 묶음에서 재사용하는 슬롯 초기화 콜백
+         */
+        initSlot: UAnalyPhysicalFlowInitSlot;
+    };
+    /**
+     * 이동 입자의 보간에 사용하는 두 과거 좌표입니다. 최신 좌표는 입자의 prePosition과 공유합니다.
+     */
+    type UAnalyPhysicalFlowPositionHistory = {
+        /**
+         * 좌표를 표시할 입자
+         */
+        mesh: three.Mesh | UAnalyPhysicalFlowInstance;
+        /**
+         * 직전 구간의 시작 위치
+         */
+        older: three.Vector3;
+        /**
+         * 직전 구간의 끝이자 최신 구간의 시작 위치
+         */
+        previous: three.Vector3;
+    };
+    /**
+     * 분석 영역이 소유한 입자 표시 상태입니다.
+     */
+    type UAnalyPhysicalFlowDisplay = {
+        /**
+         * 시뮬레이션별로 만든 재질과 표시 묶음
+         */
+        batches: Map<three.Material, UAnalyPhysicalFlowBatch>;
+        /**
+         * 입자를 키로, 해당 입자의 물리 좌표 이력을 값으로 저장하는 맵
+         */
+        moving: Map<UAnalyPhysicalFlowPositionHistory["mesh"], UAnalyPhysicalFlowPositionHistory>;
+    };
+    /**
      * 물리 응답 계산에 필요한 상태와 조회 계약입니다.
      */
     type UAnalyPhysicalFlowUpdateContext = {
         /**
          * 현재 입자
          */
-        _flowObject: Map<number, three.Mesh>;
+        _flowObject: Map<number, three.Mesh | UAnalyPhysicalFlowInstance>;
+        /**
+         * 인스턴스 렌더러를 제공하는 지도 앱
+         */
+        _app: U3dApp | undefined;
+        /**
+         * 입자 표시 장면
+         */
+        _scene: UScene;
+        /**
+         * 물리 영역의 월드 중심
+         */
+        _targetCenter: WorldPositionVector3;
         /**
          * 공유 표시 자원
          */
@@ -79583,9 +83162,13 @@ declare global {
          */
         name?: string;
         /**
-         * 보관할 정지선 설정값
+         * 교차로에 진입하는 차로에 정지선을 표시할지 여부
          */
         drawStopLine?: boolean;
+        /**
+         * 도로망의 공통 교차로 방식. 신호('signal') 또는 비신호(주도로 우선, 'priority')
+         */
+        intersectionMode?: "signal" | "priority";
         /**
          * 보관할 스케일 원본. 생략하면 각 축 1
          */
@@ -79614,7 +83197,10 @@ declare global {
          * 도로 중심선의 월드 좌표(EPSG:3857)
          */
         center?: Array<WorldPositionVector3>;
-        geometry?: object;
+        /**
+         * 차선의 월드 좌표(EPSG:3857)
+         */
+        points?: Array<WorldPositionVector3>;
     };
     /**
      * 도로 기즈모가 사용하는 추가 멤버입니다.
@@ -79635,7 +83221,7 @@ declare global {
     };
     /**
      * 저장·복원에 사용하는 도로 데이터의 필드입니다. <br>
-     * setRoad()는 positions가 없는 입력을 무시하며 그 외 필드는 새 도로의 기본값으로 보완합니다.
+     * setRoad()는 위치가 두 개 미만인 입력을 무시하며 그 외 필드는 새 도로의 기본값으로 보완합니다.
      */
     type UAnalyRoadData = {
         /**
@@ -79647,7 +83233,7 @@ declare global {
          */
         width?: number;
         /**
-         * 차선 수
+         * 편도 차로 수
          */
         line?: number;
         /**
@@ -79658,6 +83244,168 @@ declare global {
          * 도로 텍스처 주소
          */
         imageUrl?: string;
+    };
+    /**
+     * 한쪽 끝에서 만나는 상대 도로와 연결부의 정보입니다.
+     * 일반 도로에서는 연결부 건너편 도로를, 연결부에서는 그 끝에 직접 맞닿는 도로를 가리킵니다.
+     */
+    type UAnalyRoadConnection = {
+        /**
+         * 상대 일반 도로 이름
+         */
+        road: string;
+        /**
+         * 조회한 도로 쪽의 접합 위치
+         */
+        end: "start" | "end";
+        /**
+         * 상대 도로 쪽의 접합 위치
+         */
+        otherEnd: "start" | "end";
+        /**
+         * 연결부 이름
+         */
+        link: string;
+        /**
+         * 자동 연결 여부
+         */
+        automatic: boolean;
+        /**
+         * 상대 도로의 편도 차로 수
+         */
+        line: number;
+        /**
+         * 상대 도로의 차로 하나의 폭
+         */
+        width: number;
+        /**
+         * 자동 연결부에서 상대 도로를 분리할 때 되돌릴 중심선 끝 구간의 위경도 좌표
+         */
+        original?: Array<GeoPosition>;
+    };
+    /**
+     * 일반 도로나 연결부의 현재 형상과 관계를 JSON으로 옮길 수 있는 값으로 나타냅니다.
+     * 연결부의 양 끝 차로 수와 폭은 connections에 저장하며 형상은 그 두 도로에서 다시 만듭니다.
+     */
+    type UAnalyRoadInfo = {
+        /**
+         * 도로망 안에서 고유한 이름
+         */
+        name: string;
+        /**
+         * 일반 도로 또는 연결부
+         */
+        kind: "road" | "connection";
+        /**
+         * 편도 차로 수. 연결부는 두 도로 중 큰 차로 수
+         */
+        line: number;
+        /**
+         * 차로 하나의 폭. 연결부는 최대 편도 폭을 최대 차로 수로 나눈 값
+         */
+        width: number;
+        /**
+         * 중심선 표본 간격
+         */
+        height: number;
+        /**
+         * 선택 강조를 제외한 노면 색상(#RRGGBB). 이전 파일에서 생략하면 기본 회색
+         */
+        color?: string;
+        /**
+         * 노면 이미지 주소. 이미지 파일 자체는 포함하지 않음
+         */
+        imageUrl?: string;
+        /**
+         * 이미지에 노면 색상을 곱할지 여부. 생략하면 이미지 원색 사용
+         */
+        imageTinted?: boolean;
+        /**
+         * 도로명 라벨의 위경도와 높이. 라벨이 없으면 생략
+         */
+        labelPosition?: GeoPosition;
+        /**
+         * 라벨 표시 여부. 숨긴 라벨도 위치와 함께 보존
+         */
+        labelVisible?: boolean;
+        /**
+         * 개별 차선 두께 배율(0.5~2). null이거나 생략하면 공통 배율 사용
+         */
+        lineWidthScale?: number | null;
+        /**
+         * 이 도로의 개별 교차로 방식. null이거나 생략하면 미지정
+         */
+        intersectionMode?: "signal" | "priority" | null;
+        /**
+         * 지도 표시 여부
+         */
+        visible: boolean;
+        /**
+         * T자 교차 판정 보정 여부
+         */
+        isTRoad: boolean;
+        /**
+         * 입력한 위경도 좌표. 연결부는 빈 배열
+         */
+        positions: Array<GeoPosition>;
+        /**
+         * 곡선과 자동 연결 끝점 조정을 반영한 중심선의 위경도 좌표. 연결부는 빈 배열
+         */
+        center: Array<GeoPosition>;
+        /**
+         * 연결한 도로 목록. 연결부에서는 시작과 끝 순서
+         */
+        connections: Array<UAnalyRoadConnection>;
+        /**
+         * 현재 같은 높이에서 교차하는 도로 이름 목록
+         */
+        intersections: Array<string>;
+    };
+    /**
+     * 도로 목록 순서와 노면 표시 설정을 함께 보존하는 도로망 파일 형식입니다.
+     */
+    type UAnalyRoadNetwork = {
+        /**
+         * 파일 형식 버전
+         */
+        version: 1;
+        /**
+         * 양쪽 도로 모두 개별 설정이 없을 때의 공통 교차로 방식
+         */
+        intersectionMode: "signal" | "priority";
+        /**
+         * 정지선 사용 여부
+         */
+        drawStopLine: boolean;
+        /**
+         * 개별 배율을 지정하지 않은 도로와 연결부에 적용하는 기본 두께 배율
+         */
+        lineWidthScale: number;
+        /**
+         * 등록 순서대로 정리한 일반 도로와 연결부
+         */
+        roads: Array<UAnalyRoadInfo>;
+    };
+    /**
+     * 자동 연결 중 원래 찍은 위치와 연결부가 사용할 단면 위치를 함께 보관합니다.
+     */
+    type UAnalyRoadJoinEnd = {
+        /**
+         * 연결할 일반 도로
+         */
+        road: U3dRoadExtension;
+        /**
+         * 사용할 끝
+         */
+        end: "start" | "end";
+        /**
+         * 연결 해제 시 원래 순서로 복원할 중심선 끝 구간의 점들
+         */
+        original: Array<three.Vector3>;
+        /**
+         * 연결부와 맞닿을 새 중심선 끝점
+         */
+        point: three.Vector3;
     };
     /**
      * 선 하나와 해당 교차 구간의 원본 점입니다.
@@ -80013,6 +83761,14 @@ declare global {
          */
         depthTest?: boolean;
         /**
+         * 화살표를 표시할 최소 지도 줌 레벨. app.getZoom() 값과 비교하며 경계값을 포함합니다. -Infinity이면 하한 제한이 없습니다.
+         */
+        minLevel?: number;
+        /**
+         * 화살표를 표시할 최대 지도 줌 레벨. 경계값을 포함하며 Infinity이면 상한 제한이 없습니다. minLevel 이상이어야 합니다.
+         */
+        maxLevel?: number;
+        /**
          * 경사향, 경사도 또는 조합 범례 적용 모드
          */
         mode?: "aspect" | "slope" | "slope-aspect";
@@ -80154,6 +83910,14 @@ declare global {
          */
         depthTest: boolean;
         /**
+         * 화살표를 표시할 최소 지도 줌 레벨. -Infinity이면 하한 제한 없음
+         */
+        minLevel: number;
+        /**
+         * 화살표를 표시할 최대 지도 줌 레벨. Infinity이면 상한 제한 없음
+         */
+        maxLevel: number;
+        /**
          * 표면 높이 샘플링 방식
          */
         samplingMode: SlopeAspectSamplingMode;
@@ -80222,7 +83986,9 @@ declare global {
         shapecast?: (arg0: {
             intersectsBounds: Function;
             intersectsTriangle: Function;
-        }) => boolean;
+        } & Partial<{
+            boundsTraverseOrder: (arg0: three.Box3) => number;
+        }>) => boolean;
     };
     /**
      * ~extends import('three').BufferGeometry
@@ -80253,7 +84019,199 @@ declare global {
             radius: {
                 value: number;
             };
+        } & Partial<UAnalySunSpatialUniforms>;
+    };
+    /**
+     * 색상 패스의 공간 후보 조회에 사용하는 uniform입니다.
+     */
+    type UAnalySunSpatialUniforms = {
+        /**
+         * 셀 조회 자료
+         */
+        sunGridTable: {
+            value: three.DataTexture | null;
         };
+        /**
+         * 지점 슬롯 목록
+         */
+        sunGridIndices: {
+            value: three.DataTexture | null;
+        };
+        /**
+         * 공간 목록에 포함된 앞부분 지점 수
+         */
+        sunGridCount: {
+            value: number;
+        };
+        /**
+         * 셀 텍스처 너비
+         */
+        sunGridTableWidth: {
+            value: number;
+        };
+        /**
+         * 슬롯 텍스처 너비
+         */
+        sunGridIndexWidth: {
+            value: number;
+        };
+        /**
+         * 셀 조회 범위
+         */
+        sunGridMask: {
+            value: number;
+        };
+        /**
+         * 셀 한 변의 길이
+         */
+        sunGridCellSize: {
+            value: number;
+        };
+        /**
+         * 경계 정밀도 여유
+         */
+        sunGridPadding: {
+            value: number;
+        };
+        /**
+         * 목록 생성 시 반경
+         */
+        sunGridRadius: {
+            value: number;
+        };
+        /**
+         * 목록의 좌표 크기 기준
+         */
+        sunGridPrecisionScale: {
+            value: number;
+        };
+        /**
+         * 공간 기준점 high
+         */
+        sunGridOriginHigh: {
+            value: three.Vector3Like;
+        };
+        /**
+         * 공간 기준점 low
+         */
+        sunGridOriginLow: {
+            value: three.Vector3Like;
+        };
+        /**
+         * 사용 중인 셀의 최소 좌표
+         */
+        sunGridMinCell: {
+            value: three.Vector3Like;
+        };
+        /**
+         * 사용 중인 셀의 최대 좌표
+         */
+        sunGridMaxCell: {
+            value: three.Vector3Like;
+        };
+    };
+    /**
+     * 분석기가 소유하는 공간 후보 텍스처와 조회 범위입니다.
+     */
+    type UAnalySunSpatialIndex = {
+        /**
+         * 색인한 지점 수
+         */
+        count: number;
+        /**
+         * 생성 시 float32 반경
+         */
+        radius: number;
+        /**
+         * 셀 경계의 보수적 여유
+         */
+        padding: number;
+        /**
+         * 셀 한 변의 길이
+         */
+        cellSize: number;
+        /**
+         * 좌표 정밀도 기준 크기
+         */
+        precisionScale: number;
+        /**
+         * 기준점 high
+         */
+        originHigh: three.Vector3;
+        /**
+         * 기준점 low
+         */
+        originLow: three.Vector3;
+        /**
+         * 최소 셀 좌표
+         */
+        minCell: three.Vector3;
+        /**
+         * 최대 셀 좌표
+         */
+        maxCell: three.Vector3;
+        /**
+         * 셀 조회 범위
+         */
+        mask: number;
+        /**
+         * 셀 텍스처 너비
+         */
+        tableWidth: number;
+        /**
+         * 지점 목록 텍스처 너비
+         */
+        indexWidth: number;
+        /**
+         * 소유한 셀 텍스처
+         */
+        tableTexture: three.DataTexture;
+        /**
+         * 소유한 지점 목록 텍스처
+         */
+        indexTexture: three.DataTexture;
+    };
+    /**
+     * 추가 지점을 묶어 갱신하는 분석기별 공간 자료입니다.
+     */
+    type UAnalySunSpatialCache = {
+        /**
+         * 현재 공간 목록
+         */
+        index: UAnalySunSpatialIndex | null;
+        /**
+         * 마지막 구성 시도의 지점 수
+         */
+        count: number;
+        /**
+         * 마지막 구성 시도의 반경
+         */
+        radius: number;
+        /**
+         * 마지막 구성 시도의 장치 한도
+         */
+        textureLimit: number;
+    };
+    /**
+     * 생성 중인 한 셀의 원래 지점 슬롯 목록입니다.
+     */
+    type UAnalySunSpatialBucket = {
+        /**
+         * 셀 x
+         */
+        x: number;
+        /**
+         * 셀 y
+         */
+        y: number;
+        /**
+         * 셀 z
+         */
+        z: number;
+        /**
+         * 오름차순 지점 슬롯
+         */
+        slots: Array<number>;
     };
     /**
      * InstancedMesh2 common mesh interface
@@ -81531,13 +85489,275 @@ declare global {
      */
     type PIXELRE_SOLUTION_OPTION = "SD" | "HD" | "FHD" | "QHD" | "UHD" | "CUSTOM";
     /**
-     * U3dApp 이벤트 인터페이스
+     * U3dApp에서 제공하는 이벤트 이름의 인터페이스입니다.
      */
     type U3dAppEMI = {
         /**
          * 레이어 생성 시, 호출
          */
         LAYER_CREATE: string;
+        /**
+         * 정방향·역방향 재생 중 등록한 카메라 트랙 지점을 통과할 때 발생하는 이벤트
+         */
+        CAMERA_TRACK_EVENT: "camera-track-event";
+    };
+    /**
+     * 카메라 트랙에 등록할 지점 이벤트의 옵션입니다.
+     */
+    type U3dAppCameraTrackEventOptions = {
+        /**
+         * 비어 있지 않은 고유 식별자이며 생략하면 자동 생성합니다.
+         */
+        id?: string;
+        /**
+         * 0(시작) 이상 1(끝) 이하의 유한한 트랙 진행률
+         */
+        progress: number;
+        /**
+         * 이벤트 수신 함수에 전달할 사용자 값이며 참조를 유지합니다.
+         */
+        data?: unknown;
+    };
+    /**
+     * 등록한 카메라 트랙 지점의 정보입니다.
+     */
+    type U3dAppCameraTrackEvent = {
+        /**
+         * 지점 식별자
+         */
+        id: string;
+        /**
+         * 0 이상 1 이하의 트랙 진행률
+         */
+        progress: number;
+        /**
+         * 사용자 데이터
+         */
+        data?: unknown;
+    };
+    /**
+     * 이동 속도를 기준으로 저장하는 재생 설정입니다. <br>
+     * 이 설정을 불러오면 저장된 이동 속도를 기준으로 재생 시간을 다시 계산합니다.
+     */
+    type U3dAppCameraTrackSpeedPlayback = {
+        /**
+         * 이동 속도 기준
+         */
+        timingMode: "speed";
+        /**
+         * 유한한 양수인 기본 이동 속도(m/s)
+         */
+        speed: number;
+        /**
+         * 반복 재생 여부
+         */
+        loop: boolean;
+        /**
+         * 버전 2 이상에서 지원하는 구간별 이동 속도(m/s). 길이는 max(points.length - 1, 0)이며 각 값은 유한한 양수 또는 기본 속도를 쓰는 null
+         */
+        segmentSpeeds?: Array<number | null>;
+        /**
+         * 버전 2 이상에서 지원하는 포인트별 정차 시간(초). 길이는 points.length이며 각 값은 0 이상 유한수, 0은 정차 없음
+         */
+        pointStops?: Array<number>;
+    };
+    /**
+     * 기본 이동 시간을 기준으로 저장하는 재생 설정입니다. <br>
+     * 구간 속도와 정차를 반영한 실제 재생 시간과 평균 속도는 불러온 트랙에서 계산합니다.
+     */
+    type U3dAppCameraTrackDurationPlayback = {
+        /**
+         * 전체 재생 시간 기준
+         */
+        timingMode: "duration";
+        /**
+         * 유한한 양수인 기본 이동 시간(초)이며 구간 속도·정차가 있으면 실제 전체 재생 시간과 다를 수 있음
+         */
+        duration: number;
+        /**
+         * 반복 재생 여부
+         */
+        loop: boolean;
+        /**
+         * 버전 2 이상에서 지원하는 구간별 이동 속도(m/s). 길이는 max(points.length - 1, 0)이며 각 값은 유한한 양수 또는 기본 속도를 쓰는 null
+         */
+        segmentSpeeds?: Array<number | null>;
+        /**
+         * 버전 2 이상에서 지원하는 포인트별 정차 시간(초). 길이는 points.length이며 각 값은 0 이상 유한수, 0은 정차 없음
+         */
+        pointStops?: Array<number>;
+    };
+    /**
+     * 속도 또는 시간 중 활성 기준의 값만 저장하는 재생 설정입니다.
+     */
+    type U3dAppCameraTrackPlayback = U3dAppCameraTrackSpeedPlayback | U3dAppCameraTrackDurationPlayback;
+    /**
+     * 트랙에서 촬영 카메라가 지정한 위치 또는 구간에 도달했을 때 바라볼 지점입니다.
+     */
+    type U3dAppCameraTrackLookAtKeyframe = {
+        /**
+         * 시선 위치 또는 구간 시작을 나타내는 0 이상 1 이하의 유한한 경로 진행률
+         */
+        progress: number;
+        /**
+         * X·Y·Z가 유한한 월드 좌표(EPSG:3857)
+         */
+        target: three.Vector3Like;
+        /**
+         * 버전 5에서 지원하는 시선 구간의 종료 진행률. 시작보다 크고 1 이하인 유한수이며 두 끝점을 모두 포함
+         */
+        endProgress?: number;
+    };
+    /**
+     * 위치 오프셋 기준이며 local은 이동 전 촬영 카메라의 로컬 축
+     */
+    type U3dAppCameraTrackPositionOffsetSpace = "local" | "world";
+    /**
+     * 트랙 전체에 적용되는 위치·회전 오프셋입니다.
+     */
+    type U3dAppCameraTrackOffset = {
+        /**
+         * 설정된 로컬 또는 월드 축의 X·Y·Z 이동량
+         */
+        position: three.Vector3Like;
+        /**
+         * 기본 시선 계산 뒤 적용하는 카메라 로컬 XYZ 회전 각도(도)
+         */
+        rotation: three.Vector3Like;
+    };
+    /**
+     * 카메라 오프셋을 일부 또는 전부 변경하는 옵션입니다. 축 값은 유한해야 합니다.
+     */
+    type U3dAppCameraTrackOffsetOptions = {
+        /**
+         * 지정된 위치 축만 수정
+         */
+        position?: Partial<three.Vector3Like>;
+        /**
+         * 지정된 카메라 로컬 회전 축만 수정(도)
+         */
+        rotation?: Partial<three.Vector3Like>;
+        /**
+         * 위치 오프셋 기준. 생략 시 현재 설정 유지
+         */
+        positionSpace?: U3dAppCameraTrackPositionOffsetSpace;
+    };
+    /**
+     * JSON으로 저장하고 복원할 수 있는 카메라 트랙입니다. <br>
+     * 저장 범위는 트랙·재생 설정·시선 지점·이벤트의 독립 복사본이며 카메라 객체·이벤트 함수·현재 재생 위치는 재생 세션에 속합니다. <br>
+     * 이벤트 데이터(data)는 null·문자열·boolean·유한수·배열·일반 객체로 구성하며 미지정 데이터는 생략합니다. <br>
+     * 기본 설정은 버전 1, 구간 속도나 정차는 버전 2, 시선 키프레임이나 오프셋은 버전 3 이상으로 저장합니다. <br>
+     * 위치 오프셋의 기준을 명시해야 하면 버전 4로 저장하고, 시선 구간이 있거나 시선 전환 길이가 기본값에서 바뀌었으면 버전 5로 저장합니다. 버전 3의 저장된 위치 오프셋은 월드 기준입니다. <br>
+     * 버전 1을 불러오면 각 구간은 기본 속도로 이동하고 각 점의 정차 시간은 0초로 복원합니다.
+     */
+    type U3dAppCameraTrack = {
+        /**
+         * 카메라 트랙의 JSON 저장 형식을 식별하는 고정값
+         */
+        type: "shooting-track";
+        /**
+         * 저장 형식 버전
+         */
+        version: 1 | 2 | 3 | 4 | 5;
+        /**
+         * 월드 좌표(EPSG:3857)이며 Z도 기존 편집 좌표의 값을 사용
+         */
+        coordinateSystem: "EPSG:3857";
+        /**
+         * X·Y·Z 숫자 속성만 가진 트랙 점의 순서 있는 목록이며 빈 목록도 허용
+         */
+        points: Array<three.Vector3Like>;
+        /**
+         * 시선 지점의 월드 좌표(EPSG:3857)이며 X·Y·Z는 유한수. 미지정이면 생략
+         */
+        trackingPoint?: three.Vector3Like;
+        /**
+         * 버전 3 이상에서 지원하는 시선 설정이며 시작 진행률 중복 없이 오름차순으로 저장
+         */
+        lookAtKeyframes?: Array<U3dAppCameraTrackLookAtKeyframe>;
+        /**
+         * 버전 5에서 지원하는 전체 트랙 호 길이 대비 시선 전환 길이의 상한(%)이며 5~30의 정수. 생략하면 10
+         */
+        lookAtBlendPercent?: number;
+        /**
+         * 버전 3 이상에서 지원하는 위치 오프셋. 모든 축이 0이면 생략
+         */
+        positionOffset?: three.Vector3Like;
+        /**
+         * 버전 4 이상에서 필수인 위치 오프셋 기준
+         */
+        positionOffsetSpace?: U3dAppCameraTrackPositionOffsetSpace;
+        /**
+         * 버전 3 이상에서 지원하는 카메라 로컬 XYZ 회전 오프셋(도). 모든 축이 0이면 생략
+         */
+        rotationOffset?: three.Vector3Like;
+        /**
+         * 활성 기준의 재생 값과 반복 설정
+         */
+        playback: U3dAppCameraTrackPlayback;
+        /**
+         * 새 점에 더할 유한한 월드 좌표(EPSG:3857) 단위의 높이
+         */
+        height: number;
+        /**
+         * 트랙 점과 시선 지점의 표시 비율(%)이며 10~200의 정수. 생략하면 100
+         */
+        pointSize?: number;
+        /**
+         * 표시 비율을 적용하기 전 트랙 점의 월드 좌표 단위 반경(0.25~12). 생략하면 불러올 때 화면 구도로 계산
+         */
+        pointRadius?: number;
+        /**
+         * 부드러운 곡선 보간 여부
+         */
+        smooth: boolean;
+        /**
+         * 고유 id·0 이상 1 이하의 진행률·JSON 호환 data를 가진 이벤트 목록
+         */
+        events: Array<U3dAppCameraTrackEvent>;
+    };
+    /**
+     * 정방향·역방향 재생 중 카메라 트랙 지점을 통과할 때 수신 함수에 전달하는 정보입니다. <br>
+     * 수신 함수는 이벤트를 발생시킨 앱을 this로 사용합니다. <br>
+     * 한 프레임에 여러 지점을 통과하면 재생 방향의 통과 순서로 전달하며 같은 진행률의 지점은 등록 순서를 사용합니다.
+     */
+    type U3dAppCameraTrackEventPayload = {
+        /**
+         * 이벤트 종류
+         */
+        type: "camera-track-event";
+        /**
+         * 이벤트를 발생시킨 앱
+         */
+        target: U3dApp;
+        /**
+         * 등록 지점 식별자
+         */
+        id: string;
+        /**
+         * 통과한 지점의 트랙 진행률
+         */
+        progress: number;
+        /**
+         * 현재 프레임에서 트랙 카메라가 위치한 진행률
+         */
+        playbackProgress: number;
+        /**
+         * 0부터 시작하는 재생 회차입니다. 정방향과 역방향 모두 반복할 때마다 증가하며 정지·seek·재생 방향 전환·끝에서 다시 재생할 때 0으로 초기화합니다.
+         */
+        loopIndex: number;
+        /**
+         * 등록 시 전달한 사용자 데이터
+         */
+        data?: unknown;
+        /**
+         * 통과 지점의 월드 좌표(EPSG:3857) 복사본
+         */
+        position: three.Vector3;
+        /**
+         * 앱이 소유한 현재 트랙 카메라
+         */
+        camera: three.PerspectiveCamera | three.OrthographicCamera;
     };
     /**
      * U3dApp 분석모드 인터페이스
@@ -82090,6 +86310,10 @@ declare global {
          */
         containername: string;
         /**
+         * 기본 분석 생성 전에 확정할 작업 격자·원본 레벨·캐시 설정
+         */
+        terrainEditor?: U3dAppTerrainEditorOption;
+        /**
          * 지도 영역. world는 전세계, korea는 한반도, custom은 targetrectopt 범위이며 타일 옵션을 지정하면 custom으로 처리합니다.
          */
         type?: MapRegion;
@@ -82325,6 +86549,758 @@ declare global {
          * 기본값은 { x: 0.034, y: 0.034, z: 0.034 }입니다.
          */
         undergroundFogColor?: three.Vector3;
+    };
+    /**
+     * 편집 기준 표면의 최초 생성 설정입니다.
+     */
+    type U3dAppTerrainEditorOption = {
+        /**
+         * EPSG:3857 작업 격자 간격
+         */
+        cellSize?: number;
+        /**
+         * 한 캐시 청크의 가로·세로 표본 수
+         */
+        chunkSize?: number;
+        /**
+         * 표면 캐시의 바이트 예산
+         */
+        cacheByteLimit?: number;
+        /**
+         * 이력 직렬화 크기 예산
+         */
+        historyByteLimit?: number;
+        /**
+         * 화면 LOD와 독립적인 원본 조회 레벨
+         */
+        dataLevel?: number;
+    };
+    /**
+     * 앱에 귀속되는 편집기와 갱신 대기 상태입니다.
+     */
+    type U3dAppTerrainState = {
+        /**
+         * 편집 정본과 이력, 재생성 가능한 높이 캐시
+         */
+        editor: UTerrainEditor;
+        /**
+         * 미리보기를 포함한 편집 기록을 한 번이라도 받은 여부
+         */
+        hasEditedTerrain: boolean;
+        /**
+         * 현재 문서·미리보기 버전에서 공유하는 불변 입력
+         */
+        snapshot: UTerrainSnapshot | null;
+        /**
+         * 마지막 변경 알림의 입력이며 다음 무효화 범위의 비교 기준
+         */
+        notifiedSnapshot: UTerrainSnapshot | null;
+        /**
+         * 로더 준비와 캐시 등록 사이의 편집 변경을 확인할 타일별 기록
+         */
+        tileStates: WeakMap<U3dQuadTile, U3dAppTerrainTileState>;
+        /**
+         * 공유 편집 입력과 타일별 후보 조회 결과
+         */
+        tileEditCandidates: WeakMap<UTerrainSnapshot, WeakMap<U3dQuadTile, UTerrainEditCandidates>>;
+        /**
+         * 숨긴 타일의 미반영 범위와 표시 전 복원 상태
+         */
+        deferredTiles: WeakMap<U3dQuadTile, U3dAppDeferredTerrainTile>;
+        /**
+         * 고정 원본 조회 레벨
+         */
+        dataLevel: number;
+        /**
+         * 투영 격자 간격
+         */
+        cellSize: number;
+        /**
+         * 청크 한 변의 표본 수
+         */
+        chunkSize: number;
+        /**
+         * 진행 결과의 현재성을 확인할 세대
+         */
+        generation: number;
+        /**
+         * 다음 반영까지 유지할 영향영역
+         */
+        dirty: Array<UHeightSurfaceDirtyBounds>;
+        /**
+         * 반영 완료 대기자
+         */
+        waiters: Array<{
+            resolve: () => void;
+            reject: (error: unknown) => void;
+        }>;
+        /**
+         * 갱신 루프 실행 여부
+         */
+        running: boolean;
+        /**
+         * 앱 종료에 따른 차단 여부
+         */
+        disposed: boolean;
+        /**
+         * 원본 순서·가시성·해석 설정 식별값
+         */
+        sourceSignature: string;
+        /**
+         * 앱 수명 취소 신호
+         */
+        abort: AbortController;
+    };
+    /**
+     * 숨긴 타일에 남은 높이 갱신 자료입니다.
+     */
+    type U3dAppDeferredTerrainTile = {
+        /**
+         * 마지막 표시 뒤 합친 미반영 범위
+         */
+        bounds: UTerrainBounds;
+        /**
+         * 보류 범위를 반영하고 다음 표시 결정을 기다리는지 여부
+         */
+        ready: boolean;
+        /**
+         * 표시 요청으로 시작한 갱신이 진행 중인지 여부
+         */
+        refreshing: boolean;
+        /**
+         * 실패 뒤 다시 갱신할 수 있는 시각(performance.now 기준)
+         */
+        retryAfter: number;
+    };
+    /**
+     * 한 미리보기의 타일 경계에서 정확히 같은 월드 XY에 재사용하는 결과입니다.
+     */
+    type U3dAppTerrainPreviewSample = {
+        /**
+         * 물리 높이(m), 자료 없음이면 NaN
+         */
+        height: number;
+        /**
+         * 유효한 높이이면 1, 자료 없음이면 0
+         */
+        valid: number;
+        /**
+         * 편집 영역에 포함되면 1
+         */
+        edited: number;
+        /**
+         * 이 결과를 준비한 조회 묶음의 버전
+         */
+        version: string;
+    };
+    /**
+     * 여러 타일을 준비하는 같은 미리보기 회차에서만 공유하는 자료입니다.
+     */
+    type U3dAppTerrainPreviewBatch = {
+        /**
+         * 정확한 월드 XY별 준비된 경계 표본
+         */
+        boundarySamples: Map<string, U3dAppTerrainPreviewSample>;
+        /**
+         * 한 번 표본을 준비한 작업 청크의 키
+         */
+        preparedChunks: Set<string>;
+        /**
+         * 입력과 화면에 마지막으로 실행 기회를 준 시각 또는 회차 시작 시각
+         */
+        sliceStartedAt: number;
+    };
+    /**
+     * 타일이 준비된 편집 버전과 그때의 지역 편집 범위입니다. 전체 편집 문서는 보관하지 않습니다.
+     */
+    type U3dAppTerrainTileState = {
+        /**
+         * 준비한 확정·미리보기 버전
+         */
+        token: Pick<UTerrainSnapshot, "revision" | "previewId" | "previewVersion">;
+        /**
+         * 준비한 앱 갱신 세대
+         */
+        generation: number;
+        /**
+         * 삭제·이동된 편집도 복원할 수 있도록 복사한 이전 지역 범위
+         */
+        bounds: Array<UTerrainBounds>;
+    };
+}
+
+declare global {
+    /**
+     * 카메라 트랙 모드가 지원하는 원근·직교 카메라입니다.
+     */
+    type UCameraTrackModeCamera = (three.PerspectiveCamera & Partial<{
+        isOrthographicCamera: undefined;
+    }>) | (three.OrthographicCamera & Partial<{
+        isPerspectiveCamera: undefined;
+    }>);
+    /**
+     * 카메라 트랙 모드 시작 전에 준비되었는지 확인하는 앱 자원입니다.
+     */
+    type UCameraTrackModeReadyResources = {
+        /**
+         * 장면의 메인 카메라 조회
+         */
+        getCamera: () => UCameraTrackModeCamera;
+        /**
+         * 렌더 캔버스 조회
+         */
+        getCanvas: () => HTMLCanvasElement;
+        /**
+         * 앱 컨테이너 조회
+         */
+        getContainer: () => HTMLElement;
+        /**
+         * 주석 전용 장면 조회
+         */
+        getSceneComment: () => UScene;
+        /**
+         * 지도 카메라 컨트롤 조회
+         */
+        getMapControl: () => UMapControls;
+    };
+    /**
+     * 카메라 트랙 모드의 시작 조건을 충족한 앱입니다.
+     */
+    type UCameraTrackModeApp = UCameraTrackModeReadyResources & U3dApp;
+    /**
+     * 카메라 트랙 모드와 편집 화면 구현 사이의 계약입니다.
+     */
+    type UCameraTrackModeViewHandle = {
+        /**
+         * 편집 포인터와 단축키를 받는 영역
+         */
+        _surface: HTMLElement;
+        /**
+         * 편집 영역으로 포커스 이동
+         */
+        _focusSceneInput: () => void;
+        /**
+         * 편집 대상 캔버스의 터치 설정 적용 또는 지정 해제
+         */
+        _setEditCanvas: (arg0: (HTMLCanvasElement | null)) => void;
+        /**
+         * 편집·재생 상태 표시
+         */
+        _update: (state: UCameraTrackModeViewState) => void;
+        /**
+         * 탐색 위치·진행률 백분율·재생 시간·남은 정차 표시 갱신
+         */
+        _updatePlaybackProgress: (progress: number, elapsed: number, duration: number, stopRemaining: number) => void;
+        /**
+         * 캔버스 녹화 시작 및 성공 여부 확인
+         */
+        _startRecording: (canvas: HTMLCanvasElement) => boolean;
+        /**
+         * 현재 녹화 중인지 확인
+         */
+        _isRecording: () => boolean;
+        /**
+         * 현재 캔버스의 영상 프레임 요청
+         */
+        _requestRecordingFrame: () => void;
+        /**
+         * 녹화 중지 및 다운로드 또는 저장 요청이 없는 녹화 취소
+         */
+        _stopRecording: (save?: boolean) => void;
+        /**
+         * 입력 연결과 화면 해제
+         */
+        _dispose: () => void;
+    };
+    /**
+     * 미리보기 종료 후 되돌릴 장면의 카메라 자세입니다.
+     */
+    type UCameraTrackModePreview = {
+        /**
+         * 미리보기 시작 시 화면에 사용 중이던 카메라
+         */
+        camera: UCameraTrackModeCamera;
+        /**
+         * 시작 전 카메라 위치
+         */
+        position: three.Vector3;
+        /**
+         * 시작 전 카메라 회전
+         */
+        quaternion: three.Quaternion;
+        /**
+         * 시작 전 카메라 위쪽 방향
+         */
+        up: three.Vector3;
+        /**
+         * 시작 전 지도 컨트롤이 바라보던 지점
+         */
+        target: three.Vector3;
+    };
+    /**
+     * 중간 포인트 삽입 클릭을 판별할 때 보관하는 입력입니다.
+     */
+    type UCameraTrackModeInsertionGesture = {
+        pointerId: number;
+        x: number;
+        y: number;
+    } & Partial<{
+        point: undefined;
+        original: undefined;
+        gizmo: undefined;
+    }>;
+    /**
+     * 점이나 시선 지점의 이동과 취소를 처리할 때 보관하는 입력입니다.
+     */
+    type UCameraTrackModeEditGesture = {
+        pointerId: number;
+        point: three.Vector3;
+        original: three.Vector3;
+        gizmo: boolean;
+    } & Partial<{
+        x: undefined;
+        y: undefined;
+    }>;
+    /**
+     * 편집 영역에서 캡처한 제스처입니다.
+     */
+    type UCameraTrackModeGesture = UCameraTrackModeInsertionGesture | UCameraTrackModeEditGesture;
+    /**
+     * 입력 활성 상태와 재생 충돌을 제어하는 데 사용하는 기존 카메라 컨트롤 멤버입니다.
+     */
+    type UCameraTrackModeControl = {
+        /**
+         * 입력 활성 여부
+         */
+        enabled: boolean;
+        /**
+         * 독립 갱신 타이머가 있으면 그 식별자
+         */
+        _updateId?: number | null;
+        /**
+         * 독립 갱신 중지
+         */
+        deactive?: () => void;
+        /**
+         * 독립 갱신 재개
+         */
+        active?: () => void;
+        /**
+         * 카메라 비행과 관성 중지
+         */
+        stopFly?: () => void;
+    };
+    /**
+     * 입력 연결과 모드 해제 시 연결 제거를 함께 등록합니다.
+     */
+    type UCameraTrackModeListener = <K extends keyof DocumentEventMap>(target: EventTarget, type: K, callback: (event: DocumentEventMap[K]) => void, ...options: Partial<[AddEventListenerOptions]>) => void;
+    /**
+     * 트랙 편집 점을 표시하는 구체 인스턴스 메시입니다.
+     */
+    type UCameraTrackModePointMesh = UInstancedMesh<three.SphereGeometry, three.MeshBasicMaterial, number, UInstancedMeshCO>;
+    /**
+     * 위치 변경 시 objectChange 이벤트를 발생시키는 편집 기즈모입니다.
+     */
+    type UCameraTrackModeGizmo = TransformControls & {
+        camera: UCameraTrackModeCamera;
+        enabled: boolean;
+    } & three.EventDispatcher<{
+        objectChange: Record<string, never>;
+    }>;
+    /**
+     * 카메라 트랙 모드 편집 화면의 입력 전달 계약입니다.
+     */
+    type UCameraTrackModeViewCallbacks = {
+        /**
+         * 도구·트랙 점 편집·재생·종료 명령 처리
+         */
+        onAction: (action: string) => void;
+        /**
+         * 0 이상 1 이하의 트랙 위치 변경
+         */
+        onSeek: (progress: number) => void;
+        /**
+         * 선택한 트랙 점의 100m 상공에서 내려다보는 편집 지도 시점으로 이동
+         */
+        onFocusTrackPoint: () => void;
+        /**
+         * 재생·그리기·포인트 표시 크기·시선 전환 길이 변경
+         */
+        onOption: (arg0: string, arg1: (number | boolean | string)) => void;
+        /**
+         * 카메라의 위치 또는 로컬 회전(도) 오프셋 변경
+         */
+        onOffsetChange: (kind: "position" | "rotation", axis: "x" | "y" | "z", value: number) => void;
+        /**
+         * 카메라 위치 오프셋의 좌표 기준 변경
+         */
+        onPositionOffsetSpaceChange: (space: "local" | "world") => void;
+        /**
+         * 포인트 목록의 선택 변경
+         */
+        onSelectPoint: (index: number) => void;
+        /**
+         * 선택 포인트의 X·Y·Z 값 변경
+         */
+        onPointChange: (axis: string, value: number) => void;
+        /**
+         * 구간 인덱스의 이동 속도(m/s) 변경이며 유한한 양수 또는 기본 속도를 쓰는 null
+         */
+        onSegmentSpeed: (arg0: number, arg1: (number | null)) => void;
+        /**
+         * 포인트 인덱스의 정차 시간(초) 변경이며 0 이상 유한수, 0은 정차 해제
+         */
+        onPointStop: (index: number, seconds: number) => void;
+        /**
+         * JSON으로 저장할 트랙의 복사본 생성이며 직렬화할 수 없으면 예외 발생
+         */
+        onExport: () => U3dAppCameraTrack;
+        /**
+         * 파일에서 읽은 JSON의 검증과 트랙 교체이며 실패하면 예외 발생
+         */
+        onImport: (json: string) => void;
+        /**
+         * 원래 식별자 또는 신규 이벤트의 null과 새 정보를 검증·저장하고 결과 식별자 반환
+         */
+        onSaveEvent: (arg0: (string | null), arg1: U3dAppCameraTrackEventOptions) => string;
+        /**
+         * 지정 이벤트의 삭제 여부 반환
+         */
+        onDeleteEvent: (id: string) => boolean;
+        /**
+         * 기존 data를 엄격하게 검증한 JSON 문자열이며 undefined는 빈 문자열, 지원하지 않는 값은 예외 발생
+         */
+        onFormatEventData: (data: unknown) => string;
+        /**
+         * 트랙 지점이나 구간에서 바라볼 장면 지점을 선택하거나 진행 중인 선택을 취소
+         */
+        onPickLookAtKeyframe: (progress: number, endProgress?: number) => void;
+        /**
+         * 키프레임의 진행률로 이동하고 시선 지점을 XYZ 기즈모의 이동 대상으로 선택
+         */
+        onEditLookAtKeyframe: (progress: number) => void;
+        /**
+         * 지정한 진행률의 시선 키프레임을 삭제
+         */
+        onDeleteLookAtKeyframe: (progress: number) => void;
+    };
+    /**
+     * 트랙 교체 전에 계산을 마친 경로와 거리 표본입니다.
+     */
+    type UCameraTrackModePath = {
+        /**
+         * 트랙 점의 월드 좌표(EPSG:3857)
+         */
+        points: Array<three.Vector3>;
+        /**
+         * 표시 좌표의 기준 월드 좌표(EPSG:3857)
+         */
+        origin: three.Vector3;
+        /**
+         * 원점을 뺀 상대 좌표
+         */
+        local: Array<three.Vector3>;
+        /**
+         * 보간 경로이며 서로 다른 점이 부족하면 null
+         */
+        curve: three.CurvePath<three.Vector3> | three.CatmullRomCurve3 | null;
+        /**
+         * 보간에 사용한 점의 배열 순서에 맞춘 원본 트랙 포인트 인덱스
+         */
+        curvePointIndices: Array<number>;
+        /**
+         * 원본 트랙 포인트 순서별 0 이상 1 이하의 호 길이 진행률
+         */
+        pointProgresses: Array<number>;
+        /**
+         * 월드 좌표(EPSG:3857) 단위의 경로 길이
+         */
+        length: number;
+        /**
+         * 높이 변화를 포함한 경로의 실제 길이이며 미터 단위
+         */
+        distance: number;
+        /**
+         * 호 길이 진행률과 시작점부터의 누적 실제 거리(m)의 대응 표본
+         */
+        distanceSamples: Array<{
+            progress: number;
+            distance: number;
+        }>;
+    };
+    /**
+     * JSON 검증과 경로 계산을 마친 트랙 교체 입력입니다.
+     */
+    type UCameraTrackModeTrackImport = {
+        /**
+         * 검증하고 복사한 트랙 저장 정보
+         */
+        track: U3dAppCameraTrack;
+        /**
+         * 미리 계산한 경로와 실제 거리
+         */
+        path: UCameraTrackModePath;
+        /**
+         * 구간 속도·정차와 수치 범위 검증을 마친 재생 시간 계획이며 별도 설정이나 이동 거리가 없으면 null
+         */
+        motionProfile: UCameraTrackModeMotionProfile | null;
+    };
+    /**
+     * 카메라 트랙 모드 편집 화면에 표시하는 현재 상태입니다.
+     */
+    type UCameraTrackModeViewState = {
+        /**
+         * 현재 편집 도구이며 navigate는 장면에서 Escape로 진입하는 탐색 상태
+         */
+        tool: "draw" | "edit" | "insert" | "navigate";
+        /**
+         * 트랙 포인트의 X·Y·Z 값
+         */
+        points: Array<three.Vector3Like>;
+        /**
+         * points의 각 원본 포인트에 대응하는 0 이상 1 이하의 트랙 호 길이 진행률. 편집 화면은 이 배열을 읽기 전용으로 사용
+         */
+        pointProgresses: Array<number>;
+        /**
+         * 선택 포인트 인덱스이며 선택이 없으면 -1
+         */
+        selectedIndex: number;
+        /**
+         * 시간 기준의 기본 이동 시간 또는 속도 기준의 계산 시간이며 초 단위
+         */
+        duration: number;
+        /**
+         * 기본 이동 시간 또는 이동 속도를 기준으로 사용하는지 여부
+         */
+        timingMode: "duration" | "speed";
+        /**
+         * 속도 기준의 기본 이동 속도 또는 시간 기준의 실제 평균 속도이며 m/s 단위
+         */
+        speed: number;
+        /**
+         * 구간 순서별 개별 이동 속도(m/s)이며 null은 기본 속도 사용
+         */
+        segmentSpeeds: Array<number | null>;
+        /**
+         * 포인트 순서별 0 이상 정차 시간(초)이며 0은 정차 없음
+         */
+        pointStops: Array<number>;
+        /**
+         * 개별 속도가 없는 구간의 기본 이동 속도(m/s)
+         */
+        defaultSpeed: number;
+        /**
+         * 구간 속도와 정차를 반영한 유효한 재생 계획이 있는지 여부
+         */
+        hasMotionProfile: boolean;
+        /**
+         * 구간 속도·정차를 반영한 실제 전체 재생 시간(초)
+         */
+        playbackDuration: number;
+        /**
+         * 현재 포인트에서 남은 정차 시간(초)이며 정차 중이 아니면 0
+         */
+        stopRemaining?: number;
+        /**
+         * 높이 변화를 포함한 트랙의 실제 길이이며 미터 단위
+         */
+        distance: number;
+        /**
+         * 현재 위치까지의 재생 시간이며 초 단위
+         */
+        elapsed: number;
+        /**
+         * 새 포인트의 장면 높이에 더할 월드 좌표(EPSG:3857) 단위의 값
+         */
+        height: number;
+        /**
+         * 트랙 포인트와 시선 지점 구체의 기본 크기에 대한 표시 비율(%)이며 10 이상 200 이하의 정수
+         */
+        pointSize: number;
+        /**
+         * 시선 전환에 사용하는 트랙 호 길이의 최대 비율(%)이며 5 이상 30 이하의 정수
+         */
+        lookAtBlendPercent: number;
+        /**
+         * 카메라 위치에 더할 X·Y·Z 값
+         */
+        positionOffset: three.Vector3Like;
+        /**
+         * 위치 오프셋의 카메라 로컬 또는 월드 좌표 기준
+         */
+        positionOffsetSpace: "local" | "world";
+        /**
+         * 시선에 더할 카메라 로컬 축의 X·Y·Z 회전 각도(도)
+         */
+        rotationOffset: three.Vector3Like;
+        /**
+         * 반복 재생 여부
+         */
+        loop: boolean;
+        /**
+         * 곡선 보간 여부
+         */
+        smooth: boolean;
+        /**
+         * 월드 좌표(EPSG:3857) 기준 0 이상 1 이하의 트랙 호 길이 진행률
+         */
+        progress: number;
+        /**
+         * 현재 등록한 이벤트 목록
+         */
+        events: Array<U3dAppCameraTrackEvent>;
+        /**
+         * 트랙 가져오기·비우기 시 기존 이벤트 편집 초안을 초기화할 증가 값
+         */
+        eventSelectionVersion: number;
+        /**
+         * 명시적 seek·트랙 비우기와 그 실행 취소에서 이벤트 위치를 갱신할 증가 값
+         */
+        eventPositionRevision: number;
+        /**
+         * 시선 지점이 XYZ 기즈모의 이동 대상으로 선택되었는지 여부
+         */
+        trackingPointSelected: boolean;
+        /**
+         * 진행률 오름차순의 시선 키프레임과 월드 목표 좌표
+         */
+        lookAtKeyframes: Array<U3dAppCameraTrackLookAtKeyframe>;
+        /**
+         * 장면에서 목표 좌표를 선택하는 키프레임의 진행률이며 진행 중인 선택이 없으면 null
+         */
+        lookAtKeyframePicking: number | null;
+        /**
+         * 장면에서 목표 좌표를 선택 중인 시선 구간의 종료 진행률
+         */
+        lookAtKeyframePickingEnd?: number;
+        /**
+         * XYZ 기즈모 편집용으로 선택한 키프레임의 진행률이며 선택하지 않았으면 null
+         */
+        selectedLookAtKeyframe: number | null;
+        /**
+         * 촬영 카메라 시점 사용 여부
+         */
+        previewing: boolean;
+        /**
+         * 재생 중 여부
+         */
+        playing: boolean;
+        /**
+         * 현재 또는 마지막 재생 방향이며 1은 정방향, -1은 역방향
+         */
+        playbackDirection: 1 | -1;
+        /**
+         * 중간 점을 삽입할 경로가 있는지 여부
+         */
+        canInsertPoint: boolean;
+        /**
+         * 되돌릴 트랙 포인트 편집 기록이 있는지 여부
+         */
+        canUndo: boolean;
+        /**
+         * 길이가 있는 트랙인지 여부
+         */
+        canPreview?: boolean;
+        /**
+         * 편집·재생 상태 안내
+         */
+        message?: string;
+    };
+    /**
+     * 이동·정차 시간표를 만들기 위해 중복 위치를 합친 제어점입니다.
+     */
+    type UCameraTrackModeMotionKnot = {
+        /**
+         * 제어점의 0 이상 1 이하 호 길이 진행률
+         */
+        progress: number;
+        /**
+         * 트랙 시작점부터의 누적 실제 거리(m)
+         */
+        distance: number;
+        /**
+         * 같은 위치에서 합산한 정차 시간(초)
+         */
+        stop: number;
+        /**
+         * 같은 위치에 있는 마지막 원본 제어점의 인덱스
+         */
+        index: number;
+    };
+    /**
+     * 구간별 재생 계획에서 하나의 가감속·등속·정차 구간입니다.
+     */
+    type UCameraTrackModeMotionPhase = {
+        /**
+         * 가감속·등속 이동 또는 포인트 정차 구분
+         */
+        kind: "ramp" | "cruise" | "stop";
+        /**
+         * 한 재생 회차 안의 시작 시간(초)
+         */
+        startTime: number;
+        /**
+         * 한 재생 회차 안의 종료 시간(초)
+         */
+        endTime: number;
+        /**
+         * 시작 위치의 누적 실제 거리(m)
+         */
+        fromDistance: number;
+        /**
+         * 종료 위치의 누적 실제 거리(m)
+         */
+        toDistance: number;
+        /**
+         * 시작 이동 속도(m/s)
+         */
+        v0: number;
+        /**
+         * 종료 이동 속도(m/s)
+         */
+        v1: number;
+        /**
+         * 시작 경계가 제어점과 일치하면 그 트랙 진행률이며 구간 내부 경계는 null로 거리 역변환 사용
+         */
+        fromProgress: number | null;
+        /**
+         * 종료 경계가 제어점과 일치하면 그 트랙 진행률이며 구간 내부 경계는 null로 거리 역변환 사용
+         */
+        toProgress: number | null;
+    };
+    /**
+     * 구간 속도와 포인트 정차를 반영한 한 회차의 재생 계획입니다.
+     */
+    type UCameraTrackModeMotionProfile = {
+        /**
+         * 실제 전체 재생 시간(초)
+         */
+        duration: number;
+        /**
+         * 트랙의 실제 전체 길이(m)
+         */
+        distance: number;
+        /**
+         * 시간순 이동·정차 구간
+         */
+        phases: Array<UCameraTrackModeMotionPhase>;
+    };
+    /**
+     * 재생 계획의 한 시각에서 계산한 위치와 정차 시간입니다.
+     */
+    type UCameraTrackModeMotionSample = {
+        /**
+         * 0 이상 1 이하의 트랙 진행률
+         */
+        progress: number;
+        /**
+         * 남은 정차 시간(초)이며 정차 중이 아니면 0
+         */
+        stopRemaining: number;
+        /**
+         * 현재 정차에서 지난 시간(초)이며 이동 중이면 0, 마지막 정차 완료 시에는 그 정차 전체 시간 유지
+         */
+        stopElapsed: number;
     };
 }
 
@@ -83092,6 +88068,30 @@ declare global {
          */
         positionAttributeId: number;
         /**
+         * 원본 normal 속성 ID
+         */
+        normalAttributeId: number;
+        /**
+         * 원본 위치 배열 참조. 상태 해제 때 참조 해제
+         */
+        positionArray: three.TypedArray;
+        /**
+         * 원본 법선 배열 참조. 진단 조회는 독립 복사본 반환
+         */
+        normalArray: three.TypedArray;
+        /**
+         * 스커트 포함 양의 정수 가로 정점 수
+         */
+        geometryWidth: number;
+        /**
+         * 스커트 포함 양의 정수 세로 정점 수
+         */
+        geometryHeight: number;
+        /**
+         * 보정 전 출처. undefined는 당시 미준비
+         */
+        originalNormalOrigin: UTerrainNormalOrigin | undefined;
+        /**
          * 보정 전 경계 높이의 독립 복사본
          */
         originalBoundaryHeights: Float32Array;
@@ -83295,7 +88295,1488 @@ declare global {
 
 declare global {
     /**
-     * 법선 계산의 입력을 비교하는 스냅샷입니다. 타일이나 앱은 보관하지 않습니다.
+     * 월드 EPSG:3857 좌표계의 평면 위치입니다.
+     */
+    type UTerrainPoint = {
+        /**
+         * 월드 X
+         */
+        x: number;
+        /**
+         * 월드 Y
+         */
+        y: number;
+    };
+    /**
+     * 브러시 입력 위치와 압력, 선택적인 적용 시간입니다.
+     * raise·lower의 시간 입력은 한 획의 모든 표본에 duration을 제공하십시오.
+     * 연속된 시간 표본의 XY와 압력이 정확히 같으면 적용 시간을 합산해 보관합니다.
+     * duration이 0인 시작 표본은 높이를 바꾸지 않습니다.
+     */
+    type UTerrainBrushSample = {
+        /**
+         * 월드 X
+         */
+        x: number;
+        /**
+         * 월드 Y
+         */
+        y: number;
+        /**
+         * 0 이상 1 이하의 압력
+         */
+        pressure?: number;
+        /**
+         * raise·lower에 적용할 유한한 0 이상 시간(초), 생략하면 거리 기반 입력
+         */
+        duration?: number;
+    };
+    /**
+     * 월드 EPSG:3857 좌표계의 평면 영향 범위입니다.
+     */
+    type UTerrainBounds = {
+        /**
+         * 최소 X
+         */
+        minX: number;
+        /**
+         * 최소 Y
+         */
+        minY: number;
+        /**
+         * 최대 X
+         */
+        maxX: number;
+        /**
+         * 최대 Y
+         */
+        maxY: number;
+    };
+    /**
+     * 외곽과 선택적 구멍으로 구성한 편집 영역입니다.
+     * 각 링은 자기 교차가 없어야 하며 구멍의 경계는 외곽·다른 구멍과 접하거나 교차할 수 없습니다.
+     */
+    type UTerrainPolygonRegion = {
+        /**
+         * 영역 종류
+         */
+        kind: "polygon";
+        /**
+         * 첫 항목은 외곽, 이후 항목은 구멍인 링 목록
+         */
+        rings: Array<Array<UTerrainPoint>>;
+    };
+    /**
+     * 중심과 지상 반지름으로 구성한 편집 영역입니다.
+     */
+    type UTerrainCircleRegion = {
+        /**
+         * 영역 종류
+         */
+        kind: "circle";
+        /**
+         * 중심 월드 위치
+         */
+        center: UTerrainPoint;
+        /**
+         * 양수 지상 반지름(m)
+         */
+        radius: number;
+    };
+    /**
+     * 축에 평행한 사각형들을 하나의 고도 지정 영역으로 사용합니다.
+     * 선택 범위는 사각형 내부와 경계를 합친 영역입니다.
+     */
+    type UTerrainRectanglesRegion = {
+        /**
+         * 영역 종류, setHeight 연산과 함께 사용
+         */
+        kind: "rectangles";
+        /**
+         * 양의 너비와 높이를 가진 유한한 월드 범위의 비어 있지 않은 목록
+         */
+        rectangles: Array<UTerrainBounds>;
+    };
+    type UTerrainRegion = UTerrainPolygonRegion | UTerrainCircleRegion | UTerrainRectanglesRegion;
+    /**
+     * 목표 해발 고도로 덮어쓰는 연산입니다.
+     */
+    type UTerrainSetHeightOperation = {
+        /**
+         * 연산 종류
+         */
+        kind: "setHeight";
+        /**
+         * 목표 고도(m)
+         */
+        height: number;
+    };
+    /**
+     * 이전 연산 결과의 높이를 이동하는 연산입니다.
+     */
+    type UTerrainOffsetHeightOperation = {
+        /**
+         * 연산 종류
+         */
+        kind: "offsetHeight";
+        /**
+         * 높이 변화(m)
+         */
+        delta: number;
+    };
+    /**
+     * 기준 위치의 목표 높이와 평면 경사를 지정하는 연산입니다.
+     */
+    type UTerrainSlopeOperation = {
+        /**
+         * 연산 종류
+         */
+        kind: "slope";
+        /**
+         * 기준 위치 목표 고도(m)
+         */
+        height: number;
+        /**
+         * 기준 월드 위치
+         */
+        anchor: UTerrainPoint;
+        /**
+         * 지상 X 거리당 높이 변화 비율
+         */
+        slopeX?: number;
+        /**
+         * 지상 Y 거리당 높이 변화 비율
+         */
+        slopeY?: number;
+    };
+    /**
+     * 순서대로 누적하는 브러시 한 획입니다.
+     * duration이 있는 raise·lower는 strength를 초당 높이 변화량으로 사용합니다.
+     * 시간 입력은 거리 재표본화 없이 각 위치의 적용 시간을 누적하며 부드러운 곡선으로 가장자리를 감쇠합니다.
+     * 연속된 시간 표본의 XY와 압력이 정확히 같으면 같은 효과의 단일 표본으로 보관합니다.
+     */
+    type UTerrainBrushOperation = {
+        /**
+         * 연산 종류
+         */
+        kind: "brush";
+        /**
+         * 브러시 방식
+         */
+        mode: "raise" | "lower" | "flatten" | "smooth";
+        /**
+         * 양수 지상 반지름(m)
+         */
+        radius: number;
+        /**
+         * 0 이상 강도, 시간형 raise·lower는 높이 변화 속도(m/s), 거리형 raise·lower는 표본당 높이 변화(m)
+         */
+        strength?: number;
+        /**
+         * 0 이상 1 이하의 가장자리 부드러움
+         */
+        softness?: number;
+        /**
+         * 거리 입력의 양수 표본 간격(m), 생략하면 반지름의 1/4, 시간 입력에는 미적용
+         */
+        spacing?: number;
+        /**
+         * 양수 안전 정수 반복 횟수
+         */
+        iterations?: number;
+        /**
+         * flatten의 목표 고도(m)
+         */
+        height?: number;
+        /**
+         * 첫 표본을 포함한 순서 있는 입력
+         */
+        samples: Array<UTerrainBrushSample>;
+    };
+    /**
+     * 기존 경사 메시의 높이 조회를 재현하는 직렬화 연산입니다.
+     */
+    type UTerrainLegacySlopeOperation = {
+        /**
+         * 연산 종류
+         */
+        kind: "legacySlope";
+        /**
+         * 평탄 영역 목표 고도(m)
+         */
+        height: number;
+        /**
+         * 평탄 영역의 월드 링
+         */
+        flatRings: Array<Array<UTerrainPoint>>;
+        /**
+         * 월드 XYZ를 삼각형마다 9개씩 나열한 값
+         */
+        triangles: Array<number>;
+        /**
+         * 아래 방향 교차 조회의 시작 월드 Z
+         */
+        originZ: number;
+    };
+    type UTerrainOperation = UTerrainSetHeightOperation | UTerrainOffsetHeightOperation | UTerrainSlopeOperation | UTerrainBrushOperation | UTerrainLegacySlopeOperation;
+    /**
+     * JSON 자료의 한 값입니다. 복합 값의 하위 항목은 저장 경계에서 재귀 검증합니다.
+     */
+    type UTerrainJsonValue = null | boolean | number | string | Array<unknown> | Record<string, unknown>;
+    type UTerrainMetadata = Record<string, UTerrainJsonValue>;
+    /**
+     * 편집을 생성하거나 바꾸는 입력 정의입니다.
+     */
+    type UTerrainEditDefinition = {
+        /**
+         * 소유자 안의 사용자 ID, 생략하면 editId
+         */
+        id?: string;
+        /**
+         * 소유자 또는 분석 이름
+         */
+        ownerId?: string;
+        /**
+         * 0 이상 안전 정수 우선순위, 생략하면 기존 값 또는 마지막 순번 다음 값
+         */
+        order?: number;
+        /**
+         * 편집 영역, brush는 null 허용
+         */
+        region?: UTerrainRegion | null;
+        /**
+         * 편집 연산
+         */
+        operation: UTerrainOperation;
+        /**
+         * 비어 있지 않은 표시 텍스처 주소, 생략하면 유지하고 null이면 제거
+         */
+        textureUrl?: string | null;
+        /**
+         * 런타임 자원을 포함하지 않는 기존 공개 옵션
+         */
+        legacyOptions?: UTerrainMetadata;
+    };
+    /**
+     * 편집기가 소유하는 확정 편집 자료입니다.
+     */
+    type UTerrainEditRecord = {
+        /**
+         * 편집기 안에서 유지하는 식별자
+         */
+        editId: string;
+        /**
+         * 소유자 안의 사용자 ID
+         */
+        id: string;
+        /**
+         * 소유자 또는 분석 이름
+         */
+        ownerId: string;
+        /**
+         * 0 이상 안전 정수 우선순위
+         */
+        order: number;
+        /**
+         * 마지막 확정 revision
+         */
+        version: number;
+        /**
+         * 형상·연산이 마지막으로 바뀐 revision
+         */
+        shapeVersion: number;
+        /**
+         * 편집 영역
+         */
+        region: UTerrainRegion | null;
+        /**
+         * 편집 연산
+         */
+        operation: UTerrainOperation;
+        /**
+         * 월드 영향 범위
+         */
+        bounds: UTerrainBounds;
+        /**
+         * 표시 텍스처 주소
+         */
+        textureUrl?: string;
+        /**
+         * 직렬화 가능한 기존 공개 옵션
+         */
+        legacyOptions?: UTerrainMetadata;
+    };
+    /**
+     * 타일 후보에서 재사용하는 한 편집 단계의 읽기 전용 자료입니다.
+     */
+    type UTerrainEditCandidate = {
+        /**
+         * 한 편집 단계의 쓰기 범위
+         */
+        bounds: UTerrainBounds;
+        /**
+         * 단계에 연결된 입력 편집 레코드
+         */
+        record: UTerrainEditRecord;
+    };
+    /**
+     * 한 타일 조회의 단계 후보와 중복 없는 편집 목록입니다.
+     */
+    type UTerrainEditCandidates = {
+        /**
+         * 조회 영역의 복사본
+         */
+        bounds: UTerrainBounds;
+        /**
+         * 조회 영역에 걸치는 단계별 후보
+         */
+        entries: Array<UTerrainEditCandidate>;
+        /**
+         * 우선순위·식별자 순 편집 레코드
+         */
+        records: Array<UTerrainEditRecord>;
+    };
+    /**
+     * 추가·수정·제거·우선순위 변경 요청입니다.
+     */
+    type UTerrainChangeRequest = {
+        /**
+         * 변경 종류
+         */
+        kind: "add" | "update" | "remove" | "reorder";
+        /**
+         * 변경 대상, add에서 생략하면 새 식별자 준비
+         */
+        editId?: string;
+        /**
+         * add의 정의 또는 update의 상위 필드 변경분
+         */
+        definition?: Partial<UTerrainEditDefinition>;
+        /**
+         * reorder의 새 우선순위
+         */
+        order?: number;
+    };
+    /**
+     * 준비한 입력의 읽기 자료이며 발급한 편집기에서 한 번만 확정할 수 있습니다.
+     */
+    type UTerrainPreparedChange = {
+        /**
+         * 변경 종류
+         */
+        kind: "add" | "update" | "remove" | "reorder";
+        /**
+         * 편집 식별자
+         */
+        editId: string;
+        /**
+         * 준비 당시 확정 revision
+         */
+        baseRevision: number;
+        /**
+         * 이전 정의
+         */
+        before: UTerrainEditRecord | null;
+        /**
+         * 다음 정의
+         */
+        after: UTerrainEditRecord | null;
+        /**
+         * 이전·이후 범위 합집합
+         */
+        bounds: UTerrainBounds;
+    };
+    /**
+     * 반영할 전체 편집 정의의 독립 자료입니다.
+     */
+    type UTerrainSnapshot = {
+        /**
+         * 확정 revision
+         */
+        revision: number;
+        /**
+         * 우선순위·식별자 순 편집 자료
+         */
+        records: Array<UTerrainEditRecord>;
+        /**
+         * 미리보기 세션 식별자
+         */
+        previewId?: string;
+        /**
+         * 세션 입력 버전
+         */
+        previewVersion?: number;
+    };
+    /**
+     * 협력자에게 전달하는 변경 내용입니다.
+     */
+    type UTerrainChange = {
+        /**
+         * 변경 종류
+         */
+        kind: "add" | "update" | "remove" | "reorder" | "import" | "undo" | "redo" | "cancel";
+        /**
+         * 이전 자료, 다중 변경이면 null
+         */
+        before: UTerrainEditRecord | null;
+        /**
+         * 이후 자료, 다중 변경이면 null
+         */
+        after: UTerrainEditRecord | null;
+        /**
+         * 이전·이후 범위 합집합
+         */
+        bounds: UTerrainBounds | null;
+        /**
+         * 확정 revision
+         */
+        revision: number;
+        /**
+         * 미리보기 또는 그 복구 알림 여부
+         */
+        preview: boolean;
+    };
+    /**
+     * 정본 확정 결과와 후속 반영 완료를 구분한 반환값입니다.
+     */
+    type UTerrainCommitReceipt = {
+        /**
+         * 확정 revision
+         */
+        revision: number;
+        /**
+         * 단일 변경 식별자, 다중 변경이면 null
+         */
+        editId: string | null;
+        /**
+         * 협력자와 변경 리스너의 후속 완료·실패
+         */
+        applied: Promise<void>;
+    };
+    /**
+     * 세션 정의 변경, 브러시 표본 또는 사각형의 추가 입력입니다.
+     */
+    type UTerrainSessionUpdate = {
+        /**
+         * 상위 필드 변경분, operation·region·legacyOptions는 각각 교체
+         */
+        definition?: Partial<UTerrainEditDefinition>;
+        /**
+         * 기존 brush 뒤에 적용할 입력, 연속된 동일 XY·압력의 시간 표본은 합산
+         */
+        appendSamples?: Array<UTerrainBrushSample>;
+        /**
+         * rectangles 영역의 setHeight 세션에 단독 추가할 사각형
+         */
+        appendRectangles?: Array<UTerrainBounds>;
+    };
+    /**
+     * 형식 버전이 있는 저장 자료입니다.
+     */
+    type UTerrainExportState = {
+        /**
+         * 형식 이름
+         */
+        format: "union3d-terrain-editor";
+        /**
+         * 저장 형식 버전
+         */
+        version: 1;
+        /**
+         * 저장 당시 확정 revision
+         */
+        revision: number;
+        /**
+         * 생성 당시 격자·원본 재생 설정
+         */
+        replaySettings: UTerrainReplaySettings | null;
+        /**
+         * 확정 편집 정의
+         */
+        records: Array<UTerrainEditRecord>;
+    };
+    /**
+     * 저장 자료의 격자와 원본 조회 수준을 고정하는 설정입니다.
+     */
+    type UTerrainReplaySettings = {
+        /**
+         * 양수 지상 격자 간격(m)
+         */
+        cellSize: number;
+        /**
+         * 양수 안전 정수 청크 표본 수
+         */
+        chunkSize: number;
+        /**
+         * 0 이상 안전 정수 원본 조회 레벨
+         */
+        dataLevel: number;
+    };
+    /**
+     * 변경 이력의 개수와 직렬화 크기 추정치입니다.
+     */
+    type UTerrainHistoryState = {
+        /**
+         * 실행 취소 개수
+         */
+        undoCount: number;
+        /**
+         * 다시 실행 개수
+         */
+        redoCount: number;
+        /**
+         * UTF-16 JSON 크기 추정치
+         */
+        bytes: number;
+        /**
+         * 보관 크기 한도
+         */
+        byteLimit: number;
+    };
+    /**
+     * 변경과 snapshot을 받아 후속 반영을 수행합니다.
+     * 수신자마다 독립 복사본을 전달합니다.
+     * 비동기 결과를 기록하기 전에는 revision과 previewId·previewVersion이 여전히 최신인지 확인하십시오.
+     */
+    type UTerrainChangeListener = (change: UTerrainChange, snapshot: UTerrainSnapshot) => void | Promise<void>;
+    /**
+     * 읽기 전용 변경과 snapshot을 공유하는 엔진의 변경 수신 함수입니다.
+     */
+    type UTerrainSnapshotListener = (change: UTerrainChange, snapshot: UTerrainSnapshot, directRectangles?: ReadonlyArray<UTerrainBounds>) => void | Promise<void>;
+    /**
+     * 변경 리스너가 수신할 알림 범위입니다.
+     */
+    type UTerrainChangeListenerOptions = {
+        /**
+         * 미리보기·취소 알림을 포함할지 여부
+         */
+        includePreview?: boolean;
+    };
+    /**
+     * 지표면 편집기 생성 옵션입니다.
+     */
+    type UTerrainEditorCO_Content = {
+        /**
+         * 변경 협력자
+         */
+        onChange?: UTerrainChangeListener;
+        /**
+         * 0 이상 안전 정수 이력 보관 한도, 0이면 보관하지 않음
+         */
+        historyByteLimit?: number;
+        /**
+         * 저장·복원에서 일치해야 할 설정, 생략하면 null
+         */
+        replaySettings?: UTerrainReplaySettings | null;
+        /**
+         * 원본 고도 조회 함수, 설정하면 높이 평가를 제공합니다.
+         */
+        sampleBase?: UHeightSurfaceBaseSampler;
+        /**
+         * 원본·편집 높이와 사면 검색 자료의 캐시 예산(바이트)
+         */
+        cacheByteLimit?: number;
+    };
+    /**
+     * 지표면 편집기 생성 옵션입니다.
+     */
+    type UTerrainEditorCO = UTerrainEditorCO_Content;
+    /**
+     * 준비 단계에 제공하는 확정 자료입니다.
+     */
+    type UTerrainPrepareContext = {
+        /**
+         * 확정 레코드
+         */
+        records: Map<string, UTerrainEditRecord>;
+        /**
+         * 현재 revision
+         */
+        revision: number;
+        /**
+         * 새 편집 식별자 후보
+         */
+        editId: string;
+        /**
+         * 새 우선순위 후보
+         */
+        nextOrder: number;
+    };
+    type UTerrainPreparedData = UTerrainPreparedChange;
+    /**
+     * 편집 정의의 전후 이력입니다.
+     */
+    type UTerrainHistoryEntry = {
+        /**
+         * 이전 정의
+         */
+        before: Array<UTerrainEditRecord>;
+        /**
+         * 이후 정의
+         */
+        after: Array<UTerrainEditRecord>;
+        /**
+         * 직렬화 크기 추정치
+         */
+        bytes: number;
+    };
+    /**
+     * 작업 내부의 완료 제어 자료입니다.
+     */
+    type UTerrainEditorWaiter = {
+        /**
+         * 결과 대기
+         */
+        promise: Promise<void>;
+        /**
+         * 성공 완료
+         */
+        resolve: () => void;
+        /**
+         * 실패 완료
+         */
+        reject: (arg0: unknown) => void;
+    };
+    /**
+     * 편집기가 소유하는 미리보기 세션입니다.
+     */
+    type UTerrainEditorSession = {
+        /**
+         * 세션 식별자
+         */
+        id: string;
+        /**
+         * 시작 당시 revision
+         */
+        baseRevision: number;
+        /**
+         * 최신 입력
+         */
+        request: UTerrainChangeRequest;
+        /**
+         * 최신 내부 준비 자료
+         */
+        prepared: UTerrainPreparedData;
+        /**
+         * 입력 버전
+         */
+        version: number;
+        /**
+         * 미리보기 입력 존재 여부
+         */
+        visible: boolean;
+        /**
+         * 누적 영향 범위
+         */
+        bounds: UTerrainBounds | null;
+        /**
+         * 소유 예약 식별자
+         */
+        frameId: number | null;
+        /**
+         * 예약 방식
+         */
+        frameMode: "frame" | "timer" | null;
+        /**
+         * 새 입력 대기 여부
+         */
+        pending: boolean;
+        /**
+         * 미리보기 반영 중 여부
+         */
+        running: boolean;
+        /**
+         * 추가 표본의 준비 자료 갱신 필요 여부
+         */
+        needsPreparation: boolean;
+        /**
+         * 검증한 다듬기 추가 범위, 대기 없으면 null, 추가 전용 경로를 사용하지 않으면 undefined
+         */
+        smoothAppendBounds: UTerrainBounds | null | undefined;
+        /**
+         * 미완료 요청
+         */
+        waiters: Set<UTerrainEditorWaiter>;
+        /**
+         * 다음 반영 대기
+         */
+        queuedWaiters: Array<UTerrainEditorWaiter>;
+    };
+    /**
+     * 합성된 원본 고도를 실제 미터로 읽습니다. 실패는 거절하고 실제 자료 없음만 NaN으로 반환합니다.
+     */
+    type UHeightSurfaceBaseSampler = (points: Array<UTerrainPoint>, signal?: AbortSignal) => Promise<Array<number>>;
+    type UTerrainHeightStateOptions = {
+        /**
+         * 최종 원본 합성 고도 조회
+         */
+        sampleBase: UHeightSurfaceBaseSampler;
+        /**
+         * EPSG:3857 표본 간격
+         */
+        cellSize?: number;
+        /**
+         * chunk 한 변의 표본 수
+         */
+        chunkSize?: number;
+        /**
+         * 영속 높이 배열·최종점·사면 검색 자료의 캐시 예산(객체 자료는 추정 크기)
+         */
+        cacheByteLimit?: number;
+    };
+    type UHeightSurfaceSample = {
+        /**
+         * 동기 조회 상태
+         */
+        status: "ready" | "pending" | "noData";
+        /**
+         * ready에서만 제공하는 실제 미터 높이
+         */
+        height?: number;
+        /**
+         * 편집 선택의 포함 여부
+         */
+        edited: boolean;
+        /**
+         * 사용한 지역 결과의 버전
+         */
+        version: string;
+    };
+    type UHeightSurfaceSamples = {
+        /**
+         * 하나라도 미준비이면 pending
+         */
+        status: "ready" | "pending";
+        /**
+         * 입력 순서의 실제 미터 높이, 미준비·자료 없음은 NaN
+         */
+        heights: Float64Array;
+        /**
+         * 준비된 유효 높이이면 1
+         */
+        valid: Uint8Array;
+        /**
+         * 편집 선택이 포함되면 1
+         */
+        edited: Uint8Array;
+        /**
+         * 사용한 지역 결과의 버전 조합
+         */
+        version: string;
+    };
+    /**
+     * 한 화면 정점 묶음에서 재사용하는 다각형 변과 현재 행의 교차 자료입니다.
+     */
+    type UHeightSurfacePolygonEdge = {
+        /**
+         * 현재 정점의 월드 X
+         */
+        ax: number;
+        /**
+         * 현재 정점의 월드 Y
+         */
+        ay: number;
+        /**
+         * 이전 정점의 원래 월드 Y
+         */
+        by: number;
+        /**
+         * 이전 정점과 현재 정점의 X 차이
+         */
+        dx: number;
+        /**
+         * 이전 정점과 현재 정점의 Y 차이
+         */
+        dy: number;
+        /**
+         * 변의 최소 월드 X
+         */
+        minX: number;
+        /**
+         * 변의 최대 월드 X
+         */
+        maxX: number;
+        /**
+         * 변의 최소 월드 Y
+         */
+        minY: number;
+        /**
+         * 변의 최대 월드 Y
+         */
+        maxY: number;
+        /**
+         * 기존 cross 경계 허용폭
+         */
+        epsilon: number;
+        /**
+         * 현재 행의 Y 차이에 X 차이를 곱한 경계 판정 항
+         */
+        crossOffset: number;
+        /**
+         * 현재 행의 수평 교차 X, 교차가 없으면 null
+         */
+        crossing: number | null;
+    };
+    /**
+     * 영속 캐시 없이 한 정점 묶음에서만 소유하는 다각형 판정 자료입니다.
+     */
+    type UHeightSurfaceTilePolygon = {
+        /**
+         * 원래 링·변 순서를 유지한 변 목록
+         */
+        edges: Array<Array<UHeightSurfacePolygonEdge>>;
+        /**
+         * 현재 행의 Y 범위와 겹치는 변 목록
+         */
+        rows: Array<Array<UHeightSurfacePolygonEdge>>;
+        /**
+         * 현재 행의 정확한 월드 Y, 미준비 상태는 NaN
+         */
+        y: number;
+    };
+    type UHeightSurfaceStage = {
+        /**
+         * 읽기 전용 편집 입력
+         */
+        record: UTerrainEditRecord;
+        /**
+         * 단계의 쓰기 범위
+         */
+        bounds: UTerrainBounds;
+        /**
+         * 관련 연산 내용 비교값
+         */
+        signature: string;
+        /**
+         * 레코드 또는 브러시 공통 설정의 실제 내용
+         */
+        context: string;
+        /**
+         * 공통 설정 안에서 개별 단계의 실제 내용
+         */
+        content: string;
+        /**
+         * 거리 재표본화한 중심 또는 적용 시간을 보관한 브러시 표본
+         */
+        dab: UTerrainBrushSample | null;
+        /**
+         * 브러시의 투영 반경
+         */
+        radius: number;
+        /**
+         * 브러시 압력
+         */
+        pressure: number;
+        /**
+         * smooth 입력의 격자 확장 수
+         */
+        halo: number;
+        /**
+         * 준비한 기존 사면 검색 자료의 식별자, 미보관이면 null
+         */
+        slopeKey: number | null;
+        /**
+         * 사각형 영역의 점 포함 여부를 확인할 공간 인덱스
+         */
+        rectangleIndex?: RBush;
+    };
+    type UHeightSurfaceStep = {
+        /**
+         * 적용할 단계
+         */
+        stage: UHeightSurfaceStage;
+        /**
+         * 전체 정순 단계 목록에서의 위치
+         */
+        index: number;
+        /**
+         * 해당 단계에서 필요한 출력 범위
+         */
+        output: UTerrainBounds;
+    };
+    type UHeightSurfacePlan = {
+        /**
+         * 결과 cache 키
+         */
+        key: string;
+        /**
+         * chunk X
+         */
+        chunkX: number;
+        /**
+         * chunk Y
+         */
+        chunkY: number;
+        /**
+         * 출력 chunk 영역
+         */
+        bounds: UTerrainBounds;
+        /**
+         * 원본·앞선 연산이 필요한 영역
+         */
+        readBounds: UTerrainBounds;
+        /**
+         * 정순 평가 단계
+         */
+        steps: Array<UHeightSurfaceStep>;
+        /**
+         * 미리보기 소유자
+         */
+        previewId: string | null;
+    };
+    type UHeightSmoothPreviewPage = {
+        /**
+         * 전체 단계 순번
+         */
+        stageIndex: number;
+        /**
+         * 단계와 겹치는 영역의 첫 월드 격자 열
+         */
+        firstColumn: number;
+        /**
+         * 단계와 겹치는 영역의 첫 월드 격자 행
+         */
+        firstRow: number;
+        /**
+         * 보관 영역의 열 수
+         */
+        width: number;
+        /**
+         * 보관 영역의 유한 높이. NaN은 미계산 표시
+         */
+        heights: Float64Array;
+    };
+    type UHeightSmoothPreviewCache = {
+        /**
+         * 다듬기 미리보기의 식별자. 확정 단계만 보관하면 null
+         */
+        previewId: string | null;
+        /**
+         * 기준 확정 편집 번호
+         */
+        revision: number;
+        /**
+         * 확정 편집 순서
+         */
+        records: Array<UTerrainEditRecord>;
+        /**
+         * 이전 높이가 유효한 전체 단계 순서
+         */
+        stages: Array<UHeightSurfaceStage>;
+        /**
+         * 단계와 월드 격자 블록별 높이
+         */
+        pages: Map<string, UHeightSmoothPreviewPage>;
+        /**
+         * 보관한 높이 배열의 바이트 합계
+         */
+        bytes: number;
+    };
+    type UHeightSurfaceCacheEntry = {
+        /**
+         * cache 식별자
+         */
+        key: string;
+        /**
+         * 원본 또는 평가 결과
+         */
+        kind: "base" | "result";
+        /**
+         * 보관 표본의 영역
+         */
+        bounds: UTerrainBounds;
+        /**
+         * 결과가 의존하는 원본 영역
+         */
+        readBounds: UTerrainBounds;
+        /**
+         * 원본 또는 마지막 smooth 변경 직후의 실제 미터 높이
+         */
+        heights: Float64Array;
+        /**
+         * 저장한 smooth 직후 결과의 편집 선택
+         */
+        edited: Uint8Array | null;
+        /**
+         * 정점별 마지막 smooth 변경 단계의 지역 순번, 0은 원본
+         */
+        checkpoints: Uint32Array | null;
+        /**
+         * 결과 생성 번호
+         */
+        version: number;
+        /**
+         * 미리보기 소유자
+         */
+        previewId: string | null;
+    };
+    /**
+     * 하나의 동기 타일 정점 묶음에서 준비한 격자 조회 자료입니다.
+     */
+    type UHeightSurfaceTileSampling = {
+        /**
+         * 같은 snapshot의 전체 단계
+         */
+        stages: Array<UHeightSurfaceStage>;
+        /**
+         * 직전에 조회한 청크의 계획
+         */
+        chunkPlan: UHeightSurfacePlan | null;
+        /**
+         * 직전에 조회한 청크의 높이 결과
+         */
+        chunkEntry: UHeightSurfaceCacheEntry | null;
+        /**
+         * 격자 좌표와 단계 범위가 같은 보정 후보
+         */
+        cornerCandidates: Map<string, Array<UHeightSurfaceIndexedStage>>;
+    };
+    /**
+     * 같은 편집 단계까지 높이를 맞춰 보간할 격자 정점입니다.
+     */
+    type UHeightSurfaceCorner = {
+        /**
+         * 월드 X
+         */
+        x: number;
+        /**
+         * 월드 Y
+         */
+        y: number;
+        /**
+         * 삼각 보간 가중치
+         */
+        weight: number;
+        /**
+         * 저장한 prefix 높이
+         */
+        height: number;
+        /**
+         * 저장한 prefix의 선택 여부
+         */
+        edited: boolean;
+        /**
+         * 저장한 높이 다음에 평가할 전체 단계 위치
+         */
+        resume: number;
+        /**
+         * 보관 높이의 원본 읽기 의존 범위
+         */
+        readBounds: UTerrainBounds;
+        /**
+         * 해당 정점의 재평가 후보
+         */
+        candidates: Array<UHeightSurfaceIndexedStage>;
+    };
+    /**
+     * 편집 쓰기 또는 smooth 읽기 영역과 전체 단계 번호를 공간 검색하는 항목입니다.
+     * 레코드는 보관하지 않고 조회 중인 snapshot의 단계 목록에서 번호로 찾습니다.
+     */
+    type UHeightSurfaceIndexedStage = UTerrainBounds & {
+        index: number;
+    };
+    /**
+     * 삽입 시 선택 경로를 복사하는 내부 공간 트리의 노드입니다.
+     */
+    type UHeightSurfaceTreeNode = UTerrainBounds & {
+        leaf: boolean;
+        height: number;
+        children: Array<UHeightSurfaceTreeNode | UHeightSurfaceIndexedStage>;
+    };
+    /**
+     * 이전 snapshot의 노드를 보존하면서 새 삽입 경로만 복사하는 공간 트리입니다.
+     * 포크 후 삽입·bulk 등록·검색에만 사용합니다.
+     */
+    type UHeightSurfaceStageTree = RBush & {
+        fork: () => UHeightSurfaceStageTree;
+    };
+    /**
+     * 불변 단계 목록에 대응하는 쓰기·읽기 공간 인덱스입니다.
+     */
+    type UHeightSurfaceSpatial = {
+        /**
+         * 편집 쓰기 범위
+         */
+        writes: UHeightSurfaceStageTree;
+        /**
+         * smooth 이웃 읽기 범위
+         */
+        reads: UHeightSurfaceStageTree;
+    };
+    /**
+     * 같은 브러시 설정의 앞부분 계산을 재사용할 최근 준비 자료입니다.
+     */
+    type UHeightSurfaceBrushCompilation = {
+        /**
+         * 브러시 공통 설정의 실제 내용
+         */
+        context: string;
+        /**
+         * 정규화 또는 거리 재표본화한 입력
+         */
+        dabs: Array<UTerrainBrushSample>;
+        /**
+         * 이번 snapshot의 브러시 단계
+         */
+        stages: Array<UHeightSurfaceStage>;
+        /**
+         * 진행 중인 다듬기 획의 거리 표본 준비 자료
+         */
+        distance: UHeightSurfaceBrushDistance | null;
+    };
+    /**
+     * 다음 다듬기 미리보기에서 경로와 거리 표본의 앞부분을 재사용할 자료입니다.
+     */
+    type UHeightSurfaceBrushDistance = {
+        /**
+         * 앞부분 비교에 사용할 불변 입력 표본
+         */
+        samples: ReadonlyArray<UTerrainBrushSample>;
+        /**
+         * 중간 표본을 접은 경로
+         */
+        path: Array<UTerrainBrushSample>;
+        /**
+         * 경로의 각 점에서 다음 선분으로 넘길 잔여 거리
+         */
+        carries: Array<number>;
+        /**
+         * 경로의 각 점까지 생성한 거리 표본 수. 임시 끝 표본은 제외
+         */
+        dabCounts: Array<number>;
+    };
+    /**
+     * 연속 미리보기의 계산과 인덱스를 재사용하는 최신 한 건의 자료입니다.
+     * 이전 준비 자료를 연결하지 않아 전체 미리보기 이력을 보관하지 않습니다.
+     */
+    type UHeightSurfaceCompilation = {
+        /**
+         * 확정 문서 번호
+         */
+        revision: number;
+        /**
+         * 미리보기 식별자
+         */
+        previewId: string;
+        /**
+         * 현재 미리보기 앞에 놓인 내부 확정 목록
+         */
+        baseRecords: Array<UTerrainEditRecord> | null;
+        /**
+         * 편집별 최신 브러시 준비 자료
+         */
+        brushes: Map<string, UHeightSurfaceBrushCompilation>;
+        /**
+         * 현재 레코드에 연결한 전체 단계
+         */
+        stages: Array<UHeightSurfaceStage>;
+        /**
+         * 전체 단계의 공간 인덱스
+         */
+        spatial: UHeightSurfaceSpatial;
+        /**
+         * 마지막 단계 삽입 직전의 공간 인덱스
+         */
+        beforeLast: UHeightSurfaceSpatial;
+    };
+    /**
+     * 현재 확정 목록에서 재사용할 단계와 인덱스입니다.
+     */
+    type UHeightCommittedCompilation = {
+        /**
+         * 편집기의 순서가 고정된 확정 목록
+         */
+        records: Array<UTerrainEditRecord>;
+        /**
+         * 확정 목록의 평가 단계
+         */
+        stages: Array<UHeightSurfaceStage>;
+        /**
+         * 전체 단계의 공간 인덱스
+         */
+        spatial: UHeightSurfaceSpatial;
+        /**
+         * 마지막 단계 삽입 직전의 공간 인덱스
+         */
+        beforeLast: UHeightSurfaceSpatial;
+        /**
+         * 직전 확정 목록에 한 건 추가된 높이기·낮추기 단계의 시작 위치
+         */
+        brushAppendStart?: number;
+    };
+    /**
+     * 정확한 XY의 조회 결과와 그 결과의 의존 범위입니다.
+     * brushBaseRevision은 높이기·낮추기 미리보기에서 다시 쓰는 확정 높이에만 있습니다.
+     */
+    type UHeightSurfacePointEntry = UTerrainBounds & {
+        key: string;
+        value: UHeightSurfaceSample;
+        bytes: number;
+        previewId: string | null;
+        readBounds: UTerrainBounds;
+        brushBaseRevision?: number;
+    };
+    /**
+     * 추가·삭제된 단계가 만드는 실제 출력 변경입니다.
+     */
+    type UHeightSurfaceStageDelta = {
+        /**
+         * 추가·삭제된 쓰기 범위의 합집합, 같은 내용이면 null
+         */
+        bounds: UTerrainBounds | null;
+        /**
+         * 현재 단계 목록에서 후속 smooth 전파를 시작할 위치
+         */
+        firstIndex: number;
+    };
+    /**
+     * 타일 높이를 다시 준비할 영역입니다. pointwisePreview는 보간 뒤 실제 XY에 적용하는 추가 획의 미리보기 토큰입니다.
+     */
+    type UHeightSurfaceDirtyBounds = UTerrainBounds & {
+        pointwisePreview?: string;
+        brushCircles?: ReadonlyArray<UHeightSurfaceBrushCircle>;
+    };
+    /**
+     * 반경과 중심이 같은 월드 좌표계로 환산된 브러시 표본입니다.
+     */
+    type UHeightSurfaceBrushCircle = {
+        x: number;
+        y: number;
+        radius: number;
+    };
+    type UHeightSurfaceStageGroups = Map<string, Map<string, Array<UHeightSurfaceStage>>>;
+    /**
+     * 기존 사면의 XY 후보 검색과 교차 높이 계산에 필요한 삼각형입니다.
+     */
+    type UHeightSurfaceSlopeTriangle_Content = {
+        /**
+         * 원본 삼각형 배열에서의 시작 순번
+         */
+        offset: number;
+        /**
+         * 마지막 정점의 월드 X
+         */
+        cx: number;
+        /**
+         * 마지막 정점의 월드 Y
+         */
+        cy: number;
+        /**
+         * 첫 barycentric 좌표의 X 계수
+         */
+        aX: number;
+        /**
+         * 첫 barycentric 좌표의 Y 계수
+         */
+        aY: number;
+        /**
+         * 둘째 barycentric 좌표의 X 계수
+         */
+        bX: number;
+        /**
+         * 둘째 barycentric 좌표의 Y 계수
+         */
+        bY: number;
+        /**
+         * 기존 나눗셈 순서를 유지할 분모
+         */
+        determinant: number;
+        /**
+         * 첫 정점의 월드 Z
+         */
+        az: number;
+        /**
+         * 둘째 정점의 월드 Z
+         */
+        bz: number;
+        /**
+         * 마지막 정점의 월드 Z
+         */
+        cz: number;
+    };
+    /**
+     * 기존 사면의 XY 후보 검색과 교차 높이 계산에 필요한 삼각형입니다.
+     */
+    type UHeightSurfaceSlopeTriangle = UTerrainBounds & UHeightSurfaceSlopeTriangle_Content;
+    /**
+     * 원본 고도와 독립적으로 재사용하는 기존 사면의 삼각형 검색 자료입니다.
+     */
+    type UHeightSurfaceSlopeIndex = {
+        /**
+         * 작은 수명 식별자
+         */
+        key: number;
+        /**
+         * 유한 삼각형 좌표의 정확한 내용 비교 키
+         */
+        content: string;
+        /**
+         * 안정적인 XY 경계의 삼각형 검색
+         */
+        tree: RBush;
+        /**
+         * 경계 누락을 피하도록 항상 판정할 수치 불안정 삼각형
+         */
+        always: Array<UHeightSurfaceSlopeTriangle>;
+        /**
+         * 객체·트리·내용 키를 포함한 추정 크기
+         */
+        bytes: number;
+    };
+    type UHeightSurfaceJob = {
+        /**
+         * 작업이 의존하는 영역
+         */
+        readBounds: UTerrainBounds;
+        /**
+         * 작업이 준비하는 출력 영역
+         */
+        outputBounds: UTerrainBounds;
+        /**
+         * 원본 요청 취소
+         */
+        controller: AbortController;
+        /**
+         * 작업 취소 완료
+         */
+        cancellation: Promise<never>;
+        /**
+         * 작업 취소 함수
+         */
+        cancel: () => void;
+        /**
+         * 취소 상태
+         */
+        cancelled: boolean;
+        /**
+         * 미리보기 소유자
+         */
+        previewId: string | null;
+    };
+    type UTerrainHeightState = {
+        /**
+         * 원본 callback, 해제 후 null
+         */
+        sampleBase: UHeightSurfaceBaseSampler | null;
+        /**
+         * 고정 격자 간격
+         */
+        cellSize: number;
+        /**
+         * chunk 한 변 표본 수
+         */
+        chunkSize: number;
+        /**
+         * 영속 높이 배열·최종점·사면 검색 자료의 합산 캐시 예산
+         */
+        cacheByteLimit: number;
+        /**
+         * 최근 사용 순서의 원본·결과
+         */
+        cache: Map<string, UHeightSurfaceCacheEntry>;
+        /**
+         * 영속 배열과 다듬기 단계 배열의 바이트 합계
+         */
+        bytes: number;
+        /**
+         * 확정 지형과 다듬기 미리보기에서 재사용할 단계별 높이
+         */
+        smoothPreviewCache: UHeightSmoothPreviewCache | null;
+        /**
+         * 다음 결과 생성 번호
+         */
+        nextVersion: number;
+        /**
+         * 다음 지역 연산 식별 번호
+         */
+        nextSignature: number;
+        /**
+         * 최신 편집 내용의 비교값 재사용
+         */
+        signatures: Map<string, number>;
+        /**
+         * 실제 해제 상태
+         */
+        _disposed: boolean;
+        /**
+         * 진행 중인 준비 작업
+         */
+        jobs: Set<UHeightSurfaceJob>;
+        /**
+         * 진행 중인 작업의 결과 보관 횟수
+         */
+        pins: Map<string, number>;
+        /**
+         * 불변 snapshot의 계산 단계
+         */
+        compiled: WeakMap<UTerrainSnapshot, Array<UHeightSurfaceStage>>;
+        /**
+         * 연속 미리보기 재사용을 위한 최신 한 건
+         */
+        latestCompilation: UHeightSurfaceCompilation | null;
+        /**
+         * 편집기가 전달한 확정 순서 목록의 최신 준비 자료
+         */
+        committedCompilation: UHeightCommittedCompilation | null;
+        /**
+         * 확정 목록별로 준비한 평가 단계 수
+         */
+        committedStageCounts: WeakMap<Array<UTerrainEditRecord>, number>;
+        /**
+         * 확정 앞부분을 재사용한 이전 미리보기의 끝부분 비교값 내용
+         */
+        previewSignatures: Set<string>;
+        /**
+         * 불변 단계 목록의 공간 인덱스
+         */
+        spatial: WeakMap<Array<UHeightSurfaceStage>, UHeightSurfaceSpatial>;
+        /**
+         * 불변 snapshot의 지역 의존 계획
+         */
+        plans: WeakMap<UTerrainSnapshot, Map<string, UHeightSurfacePlan>>;
+        /**
+         * 정확한 XY의 최종 조회 결과와 브러시 확정 높이의 LRU
+         */
+        points: Map<string, UHeightSurfacePointEntry>;
+        /**
+         * 최종 조회 결과의 출력 범위 공간 인덱스
+         */
+        pointOutputs: RBush;
+        /**
+         * 최종 조회 결과의 추정 바이트 합계
+         */
+        pointBytes: number;
+        /**
+         * 최종 조회 결과 전용 예산(전체 cacheByteLimit의 최대 1/4)
+         */
+        pointByteLimit: number;
+        /**
+         * 최근 준비 순서의 기존 사면 검색 자료
+         */
+        slopeIndices: Map<number, UHeightSurfaceSlopeIndex>;
+        /**
+         * 보관 중인 삼각형 내용에서 검색 자료 식별자로 연결하는 목록
+         */
+        slopeContents: Map<string, number>;
+        /**
+         * 다음 사면 검색 자료 식별자
+         */
+        nextSlopeIndex: number;
+        /**
+         * 사면 검색 자료의 추정 바이트 합계
+         */
+        slopeBytes: number;
+        /**
+         * 사면 검색 자료 전용 예산(전체 cacheByteLimit의 최대 1/4)
+         */
+        slopeByteLimit: number;
+    };
+}
+
+declare global {
+    /**
+     * 법선 계산의 입력을 비교하는 스냅샷입니다. <br>
+     * 타일이나 앱은 보관하지 않습니다.
      */
     type UTerrainNormalStamp = {
         /**
@@ -83350,6 +89831,10 @@ declare global {
          * 높이 축척을 결정하는 중심 Y
          */
         centerY: number;
+        /**
+         * 보관 당시 편집 영역 존재 여부
+         */
+        edited: boolean;
     };
     /**
      * 타일의 유효한 표면 법선과 부모 상속 정책을 보관합니다.
@@ -83371,6 +89856,14 @@ declare global {
          * 전체 표면 법선 준비 여부
          */
         ready: boolean;
+        /**
+         * 경계만 미준비인 0 기반 격자 정점 인덱스의 독립 복사본. 기본 undefined이며 완료·재적용·복원 때 해제
+         */
+        boundaryPending?: ReadonlyArray<number>;
+        /**
+         * 준비 출처. 준비 전 undefined, 기하 geometry, 부모 parent, 파일 umf, 파일·기하 보완 mixed
+         */
+        origin?: UTerrainNormalOrigin | undefined;
     };
     /**
      * 고도 적용 시 사용하는 법선 준비 정책입니다.
@@ -83388,6 +89881,678 @@ declare global {
          * 현재 품질에서 법선을 준비할지 여부
          */
         recomputeNormals?: boolean;
+        /**
+         * 적용한 고도와 일치하는 표면 방향 조회기
+         */
+        source?: UTerrainNormalSource;
+        /**
+         * 고도 기록에 사용한 유한한 양수 투영 높이 배율
+         */
+        realScale?: number;
+    };
+    /**
+     * 완료된 법선 준비 출처입니다. <br>
+     * 원본 파일 배열이나 콜백은 상태에 보관하지 않습니다.
+     */
+    type UTerrainNormalOrigin = "geometry" | "parent" | "umf" | "mixed";
+    /**
+     * 고도 격자와 같은 순서로 방향을 읽는 일회성 조회 계약입니다.
+     * read는 0 기반 표본 위치에서 유효한 방향을 찾으면 출력 배열의 첫 세 성분에 기록하고 true를 반환합니다.
+     */
+    type UTerrainNormalSource = {
+        /**
+         * 표면 가로 표본 수
+         */
+        width: number;
+        /**
+         * 표면 세로 표본 수
+         */
+        height: number;
+        /**
+         * 표본 방향 조회 함수
+         */
+        read: (index: number, target: Float32Array) => boolean;
+    };
+}
+
+declare global {
+    type UFileImportFile = {
+        /**
+         * 선택 폴더 기준 상대 경로
+         */
+        path: string;
+        /**
+         * 브라우저가 제공한 원본 파일
+         */
+        file: File;
+    };
+    type UFileImportAnalysis = {
+        /**
+         * 파일 묶음의 생성 후보와 누락 자원 분석. allowMissingTextures는 누락 이미지만 안내 후 형상을 생성하는 명시적 선택입니다.
+         */
+        analyze: (files: Array<File | UFileImportFile>, settings?: {
+            signal?: AbortSignal;
+            directories?: Array<ULocalDirectory>;
+            allowMissingTextures?: boolean;
+            onProgress?: (progress: {
+                completed: number;
+                total: number;
+                path?: string;
+            }) => void;
+        }) => Promise<{
+            items: Array<UFileImportAnalysisItem>;
+            warnings: Array<string>;
+        }>;
+        /**
+         * 선택 폴더 안의 상대 경로 정규화
+         */
+        normalizePath: (value: string) => string;
+        /**
+         * MTL 텍스처 옵션과 파일명 구분
+         */
+        parseMaterialTexture: (value: string) => {
+            prefix: string;
+            reference: string;
+        };
+        /**
+         * 타일 자료의 JSON 진입점 판정
+         */
+        jsonEntryKind: (name: string, data: object | null, hasDirectory: boolean, hasPbfTiles?: boolean) => string | undefined;
+        /**
+         * TMS XML 진입점 판정
+         */
+        isTileMap: (text: string) => boolean;
+        /**
+         * 독립 이미지 확장자 판정
+         */
+        isImageFile: (name: string) => boolean;
+        /**
+         * U3F 타일 자원 파일명 판정
+         */
+        isU3fTileFile: (name: string) => boolean;
+    };
+    type UFileImportCollectedDirectories = {
+        /**
+         * 파일을 지연 조회할 폴더 권한
+         */
+        directories: Array<ULocalDirectory>;
+    };
+    type UFileImportCollectedFiles = Array<UFileImportFile> & UFileImportCollectedDirectories;
+    type UFileImportDirectory = {
+        /**
+         * 폴더의 진입 파일과 지연 조회 권한 수집
+         */
+        read: (handle: FileSystemDirectoryHandle, settings?: {
+            signal?: AbortSignal;
+            path?: string;
+        }) => Promise<UFileImportCollectedFiles>;
+        /**
+         * 드롭한 파일과 폴더를 원래 상대 경로로 수집
+         */
+        readDrop: (transfer: DataTransfer, settings?: {
+            signal?: AbortSignal;
+            beforeRead?: () => void | Promise<void>;
+        }) => Promise<UFileImportCollectedFiles>;
+    };
+    type UFileImportInput = {
+        /**
+         * 선택한 생성 유형
+         */
+        type?: string;
+        /**
+         * 지도 목록 표시 이름
+         */
+        label?: string;
+        /**
+         * 원본 좌표계 또는 LOCAL
+         */
+        sourceCRS?: string;
+        /**
+         * 모델 크기 배율
+         */
+        scale?: number | string;
+        /**
+         * 높이 보정값
+         */
+        height?: number | string;
+        /**
+         * 건물 높이 필드
+         */
+        fieldHeight?: string;
+        /**
+         * 건물 층수 필드
+         */
+        fieldFloor?: string;
+        /**
+         * 표시 품질 방식
+         */
+        displayMode?: string;
+        /**
+         * 가볍게 표시할 최소 레벨
+         */
+        lightMinLevel?: number | string;
+        /**
+         * 외곽선 사용 여부
+         */
+        drawLine?: boolean;
+        /**
+         * DXF 메시 테두리 사용 여부
+         */
+        useEdge?: boolean;
+        /**
+         * 배치 방식과 선택한 위치
+         */
+        placement?: string | {
+            mode: string;
+            position?: {
+                x: number;
+                y: number;
+                z: number;
+            };
+        };
+    };
+    type UFileImportRuleItem = {
+        /**
+         * 분석 항목의 기본 이름
+         */
+        label?: string;
+        /**
+         * 기본 생성 유형
+         */
+        selectedType?: string;
+        /**
+         * 생성 가능한 유형
+         */
+        candidates?: Array<{
+            type: string;
+        }>;
+        /**
+         * 원본 좌표계
+         */
+        sourceCRS?: string;
+        /**
+         * 원본 좌표계 입력 필요 여부
+         */
+        needsCRS?: boolean;
+        /**
+         * 원본 위치 정보 유무
+         */
+        hasLocation?: boolean;
+        /**
+         * 분석한 기본 입력값
+         */
+        options?: {
+            sourceCRS?: string;
+        };
+    };
+    type UFileImportInputRules = {
+        /**
+         * 결정한 생성 유형
+         */
+        type: string | undefined;
+        /**
+         * 정규화한 원본 좌표계
+         */
+        sourceCRS: string;
+        /**
+         * 원본 좌표계 선택 필요 여부
+         */
+        requiresSourceCRS: boolean;
+        /**
+         * 필수 원본 좌표계 미입력 여부
+         */
+        missingSourceCRS: boolean;
+        /**
+         * 배치 위치 선택 필요 여부
+         */
+        needsPlacement: boolean;
+        /**
+         * 크기 배율 입력 지원 여부
+         */
+        supportsScale: boolean;
+        /**
+         * 높이 보정 입력 지원 여부
+         */
+        supportsHeightOffset: boolean;
+        /**
+         * 건물 필드 입력 지원 여부
+         */
+        supportsBuildingFields: boolean;
+        /**
+         * 정규화한 높이 보정값
+         */
+        height: number;
+        /**
+         * 정규화한 건물 높이 필드
+         */
+        fieldHeight: string | undefined;
+        /**
+         * 정규화한 층수 필드
+         */
+        fieldFloor: string | undefined;
+        /**
+         * 정규화한 표시 이름
+         */
+        label: string | undefined;
+    };
+    type UFileImportDefinition = {
+        /**
+         * 분석 항목과 입력값으로 실제 생성 정의 구성
+         */
+        build: (item: object, input: UFileImportInput | undefined, context: {
+            app: object;
+            files: Array<object>;
+            directories?: Array<object>;
+        }) => object;
+        /**
+         * 폼 표시와 생성에 공통으로 사용할 입력 조건과 정규화 결과
+         */
+        inputRules: (item: UFileImportRuleItem, input?: UFileImportInput) => UFileImportInputRules;
+    };
+    type UFileImportDisplayState = {
+        /**
+         * 표시 품질 방식
+         */
+        mode: string;
+        /**
+         * 실제 표시 시작 레벨
+         */
+        minLevel?: number;
+        /**
+         * 원본 표시 시작 레벨
+         */
+        originalMinLevel?: number;
+        /**
+         * 사용자가 지정한 표시 시작 레벨
+         */
+        lightMinLevel?: number;
+        /**
+         * 생성할 도형 수 제한
+         */
+        featureLimit?: number;
+        /**
+         * 타일 상세도 기준
+         */
+        maximumScreenSpaceError?: number;
+        /**
+         * 생성기에 전달할 표시 옵션
+         */
+        options: object;
+    };
+    type UFileImportDisplay = {
+        /**
+         * 표시 품질 전환 지원 여부
+         */
+        supports: (type: string) => boolean;
+        /**
+         * 원본 옵션을 유지하는 표시 품질 설정
+         */
+        settings: (type: string, originalOptions: object, mode?: string, lightMinLevel?: number | string) => UFileImportDisplayState;
+        /**
+         * 실제 적용되는 표시 조건 안내
+         */
+        describe: (type: string, state: Omit<UFileImportDisplayState, "options">) => string;
+    };
+    type UFileImportPlacement = {
+        /**
+         * 지도에서 파일을 배치할 위치 계산
+         */
+        position: (app: object, mode: string) => {
+            mode: string;
+            position: {
+                x: number;
+                y: number;
+                z: number;
+            };
+        };
+        /**
+         * 준비한 레이어의 유효한 월드 경계 조회
+         */
+        getLayerBounds: (wrapper: object) => UFileImportBounds | undefined;
+        /**
+         * 범위 이동을 막는 경계 오류 조회
+         */
+        getBoundsIssue: (bounds: object | undefined) => "invalid" | "height" | "width" | undefined;
+        /**
+         * 현재 관심 지역에 맞는 PBF 카메라 위치 계산
+         */
+        planPbfCamera: (app: object, wrappers: Array<object>) => {
+            target: {
+                x: number;
+                y: number;
+                z: number;
+            };
+            distance: number;
+            minLevel: number;
+        } | undefined;
+        /**
+         * 표시 중인 레이어의 범위로 카메라 이동
+         */
+        fit: (app: object, wrappers: Array<object>, signal?: AbortSignal, isCurrent?: (wrapper: object) => boolean) => Promise<boolean>;
+    };
+    type UFileImportSourceType = {
+        /**
+         * 생성 유형의 기본 표시 이름
+         */
+        label: string;
+        /**
+         * SDK 생성자 네임스페이스 분류
+         */
+        group: string;
+        /**
+         * 생성자가 별도로 속한 네임스페이스
+         */
+        namespace?: string;
+        /**
+         * SDK 생성자 이름
+         */
+        className?: string;
+        /**
+         * 지도에서 호출할 생성 메서드 이름
+         */
+        method?: string;
+        /**
+         * 생성 옵션의 주소 키
+         */
+        urlKey?: string;
+        /**
+         * 별도 파서에 전달할 입력 형식
+         */
+        input?: string;
+        /**
+         * 해석한 자료의 형식
+         */
+        data?: string;
+        /**
+         * 기본 표시 시작 레벨
+         */
+        minLevel?: number;
+    };
+    type UFileImportCandidate = {
+        /**
+         * SDK 생성 유형
+         */
+        type: string;
+        /**
+         * 생성 유형의 표시 이름
+         */
+        label: string;
+        /**
+         * 생성 후보로 제안한 근거
+         */
+        reason: string;
+    };
+    type UFileImportAnalysisOptions = {
+        /**
+         * 원본 좌표계
+         */
+        sourceCRS?: string;
+        /**
+         * 표시 시작 레벨
+         */
+        minLevel?: number;
+        /**
+         * 파일에 포함된 최대 타일 레벨
+         */
+        realMaxLevel?: number;
+        /**
+         * 원본 경위도 범위
+         */
+        geoExtent?: Array<number>;
+        /**
+         * PBF 메타정보 사용 여부
+         */
+        needJson?: boolean;
+        /**
+         * 영상 타일 확장자
+         */
+        ext?: string;
+        /**
+         * 영상 타일 Y축 반전 여부
+         */
+        reverseY?: boolean;
+        /**
+         * 원본 모델 파일 목록
+         */
+        listModel?: Array<object>;
+        /**
+         * 원본 메타정보
+         */
+        metaData?: object;
+        /**
+         * 원본 배치 위치
+         */
+        location?: {
+            x: number;
+            y: number;
+            z: number;
+        };
+        /**
+         * U3F 모델 압축 여부
+         */
+        compressmodel?: boolean;
+        /**
+         * U3F 패키지 사용 플래그
+         */
+        makeU3FPackage?: 0 | 1;
+        /**
+         * U3F 메타정보 사용 여부
+         */
+        useJson?: boolean;
+        /**
+         * U3F 최소 레벨
+         */
+        minlevel?: number;
+        /**
+         * U3F 최대 레벨
+         */
+        maxlevel?: number;
+    };
+    type UFileImportAnalysisItem = {
+        /**
+         * 선택 항목을 구분하는 원본 상대 경로
+         */
+        key: string;
+        /**
+         * 분석한 파일의 선택 폴더 기준 상대 경로
+         */
+        path: string;
+        /**
+         * 기본 표시 이름
+         */
+        label: string;
+        /**
+         * 분석한 파일 형식
+         */
+        kind: string;
+        /**
+         * 선택 가능한 생성 유형
+         */
+        candidates: Array<UFileImportCandidate>;
+        /**
+         * 하위 자원을 연결할 실제 진입 파일
+         */
+        entryPath?: string;
+        /**
+         * 권장 생성 유형
+         */
+        selectedType?: string;
+        /**
+         * 분석한 원본 생성 옵션
+         */
+        options: UFileImportAnalysisOptions;
+        /**
+         * 진입 파일과 연결한 보조 파일
+         */
+        files: {
+            entry: File;
+            related: Array<File>;
+            dbf?: File;
+            prj?: File;
+            shx?: File;
+            cpg?: File;
+        };
+        /**
+         * 분석한 원본 좌표계
+         */
+        sourceCRS?: string;
+        /**
+         * 원본 좌표계 입력 필요 여부
+         */
+        needsCRS?: boolean;
+        /**
+         * 원본 위치 정보 유무
+         */
+        hasLocation?: boolean;
+        /**
+         * 생성을 막는 파일 오류
+         */
+        error?: string;
+        /**
+         * 생성을 허용하는 파일 안내
+         */
+        warnings?: Array<string>;
+        /**
+         * 명시적으로 생성을 허용한 누락 텍스처의 원본 경로와 3DS 재질 청크 위치
+         */
+        missingTextures?: Array<{
+            sourcePath: string;
+            path: string;
+            chunkOffset?: number;
+        }>;
+        /**
+         * 이미 읽은 메타정보
+         */
+        data?: object | string;
+    };
+    type UFileImportBounds = {
+        /**
+         * 월드 좌표의 최소 지점
+         */
+        min: {
+            x: number;
+            y: number;
+            z: number;
+        };
+        /**
+         * 월드 좌표의 최대 지점
+         */
+        max: {
+            x: number;
+            y: number;
+            z: number;
+        };
+    };
+    type UFileImportLayer = {
+        /**
+         * 생성한 실제 SDK 레이어
+         */
+        layer: object | null;
+        /**
+         * 마지막 표시 요청 상태
+         */
+        isShow: boolean;
+        /**
+         * 생성 옵션
+         */
+        options: object;
+        /**
+         * 파일 묶음과 생성·배치 정의
+         */
+        definition?: object;
+        /**
+         * 실제 레이어를 생성하고 준비가 끝날 때 완료
+         */
+        create: () => Promise<object>;
+        /**
+         * 마지막 표시 요청 적용
+         */
+        show: (visible: boolean) => Promise<void>;
+        /**
+         * 진행 요청·레이어·로컬 자원 해제
+         */
+        dispose: () => void;
+        /**
+         * 실제 SDK 레이어 조회
+         */
+        getLayer: () => object | null;
+        /**
+         * 지도 등록 식별자 조회
+         */
+        getName: () => string;
+        /**
+         * 생성 어댑터에서 재정의할 SDK 생성 호출. 준비 대기와 실패 정리는 create가 담당
+         */
+        createSdkLayer?: (options: object) => object | null;
+        /**
+         * 타일셋 어댑터에서 재정의할 지도 등록과 준비 대기. 실패 정리는 create가 담당
+         */
+        prepareSdkLayer?: (layer: object) => Promise<void>;
+        /**
+         * 유효한 레이어 경계 조회
+         */
+        getLayerBounds?: () => UFileImportBounds | undefined;
+        /**
+         * 생성한 자료의 월드 경계 조회
+         */
+        getBoundingBox?: () => UFileImportBounds | undefined;
+        /**
+         * 원본 파일을 재사용하는 표시 품질 변경
+         */
+        setDisplayMode?: (mode: string, lightMinLevel?: number) => Promise<object>;
+    };
+    type UFileImportRuntimeConstructor = new (sdk: object, app: object, label: string, id: string, definition: object) => UFileImportLayer;
+    type UFileImportLayerInfo = {
+        /**
+         * 생성할 레이어 옵션
+         */
+        options: object;
+    };
+    type UFileImportLayerFactory = (options: object) => object | null;
+    type UFileImportAdapterBase = Omit<UFileImportLayer, "create" | "show" | "createSdkLayer" | "prepareSdkLayer"> & {
+        show(visible: boolean): Promise<void>;
+        createSdkLayer?(options: object): object | null;
+        prepareSdkLayer?(layer: object): Promise<void>;
+    };
+    type UFileImportAdapterLayer = UFileImportAdapterBase & {
+        create(createLayer?: UFileImportLayerFactory): Promise<object>;
+    };
+    type UFileImportTilesAdapterLayer = UFileImportAdapterBase & {
+        create(createLayer?: UFileImportLayerFactory, prepareLayer?: (layer: object) => Promise<void>): Promise<object>;
+    };
+    type UFileImportTMSAdapterLayer = UFileImportAdapterBase & {
+        create(options?: object, createLayer?: UFileImportLayerFactory): Promise<object>;
+    };
+    type UFileImportLayerConstructor = new (sdk: object, app: object, label: string, id: string, appendDom: undefined, info: UFileImportLayerInfo) => UFileImportAdapterLayer;
+    type UFileImportTilesConstructor = new (sdk: object, app: object, label: string, id: string, appendDom: undefined, info: UFileImportLayerInfo) => UFileImportTilesAdapterLayer;
+    type UFileImportTMSStatics = {
+        /**
+         * TMS XML 메타정보 해석
+         */
+        parseTileMapResource: (xml: string, maxLevel?: number) => object;
+    };
+    type UFileImportTMSConstructor = (new (sdk: object, app: object, appendDom: undefined, label: string, id: string, info: UFileImportLayerInfo) => UFileImportTMSAdapterLayer) & UFileImportTMSStatics;
+    type UFileImportLayerAdapters = {
+        /**
+         * 일반 SDK 자료의 생성 어댑터
+         */
+        LayerSource: UFileImportRuntimeConstructor;
+        /**
+         * TMS 이미지 생성 어댑터
+         */
+        TMSImageLayer: UFileImportTMSConstructor;
+        /**
+         * 고도 생성 어댑터
+         */
+        HeightLayer: UFileImportLayerConstructor;
+        /**
+         * U3F 타일 모델 생성 어댑터
+         */
+        U3fModelLayer: UFileImportLayerConstructor;
+        /**
+         * 3D Tiles 생성 어댑터
+         */
+        TDTilesModelLayer: UFileImportTilesConstructor;
     };
 }
 
@@ -83564,6 +90729,83 @@ declare global {
         emissive?: three.Color;
     };
     type ModelMaterial = three.Material & ModelMaterial_Content;
+}
+
+declare global {
+    /**
+     * 같은 좌표계로 등록·검색하는 2차원 축 정렬 경계입니다.
+     * 네 좌표는 유한하며 각 축의 최솟값은 최댓값 이하여야 합니다.
+     */
+    type UCacheBounds = {
+        /**
+         * 최소 X
+         */
+        minX: number;
+        /**
+         * 최소 Y
+         */
+        minY: number;
+        /**
+         * 최대 X
+         */
+        maxX: number;
+        /**
+         * 최대 Y
+         */
+        maxY: number;
+    };
+    /**
+     * 캐시 항목에서 공간 검색에 사용할 경계를 추출합니다.
+     * 항목이나 캐시를 변경하지 않는 동기 함수를 지정하십시오.
+     */
+    type UCacheBoundsReader = (item: unknown, key: string) => UCacheBounds | null;
+    /**
+     * 공간 검색을 활성화할 때 필요한 설정입니다.
+     */
+    type UCacheSpatialIndexOptions = {
+        /**
+         * 항목의 경계를 반환하는 순수 동기 함수
+         */
+        getBounds: UCacheBoundsReader;
+    };
+    /**
+     * 키 저장에 공간 검색을 추가하는 선택 설정입니다.
+     */
+    type UCacheCO = {
+        /**
+         * 생략하면 공간 인덱스를 만들지 않는 선택 설정
+         */
+        spatialIndex?: UCacheSpatialIndexOptions;
+    };
+    /**
+     * 복사한 경계와 키를 등록 당시의 값에 연결하는 내부 정보입니다.
+     */
+    type UCacheSpatialEntry = {
+        /**
+         * 등록 당시의 최소 X
+         */
+        minX: number;
+        /**
+         * 등록 당시의 최소 Y
+         */
+        minY: number;
+        /**
+         * 등록 당시의 최대 X
+         */
+        maxX: number;
+        /**
+         * 등록 당시의 최대 Y
+         */
+        maxY: number;
+        /**
+         * 등록한 캐시 키
+         */
+        key: string;
+        /**
+         * 등록 당시의 값
+         */
+        item: unknown;
+    };
 }
 
 declare global {
@@ -83889,6 +91131,148 @@ declare global {
      * ~extends import('three').Material <br>
      */
     type UGroup_AlphaMaterial = three.Material & UGroup_AlphaMaterial_Content;
+}
+
+declare global {
+    /**
+     * 광선 검사기의 객체 검색 설정입니다.
+     */
+    type URaycasterCO = {
+        /**
+         * 숨긴 객체를 제외할지 여부. 생략하면 true를 사용합니다.
+         */
+        usevisible?: boolean;
+        /**
+         * 로컬 삼각형을 직접 검사할지 여부. 생략하면 false를 사용합니다.
+         */
+        useFaster?: boolean;
+        /**
+         * 지원하는 메시 검색 경로에서 메시별 최근접 교차를 요청할지 여부. 전체 대상 중 하나만 반환하지는 않습니다.
+         */
+        firstHitOnly?: boolean;
+        /**
+         * 카메라 앵커용 대체 표면과 하위 검색 중단을 사용할지 여부
+         */
+        cameraAnchor?: boolean;
+        /**
+         * 기반 광선 검사기의 세부 검색 설정
+         */
+        params?: three.RaycasterParameters;
+    };
+    /**
+     * 후보 선별을 완료한 삼각형 범위의 교차 검사 자료입니다.
+     * BVH나 분석 시각을 소유하지 않으며 호출자가 확인한 기본 속성 배열을 동기 구간에서 빌려 사용합니다.
+     */
+    type URaycasterMeshRangeQuery = {
+        /**
+         * 원본 삼각형 자료
+         */
+        geometry: three.BufferGeometry;
+        /**
+         * 기본 xyz 배열
+         */
+        positions: Float32Array | Float64Array;
+        /**
+         * 정점 인덱스 배열 또는 비인덱스 검색
+         */
+        indices: Uint8Array | Uint16Array | Uint32Array | null;
+        /**
+         * 후보 번호에서 원본 삼각형 번호로의 매핑
+         */
+        indirect: Uint16Array | Uint32Array | null;
+        /**
+         * 이번 후보 범위의 첫 삼각형 번호
+         */
+        offset: number;
+        /**
+         * 이번 후보 범위의 삼각형 수
+         */
+        count: number;
+        /**
+         * 이번 범위의 면 방향
+         */
+        side: three.Side;
+        /**
+         * 이번 범위의 원본 재질 번호
+         */
+        materialIndex: number;
+        /**
+         * 최근접 거리와 점만 필요한지 여부
+         */
+        distanceOnly: boolean;
+        /**
+         * 기본 법선 속성의 존재 여부
+         */
+        hasNormal: boolean;
+        /**
+         * 월드 거리로 near/far와 최근접을 비교할지 여부
+         */
+        worldDistance: boolean;
+        /**
+         * 원본 검사처럼 말단 범위에서 near 일치 이후를 생략할지 여부
+         */
+        stopAtNear: boolean;
+        /**
+         * 이번 검색의 로컬 광선
+         */
+        ray: three.Ray;
+        /**
+         * 교차점을 월드로 변환하는 원본 행렬
+         */
+        worldMatrix: three.Matrix4;
+        /**
+         * 월드 거리의 기준점
+         */
+        worldOrigin: three.Vector3;
+        /**
+         * 이번 로컬 교차점
+         */
+        point: three.Vector3;
+        /**
+         * 월드 거리 비교의 임시 점
+         */
+        worldPoint: three.Vector3;
+        /**
+         * 선택한 최근접 로컬 교차점
+         */
+        closestPoint: three.Vector3;
+        /**
+         * 거리 포함 하한
+         */
+        near: number;
+        /**
+         * 거리 포함 상한
+         */
+        far: number;
+        /**
+         * 선택한 최근접 거리
+         */
+        closestDistance: number;
+        /**
+         * 선택한 원본 삼각형 번호
+         */
+        closestTriangle: number;
+        /**
+         * 선택한 면의 방향
+         */
+        closestSide: three.Side;
+        /**
+         * 선택한 면의 원본 재질 번호
+         */
+        closestMaterialIndex: number;
+        /**
+         * 요청된 최근접 전체 교차 자료
+         */
+        intersection: Omit<three.Intersection, "object"> | null;
+        /**
+         * 기존 전체 교차 처리로 위임해야 하는지 여부
+         */
+        fallback: boolean;
+        /**
+         * 같은 로컬 거리에서 점 또는 요청한 표면 자료의 선택이 달라질 수 있는지 여부
+         */
+        ambiguous: boolean;
+    };
 }
 
 declare global {
@@ -85046,6 +92430,302 @@ declare global {
      * USimpleTail 생성 옵션이며 실제 그리기 자원은 initialize에서 준비합니다.
      */
     type USimpleTailCO = Omit<Omit<USimpleTailCommonPolicy, never> & USimpleTailCO_Content, never>;
+}
+
+declare class MeshBVH {
+    static serialize(bvh: any, options?: {}): {
+        roots: any;
+        index: any;
+        indirectBuffer: any;
+    };
+    static deserialize(data: any, geometry: any, options?: {}): MeshBVH;
+    constructor(geometry: any, options?: {});
+    get indirect(): boolean;
+    geometry: any;
+    _roots: any;
+    _indirectBuffer: any;
+    resolveTriangleIndex: (i: any) => any;
+    refit(nodeIndices?: any): void;
+    traverse(callback: any, rootIndex?: number): void;
+    raycast(ray: any, materialOrSide?: 0, near?: number, far?: number): any[];
+    raycastFirst(ray: any, materialOrSide?: 0, near?: number, far?: number): any;
+    intersectsGeometry(otherGeometry: any, geomToMesh: any): boolean;
+    shapecast(callbacks: any): boolean;
+    bvhcast(otherBvh: any, matrixToLocal: any, callbacks: any): boolean;
+    intersectsBox(box: any, boxToMesh: any): boolean;
+    intersectsSphere(sphere: any): boolean;
+    closestPointToGeometry(otherGeometry: any, geometryToBvh: any, target1?: {}, target2?: {}, minThreshold?: number, maxThreshold?: number): {};
+    closestPointToPoint(point: any, target?: {}, minThreshold?: number, maxThreshold?: number): {};
+    getBoundingBox(target: any): any;
+}
+
+declare global {
+    /**
+     * 일조량 검색에서 사용하는 기존 메시 BVH입니다.
+     */
+    type ULightSunBoundsTree = MeshBVH;
+    /**
+     * 준비된 검색에서 확인하는 geometry 확장입니다.
+     */
+    type ULightSunGeometry = three.BufferGeometry & Partial<{
+        boundsTree: ULightSunBoundsTree | null;
+        computeBoundsTree: Function;
+    }>;
+    /**
+     * 한 번의 동기 분석에서 재사용하는 메시별 검색 자료입니다.
+     */
+    type ULightSunEntry = {
+        object: three.Mesh;
+        /**
+         * 원래 후보 순서
+         */
+        order: number;
+        /**
+         * 월드 경계 구 중심
+         */
+        center: three.Vector3;
+        /**
+         * 월드 경계 구 반지름
+         */
+        radius: number;
+        /**
+         * 고정 검색 반경 통과 여부
+         */
+        inRange: boolean;
+        /**
+         * 기존 사전 검색을 통과할 수 있는 대상의 경계
+         */
+        indexBox: three.Box3;
+        /**
+         * 월드 행렬의 역행렬
+         */
+        inverseMatrix: three.Matrix4;
+        /**
+         * 기존 BVH 거리 환산에 사용하는 축별 배율
+         */
+        worldScale: three.Vector3;
+        /**
+         * 마지막으로 확인한 BVH
+         */
+        boundsTree: ULightSunBoundsTree | null;
+        /**
+         * 현재 BVH 전체의 월드 경계
+         */
+        worldBox: three.Box3 | null;
+        /**
+         * 지형 검색 준비 상태. 미제공이면 아직 준비하지 않은 상태입니다.
+         */
+        terrain?: ULightSunTerrain | null;
+        /**
+         * 직접 삼각형 검사의 재사용 자료. BVH가 바뀌면 다시 준비합니다.
+         */
+        distanceBvh?: ULightSunBvhDistanceCache;
+    };
+    /**
+     * 메시 묶음을 한꺼번에 제외하기 위한 공간 검색 노드입니다.
+     */
+    type ULightSunNode = {
+        box: three.Box3;
+        /**
+         * 말단 노드의 메시 자료
+         */
+        entries: Array<ULightSunEntry> | null;
+        left: ULightSunNode | null;
+        right: ULightSunNode | null;
+    };
+    /**
+     * 장면이 고정된 동기 검색 구간에서 공유하는 캐시와 공간 인덱스입니다.
+     */
+    type ULightSunSearch = {
+        /**
+         * 원래 후보 배열
+         */
+        objects: Array<three.Object3D>;
+        /**
+         * 고정 검색 중심
+         */
+        position: three.Vector3;
+        /**
+         * 고정 검색 반경
+         */
+        radius: number;
+        entries: Map<three.Object3D, ULightSunEntry>;
+        root: ULightSunNode | null;
+        stack: Array<ULightSunNode>;
+        matches: Array<ULightSunEntry>;
+        candidates: Array<three.Object3D>;
+        /**
+         * 메시별 교차의 재사용 배열
+         */
+        hits: Array<three.Intersection>;
+        /**
+         * 직전 시각에 실제 차폐가 확인된 메시
+         */
+        lastOccluder: three.Object3D | null;
+        /**
+         * 직선 사전 검색의 임시 투영점
+         */
+        projectedPoint: three.Vector3;
+        /**
+         * BVH 검색의 임시 로컬 광선
+         */
+        localRay: three.Ray;
+        /**
+         * 거리 환산의 임시 방향
+         */
+        scaledDirection: three.Vector3;
+        /**
+         * 분석 호출 안에서 공유하는 지형 블록
+         */
+        terrainBlocks: Map<three.BufferGeometry, Array<ULightSunTerrainBlock> | null>;
+        /**
+         * 색상 표출을 위한 BVH 준비 상태만 유지할지 여부
+         */
+        prepareTargetsOnly: boolean;
+    };
+    /**
+     * 분석 전용 교차 검색에서 필요한 반환 자료입니다.
+     */
+    type ULightSunResult = {
+        /**
+         * 요청된 메시 교차 목록
+         */
+        intersections: Array<three.Intersection>;
+        /**
+         * 그늘 판정
+         */
+        shadow: boolean;
+        /**
+         * 교차 목록 수집 여부
+         */
+        collectIntersections: boolean;
+    };
+    /**
+     * 기본 삼각형 교차 구현을 사용하는 지형 메시의 내부 계약입니다.
+     */
+    type ULightSunTerrainMesh = three.Mesh & {
+        _computeIntersections: (raycaster: three.Raycaster, result: Array<three.Intersection>, ray: three.Ray) => void;
+    };
+    /**
+     * 지형의 원래 인덱스 순서를 유지하는 연속 삼각형 블록입니다.
+     */
+    type ULightSunTerrainBlock = {
+        /**
+         * 원래 인덱스 배열의 시작 위치
+         */
+        start: number;
+        /**
+         * 원래 인덱스 배열의 원소 수
+         */
+        count: number;
+        /**
+         * 현재 정점 자료를 포함하는 로컬 경계
+         */
+        box: three.Box3;
+    };
+    /**
+     * 공유 geometry를 변경하지 않는 분석 전용 지형 검색 자료입니다.
+     */
+    type ULightSunTerrain = {
+        /**
+         * 전체 교차 목록이 필요할 때 만드는 분석 전용 객체
+         */
+        facade: three.Mesh | null;
+        /**
+         * 전체 교차 목록이 필요할 때 만드는 전용 drawRange geometry
+         */
+        geometry: three.BufferGeometry | null;
+        /**
+         * 기본 경계 검사를 처음 통과했을 때 준비하는 삼각형 블록
+         */
+        blocks?: Array<ULightSunTerrainBlock> | null;
+        /**
+         * 기본 메시 경계 판정과 같은 월드 구
+         */
+        worldSphere: three.Sphere;
+        /**
+         * 구 교차 판정의 임시 결과
+         */
+        sphereHit: three.Vector3;
+        /**
+         * 거리 전용 검색 자료. null이면 기존 지형 교차를 사용합니다.
+         */
+        distanceQuery?: URaycasterMeshRangeQuery | null;
+    };
+    /**
+     * 동기 분석 동안 같은 BVH의 직접 검사 자료를 보관합니다.
+     */
+    type ULightSunBvhDistanceCache = {
+        /**
+         * 확인한 BVH 참조
+         */
+        tree: ULightSunBoundsTree;
+        /**
+         * 직접 검사 자료. null이면 기존 교차를 사용합니다.
+         */
+        query: ULightSunBvhDistanceQuery | null;
+    };
+    /**
+     * 공통 교차 자료에 BVH 후보 선별의 상태와 콜백을 더합니다.
+     */
+    type ULightSunBvhDistanceQuery_Content = {
+        /**
+         * 준비 시 확인한 재질
+         */
+        material: three.Material | Array<three.Material>;
+        /**
+         * 원본 메시
+         */
+        object: three.Mesh;
+        /**
+         * 후보 교차 방식을 선택하는 검사기
+         */
+        raycaster: URaycaster;
+        /**
+         * shapecast 노드 식별자의 루트별 끝 오프셋
+         */
+        rootEnds: Array<number>;
+        /**
+         * 원본 BVH와 같은 루트별 면 방향
+         */
+        rootSides: Array<three.Side>;
+        /**
+         * 원본 BVH와 같은 루트별 재질 번호
+         */
+        rootMaterialIndices: Array<number>;
+        /**
+         * 현재 방문 중인 루트
+         */
+        rootIndex: number;
+        /**
+         * 슬랩 후보 검사의 방향 역수
+         */
+        inverseDirection: three.Vector3;
+        /**
+         * 반올림 여유를 포함한 후보 제외 거리
+         */
+        pruneDistance: number;
+        /**
+         * 경계 좌표의 크기
+         */
+        boundsMagnitude: number;
+        /**
+         * 후보 제외에서만 사용하는 부동소수점 여유
+         */
+        padding: number;
+        /**
+         * 원본 shapecast의 후보 선별 콜백
+         */
+        callbacks: {
+            boundsTraverseOrder: (box: three.Box3) => number;
+            intersectsBounds: (box: three.Box3, isLeaf: boolean, score: number | undefined) => boolean;
+            intersectsRange: (offset: number, count: number, contained: boolean, depth: number, nodeIndex: number) => boolean;
+        };
+    };
+    /**
+     * BVH 후보 선별과 공통 삼각형 교차를 연결하는 동기 일조량 자료입니다.
+     */
+    type ULightSunBvhDistanceQuery = Omit<Omit<URaycasterMeshRangeQuery, never> & ULightSunBvhDistanceQuery_Content, never>;
 }
 
 declare global {
@@ -86378,11 +94058,11 @@ declare global {
          */
         bandGap: number;
         /**
-         * 띠의 머리와 꼬리를 흐리게 번지도록 하는 정도. 값이 클수록 띠 사이 간격과 애니메이션 한 주기가 함께 길어집니다 <br>
+         * `COLOR_BAND`의 띠 가장자리 또는 `COLOR_FILL`의 채움 경계를 부드럽게 만드는 정도 (0~1). 채움에서는 경계가 끝점을 모두 채우는 데 필요한 시간에 반영합니다 <br>
          */
         softness: number;
         /**
-         * `COLOR_BAND`/`ARROW`에서 띠 개수를 진행에 따라 늘릴지 여부. 켜면 흐름이 앞으로 갈수록 띠가 계속 이어져 나옵니다 <br>
+         * `COLOR_BAND`/`ARROW`에서 진행에 따라 띠를 이어 표시할지 여부. 켜면 첫 띠가 파이프 끝을 모두 지나갔을 때 한 회차를 마칩니다 <br>
          */
         autoNum: boolean;
         /**
@@ -86426,11 +94106,11 @@ declare global {
          */
         bandGap?: number;
         /**
-         * 띠의 머리와 꼬리를 흐리게 번지도록 하는 정도 <br>
+         * `COLOR_BAND`의 띠 가장자리 또는 `COLOR_FILL`의 채움 경계를 부드럽게 만드는 정도 (0~1) <br>
          */
         softness?: number;
         /**
-         * `COLOR_BAND`/`ARROW`에서 띠 개수를 진행에 따라 늘릴지 여부 <br>
+         * `COLOR_BAND`/`ARROW`에서 첫 띠가 끝을 모두 지날 때까지 띠를 이어 표시할지 여부 <br>
          */
         autoNum?: boolean;
         /**
@@ -86824,7 +94504,7 @@ declare global {
          */
         outlineType?: "meter" | "pixel";
         /**
-         * 모서리 기반 외곽선의 코너 반경 비율 (0~1). 0은 각진 연결, 1은 기존의 둥근 연결입니다. 급각의 돌출은 반 두께의 네 배로 제한하며 본체·선분 경로와 곡면 실루엣의 곡률은 유지합니다. `setOutlineTension` 또는 `setParam`으로 변경합니다 <br>
+         * 모서리 튜브 외곽선의 코너 둥글기 (0~1). 0은 각진 연결, 1은 기존 둥근 연결이며 미터·픽셀 모두 적용합니다. 부분 원호·저분할 원통의 고정 모서리에도 적용하고, 매끄러운 원둘레·움직이는 접선과 원판·구·파이프의 곡면 실루엣은 유지합니다. `setOutlineTension` 또는 `setParam`으로 변경합니다 <br>
          */
         outlineTension?: number;
         /**
@@ -86882,7 +94562,7 @@ declare global {
          */
         outlineType?: "meter" | "pixel";
         /**
-         * 모서리 기반 외곽선의 코너 반경 비율 (0~1). 기본값은 1이며 0은 각진 연결, 1은 둥근 연결
+         * 모서리 튜브 외곽선의 코너 둥글기 (0~1). 0은 각진 연결, 1은 둥근 연결이며 기본값은 1
          */
         outlineTension?: number;
         /**
@@ -86987,11 +94667,7 @@ declare global {
     };
     type U3dOutlineAliasCO = U3dOutlineCO;
     /**
-     * U3dLine의 엔진 API와 Line2 Mesh 믹스인을 함께 사용하는 내부 외곽선 객체입니다.
-     */
-    type UGeometryOutlineLine = U3dLine & UMesh;
-    /**
-     * 도형별 전용 띠를 그리는 외곽선 메시입니다. U3dLine의 선 API를 포함하지 않습니다.
+     * 도형별 실제 튜브와 전용 곡면을 그리는 외곽선 메시입니다.
      */
     type UGeometryOutlineMaterial = three.ShaderMaterial & {
         color: three.Color;
@@ -86999,7 +94675,7 @@ declare global {
         worldUnits: boolean;
     };
     /**
-     * 도형별 전용 띠를 그리는 외곽선 메시입니다. U3dLine의 선 API를 포함하지 않습니다.
+     * 도형별 실제 튜브와 전용 곡면을 그리는 외곽선 메시입니다.
      */
     type UGeometryOutlineMesh = three.Mesh<three.BufferGeometry, UGeometryOutlineMaterial> & {
         customWorldPositionMaterial: UGeometryOutlineMaterial;
@@ -87232,9 +94908,13 @@ declare global {
             value: number;
         };
         /**
-         * 타겟 월드 역행렬 <br>
+         * CPU에서 뷰 변환과 합성할 대상 월드 역행렬 <br>
          */
-        uTargetWorldInv: {
+        targetWorldInv: three.Matrix4;
+        /**
+         * 현재 카메라의 뷰 좌표를 대상 로컬 좌표로 변환하는 행렬 <br>
+         */
+        uHeatViewToTarget: {
             value: three.Matrix4;
         };
         /**
@@ -87683,37 +95363,6 @@ declare global {
      */
     type UGeometryOutlineTarget = UMesh | USpeedModelFilterMesh;
     /**
-     * 도형별 외곽선 렌더 객체를 만드는 내부 생성 전략입니다.
-     */
-    type U3dOutlineFactory = (geometry: three.BufferGeometry) => three.Mesh | undefined;
-    /**
-     * 모서리 연결부의 인접 정점과 재사용 투영 자료입니다.
-     */
-    type UOutlineCornerNode = {
-        /**
-         * 로컬 정점
-         */
-        position: three.Vector4;
-        /**
-         * 원근 나누기 전의 화면 X·Y와 clip W
-         */
-        screen: three.Vector3;
-        /**
-         * 근접면·원거리면 안의 유효 정점 여부
-         */
-        valid: boolean;
-        /**
-         * 화면 방향 또는 미터 원근 모드의 덮임 각도 구간
-         */
-        directions: Array<{
-            neighbor: number;
-            x: number;
-            y: number;
-            angle: number;
-            endAngle: number;
-        }>;
-    };
-    /**
      * 보조 패스가 임시 교체한 재질과 이전 스타일 연결입니다.
      */
     type U3dOutlineMaterialState = {
@@ -87789,6 +95438,40 @@ declare global {
         epoch: number;
         frustum: three.Frustum | three.FrustumArray | undefined;
         visible: boolean;
+    };
+    /**
+     * 실제 튜브 접합부의 기준점과 연결 방향입니다.
+     */
+    type UOutlineTubeCornerNode = {
+        /**
+         * 로컬 꼭짓점
+         */
+        position: three.Vector3;
+        /**
+         * 꼭짓점에서 이웃으로 향하는 단위 방향
+         */
+        directions: Array<three.Vector3>;
+        /**
+         * 방향 텍스처의 시작 인덱스
+         */
+        offset: number;
+    };
+    /**
+     * 조절 가능한 튜브 코너의 생성 자료입니다.
+     */
+    type UOutlineTubeCornerGraph = {
+        /**
+         * 접합 메시를 추가할 꼭짓점
+         */
+        nodes: Array<UOutlineTubeCornerNode>;
+        /**
+         * 연결 방향을 보관하는 전용 텍스처
+         */
+        texture: three.DataTexture;
+        /**
+         * 텍스처 크기
+         */
+        size: three.Vector2;
     };
 }
 
@@ -88581,6 +96264,27 @@ declare global {
         sideEdges: Double_Array<WorldPositionVector3>;
     };
     /**
+     * 로프트 외곽선 판정 중 공유 변의 첫 인접면을 보관합니다.
+     */
+    type U3dLoftOutlineEdge = {
+        /**
+         * 본체 position의 시작 정점 인덱스
+         */
+        startIndex: number;
+        /**
+         * 본체 position의 끝 정점 인덱스
+         */
+        endIndex: number;
+        /**
+         * 원본 좌표로 계산한 단위 면 법선
+         */
+        normal: three.Vector3;
+        /**
+         * 공유 변 반대편의 원본 월드 좌표 정점
+         */
+        opposite: WorldPositionVector3;
+    };
+    /**
      * ~extends U3dGeometryStyleParam <br>
      *
      * `U3dPolygonLoftGeometry.getParam`이 반환하는 현재 속성입니다. <br>
@@ -88902,6 +96606,18 @@ declare global {
             position: three.Vector3Like;
         }>;
         /**
+         * 정규 격자에서 월드 좌표의 값을 조회하는 함수. 빈 셀은 undefined를 반환한다. <br>
+         */
+        sampleDensity?: (position: three.Vector3) => number | undefined;
+        /**
+         * 커서에 표시할 물리량 이름 <br>
+         */
+        valueName?: string;
+        /**
+         * 커서에 표시할 값의 단위 <br>
+         */
+        valueUnit?: string;
+        /**
          * 업데이트 후 콜백 (필터 인스턴스와 갱신된 위치를 인자로 받음) <br>
          */
         onAfterUpdate?: (self: USpeedModelFilter, position: three.Vector3) => void;
@@ -89054,6 +96770,501 @@ declare global {
      * `filter.on(USpeedModelFilter.EVENT.UPDATE, handler)`처럼 리스너를 등록할 때 사용합니다. <br>
      */
     type USpeedModelFilterEMI = U3dGeometryEMI & USpeedModelFilterEMI_Content;
+}
+
+/**
+ * 격자 좌표의 닫힌 삼각형 표면과 선택적인 꼭짓점 속도값입니다.
+ * sideFaces는 삼각형마다 수직 마감면이면 1, 등치면이나 상하면이면 0을 보관합니다.
+ * 성분 분할 요청에서는 구간 내 번호, 격자 셀 단위 부피, 깊이 격자 인덱스 범위도 보관합니다.
+ */
+type SpeedModelSurface = {
+    positions: Float32Array;
+    indices: Uint32Array;
+} & Partial<{
+    values: Float32Array;
+    bandIndex: number;
+    sideFaces: Uint8Array;
+    componentId: number;
+    componentVolume: number;
+    componentDepthRange: number[];
+}>;
+
+declare global {
+    /**
+     * 기존 메시의 커서 발광 설정. 생략한 항목은 현재 설정 또는 기본값을 유지한다.
+     */
+    type SpeedCursorIndicatorOptions = {
+        /**
+         * 커서 표현 사용 여부
+         */
+        enabled?: boolean;
+        /**
+         * 표면 하이라이트 또는 기존 십자선
+         */
+        type?: "probe" | "crosshair";
+        /**
+         * 발광 색상
+         */
+        color?: string;
+        /**
+         * 기본 반경(CSS 픽셀)
+         */
+        radiusPx?: number;
+        /**
+         * 발광 강도(0~1)
+         */
+        intensity?: number;
+        /**
+         * 중심점 지름(CSS 픽셀)
+         */
+        coreSizePx?: number;
+        /**
+         * 링 선 두께(CSS 픽셀)
+         */
+        ringWidthPx?: number;
+        /**
+         * 기준 반경에 대한 링 반경 비율
+         */
+        ringRadiusScale?: number;
+        /**
+         * 표면 발광 반경 배율
+         */
+        glowRadiusScale?: number;
+        /**
+         * 표면 발광 강도 배율
+         */
+        glowIntensity?: number;
+        /**
+         * 기준 반경에 대한 잔광 반경 비율
+         */
+        trailRadiusScale?: number;
+        /**
+         * 전체 발광 강도에 대한 잔광 강도 배율
+         */
+        trailIntensity?: number;
+        /**
+         * 중심점 표시
+         */
+        core?: boolean;
+        /**
+         * 분할 링 표시
+         */
+        ring?: boolean;
+        /**
+         * 주변 표면 발광
+         */
+        glow?: boolean;
+        /**
+         * 이동 잔광
+         */
+        trail?: boolean;
+        /**
+         * 잔광 유지 시간(ms)
+         */
+        trailDuration?: number;
+        /**
+         * 현재 위치를 포함한 최대 표본 수(2~16)
+         */
+        trailSamples?: number;
+        /**
+         * 이동 기록 간격(ms)
+         */
+        trailInterval?: number;
+        /**
+         * 잔광 경로 길이 상한(CSS 픽셀)
+         */
+        trailLengthPx?: number;
+        /**
+         * 정지 후 한 차례 확산
+         */
+        pulse?: boolean;
+        /**
+         * 확산 시간(ms)
+         */
+        pulseDuration?: number;
+        /**
+         * 기본 링 반경에 대한 확산 반경 배율
+         */
+        pulseScale?: number;
+        /**
+         * 정지 판정 대기(ms)
+         */
+        idleDelay?: number;
+        /**
+         * 정지 상태의 완만한 밝기 변화
+         */
+        breathing?: boolean;
+        /**
+         * 밝기 변화 주기(ms)
+         */
+        breathingPeriod?: number;
+        /**
+         * 표면 발광의 밝기 변화 비율
+         */
+        breathingAmplitude?: number;
+        /**
+         * 이탈 시 소멸 시간(ms)
+         */
+        fadeDuration?: number;
+    };
+    type SpeedCursorProbeSample = {
+        /**
+         * 메시 로컬 좌표 또는 단면 UV
+         */
+        position: three.Vector3;
+        /**
+         * 현재 표면에 펼친 좌표
+         */
+        coordinate: three.Vector2;
+        /**
+         * 기록 시 실제 조회점의 화면 좌표(CSS 픽셀)
+         */
+        screen: three.Vector2;
+        /**
+         * 조회 표면 법선
+         */
+        normal: three.Vector3;
+        /**
+         * 조회 삼각형 번호
+         */
+        faceIndex: number;
+        /**
+         * 기록 시각(초)
+         */
+        time: number;
+        /**
+         * 현재 조회점과 연결된 표면에 있는지 여부
+         */
+        valid: boolean;
+    };
+    type SpeedVolumeComponent = {
+        /**
+         * 범례 구간 번호
+         */
+        bandIndex: number;
+        /**
+         * 구간 내 연결 성분 번호(1부터 시작)
+         */
+        id: number;
+        /**
+         * 격자 셀 부피 단위의 성분 부피
+         */
+        volume: number;
+        /**
+         * 보간된 깊이 격자 인덱스의 최솟값과 최댓값
+         */
+        depthRange: number[];
+        /**
+         * 마감면을 포함한 본체 삼각형 수
+         */
+        triangleCount: number;
+    };
+    type SpeedModelVolumeView = {
+        /**
+         * 입체 소유 그룹
+         */
+        group: three.Group;
+        /**
+         * 중첩 단면 마스크
+         */
+        coverage?: ReturnType<USpeedModelGridVolume["createSectionCoverage"]>;
+        /**
+         * 유효 셀 경계 사용 여부
+         */
+        validGrid: boolean;
+        /**
+         * 절단면을 연속색 또는 속도 하한으로 닫는지 여부
+         */
+        frontClosure?: boolean;
+        /**
+         * 내부 대표색 합성 여부
+         */
+        volumeColors?: boolean;
+        /**
+         * 겉면의 실제 값 표시 여부
+         */
+        surfaceValues?: boolean;
+        /**
+         * 계산 상태
+         */
+        status: "loading" | "ready" | "empty" | "error";
+        /**
+         * 위도 단면 갱신
+         */
+        update?: (latitude: number, preview?: boolean) => void;
+        /**
+         * 두 표시 방식의 전체·수직·수평 절단 또는 그린 단면의 사선 절단
+         */
+        setCut?: (axis: string, index: number, preview?: boolean, plane?: {
+            position: three.Vector3Like;
+            normal: three.Vector3Like;
+        }) => void;
+        /**
+         * 입체 불투명도 적용
+         */
+        setOpacity: (opacity: number) => void;
+        /**
+         * 같은 지표 깊이에서 입체 그룹의 렌더 순서 적용
+         */
+        setRenderOrder?: (order: number) => void;
+        /**
+         * 이상체 형상을 유지하며 단면 속도값 표시 여부 변경
+         */
+        setSectionValuesVisible?: (visible: boolean) => void;
+        /**
+         * 단면 불투명도(0~1) 보관. 속도값 표시가 꺼지면 설정한 숨김 정책을 적용하고 다시 켜면 마지막 요청값을 복원한다.
+         */
+        setSectionOpacity: (opacity: number) => void;
+        /**
+         * 같은 입체 형상에 단계색 또는 연속색 적용
+         */
+        setBanded: (enabled: boolean) => void;
+        /**
+         * 전체 볼륨·구간 입체의 범례 구간 표시 제어
+         */
+        setBandVisible?: (index: number, visible: boolean) => void;
+        /**
+         * 전체 볼륨·구간 입체의 구간 불투명도(0~1) 적용
+         */
+        setBandOpacity?: (index: number, opacity: number) => void;
+        /**
+         * 계산된 범례 구간의 연결 성분 목록
+         */
+        getComponents?: () => SpeedVolumeComponent[];
+        /**
+         * 선택한 연결 영역을 범례색으로 표시하고 주변 구간의 범례색 채도를 낮출지 설정. 번호를 생략하면 선택 해제
+         */
+        setHighlightedBand?: (index?: number, mutedContext?: boolean) => void;
+        /**
+         * 여러 선택 구간에 범례색·음영을 적용. ghostMix는 주변 청회색 혼합 비율(0~1), 음수는 혼합 해제
+         */
+        setHighlightedBands?: (indices?: number[], mutedContext?: boolean, ghostMix?: number) => void;
+        /**
+         * 관심 속도 구간의 겉면 음영 및 굴곡·윤곽 강조
+         */
+        setSurfaceLighting?: (enabled: boolean, detail?: "basic" | "cavity" | "rim" | "both") => void;
+        /**
+         * Vsv 연속 볼륨의 기울기 음영 적용
+         */
+        setGradientLighting?: (enabled: boolean) => void;
+        /**
+         * 지정한 연결 성분만 표시. 인수를 생략하면 해당 구간의 모든 성분 표시
+         */
+        setComponentFocus?: (bandIndex?: number, id?: number) => void;
+        /**
+         * 외곽선 대상으로 사용할 연결 영역의 현재 보이는 본체·마감면
+         */
+        getComponentObjects?: (bandIndex: number, id: number) => three.Mesh[];
+        /**
+         * 영역 본체·단면에 강조색 혼합(기본 12%). 대상 생략 또는 강도 0이면 원복
+         */
+        setComponentTint?: (bandIndex?: number, id?: number, strength?: number) => void;
+        /**
+         * 카메라 이동 중 표본 수 조절
+         */
+        setReducedSampling?: (reduced: boolean) => void;
+        /**
+         * Vsv 연속 볼륨의 불투명도 전달함수 전환
+         */
+        setVolumeTransfer?: (mode: "continuous" | "emphasis") => void;
+        /**
+         * Vsv 볼륨 또는 구간별 연결 성분의 전체 형상에 조회 단면을 중첩할지 여부
+         */
+        setSectionOverlay?: (enabled: boolean) => void;
+        /**
+         * 절단면의 월드 중심
+         */
+        getCenter: () => three.Vector3;
+        /**
+         * 사선 단면과 격자 교차 여부
+         */
+        intersectsGrid?: () => boolean;
+        /**
+         * 조회 좌표와 물리량
+         */
+        pick: (raycaster: three.Raycaster) => ({
+            position: three.Vector3;
+            longitude: number;
+            latitude: number;
+            depthMeters: number;
+            value: number;
+            kind: "section" | "surface" | "representative";
+        } | undefined);
+        /**
+         * 안내선 숨김과 변경 여부. false이면 발광을 부드럽게 소멸한다.
+         */
+        clearCursor: (immediate?: boolean) => boolean;
+        /**
+         * 같은 재질에서 커서 표현 설정 변경
+         */
+        setCursorIndicator: (options: SpeedCursorIndicatorOptions) => void;
+        /**
+         * 자원 해제. 같은 필터의 기준값 변경만 Worker를 유지한다.
+         */
+        dispose: (keepWorker?: boolean) => void;
+    };
+    type SpeedModelVolumeViewOptions = {
+        /**
+         * 입체를 연결할 원점·수직 배율 기준 그룹
+         */
+        parent: three.Object3D;
+        /**
+         * 입체 단면·값 범위 입체·전체 볼륨·구간별 입체 표시
+         */
+        mode?: "section" | "anomaly" | "volume" | "interval";
+        /**
+         * 전체 격자 또는 유효 셀 경계
+         */
+        boundary?: "grid" | "valid-cells";
+        /**
+         * 표시할 물리량. 생략하면 연결된 필터의 Vp·Vsv·ΔVs 설정을 사용한다.
+         */
+        quantity?: "Vp" | "Vsv" | "\u0394Vs";
+        /**
+         * 형상을 유지하며 단계색 적용 여부
+         */
+        banded?: boolean;
+        /**
+         * 이상체 추출 기준값
+         */
+        threshold?: number;
+        /**
+         * 구간별 입체를 나누는 실제 범례 경계값
+         */
+        bands?: number[];
+        /**
+         * 전체 볼륨·구간 입체의 초기 구간 표시 여부. 구간 입체는 선택한 구간부터 지연 생성한다.
+         */
+        bandVisibility?: boolean[];
+        /**
+         * 전체 볼륨·구간 입체의 범례 구간별 초기 불투명도(0~1). 생략한 구간은 1이다.
+         */
+        bandOpacity?: number[];
+        /**
+         * 구간 메시 추출 방식. 원본 격자와 조회 보간은 바꾸지 않는다.
+         */
+        extraction?: "tetrahedra" | "cubes";
+        /**
+         * 구간 입체를 공간적으로 이어진 성분별로 분리할지 여부
+         */
+        components?: boolean;
+        /**
+         * 관심 구간의 MC 표시 메시를 경계·부피 제한 안에서 평활화할지 여부
+         */
+        surfaceSmoothing?: boolean;
+        /**
+         * 이상체 형상을 유지하며 단면 속도값 표시 여부. 입체 단면은 해제해도 연속색으로 닫힌다.
+         */
+        sectionValuesVisible?: boolean;
+        /**
+         * 속도값 표시를 끌 때 절단면을 완전 투명하게 하고 단면 조회에서 제외할지 여부. 기본값은 기존 마감면을 유지한다.
+         */
+        hideSectionWhenValuesHidden?: boolean;
+        /**
+         * 속도값 표시를 켰을 때 적용하는 독립 불투명도(0~1). 표시를 끄면 숨김 정책에 따라 단면 알파 0 또는 전체 입체 불투명도를 적용한다.
+         */
+        sectionOpacity?: number;
+        /**
+         * Vsv 전체 볼륨의 불투명도 전달함수. 범례색과 원본 속도값은 유지한다.
+         */
+        volumeTransfer?: "continuous" | "emphasis";
+        /**
+         * Vsv 전체 볼륨이나 구간별 연결 성분의 전체 형상을 유지하며 내부 조회 단면을 이동한다.
+         */
+        sectionOverlay?: boolean;
+        /**
+         * 임의 방향 단면의 위치·법선·기울기
+         */
+        drawnCut?: {
+            position: three.Vector3Like;
+            normal: three.Vector3Like;
+            angle: number;
+        };
+        /**
+         * 입체 이름
+         */
+        name?: string;
+        /**
+         * 비동기 계산 상태 알림
+         */
+        onStateChange?: (state: {
+            status: "loading" | "ready" | "empty" | "error";
+            error?: Error;
+        }) => void;
+    };
+    /**
+     * 깊이·위도·경도 순서로 저장한 정규 격자. 유효한 0과 결측(NaN)을 구별한다.
+     */
+    type SpeedVolumeGrid = {
+        /**
+         * 속도값
+         */
+        cells: Float32Array;
+        /**
+         * 경도·위도·높이의 시작 좌표
+         */
+        origins: number[];
+        /**
+         * 경도·위도·높이의 격자 간격
+         */
+        steps: number[];
+        /**
+         * 경도 표본 수
+         */
+        longitudeCount: number;
+        /**
+         * 위도 표본 수
+         */
+        latitudeCount: number;
+        /**
+         * 깊이 표본 수
+         */
+        depthCount: number;
+    };
+    /**
+     * 이상체 기준 속도와 양의 방향만 표시할지 여부
+     */
+    type SpeedAnomalyThreshold = {
+        threshold: number;
+        positiveOnly: boolean;
+        vsvSectionContext?: {
+            value: boolean;
+        };
+    };
+    /**
+     * 격자 표본과 월드 교차점, 교차 객체 및 그 교차점의 안내선 표시 함수
+     */
+    type SpeedVolumeSurfaceSample = {
+        x: number;
+        y: number;
+        z: number;
+        value: number;
+        position: three.Vector3;
+        object?: three.Object3D;
+        showGuide: () => void;
+        top?: boolean;
+    };
+    /**
+     * 격자와 이상체 추출 기준입니다.
+     */
+    type SpeedVolumeTaskOptions = {
+        grid: SpeedVolumeGrid;
+        threshold?: number;
+        positiveOnly?: boolean;
+        bands?: number[];
+        bandIndices?: number[];
+        extraction?: "tetrahedra" | "cubes";
+        components?: boolean;
+        surfaceSmoothing?: boolean;
+        smoothingSpacing?: number[];
+    };
+    /**
+     * 추출 결과와 해당 요청의 취소 함수입니다.
+     */
+    type SpeedVolumeTask = {
+        promise: Promise<Array<SpeedModelSurface>>;
+        cancel: () => void;
+    };
 }
 
 declare global {
@@ -91768,6 +99979,10 @@ declare global {
          */
         cleanups: Set<() => void>;
         /**
+         * 정리 실행 도중 추가된 작업의 중복 예약 방지 여부
+         */
+        drainingCleanups: boolean;
+        /**
          * 현재 적용 완료
          */
         promise: Promise<Array<boolean>> | undefined;
@@ -92782,6 +100997,10 @@ declare global {
          * 함께 선별할 feature 그룹 key입니다.
          */
         lodGroupKey?: string;
+        /**
+         * 직접 등록 시 지형 단계별 선별에 참여한 도형입니다.
+         */
+        runtimeLod?: boolean;
         /**
          * 실행 중 추가된 feature 여부입니다.
          */
@@ -94720,7 +102939,7 @@ declare class UTerrainDecalCompositeComposer {
     _resolution: number;
     /**
      * stroke 보존을 위해 content 해상도를 기본 해상도의 몇 배까지 키울지의 상한입니다.
-     * 저레벨 tile은 이 상한(기본 8 → 4096²)까지 커져 첫 draw stall과 GPU 메모리 부담이 생기므로 조정 가능하게 둡니다.
+     * 첫 draw의 GPU 메모리 부담을 줄이도록 기본 상한을 2배로 제한합니다. 기본 해상도에서는 여백을 제외하고 최대 1024²입니다.
      *
      * @type {number}
      */
@@ -96816,9 +105035,9 @@ declare global {
      */
     type USelect = (three.Mesh | three.Line | three.Points | UMesh | UGroup | three.BufferGeometry | U3dComponentPosition | U3DTilesMesh);
     /**
-     * 레이캐스트(picking) 교차 결과를 나타내는 최소 형태입니다. <br>
-     * three.js `Intersection`과 호환되며 `addSelected`·`setColor`의 `intersect` 인자로 전달되어, 병합 메시의 어느 면(`faceIndex`)이나 인스턴스(`instanceId`)를 강조할지 결정하는 데 쓰입니다. <br>
-     * 모든 속성이 선택이며 없는 정보는 생략합니다.
+     * 클릭한 객체와 그 안의 교차 위치를 나타냅니다. <br>
+     * 일반 GLB의 색상 강조에는 교차한 면을, 3D Tiles 인스턴스의 개별 선택에는 배치 번호를 사용합니다. <br>
+     * `addSelected()`가 배치 번호로 선택 메시를 찾은 뒤에는 `setColor()`에 그 메시를 전달합니다.
      */
     type U3dIntersectLike = {
         /**
@@ -96830,7 +105049,7 @@ declare global {
          */
         renderObject?: three.Object3D;
         /**
-         * 교차한 삼각형 면의 인덱스. 병합 메시에서 부분 강조 범위를 찾는 데 사용
+         * 교차한 삼각형의 번호. 일반 GLB에서 해당 면이 속한 배치를 찾거나 병합 메시의 강조 범위를 정할 때 사용합니다.
          */
         faceIndex?: number;
         /**
@@ -96850,7 +105069,7 @@ declare global {
          */
         geom?: three.BufferGeometry;
         /**
-         * 인스턴스 메시에서 교차한 인스턴스의 인덱스
+         * 원본 인스턴스 메시 안에서 0부터 시작하는 배치 번호. 3D Tiles에서 생략하면 원본 메시 전체를 선택합니다.
          */
         instanceId?: number;
     };
@@ -96932,17 +105151,17 @@ declare global {
          */
         mode?: string;
         /**
-         * 선택 객체를 색상으로 강조할 때 재질에 적용할 스타일 <br>
-         * 기본값은 `{color: 0x7f0000, side: THREE.FrontSide, metalness: 0, roughness: 1, transparent: false}`이며 같은 키를 덮어씁니다.
+         * 선택기에 보관할 재질 설정. 실제 선택 색상을 바꾸려면 `setSelectedColor()`를 사용합니다.
          */
         style?: KeyValue;
         /**
-         * true면 강조 표시 중 모델의 텍스처를 감춥니다.
+         * true이면 지원하는 모델에서 강조 중에 텍스처를 감춥니다. <br>
+         * 일반 GLB의 배치 색상 강조에는 적용되지 않습니다.
          */
         exceptTexture?: boolean;
         /**
          * 선택 검색 대상 레이어 이름 <br>
-         * 문자열 하나 또는 배열로 지정하며, 생략하면 모든 모델 레이어를 검색합니다.
+         * 문자열 하나 또는 배열로 지정하며, 기본 클릭 검색에서 생략하면 지형도 선택될 수 있습니다.
          */
         targetLayer?: string | Array<string>;
         /**
@@ -96962,19 +105181,18 @@ declare global {
          */
         hover?: U3dSelectHoverOption;
         /**
-         * 선택 시 하이라이트 타입 설정 <br>
-         * - color : 선택 객체 색상을 변경해서 하이라이트 <br>
-         * - outline : 선택 객체의 외곽선을 생성해서 하이라이트 <br>
-         * - ring : 지정한 크기의 링 위에서 밝은 호가 회전하는 하이라이트
+         * 외곽선(`outline`), 색상(`color`), 회전 링(`ring`) 중 선택한 객체를 강조할 방식
          */
         selectType?: string;
         /**
-         * 선택 타입별 옵션. outline은 mode·renderOrder·lineWidth·width·farPoint를 사용하며 farPoint는 {@link UOutlineFarPointOption} 참조. 생략한 farPoint 필드는 enabled=true·thresholdSizePx=24·minSizePx=5·simplifyTolerancePx=0.1로 보완합니다. 두께는 farPoint.lineWidthPx가 우선하며 lineWidth·width도 활성 경로에서 CSS 픽셀로 사용할 수 있습니다. null 또는 enabled=false로 간략 윤곽을 해제할 수 있습니다. 기존 두 전환 기준만 지정하면 thresholdSizePx를 추가하지 않으며 pointSizePx 입력은 minSizePx로 변환합니다. 링은 {@link U3dSelectRingOption} 참조
+         * 강조 방식별 설정 <br>
+         * 외곽선은 `mode`, `bounceSpeed`, `renderOrder`, `lineWidth`, `width`, `farPoint`를 사용합니다. <br>
+         * `farPoint`의 기본값은 활성화, 기준 크기 24, 최소 크기 5, 단순화 허용 오차 0.1이며 크기와 오차의 단위는 CSS 픽셀입니다. <br>
+         * 링은 {@link U3dSelectRingOption}으로 크기와 애니메이션을 지정합니다.
          */
         selectTypeOption?: KeyValue | U3dSelectRingOption;
         /**
-         * 'outline' 선택 시 외곽선 애니메이션 설정 여부 <br>
-         * true면 애니메이션 효과를 적용합니다.
+         * 선택기에 저장하는 설정. 이 값만으로 외곽선 애니메이션이 바뀌지 않습니다.
          */
         selectedPulse?: boolean;
         /**
@@ -96983,8 +105201,9 @@ declare global {
          */
         setVerticalObject?: boolean;
         /**
-         * true면 선택된 객체를 내부 선택 목록에 넣고 하이라이트까지 자동 적용합니다. <br>
-         * false면 하이라이트 없이 이벤트 `data`로 선택 객체만 전달하므로 호출자가 직접 처리합니다.
+         * 검색 결과를 선택 목록에 추가하고 강조할지 여부 <br>
+         * false이면 이벤트의 `data`로 검색 후보를 전달하며, 호출자가 `addSelected()`로 직접 고릅니다. <br>
+         * 일반 GLB를 다시 로드할 때는 자동 모드에서만 마지막 강조 소유자의 현재 설정을 적용합니다.
          */
         auto?: boolean;
     };
@@ -97390,6 +105609,58 @@ declare global {
 }
 
 declare global {
+    /**
+     * 2D 지도와 수직으로 내려다보는 3D 지도가 교환하는 화면 정보입니다.<br>
+     * 모든 좌표는 WGS84 경위도(도)이며 lon은 경도, lat은 위도입니다.
+     * 픽셀은 지도 표시 영역의 CSS 픽셀입니다. 기기 픽셀 비율이나 렌더링 배율을 곱하지 않습니다.<br>
+     * GeOnDT는 중심 지형의 표시 높이를 지나는 수평면에서 범위를 계산합니다.
+     * 해당 위치의 높이 자료가 없으면 높이 0을 사용합니다. 건물이나 지형 기복은 모서리에 반영하지 않습니다.
+     */
+    type ViewState = {
+        /**
+         * 화면 정중앙의 경위도
+         */
+        center: {
+            lon: number;
+            lat: number;
+        };
+        /**
+         * 중심에서 CSS 1픽셀에 해당하는 수평 지상 거리(m). 반지름 6,371,000m인 구를 기준으로 하며 값이 작을수록 확대됩니다.
+         */
+        resolution: number;
+        /**
+         * 화면 위쪽이 가리키는 방향(도). 정북 0부터 시계 방향으로 증가하며 동쪽은 90입니다. 조회 범위는 0 이상 360 미만입니다.
+         */
+        rotation: number;
+        /**
+         * 조회한 지도 영역의 가로·세로 크기(CSS 픽셀). 복원할 때는 대상 지도의 현재 크기를 사용합니다.
+         */
+        size: {
+            width: number;
+            height: number;
+        };
+        /**
+         * 화면의 네 모서리입니다. 회전된 지도에서도 화면을 보는 사람 기준이며 동서남북 순서와 다를 수 있습니다.
+         */
+        corners: {
+            topLeft: {
+                lon: number;
+                lat: number;
+            };
+            topRight: {
+                lon: number;
+                lat: number;
+            };
+            bottomRight: {
+                lon: number;
+                lat: number;
+            };
+            bottomLeft: {
+                lon: number;
+                lat: number;
+            };
+        };
+    };
     /**
      * `위경도` 좌표계 (EPSG:4326)
      */
@@ -98202,7 +106473,7 @@ declare namespace SLDParser {
     };
 }
 
-export { CONTROL_CASE, CONTROL_TYPE, DEFAULT_CONTROL_FACTOR, GeOnDT, Gradient, SLDParser, SkeletonUtils, snapPointToMesh as SnapPointToMesh, snapWorldPointToMesh as SnapWorldPointToMesh, U2dDxfLayer, U2dGeometry, U2dLine, U2dPoint, U2dPolygon, U2dShpLayer, U2dVectorShaderLayer as U2dVectorLayer, U2dVectorShaderLayer, U3dApp as U3dAPP, U3dAdaptedGeometry, U3dBilboard, U3dBox, U3dCircle, U3dCumulativePath, U3dCustomModel, U3dCylinder, U3dEvent, U3dFault, U3dFaultGeometry, U3dFlowPipe, U3dGeometry, U3dGeometryFactory, U3dGeometryUtil, U3dGridTileLayer, U3dHeatGeometry, U3dHeightLayer, U3dHeightXYZLayer, U3dImageLayer, U3dImagePBFLayer, U3dImageWMSLayer, U3dImageWMTSLayer, U3dImageXYZLayer, U3dLayer, U3dLine, U3dLodComponentLayer, U3dMaskLayer, U3dShaderMeasureLayer as U3dMeasureLayer, U3dMessage, U3dModelBIMObjLayer, U3dModelBasicLayer, U3dModelDxfLayer, U3dModelI3FLayer, U3dModelKmlLayer, U3dModelLayer, U3dModelShapeLayer, U3dModelStaticLayer, U3dModelTilesLayer, U3dModelU3FLayer, U3dModelWFSLayer, U3dMouseEvent, U3dMultipleComponentLayer, U3dNodeManager, U3dObject, U3dObjectBarrier, U3dOpenLayer, U3dOverlay, U3dPOI, U3dPathGeometry, U3dPatternXYZLayer, U3dPipe, U3dPoint, U3dPolygonLoftGeometry, U3dSelect, U3dShaderMeasureLayer, U3dSimpleView, U3dSphere, U3dTerrainLayer, U3dUserGeometry, U3dVectorLayer, U3dVectorPBFLayer, U3dVectorTileLayer, U3dView, U3dViewLight, UAnaly, UAnalyAlarm, UAnalyAlignModel, UAnalyArea, UAnalyAverageHeight, UAnalyClipping, UAnalyContour, UAnalyCustomLand, UAnalyCustomModel, UAnalyDepth, UAnalyDistance, UAnalyGizmoModel, UAnalyHeight, UAnalyHeightLimit, UAnalyLandScape, UAnalyMultipleComponent, UAnalyParticle, UAnalyPhysicalFlow, UAnalyRoad, UAnalyRoute, UAnalySection, UAnalySkyLine, UAnalySlope, UAnalySlopeAspect, UAnalySun, UAnalySurfaceVolume, UAnalyViewCone, UBox3Helper, UBufferGeometry, UClipModelFilter, UCollider, UCollisionAdapter, UCollisionManager, UControls, UDEF, UDRACOLoader, UDefaultSource, UDirectionArrowGroup, UDraw, UDxfParser, UEventDispatcher, UFBXLoader, UFileLoader, UFlyControls, UFrustum, UFrustumTerrainProjectionHelper, UGLTFLoader, UGPoint, UGroup, UGroupBoundaryHelper, UImageWriter, UIndoorLight, UInstancedMesh, ULandNormalDirectionHelper, ULocalENUHelper, UMTLWriter, UMapControlBase, UMapControls, UMathEngine, UMesh, UMeshParser, UMeshWriter, UOBJParser, UOBJWriter, UParticle, UParticleEngine, UPolygonCollider, UShpParser, USkinnedMesh, USpeedModelFilter, USphereCollider, USpotLight, UTDSLoader, UTerrainStamp, UWalkControls, UWater, computeBoundingIntersectionRatio, computeIntersectionRatio, deferredPromise as deferred };
+export { CONTROL_CASE, CONTROL_TYPE, DEFAULT_CONTROL_FACTOR, GeOnDT, Gradient, SLDParser, SkeletonUtils, snapPointToMesh as SnapPointToMesh, snapWorldPointToMesh as SnapWorldPointToMesh, U2dDxfLayer, U2dGeometry, U2dLine, U2dPoint, U2dPolygon, U2dShpLayer, U2dVectorShaderLayer as U2dVectorLayer, U2dVectorShaderLayer, U3dApp as U3dAPP, U3dAdaptedGeometry, U3dBilboard, U3dBox, U3dCircle, U3dCumulativePath, U3dCustomModel, U3dCylinder, U3dEvent, U3dFault, U3dFaultGeometry, U3dFlowPipe, U3dGeometry, U3dGeometryFactory, U3dGeometryUtil, U3dGridTileLayer, U3dHeatGeometry, U3dHeightLayer, U3dHeightXYZLayer, U3dImageLayer, U3dImagePBFLayer, U3dImageWMSLayer, U3dImageWMTSLayer, U3dImageXYZLayer, U3dLayer, U3dLine, U3dLodComponentLayer, U3dMaskLayer, U3dShaderMeasureLayer as U3dMeasureLayer, U3dMessage, U3dModelBIMObjLayer, U3dModelBasicLayer, U3dModelDxfLayer, U3dModelI3FLayer, U3dModelKmlLayer, U3dModelLayer, U3dModelShapeLayer, U3dModelStaticLayer, U3dModelTilesLayer, U3dModelU3FLayer, U3dModelWFSLayer, U3dMouseEvent, U3dMultipleComponentLayer, U3dNodeManager, U3dObject, U3dObjectBarrier, U3dOpenLayer, U3dOverlay, U3dPOI, U3dPathGeometry, U3dPatternXYZLayer, U3dPipe, U3dPoint, U3dPolygonLoftGeometry, U3dSelect, U3dShaderMeasureLayer, U3dSimpleView, U3dSphere, U3dTerrainLayer, U3dUserGeometry, U3dVectorLayer, U3dVectorPBFLayer, U3dVectorTileLayer, U3dView, U3dViewLight, UAnaly, UAnalyAlarm, UAnalyAlignModel, UAnalyArea, UAnalyAverageHeight, UAnalyClipping, UAnalyContour, UAnalyCustomLand, UAnalyCustomModel, UAnalyDepth, UAnalyDistance, UAnalyGizmoModel, UAnalyHeight, UAnalyHeightLimit, UAnalyLandScape, UAnalyMultipleComponent, UAnalyParticle, UAnalyPhysicalFlow, UAnalyRoad, UAnalyRoute, UAnalySection, UAnalySkyLine, UAnalySlope, UAnalySlopeAspect, UAnalySun, UAnalySurfaceVolume, UAnalyViewCone, UBox3Helper, UBufferGeometry, UClipModelFilter, UCollider, UCollisionAdapter, UCollisionManager, UControls, UDEF, UDRACOLoader, UDefaultSource, UDirectionArrowGroup, UDraw, UDxfParser, UEventDispatcher, UFBXLoader, UFileImporter, UFileLoader, UFlyControls, UFrustum, UFrustumTerrainProjectionHelper, UGLTFLoader, UGPoint, UGroup, UGroupBoundaryHelper, UImageWriter, UIndoorLight, UInstancedMesh, ULandNormalDirectionHelper, ULocalENUHelper, UMTLWriter, UMapControlBase, UMapControls, UMathEngine, UMesh, UMeshParser, UMeshWriter, UOBJParser, UOBJWriter, UParticle, UParticleEngine, UPolygonCollider, UShpParser, USkinnedMesh, USpeedModelFilter, USphereCollider, USpotLight, UTDSLoader, UTerrainStamp, UWalkControls, UWater, computeBoundingIntersectionRatio, computeIntersectionRatio, deferredPromise as deferred };
 
 export type { AddInstancesCallback };
 export type { Alarm_DetailOpt };
@@ -98251,17 +106522,36 @@ export type { ControlCase };
 export type { Controller_VALUE };
 export type { Coord };
 export type { CPBox3CenterExt };
+export type { createSpeedModelVolumeView };
+export type { createSpeedVolumeTask };
+export type { createVsvVolumeTransfer };
 export type { CrowdPolygon };
 export type { CrowdPolygonGeom };
 export type { CSS2DObject };
 export type { CumulativeInfo };
 export type { CumulativeProperty };
 export type { CustomLand };
+export type { CustomLandBrushPreviewBackground };
+export type { CustomLandBrushTextureBackground };
+export type { CustomLandBrushTextureCache };
+export type { CustomLandBrushTextureSource };
 export type { CustomLandCO };
+export type { CustomLandCommittedBrushBackground };
+export type { CustomLandCommittedTextureSource };
+export type { CustomLandEditDefinition };
 export type { CustomLandStyleCO };
+export type { CustomLandTerrainTextureIndex };
+export type { CustomLandTerrainTextureShape };
+export type { CustomLandTextureMaterial };
+export type { CustomLandTextureOwner };
+export type { CustomLandTextureOwnerIndex };
+export type { CustomLandTexturePixelRect };
+export type { CustomLandTexturePresentation };
+export type { CustomLandTileComposite };
 export type { CustomModelEntry };
 export type { DataOPT };
 export type { DataOPT_Input };
+export type { DataOPT_InputFields };
 export type { DebugImageBindingState };
 export type { DebugSourceState };
 export type { DebugTerrainTileState };
@@ -98424,6 +106714,7 @@ export type { MeasurePOILike_Content };
 export type { MeasureTerrainClearOption };
 export type { MeasureTerrainFeaturePayload };
 export type { MeasureTerrainSyncOption };
+export type { MeshBVH };
 export type { MeshWithMaterial };
 export type { MeshWithMaterial_Content };
 export type { MetaData };
@@ -98532,6 +106823,7 @@ export type { Quad_Array };
 export type { Radian };
 export type { RadianEuler };
 export type { RadianEulerLike };
+export type { RBush };
 export type { retarget };
 export type { retargetClip };
 export type { RGBColor };
@@ -98540,6 +106832,7 @@ export type { RoadBufferGeometry_Content };
 export type { RotatableGroup };
 export type { RotatableGroupExt };
 export type { RuntimeFeatureUpdate };
+export type { RuntimeGeometryLod };
 export type { saturationUniforms };
 export type { SelectBoxEvent };
 export type { SelectionBox };
@@ -98573,6 +106866,17 @@ export type { SnapOptions };
 export type { snapPointToMesh };
 export type { SnapResult };
 export type { snapWorldPointToMesh };
+export type { SpeedAnomalyThreshold };
+export type { SpeedCursorIndicatorOptions };
+export type { SpeedCursorProbeSample };
+export type { SpeedModelSurface };
+export type { SpeedModelVolumeView };
+export type { SpeedModelVolumeViewOptions };
+export type { SpeedVolumeComponent };
+export type { SpeedVolumeGrid };
+export type { SpeedVolumeSurfaceSample };
+export type { SpeedVolumeTask };
+export type { SpeedVolumeTaskOptions };
 export type { SplitInfo };
 export type { SquareDataTexture };
 export type { SquareDataTextureArrayConstructor };
@@ -98827,10 +107131,22 @@ export type { U3dApp_Analysis };
 export type { U3dAppCallbackCopyOption };
 export type { U3dAppCallbackMap };
 export type { U3dAppCameraStateStore };
+export type { U3dAppCameraTrack };
+export type { U3dAppCameraTrackDurationPlayback };
+export type { U3dAppCameraTrackEvent };
+export type { U3dAppCameraTrackEventOptions };
+export type { U3dAppCameraTrackEventPayload };
+export type { U3dAppCameraTrackLookAtKeyframe };
+export type { U3dAppCameraTrackOffset };
+export type { U3dAppCameraTrackOffsetOptions };
+export type { U3dAppCameraTrackPlayback };
+export type { U3dAppCameraTrackPositionOffsetSpace };
+export type { U3dAppCameraTrackSpeedPlayback };
 export type { U3dAppClippingPlaneSource };
 export type { U3dAppCO };
 export type { U3dAppCommandQueue };
 export type { U3dAppDebugState };
+export type { U3dAppDeferredTerrainTile };
 export type { U3dAppDrawReadySource };
 export type { U3dAppDrawState };
 export type { U3dAppEMI };
@@ -98844,6 +107160,11 @@ export type { U3dAppProcessState };
 export type { U3dAppPropertyMap };
 export type { U3dAppRoundRobinState };
 export type { U3dAppShadowLayer };
+export type { U3dAppTerrainEditorOption };
+export type { U3dAppTerrainPreviewBatch };
+export type { U3dAppTerrainPreviewSample };
+export type { U3dAppTerrainState };
+export type { U3dAppTerrainTileState };
 export type { U3dAppTweenHandle };
 export type { U3dAppUpdateState };
 export type { U3dAppWindowRect };
@@ -98950,11 +107271,14 @@ export type { U3dHeatGeometryEMI };
 export type { U3dHeatGeometryEMI_Content };
 export type { U3dHeatGeometryParam };
 export type { U3dHeatManager };
+export type { U3dHeightEditAppliedState };
 export type { U3dHeightInflatedBuffer };
 export type { U3dHeightLayerCO };
 export type { U3dHeightLayerCO_Content };
+export type { U3dHeightPendingPayload };
 export type { U3dHeightSampleResult };
 export type { U3dHeightSampleState };
+export type { U3dHeightTileCacheEntry };
 export type { U3dHeightTileHeader };
 export type { U3dHeightTilePayload };
 export type { U3dHeightUserTileInfoOption };
@@ -98963,6 +107287,7 @@ export type { U3dHeightXYZFormatState };
 export type { U3dHeightXYZLayerCO };
 export type { U3dHeightXYZLayerCO_Content };
 export type { U3dHeightXYZParsedSettings };
+export type { U3dHeightXYZQueryTile };
 export type { U3dHeightXYZSampleState };
 export type { U3dI3FColor };
 export type { U3dI3FMaterialGroup };
@@ -99018,6 +107343,7 @@ export type { U3dLodComponentFlatSearch };
 export type { U3dLodComponentLayer_base };
 export type { U3dLodComponentPositionInfo };
 export type { U3dLodComponentRangeSearch };
+export type { U3dLoftOutlineEdge };
 export type { U3dMaskLayerCellData };
 export type { U3dMaskLayerCO };
 export type { U3dMaskLayerCO_Content };
@@ -99108,6 +107434,7 @@ export type { U3dMultipleComponentLayerEMI_Content };
 export type { U3dMultipleComponentLayerStyle };
 export type { U3dMultipleComponentMeshSource };
 export type { U3dMultipleComponentModelInfo };
+export type { U3dNode };
 export type { U3dObjectCO };
 export type { U3dObjectCO_Content };
 export type { U3dOpenLayerCameraMoveState };
@@ -99128,9 +107455,9 @@ export type { U3dOpenLayerTile };
 export type { U3dOpenLayerTileInternal };
 export type { U3dOpenLayerTileRange };
 export type { U3dOpenLayerTimingSummary };
+export type { U3dOutline };
 export type { U3dOutlineAliasCO };
 export type { U3dOutlineCO };
-export type { U3dOutlineFactory };
 export type { U3dOutlineMaterialState };
 export type { U3dOverlay_Content };
 export type { U3dOverlayCO };
@@ -99315,8 +107642,16 @@ export type { UAnalyCO_Content };
 export type { UAnalyContourCO };
 export type { UAnalyContourCO_Content };
 export type { UAnalyContourStyleEntry };
+export type { UAnalyCustomLandBrushInput };
+export type { UAnalyCustomLandBrushInputOptions };
+export type { UAnalyCustomLandBrushSettings };
+export type { UAnalyCustomLandBrushStroke };
 export type { UAnalyCustomLandCO };
 export type { UAnalyCustomLandCO_Content };
+export type { UAnalyCustomLandDynamicEditInput };
+export type { UAnalyCustomLandDynamicEditInputOptions };
+export type { UAnalyCustomLandDynamicEditSettings };
+export type { UAnalyCustomLandDynamicEditStroke };
 export type { UAnalyCustomModelInput };
 export type { UAnalyCustomModelSetup };
 export type { UAnalyDepthCO };
@@ -99377,7 +107712,9 @@ export type { UAnalyParticleMaskOption };
 export type { UAnalyParticleModelExtents };
 export type { UAnalyParticleString };
 export type { UAnalyParticleTarget };
+export type { UAnalyPhysicalFlowBatch };
 export type { UAnalyPhysicalFlowCO };
+export type { UAnalyPhysicalFlowDisplay };
 export type { UAnalyPhysicalFlowFlowContext };
 export type { UAnalyPhysicalFlowFlowOptions };
 export type { UAnalyPhysicalFlowFlowState };
@@ -99385,7 +107722,10 @@ export type { UAnalyPhysicalFlowGenerateOptions };
 export type { UAnalyPhysicalFlowHeightContext };
 export type { UAnalyPhysicalFlowHeightData };
 export type { UAnalyPhysicalFlowInfo };
+export type { UAnalyPhysicalFlowInitSlot };
+export type { UAnalyPhysicalFlowInstance };
 export type { UAnalyPhysicalFlowOptions };
+export type { UAnalyPhysicalFlowPositionHistory };
 export type { UAnalyPhysicalFlowRainOptions };
 export type { UAnalyPhysicalFlowRainState };
 export type { UAnalyPhysicalFlowSimulationLookup };
@@ -99394,11 +107734,15 @@ export type { UAnalyPhysicalFlowUpdateContext };
 export type { UAnalyRoadAppContext };
 export type { UAnalyRoadCO };
 export type { UAnalyRoadCO_Content };
+export type { UAnalyRoadConnection };
 export type { UAnalyRoadData };
 export type { UAnalyRoadGizmoMembers };
 export type { UAnalyRoadGroupedIntersections };
+export type { UAnalyRoadInfo };
 export type { UAnalyRoadIntersection };
 export type { UAnalyRoadIntersectionContext };
+export type { UAnalyRoadJoinEnd };
+export type { UAnalyRoadNetwork };
 export type { UAnalyRouteCO };
 export type { UAnalyRouteCO_Content };
 export type { UAnalyRouteGroundContext };
@@ -99416,6 +107760,10 @@ export type { UAnalySlopeCO };
 export type { UAnalySlopeCO_Content };
 export type { UAnalySunCO };
 export type { UAnalySunCO_Content };
+export type { UAnalySunSpatialBucket };
+export type { UAnalySunSpatialCache };
+export type { UAnalySunSpatialIndex };
+export type { UAnalySunSpatialUniforms };
 export type { UAnalySurfaceVolumeCO };
 export type { UAnalySurfaceVolumeCO_Content };
 export type { UAnalyViewConeCO };
@@ -99435,12 +107783,37 @@ export type { UBox3HelperGroup };
 export type { UBox3HelperGroupCO };
 export type { UByteBuffer };
 export type { UCache };
+export type { UCacheBounds };
+export type { UCacheBoundsReader };
+export type { UCacheCO };
+export type { UCacheSpatialEntry };
+export type { UCacheSpatialIndexOptions };
 export type { UCamera };
 export type { UCameraCO };
 export type { UCameraCO_Content };
 export type { UCameraState };
 export type { UCameraStateCO };
 export type { UCameraStateJSON };
+export type { UCameraTrackModeApp };
+export type { UCameraTrackModeCamera };
+export type { UCameraTrackModeControl };
+export type { UCameraTrackModeEditGesture };
+export type { UCameraTrackModeGesture };
+export type { UCameraTrackModeGizmo };
+export type { UCameraTrackModeInsertionGesture };
+export type { UCameraTrackModeListener };
+export type { UCameraTrackModeMotionKnot };
+export type { UCameraTrackModeMotionPhase };
+export type { UCameraTrackModeMotionProfile };
+export type { UCameraTrackModeMotionSample };
+export type { UCameraTrackModePath };
+export type { UCameraTrackModePointMesh };
+export type { UCameraTrackModePreview };
+export type { UCameraTrackModeReadyResources };
+export type { UCameraTrackModeTrackImport };
+export type { UCameraTrackModeViewCallbacks };
+export type { UCameraTrackModeViewHandle };
+export type { UCameraTrackModeViewState };
 export type { UCanvasTexture };
 export type { UCatmullRomCurve3 };
 export type { UCharacterControls };
@@ -99506,6 +107879,36 @@ export type { UFastTerrainStampRenderState };
 export type { UFastTerrainStampRetire };
 export type { UFastTerrainStampSnapshot };
 export type { UFeatureIDExtent };
+export type { UFileImportAdapterBase };
+export type { UFileImportAdapterLayer };
+export type { UFileImportAnalysis };
+export type { UFileImportAnalysisItem };
+export type { UFileImportAnalysisOptions };
+export type { UFileImportBounds };
+export type { UFileImportCandidate };
+export type { UFileImportCollectedDirectories };
+export type { UFileImportCollectedFiles };
+export type { UFileImportDefinition };
+export type { UFileImportDirectory };
+export type { UFileImportDisplay };
+export type { UFileImportDisplayState };
+export type { UFileImportFile };
+export type { UFileImportInput };
+export type { UFileImportInputRules };
+export type { UFileImportLayer };
+export type { UFileImportLayerAdapters };
+export type { UFileImportLayerConstructor };
+export type { UFileImportLayerFactory };
+export type { UFileImportLayerInfo };
+export type { UFileImportPlacement };
+export type { UFileImportRuleItem };
+export type { UFileImportRuntimeConstructor };
+export type { UFileImportSourceType };
+export type { UFileImportTilesAdapterLayer };
+export type { UFileImportTilesConstructor };
+export type { UFileImportTMSAdapterLayer };
+export type { UFileImportTMSConstructor };
+export type { UFileImportTMSStatics };
 export type { UFileLoaderCallback };
 export type { UFlowAnimation };
 export type { UFlowAnimationCO };
@@ -99546,7 +107949,6 @@ export type { UFrustumTerrainProjectionLifecyclePublication };
 export type { UFrustumTerrainProjectionLifecycleQueue };
 export type { UFrustumTerrainProjectionRetiredResource };
 export type { UFrustumTerrainProjectionStamp };
-export type { UGeometryOutlineLine };
 export type { UGeometryOutlineMaterial };
 export type { UGeometryOutlineMesh };
 export type { UGeometryOutlineTarget };
@@ -99580,6 +107982,7 @@ export type { UGroupMember };
 export type { UGUI };
 export type { UGUICO };
 export type { UGUICSSStyle };
+export type { UHeightCommittedCompilation };
 export type { UHeightEditOrder };
 export type { UHeightEditSelection };
 export type { UHeightEditSelectionInput };
@@ -99590,6 +107993,35 @@ export type { UHeightFilter3DCO_Content };
 export type { UHeightFilterCO };
 export type { UHeightFilterCO_Content };
 export type { UHeightReapplyRequest };
+export type { UHeightSmoothPreviewCache };
+export type { UHeightSmoothPreviewPage };
+export type { UHeightSurfaceBaseSampler };
+export type { UHeightSurfaceBrushCircle };
+export type { UHeightSurfaceBrushCompilation };
+export type { UHeightSurfaceBrushDistance };
+export type { UHeightSurfaceCacheEntry };
+export type { UHeightSurfaceCompilation };
+export type { UHeightSurfaceCorner };
+export type { UHeightSurfaceDirtyBounds };
+export type { UHeightSurfaceIndexedStage };
+export type { UHeightSurfaceJob };
+export type { UHeightSurfacePlan };
+export type { UHeightSurfacePointEntry };
+export type { UHeightSurfacePolygonEdge };
+export type { UHeightSurfaceSample };
+export type { UHeightSurfaceSamples };
+export type { UHeightSurfaceSlopeIndex };
+export type { UHeightSurfaceSlopeTriangle };
+export type { UHeightSurfaceSlopeTriangle_Content };
+export type { UHeightSurfaceSpatial };
+export type { UHeightSurfaceStage };
+export type { UHeightSurfaceStageDelta };
+export type { UHeightSurfaceStageGroups };
+export type { UHeightSurfaceStageTree };
+export type { UHeightSurfaceStep };
+export type { UHeightSurfaceTilePolygon };
+export type { UHeightSurfaceTileSampling };
+export type { UHeightSurfaceTreeNode };
 export type { UIndexManager };
 export type { UInstancedBatchedSkinnedMesh };
 export type { UInstancedMeshCO };
@@ -99602,12 +108034,26 @@ export type { ULandNormalDirectionIntersectionMesh };
 export type { ULandNormalDirectionLineStyle };
 export type { ULensFlare };
 export type { ULight };
+export type { ULightSunBoundsTree };
+export type { ULightSunBvhDistanceCache };
+export type { ULightSunBvhDistanceQuery };
+export type { ULightSunBvhDistanceQuery_Content };
+export type { ULightSunEntry };
+export type { ULightSunGeometry };
+export type { ULightSunNode };
+export type { ULightSunResult };
+export type { ULightSunSearch };
+export type { ULightSunTerrain };
+export type { ULightSunTerrainBlock };
+export type { ULightSunTerrainMesh };
 export type { ULineCoverageState };
 export type { ULineGeometry };
 export type { ULineGeometryCO };
 export type { ULineRendererBinding };
 export type { ULineWorldPositionSyncState };
+export type { ULocalDirectory };
 export type { ULocalENUHelperCO };
+export type { ULocalFileSession };
 export type { UMapControlHelper };
 export type { UMapControlHelperCO };
 export type { UMapKeyAction };
@@ -99641,7 +108087,6 @@ export type { UOrbitAndPanControls_base };
 export type { UOrthographicCamera };
 export type { UOrthographicCameraCO };
 export type { UOrthographicCameraCO_Content };
-export type { UOutlineCornerNode };
 export type { UOutlineFarPointDraw };
 export type { UOutlineFarPointFrame };
 export type { UOutlineFarPointMember };
@@ -99653,6 +108098,8 @@ export type { UOutlineMode };
 export type { UOutlineParentCullingRecord };
 export type { UOutlinePass };
 export type { UOutlineStyleOption };
+export type { UOutlineTubeCornerGraph };
+export type { UOutlineTubeCornerNode };
 export type { UParticleEngineParam };
 export type { UPassInfo };
 export type { UPassInfoCO };
@@ -99685,6 +108132,7 @@ export type { UProcessMotionState };
 export type { UProcessTaskTimingState };
 export type { URaycaster };
 export type { URaycasterCO };
+export type { URaycasterMeshRangeQuery };
 export type { URenderer };
 export type { URendererCO };
 export type { URendererCO_Content };
@@ -99726,6 +108174,7 @@ export type { USpeedModelFilterEMI_Content };
 export type { USpeedModelFilterMesh };
 export type { USpeedModelFilterMesh_Content };
 export type { USpeedModelFilterSearchInfo };
+export type { USpeedModelGridVolume };
 export type { USphereColliderCO };
 export type { USphereColliderCO_Content };
 export type { USphereColliderIntersectionDetails };
@@ -99744,20 +108193,63 @@ export type { UTDSTrack };
 export type { UTDSTrackKey };
 export type { UTerrainBoundaryDiagnostics };
 export type { UTerrainBoundaryState };
+export type { UTerrainBounds };
+export type { UTerrainBrushOperation };
+export type { UTerrainBrushSample };
+export type { UTerrainChange };
+export type { UTerrainChangeListener };
+export type { UTerrainChangeListenerOptions };
+export type { UTerrainChangeRequest };
+export type { UTerrainCircleRegion };
+export type { UTerrainCommitReceipt };
 export type { UTerrainDecalCompositeComposer };
 export type { UTerrainDecalCompositionOrderRegistry };
+export type { UTerrainEditCandidate };
+export type { UTerrainEditCandidates };
+export type { UTerrainEditDefinition };
+export type { UTerrainEditor };
+export type { UTerrainEditorCO };
+export type { UTerrainEditorCO_Content };
+export type { UTerrainEditorSession };
+export type { UTerrainEditorWaiter };
+export type { UTerrainEditRecord };
+export type { UTerrainExportState };
 export type { UTerrainFrameScheduler };
+export type { UTerrainHeightState };
+export type { UTerrainHeightStateOptions };
+export type { UTerrainHistoryEntry };
+export type { UTerrainHistoryState };
+export type { UTerrainJsonValue };
+export type { UTerrainLegacySlopeOperation };
 export type { UTerrainMaterial };
 export type { UTerrainMesh };
+export type { UTerrainMetadata };
+export type { UTerrainNormalOrigin };
+export type { UTerrainNormalSource };
 export type { UTerrainNormalStamp };
 export type { UTerrainNormalState };
 export type { UTerrainNormalUpdateOptions };
+export type { UTerrainOffsetHeightOperation };
+export type { UTerrainOperation };
 export type { UTerrainPayloadBuilder };
 export type { UTerrainPayloadBuilderCO };
 export type { UTerrainPayloadCache };
+export type { UTerrainPoint };
+export type { UTerrainPolygonRegion };
+export type { UTerrainPrepareContext };
+export type { UTerrainPreparedChange };
+export type { UTerrainPreparedData };
+export type { UTerrainRectanglesRegion };
+export type { UTerrainRegion };
+export type { UTerrainReplaySettings };
+export type { UTerrainSessionUpdate };
+export type { UTerrainSetHeightOperation };
 export type { UTerrainShaderPrewarm };
 export type { UTerrainShaderPrewarmCO };
 export type { UTerrainSkirtContext };
+export type { UTerrainSlopeOperation };
+export type { UTerrainSnapshot };
+export type { UTerrainSnapshotListener };
 export type { UTerrainStampCircleValue };
 export type { UTerrainStampParam };
 export type { UTerrainStampParamInput };
@@ -99805,6 +108297,7 @@ export type { ViewConeFilterOption };
 export type { ViewPoint };
 export type { ViewPointCO };
 export type { viewSizeOffsetFunction };
+export type { ViewState };
 export type { VolumeResult };
 export type { VolumetricFire };
 export type { WaypointRecord };
